@@ -12,7 +12,7 @@ const contentDigest = contentHash(index.files.map(file => ({...file, name: file.
 const storageNamespace = `33333333-3333-4333-8333-333333333333:PRODUCT:${contentDigest}`;
 const state = {format: "catsystem2-web", sourceIdentity: contentDigest, world: {chapter: 2}};
 
-function fixture(scopedCore = true) {
+function fixture(scopedCore = true, preloaded = false) {
   const target = document.createElement("div");
   document.body.append(target);
   let next: FrameRequestCallback | null = null;
@@ -23,18 +23,18 @@ function fixture(scopedCore = true) {
     acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
     render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state)};
-  const decode = vi.fn(() => state), encode = vi.fn(async () => raw);
-  const setup = {reportExit: vi.fn(), engine, decode, encode, input, target,
+  const decode = vi.fn(() => state), encode = vi.fn(async () => raw), prepareBrowserModules = vi.fn(async () => {});
+  const setup = {reportExit: vi.fn(), engine, decode, encode, prepareBrowserModules, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
     modules: {CatSystem2: class {
       constructor(options: {storageNamespace: string}) {
         return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined};
       }
     }, GameFiles: class {async open() {}}, RangeFile: class {},
-      encodeCheckpointGraph: encode, decodeCheckpointGraph: decode} as unknown as CatSystem2Core,
+      encodeCheckpointGraph: encode, decodeCheckpointGraph: decode, prepareBrowserModules} as unknown as CatSystem2Core,
   };
   const audio = {state: "running", close: vi.fn(async () => {})};
-  const session = {inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
+  const session = {preloaded, inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
   return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
     indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace,
   }, target, window, restore, {assetIndex: {}, contentSession: session}, setup.reportExit, {
@@ -71,6 +71,17 @@ it("does not initialize a core that would open unscoped browser storage", async 
   const f = fixture(false);
   await expect(f.mount()).rejects.toThrow("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
   expect(f.engine.initialize).not.toHaveBeenCalled();
+});
+
+it("prepares the browser dependency instances before starting a preloaded game", async () => {
+  const cold = fixture();
+  await (await cold.mount()).exit();
+  expect(cold.prepareBrowserModules).not.toHaveBeenCalled();
+  const preloaded = fixture(true, true);
+  preloaded.engine.initialize.mockImplementation(async () => {
+    expect(preloaded.prepareBrowserModules).toHaveBeenCalledOnce();
+  });
+  await (await preloaded.mount()).exit();
 });
 
 it("delivers D-pad and confirm to distinct native inputs and releases the device on exit", async () => {

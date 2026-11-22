@@ -31,6 +31,7 @@ export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;
   GameFiles: new (files: Map<string, CatSystem2File>, options: {identity: string; convertedMovie?: ConvertedMovie}) => Game;
   RangeFile: new (size: number, read: CatSystem2File["read"]) => CatSystem2File;
+  prepareBrowserModules?(options: {signal?: AbortSignal}): Promise<void>;
   encodeCheckpointGraph(state: unknown, limit: number): Promise<Uint8Array>;
   decodeCheckpointGraph(bytes: Uint8Array, limit: number): unknown;
 };
@@ -39,11 +40,12 @@ export async function loadCatSystem2(runtimeBaseURL: string): Promise<CatSystem2
   const base = new URL(runtimeBaseURL, location.href);
   const [engine, filesystem, checkpoint] = await Promise.all(["engine.mjs", "files.mjs", "checkpoint.mjs"].map(async path =>
     import(new URL(`src/${path}`, base).href) as Promise<Partial<CatSystem2Core>>));
-  const {CatSystem2} = engine, {GameFiles, RangeFile} = filesystem;
+  const {CatSystem2, prepareBrowserModules} = engine, {GameFiles, RangeFile} = filesystem;
   const {encodeCheckpointGraph, decodeCheckpointGraph} = checkpoint;
   if (typeof CatSystem2 !== "function" || typeof GameFiles !== "function" || typeof RangeFile !== "function" ||
     typeof encodeCheckpointGraph !== "function" || typeof decodeCheckpointGraph !== "function") {
     throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
   }
-  return {CatSystem2, GameFiles, RangeFile, encodeCheckpointGraph, decodeCheckpointGraph};
+  return {CatSystem2, GameFiles, RangeFile, prepareBrowserModules: typeof prepareBrowserModules === "function" ? prepareBrowserModules : undefined,
+    encodeCheckpointGraph, decodeCheckpointGraph};
 }

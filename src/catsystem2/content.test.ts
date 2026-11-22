@@ -3,6 +3,10 @@ import {rangePolicy} from "../provider/content-policies.js";
 import {contentHash} from "../runtime/identity.js";
 import {CatSystem2Content} from "./content.js";
 import {MAX_READ_BYTES} from "../content-io/source.js";
+import {ContentIOError} from "../content-io/errors.js";
+import {bindTargetContent} from "../provider/target-content.js";
+import {catsystem2Target} from "../providers/retrom-runtime/catsystem2-declaration.js";
+import type {ContentSourceV1, ManagedInputPolicyV1} from "../../contracts/content-io/v1/content-io.js";
 
 const indexURL = new URL("/api/v1/runs/one/resources/index/game", location.href).href;
 const files = [{path: "config/startup.xml", sizeBytes: 24, sha256: "b".repeat(64),
@@ -68,6 +72,40 @@ it("stops a large logical read when its caller cancels between bounded requests"
   await expect(archive.read(0, MAX_READ_BYTES + 10, controller.signal)).rejects.toThrow("CONTENT_IO_ABORTED");
   expect(f.reader.readInto).toHaveBeenCalledOnce();
   await f.content.close();
+});
+
+it("opens a leased movie on demand for the same ranged object used by project reads and PRELOAD", async () => {
+  const movie = {...files[0], path: "intro.mp4", mediaType: "video/mp4"};
+  const entries = [movie];
+  const digest = treeDigest(entries);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({schemaVersion: 1, files: entries})));
+  const blob = new Blob([new Uint8Array(movie.sizeBytes)]);
+  const release = vi.fn(async () => {});
+  const close = vi.fn(async () => {});
+  let openedPolicy: ManagedInputPolicyV1;
+  const open = vi.fn(async (_source: ContentSourceV1, policy: ManagedInputPolicyV1) => {
+    openedPolicy = policy;
+    return {id: "movie", close};
+  });
+  const materialize = vi.fn(async () => {
+    if (openedPolicy.result !== "BLOB") {throw new ContentIOError("SOURCE_INVALID");}
+    return {kind: "BLOB", blob, receipt: {localSha256: movie.sha256}, release};
+  });
+  const content = new CatSystem2Content({assetIndex: {}, contentSession: bindTargetContent(
+    {open, materialize, closeFile: vi.fn()} as never, catsystem2Target)});
+
+  const mounted = (await content.load(indexURL, digest)).get(movie.path)!;
+  expect(open).not.toHaveBeenCalled();
+  const prepared = await mounted.movieBlob("video/mp4");
+  expect(open).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({identity: {kind: "INDEX_ENTRY",
+    projectDigest: digest, logicalPath: movie.path}, transport: "RANGE_REQUIRED", purpose: "GAME"}),
+  expect.objectContaining({mode: "ON_OPEN", bridge: "NONE", result: "BLOB"}), expect.any(AbortSignal));
+  expect(materialize).toHaveBeenCalledExactlyOnceWith("movie", {kind: "BLOB", maxBytes: movie.sizeBytes}, expect.any(AbortSignal));
+  expect(prepared.blob).toMatchObject({type: "video/mp4", size: movie.sizeBytes});
+  expect(close).toHaveBeenCalledOnce();
+  prepared.release();
+  await content.close();
+  expect(release).toHaveBeenCalledOnce();
 });
 
 it.each(["changed digest", "case collision", "external origin"]) ("rejects an index with %s before opening readers", async issue => {

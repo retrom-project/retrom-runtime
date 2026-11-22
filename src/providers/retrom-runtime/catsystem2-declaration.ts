@@ -1,7 +1,7 @@
 import distribution from "../../catsystem2/distribution.json" with {type: "json"};
 import {catsystem2CheckpointFormat, catsystem2CheckpointLimit} from "../../catsystem2/adapter.js";
 import {contentLimits} from "../../content-io/limits.js";
-import {rangePolicy} from "../../provider/content-policies.js";
+import {eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 
 const assets = distribution.browser.map(path => `assets/catsystem2_web/${path}`);
@@ -19,6 +19,7 @@ export const catsystem2Target = defineTarget({
   hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
   targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
   videoModes: ["original", "pixel", "smooth"],
 });

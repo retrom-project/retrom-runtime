@@ -19,11 +19,64 @@ function direction(axis: number, negative?: GamepadButton, positive?: GamepadBut
   return axis;
 }
 
+type Devices = CatSystem2Engine["inputBindings"];
+
+function padInput() {
+  const keyboardDown = new Set<number>();
+  let current: Devices | undefined;
+  let routedNative = false;
+  const deliver = (input: Devices, keyCode: number, down: boolean) => {
+    // A player may hold the same key on a physical keyboard. The core tracks
+    // callers by code while keyCode still selects the game's authored binding.
+    const event = {code: `RetromGamepad${keyCode}`, keyCode, isComposing: false, repeat: false};
+    if (down && !input.acceptsKeyboard(event)) {return;}
+    input.keyboard(event, down);
+    if (down) {keyboardDown.add(keyCode);} else {keyboardDown.delete(keyCode);}
+  };
+  const releaseKeyboard = () => {
+    if (current) {for (const keyCode of keyboardDown) {deliver(current, keyCode, false);}}
+  };
+  return {
+    sample(devices: Devices, pads: readonly CatSystem2Pad[]) {
+      if (current !== devices) {
+        releaseKeyboard();
+        if (routedNative) {current?.gamepad([]);}
+        current = devices; routedNative = false;
+      }
+      if (devices.configuration.keys.enableJoypad) {
+        releaseKeyboard();
+        devices.gamepad(pads); routedNative = true;
+        return;
+      }
+      if (routedNative) {devices.gamepad([]); routedNative = false;}
+      const next = padKeyboardKeys(pads[0]);
+      for (const keyCode of keyboardDown) {if (!next.has(keyCode)) {deliver(devices, keyCode, false);}}
+      for (const keyCode of next) {if (!keyboardDown.has(keyCode)) {deliver(devices, keyCode, true);}}
+    },
+    reset: () => {keyboardDown.clear(); routedNative = false;},
+  };
+}
+
+function padKeyboardKeys(pad: CatSystem2Pad | undefined) {
+  const keys = new Set<number>();
+  if (pad) {
+    const [horizontal, vertical] = pad.axes;
+    if (horizontal < -0.5) {keys.add(37);}
+    if (vertical < -0.5) {keys.add(38);}
+    if (horizontal > 0.5) {keys.add(39);}
+    if (vertical > 0.5) {keys.add(40);}
+    if (pad.buttons[0]?.pressed) {keys.add(13);}
+  }
+  return keys;
+}
+
 export function installCatSystem2Input(frameWindow: Window, canvas: HTMLCanvasElement, engine: CatSystem2Engine) {
   const controller = new AbortController();
   const options = {signal: controller.signal};
   let suppressed = false;
   const devices = () => engine.inputBindings;
+  const pad = padInput();
+  const release = () => {pad.reset(); devices().releaseAll();};
   const key = (event: KeyboardEvent, down: boolean) => {
     if (suppressed || event.defaultPrevented || !devices().acceptsKeyboard(event)) {return;}
     event.preventDefault();
@@ -55,13 +108,13 @@ export function installCatSystem2Input(frameWindow: Window, canvas: HTMLCanvasEl
     if (suppressed) {return;}
     event.preventDefault(); devices().wheel(event.deltaY < 0);
   }, {...options, passive: false});
-  frameWindow.addEventListener("blur", () => devices().releaseAll(), options);
+  frameWindow.addEventListener("blur", release, options);
   return {
-    samplePad: () => devices().gamepad(suppressed ? [] : catSystem2Gamepad(frameWindow.navigator)),
+    samplePad: () => pad.sample(devices(), suppressed ? [] : catSystem2Gamepad(frameWindow.navigator)),
     suppress: (value: boolean) => {
-      if (value && !suppressed) {devices().releaseAll();}
+      if (value && !suppressed) {release();}
       suppressed = value;
     },
-    close: () => {controller.abort(); devices().releaseAll();},
+    close: () => {controller.abort(); release();},
   };
 }

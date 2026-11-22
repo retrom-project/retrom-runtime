@@ -18,7 +18,8 @@ function fixture() {
   vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {next = callback; return 1;});
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {next = null;});
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
-  const input = {gamepad: vi.fn(), releaseAll: vi.fn()};
+  const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
+    acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
     render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state)};
   const decode = vi.fn(() => state), encode = vi.fn(async () => raw);
@@ -76,4 +77,24 @@ it("delivers D-pad and confirm to distinct native inputs and releases the device
   expect(f.engine.dispose).toHaveBeenCalledOnce();
   expect(f.target.querySelector("canvas")).toBeNull();
   expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "NOT_READY"});
+});
+
+it("uses only the game's keyboard input for a pad with native joypad preference disabled", async () => {
+  const f = fixture();
+  f.input.configuration.keys.enableJoypad = 0;
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await f.mount();
+  await f.tick(16);
+  expect(f.input.gamepad).not.toHaveBeenCalled();
+  expect(f.input.keyboard.mock.calls.map(([event, pressed]) => [event.keyCode, pressed])).toEqual([[40, true], [13, true]]);
+  window.document.dispatchEvent(new KeyboardEvent("keydown", {code: "Enter"}));
+  const physical = f.input.keyboard.mock.lastCall?.[0];
+  buttons[13].pressed = false; buttons[0].pressed = false;
+  await f.tick(32);
+  const released = f.input.keyboard.mock.lastCall?.[0];
+  expect(physical.code).toBe("Enter");
+  expect(released.code).not.toBe(physical.code);
+  expect(released.keyCode).toBe(13);
+  await player.exit();
 });

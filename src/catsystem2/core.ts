@@ -2,10 +2,12 @@ import type {CatSystem2File} from "./content.js";
 import type {ConvertedMovie} from "./media.js";
 
 export type CatSystem2Pad = {connected: boolean; axes: readonly number[]; buttons: readonly Pick<GamepadButton, "pressed">[]};
+type KeyboardSample = Pick<KeyboardEvent, "code" | "keyCode" | "isComposing" | "repeat">;
 type InputBindings = {
+  configuration: {keys: {enableJoypad: number}};
   gamepad(pads: readonly CatSystem2Pad[]): void;
-  acceptsKeyboard(event: KeyboardEvent): boolean;
-  keyboard(event: KeyboardEvent, down: boolean): void;
+  acceptsKeyboard(event: KeyboardSample): boolean;
+  keyboard(event: KeyboardSample, down: boolean): void;
   wheel(up: boolean): void;
   releasePointer(): void;
   releaseAll(): void;

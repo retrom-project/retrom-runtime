@@ -35,11 +35,7 @@ export async function resourceSources(resource: RuntimeResourceV1, policy: Manag
       if (!record(value) || typeof value.path !== "string" || !canonicalPath(value.path) || seen.has(value.path) ||
         !integer(value.sizeBytes, 0, policy.maxFileBytes) || typeof value.url !== "string") {fail("SOURCE_INVALID");}
       seen.add(value.path);
-      const url = new URL(value.url, base);
-      if (url.origin !== base.origin) {fail("SOURCE_INVALID");}
-      return {identity: {kind: "INDEX_ENTRY", projectDigest: resource.contentDigest, logicalPath: value.path},
-        url: url.href, sizeBytes: value.sizeBytes, purpose: "GAME", etagPolicy: "PIN_STRONG",
-        transport: policy.mode === "RANGE" ? "RANGE_REQUIRED" : "WHOLE_ALLOWED", contentLengthPolicy: policy.contentLengthPolicy};
+      return projectContentSource(base, resource.contentDigest, {path: value.path, sizeBytes: value.sizeBytes, url: value.url}, policy);
     });
   }
   const files = resource.kind === "BIOS_BUNDLE" || resource.kind === "EXTERNAL_FILE_SET" ? resource.files :
@@ -49,4 +45,13 @@ export async function resourceSources(resource: RuntimeResourceV1, policy: Manag
     if (file.sizeBytes > policy.maxFileBytes) {fail("BOUNDS");}
     return fileContentSource(file, policy, purpose);
   });
+}
+
+export function projectContentSource(base: URL, contentDigest: string, file: {path: string; sizeBytes: number; url: string},
+    policy: ManagedInputPolicyV1): ContentSourceV1 {
+  const url = new URL(file.url, base);
+  if (url.origin !== base.origin || file.sizeBytes > policy.maxFileBytes) {fail("SOURCE_INVALID");}
+  return {identity: {kind: "INDEX_ENTRY", projectDigest: contentDigest, logicalPath: file.path},
+    url: url.href, sizeBytes: file.sizeBytes, purpose: "GAME", etagPolicy: "PIN_STRONG",
+    transport: policy.mode === "RANGE" ? "RANGE_REQUIRED" : "WHOLE_ALLOWED", contentLengthPolicy: policy.contentLengthPolicy};
 }

@@ -1,0 +1,79 @@
+import {afterEach, expect, it, vi} from "vitest";
+import {rangePolicy} from "../provider/content-policies.js";
+import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
+import {contentHash} from "../runtime/identity.js";
+import {catsystem2CheckpointFormat, mountCatSystem2} from "./adapter.js";
+import type {CatSystem2Core} from "./core.js";
+
+const raw = Uint8Array.of(40, 41, 42);
+const index = {schemaVersion: 1, files: [{path: "game.exe", sizeBytes: 10, sha256: "a".repeat(64),
+  mediaType: "application/octet-stream", url: "/fixture/game.exe"}]};
+const contentDigest = contentHash(index.files.map(file => ({...file, name: file.path, logicalKey: file.path})), "TREE");
+const state = {format: "catsystem2-web", sourceIdentity: contentDigest, world: {chapter: 2}};
+
+function fixture() {
+  const target = document.createElement("div");
+  document.body.append(target);
+  let next: FrameRequestCallback | null = null;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {next = callback; return 1;});
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {next = null;});
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
+  const input = {gamepad: vi.fn(), releaseAll: vi.fn()};
+  const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
+    render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state)};
+  const decode = vi.fn(() => state), encode = vi.fn(async () => raw);
+  const setup = {reportExit: vi.fn(), engine, decode, encode, input, target,
+    async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
+    modules: {CatSystem2: class {constructor() {return engine;}}, GameFiles: class {async open() {}}, RangeFile: class {},
+      encodeCheckpointGraph: encode, decodeCheckpointGraph: decode} as unknown as CatSystem2Core,
+  };
+  const audio = {state: "running", close: vi.fn(async () => {})};
+  const session = {inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
+  return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
+    indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/",
+  }, target, window, restore, {assetIndex: {}, contentSession: session}, setup.reportExit, {
+    load: async () => setup.modules, audio: () => audio as unknown as AudioContext,
+  })};
+}
+
+afterEach(() => {document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals();});
+
+it("returns raw graph bytes to the Provider gzip boundary and restores them into a different instance", async () => {
+  const first = fixture(), player = await first.mount();
+  const captured = await player.checkpoint();
+  expect(first.encode).toHaveBeenCalledWith(state, expect.any(Number));
+  expect(captured).toEqual({format: catsystem2CheckpointFormat, bytes: raw});
+  const format = `${captured.format}-storage-v1`;
+  const stored = await encodeStoredCheckpoint(captured.bytes, format, 1024);
+  expect(stored.subarray(0, 2)).toEqual(Uint8Array.of(0x1f, 0x8b));
+  await player.exit();
+  const second = fixture();
+  const restored = await second.mount(await decodeStoredCheckpoint(stored, format, 1024));
+  expect(second.decode).toHaveBeenCalledWith(raw, expect.any(Number));
+  expect(second.engine.initialize).toHaveBeenCalledWith({checkpoint: state});
+  await restored.exit();
+});
+
+it("rejects a wrong-world restore instead of starting a new game", async () => {
+  const f = fixture();
+  f.decode.mockReturnValue({...state, sourceIdentity: "b".repeat(64)});
+  await expect(f.mount(raw)).rejects.toThrow("RUNTIME_CATSYSTEM2_CHECKPOINT_INVALID");
+  expect(f.engine.initialize).not.toHaveBeenCalled();
+});
+
+it("delivers D-pad and confirm to distinct native inputs and releases the device on exit", async () => {
+  const f = fixture();
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await f.mount();
+  await f.tick(16);
+  const pads = f.input.gamepad.mock.lastCall?.[0];
+  expect(pads).toEqual([{connected: true, axes: [0, 1], buttons: expect.any(Array)}]);
+  expect(pads[0].buttons[0].pressed).toBe(true);
+  expect(pads[0].buttons[13].pressed).toBe(false);
+  await Promise.all([player.exit(), player.exit()]);
+  expect(f.input.releaseAll).toHaveBeenCalledOnce();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+  expect(f.target.querySelector("canvas")).toBeNull();
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "NOT_READY"});
+});

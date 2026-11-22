@@ -1,0 +1,171 @@
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
+import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {CatSystem2Content} from "./content.js";
+import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core} from "./core.js";
+import {installCatSystem2Input} from "./input.js";
+import {preparedMovies, sidecarDirectory} from "./media.js";
+
+export const catsystem2CheckpointFormat = "catsystem2-world-v1";
+export const catsystem2CheckpointLimit = 256 * 1024 * 1024;
+
+export type CatSystem2Parameters = {indexURL: string; contentDigest: string; runtimeBaseURL: string};
+type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
+const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => new (win as Window & {AudioContext: typeof AudioContext}).AudioContext()};
+
+export async function mountCatSystem2(parameters: CatSystem2Parameters, target: HTMLElement, frameWindow: Window,
+    restore: Uint8Array | null, content: AdapterContentOptions, reportExit: RuntimeExitReporter,
+    dependencies: Dependencies = defaultDependencies): Promise<MountedRuntimeAdapter> {
+  const project = new CatSystem2Content(content);
+  const {surface, canvas, video, fit} = createSurface(frameWindow.document);
+  let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
+  let input: ReturnType<typeof installCatSystem2Input> | undefined;
+  let stopped = false, nativeClosed = false, operation = Promise.resolve();
+  let closing: Promise<void> | undefined;
+  const frames = frameLoop(frameWindow, {
+    active: () => !stopped && !nativeClosed,
+    frame: async count => {
+      input?.samplePad();
+      if (count) {await engine!.step(count);}
+      if (stopped || nativeClosed) {return false;}
+      await engine!.render(); fit();
+      return true;
+    },
+    failure: error => {if (!stopped) {content.onFailure?.(asError(error));}},
+  });
+  const exit = () => closing ??= (async () => {
+    stopped = true;
+    input?.close(); content.signal?.removeEventListener("abort", cancel);
+    const completed = await Promise.allSettled([frames.stop(), operation, project.close()]);
+    try {
+      if (engine) {await engine.dispose();}
+      else {await context?.close();}
+    } finally {surface.remove();}
+    const failed = completed.find(result => result.status === "rejected");
+    if (failed) {throw failed.reason;}
+  })();
+  const cancel = () => {void exit().catch(error => content.onFailure?.(asError(error)));};
+  const onClosed = () => {
+    if (stopped || nativeClosed) {return;}
+    nativeClosed = true;
+    reportExit();
+  };
+  const exclusive = <T>(run: (active: CatSystem2Engine) => Promise<T>) => {
+    const result = operation.then(async () => {
+      await frames.stop();
+      if (stopped || nativeClosed || !engine) {throw new Error("RUNTIME_CATSYSTEM2_STOPPED");}
+      try {return await run(engine);}
+      finally {if (!stopped && !nativeClosed) {frames.start();}}
+    });
+    operation = result.then(() => {}, () => {});
+    return result;
+  };
+  try {
+    const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.contentDigest)]);
+    core = modules;
+    const checkpoint = restore === null ? null : restoredWorld(core, restore, parameters.contentDigest);
+    const convertedMovie = await preparedMovies(files, content.signal);
+    const mounted = new Map([...files].filter(([path]) => !path.startsWith(sidecarDirectory))
+      .map(([path, file]) => [path, new core.RangeFile(file.size, file.read)]));
+    const game = new core.GameFiles(mounted, {identity: parameters.contentDigest, convertedMovie});
+    await game.open();
+    content.signal?.throwIfAborted();
+    target.append(surface);
+    context = dependencies.audio(frameWindow);
+    const audio = context;
+    const unlock = () => {if (audio.state === "suspended") {void audio.resume().catch(() => {});}};
+    canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
+    unlock();
+    engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed});
+    await engine.initialize(checkpoint === null ? undefined : {checkpoint});
+    content.signal?.throwIfAborted();
+    await engine.render(); fit();
+    input = installCatSystem2Input(frameWindow, canvas, engine);
+    content.signal?.addEventListener("abort", cancel, {once: true});
+    content.signal?.throwIfAborted();
+    frames.start();
+    canvas.focus({preventScroll: true});
+  } catch (error) {await exit(); throw error;}
+  return {
+    canvasLayout: "CORE",
+    touchGamepad: touchGamepadProfiles.twoButton,
+    checkpoint: () => exclusive(async active => {
+      const bytes = await core.encodeCheckpointGraph(await active.snapshot(), catsystem2CheckpointLimit);
+      return {format: catsystem2CheckpointFormat, bytes};
+    }),
+    exit,
+    getCanvas: () => stopped ? null : canvas,
+    getFrameCount: () => frames.count,
+    getCheckpointAvailability: () => stopped || nativeClosed
+      ? {available: false, blocker: "NOT_READY"} : {available: true, blocker: null},
+    screenshot: () => exclusive(() => new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
+      if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
+    }, "image/png"))),
+    setInputFilter: async policy => input?.suppress(policy?.suppressInput === true),
+    pause: async () => {await frames.stop();},
+    resume: async () => frames.start(),
+    setVolume: null,
+  };
+}
+
+function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
+
+function restoredWorld(core: CatSystem2Core, bytes: Uint8Array, identity: string) {
+  const value = core.decodeCheckpointGraph(bytes, catsystem2CheckpointLimit);
+  if (!value || typeof value !== "object" || !("format" in value) || value.format !== "catsystem2-web" ||
+    !("sourceIdentity" in value) || value.sourceIdentity !== identity || !("world" in value) || !value.world) {
+    throw new Error("RUNTIME_CATSYSTEM2_CHECKPOINT_INVALID");
+  }
+  return value;
+}
+
+function createSurface(document: Document) {
+  const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");
+  surface.id = "stage";
+  surface.style.cssText = "position:absolute;inset:0;margin:auto";
+  canvas.style.cssText = "width:100%;height:100%";
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", "CatSystem2");
+  video.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain";
+  video.hidden = true;
+  video.playsInline = true;
+  surface.append(canvas, video);
+  let ratio = 0;
+  const fit = () => {
+    const next = canvas.width / canvas.height;
+    if (!Number.isFinite(next) || next <= 0 || next === ratio) {return;}
+    ratio = next;
+    surface.style.width = `min(100%, ${ratio * 100}vh)`;
+    surface.style.height = `min(100%, ${100 / ratio}vw)`;
+  };
+  return {surface, canvas, video, fit};
+}
+
+function frameLoop(win: Window, options: {active(): boolean; frame(steps: number): Promise<boolean>; failure(error: unknown): void}) {
+  let running = false, request: number | null = null, current = Promise.resolve();
+  let previous: number | null = null, elapsed = 0, count = 1;
+  const frame = (now: number) => {
+    request = null;
+    if (!running || !options.active()) {return;}
+    elapsed += Math.min(100, previous === null ? 1000 / 60 : Math.max(0, now - previous)) * 0.06;
+    previous = now;
+    const steps = Math.min(6, Math.floor(elapsed));
+    elapsed -= steps;
+    current = options.frame(steps).then(presented => {
+      if (presented) {count++;}
+      if (running && options.active()) {request = win.requestAnimationFrame(frame);}
+    }).catch(options.failure);
+  };
+  return {
+    start: () => {
+      if (running || !options.active()) {return;}
+      running = true; previous = null; elapsed = 0; request = win.requestAnimationFrame(frame);
+    },
+    stop: () => {
+      running = false;
+      if (request !== null) {win.cancelAnimationFrame(request); request = null;}
+      return current;
+    },
+    get count() {return count;},
+  };
+}

@@ -1,0 +1,46 @@
+import type {CatSystem2File} from "./content.js";
+import type {ConvertedMovie} from "./media.js";
+
+export type CatSystem2Pad = {connected: boolean; axes: readonly number[]; buttons: readonly Pick<GamepadButton, "pressed">[]};
+type InputBindings = {
+  gamepad(pads: readonly CatSystem2Pad[]): void;
+  acceptsKeyboard(event: KeyboardEvent): boolean;
+  keyboard(event: KeyboardEvent, down: boolean): void;
+  wheel(up: boolean): void;
+  releasePointer(): void;
+  releaseAll(): void;
+};
+export type CatSystem2Engine = {
+  readonly inputBindings: InputBindings;
+  initialize(options?: {checkpoint: unknown}): Promise<void>;
+  dispose(): Promise<void>;
+  step(count: number): Promise<void>;
+  render(): Promise<void>;
+  snapshot(): Promise<unknown>;
+  hover(x: number | null, y: number | null): void;
+  pointerButton(x: number, y: number, button: number, down: boolean): void;
+};
+type Game = {open(): Promise<void>};
+type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
+  audioContext: AudioContext; onClosed(): void};
+
+export type CatSystem2Core = {
+  CatSystem2: new (options: EngineOptions) => CatSystem2Engine;
+  GameFiles: new (files: Map<string, CatSystem2File>, options: {identity: string; convertedMovie?: ConvertedMovie}) => Game;
+  RangeFile: new (size: number, read: CatSystem2File["read"]) => CatSystem2File;
+  encodeCheckpointGraph(state: unknown, limit: number): Promise<Uint8Array>;
+  decodeCheckpointGraph(bytes: Uint8Array, limit: number): unknown;
+};
+
+export async function loadCatSystem2(runtimeBaseURL: string): Promise<CatSystem2Core> {
+  const base = new URL(runtimeBaseURL, location.href);
+  const [engine, filesystem, checkpoint] = await Promise.all(["engine.mjs", "files.mjs", "checkpoint.mjs"].map(async path =>
+    import(new URL(`src/${path}`, base).href) as Promise<Partial<CatSystem2Core>>));
+  const {CatSystem2} = engine, {GameFiles, RangeFile} = filesystem;
+  const {encodeCheckpointGraph, decodeCheckpointGraph} = checkpoint;
+  if (typeof CatSystem2 !== "function" || typeof GameFiles !== "function" || typeof RangeFile !== "function" ||
+    typeof encodeCheckpointGraph !== "function" || typeof decodeCheckpointGraph !== "function") {
+    throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
+  }
+  return {CatSystem2, GameFiles, RangeFile, encodeCheckpointGraph, decodeCheckpointGraph};
+}

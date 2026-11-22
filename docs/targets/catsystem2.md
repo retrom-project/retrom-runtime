@@ -6,4 +6,6 @@ The FILE_TREE index supplies the immutable game identity and the shared range re
 
 Optional browser-compatible movie conversions can travel with the prepared project. Place the core's prepared `provenance.json` and the listed MP4 or WebM outputs together under `_retrom/catsystem2-media/`. The complete imported tree binds those files to the launch. Before playback, Runtime verifies the original mounted resource against the recorded size and SHA-256 and checks the managed output against its digest. Playback obtains the prepared Blob through Content I/O and releases it when the core closes the clip.
 
+Direct playback of a complete mounted MP4 or WebM uses the same verified Blob lease. Reads within archives retain the mounted range selected by the core.
+
 The standard D-pad and analog stick supply the core's native directions when native gamepad input is enabled. When it is disabled, Runtime maps directions to the game's arrow keys and A to Enter. Actual keyboard presses retain their own input state, and the game's configuration still determines which keys it accepts.

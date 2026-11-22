@@ -12,7 +12,17 @@ export type MovieRange = {file: CatSystem2File; offset: number; size: number};
 export type MovieStream = {bytes: Uint8Array; sha256: string};
 export type ConvertedMovie = (name: string, hit: MovieRange | null, stream: MovieStream | null,
     canPlayType: (mime: string) => string) => Promise<PreparedMovie | null>;
-type Clip = {sourceSize: number; sourceSha256: string; mime: string; output: MountedCatSystem2File};
+type Clip = {path: string; mime: string; output: MountedCatSystem2File};
+
+export function mountedMovieSource(files: WeakMap<CatSystem2File, MountedCatSystem2File>, prepared?: ConvertedMovie): ConvertedMovie {
+  return async (name, hit, stream, canPlayType) => {
+    const converted = await prepared?.(name, hit, stream, canPlayType);
+    if (converted || stream || !hit || hit.offset !== 0 || hit.size !== hit.file.size) {return converted ?? null;}
+    const original = files.get(hit.file);
+    const mime = name.endsWith(".webm") ? "video/webm" : /\.(mp4|m4v)$/u.test(name) ? "video/mp4" : null;
+    return original && mime && canPlayType(mime) ? original.movieBlob(mime) : null;
+  };
+}
 
 export async function preparedMovies(files: ReadonlyMap<string, MountedCatSystem2File>, signal?: AbortSignal): Promise<ConvertedMovie | undefined> {
   const paths = [...files.keys()].filter(path => path.startsWith(sidecarDirectory));
@@ -22,12 +32,13 @@ export async function preparedMovies(files: ReadonlyMap<string, MountedCatSystem
   const verified = new WeakMap<CatSystem2File, Map<string, Promise<string>>>();
   return async (name, hit, stream, canPlayType) => {
     checkSignal(signal);
-    let clip = aliases.get(name);
-    if (stream) {
-      clip = clips.get(sourceKey(stream.bytes.length, stream.sha256));
-    } else if (clip && hit) {
-      if (clip.sourceSize !== hit.size || clip.sourceSha256 !== await retainedDigest(verified, hit, signal)) {invalid();}
-    } else {return null;}
+    const named = aliases.get(name);
+    const key = stream ? sourceKey(stream.bytes.length, stream.sha256) :
+      named && hit ? sourceKey(hit.size, await retainedDigest(verified, hit, signal)) : null;
+    if (key === null) {return null;}
+    const match = named?.get(key);
+    if (!stream && !match) {invalid();}
+    const clip = match ?? clips.get(key)?.find(candidate => canPlayType(candidate.mime));
     return clip && canPlayType(clip.mime) ? clip.output.movieBlob(clip.mime) : null;
   };
 }
@@ -43,23 +54,38 @@ async function readProvenance(metadata: MountedCatSystem2File | undefined, signa
 }
 
 function indexClips(records: readonly unknown[], files: ReadonlyMap<string, MountedCatSystem2File>, paths: readonly string[]) {
-  const aliases = new Map<string, Clip>(), clips = new Map<string, Clip>();
+  const aliases = new Map<string, Map<string, Clip>>(), clips = new Map<string, Clip[]>();
+  const sourceByOutput = new Map<string, string>();
   const unused = new Set(paths.filter(path => path !== provenance));
   for (const value of records) {
     const {path, sourceSize, sourceSha256, outputSha256, mime, sources} = parseClip(value);
     const output = files.get(path);
-    if (!output?.size || !unused.delete(path) || output.sha256 !== outputSha256) {invalid();}
-    const clip = {sourceSize, sourceSha256, mime, output};
-    for (const alias of sources) {
-      if (!canonicalPath(alias) || alias !== alias.toLowerCase() || aliases.has(alias)) {invalid();}
-      aliases.set(alias, clip);
+    const key = sourceKey(sourceSize, sourceSha256), previousKey = sourceByOutput.get(path);
+    if (!output?.size || output.sha256 !== outputSha256 || (previousKey !== undefined && previousKey !== key)) {invalid();}
+    unused.delete(path);
+    const clip = {path, mime, output};
+    registerAliases(aliases, sources, key, clip);
+    if (previousKey === undefined) {
+      const group = clips.get(key) ?? [];
+      group.push(clip);
+      clips.set(key, group);
+      sourceByOutput.set(path, key);
     }
-    const key = sourceKey(clip.sourceSize, clip.sourceSha256);
-    if (clips.has(key)) {invalid();}
-    clips.set(key, clip);
   }
   if (unused.size) {invalid();}
+  for (const group of clips.values()) {group.sort((left, right) => left.path < right.path ? -1 : 1);}
   return {aliases, clips};
+}
+
+function registerAliases(aliases: Map<string, Map<string, Clip>>, names: readonly unknown[], source: string, clip: Clip) {
+  for (const name of names) {
+    if (!canonicalPath(name) || name !== name.toLowerCase()) {invalid();}
+    const mappings = aliases.get(name) ?? new Map<string, Clip>();
+    const previous = mappings.get(source);
+    if (previous && (previous.mime !== clip.mime || previous.output.sha256 !== clip.output.sha256)) {invalid();}
+    if (!previous) {mappings.set(source, clip);}
+    aliases.set(name, mappings);
+  }
 }
 
 function parseClip(row: unknown) {

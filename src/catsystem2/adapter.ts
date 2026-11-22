@@ -3,10 +3,10 @@ import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapt
 import {abortable} from "../content-io/abort.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
-import {CatSystem2Content} from "./content.js";
+import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
 import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
-import {preparedMovies, sidecarDirectory} from "./media.js";
+import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
 
 export const catsystem2CheckpointFormat = "catsystem2-world-v1";
 export const catsystem2CheckpointLimit = 256 * 1024 * 1024;
@@ -71,10 +71,15 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (!prepare) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
       await withStartupTask(content.startup, "CORE_ASSETS", () => abortable(prepare({signal: content.signal}), content.signal));
     }
-    const convertedMovie = await preparedMovies(files, content.signal);
+    const prepared = await preparedMovies(files, content.signal);
+    const originals = new WeakMap<CatSystem2File, MountedCatSystem2File>();
     const mounted = new Map([...files].filter(([path]) => !path.startsWith(sidecarDirectory))
-      .map(([path, file]) => [path, new core.RangeFile(file.size, file.read)]));
-    const game = new core.GameFiles(mounted, {identity: parameters.contentDigest, convertedMovie});
+      .map(([path, file]) => {
+        const range = new core.RangeFile(file.size, file.read);
+        originals.set(range, file);
+        return [path, range];
+      }));
+    const game = new core.GameFiles(mounted, {identity: parameters.contentDigest, convertedMovie: mountedMovieSource(originals, prepared)});
     await game.open();
     content.signal?.throwIfAborted();
     target.append(surface);

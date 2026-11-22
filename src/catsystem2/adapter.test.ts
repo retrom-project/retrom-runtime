@@ -20,14 +20,16 @@ function fixture(scopedCore = true, preloaded = false) {
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {next = null;});
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
   const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
-    acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
+    acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn(), resetPhysicalDevices: vi.fn()};
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
-    render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state)};
+    render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state), cancelHostModal: vi.fn()};
   const decode = vi.fn(() => state), encode = vi.fn(async () => raw), prepareBrowserModules = vi.fn(async () => {});
-  const setup = {reportExit: vi.fn(), engine, decode, encode, prepareBrowserModules, input, target,
+  const construct = vi.fn();
+  const setup = {reportExit: vi.fn(), engine, decode, encode, prepareBrowserModules, construct, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
     modules: {CatSystem2: class {
       constructor(options: {storageNamespace: string}) {
+        construct(options);
         return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined};
       }
     }, GameFiles: class {async open() {}}, RangeFile: class {},
@@ -77,11 +79,66 @@ it("prepares the browser dependency instances before starting a preloaded game",
   const cold = fixture();
   await (await cold.mount()).exit();
   expect(cold.prepareBrowserModules).not.toHaveBeenCalled();
+  expect(cold.construct.mock.lastCall?.[0]).not.toHaveProperty("prepareSceneWorkers");
   const preloaded = fixture(true, true);
   preloaded.engine.initialize.mockImplementation(async () => {
     expect(preloaded.prepareBrowserModules).toHaveBeenCalledOnce();
   });
   await (await preloaded.mount()).exit();
+  expect(preloaded.construct.mock.lastCall?.[0]).toMatchObject({prepareSceneWorkers: false});
+});
+
+it("clears only restored physical key samples before delivering new gamepad input", async () => {
+  const first = fixture();
+  first.input.configuration.keys.enableJoypad = 0;
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await first.mount();
+  await first.tick(16);
+  const pressed = first.input.keyboard.mock.calls.map(([event]) => event.code);
+  expect(pressed).toEqual(["RetromGamepad40", "RetromGamepad13"]);
+  const captured = {...state, world: {chapter: 2, pressed}};
+  first.engine.snapshot.mockResolvedValue(captured);
+  await player.checkpoint();
+  await player.exit();
+  buttons[0].pressed = false; buttons[13].pressed = false;
+
+  const next = fixture(), physical = new Set<string>();
+  next.input.configuration.keys.enableJoypad = 0;
+  next.decode.mockReturnValue(captured);
+  next.engine.initialize.mockImplementation(async () => {for (const key of pressed) {physical.add(key);}});
+  next.input.resetPhysicalDevices.mockImplementation(() => physical.clear());
+  next.engine.render.mockImplementationOnce(async () => {expect(physical.size).toBe(0);});
+  const restored = await next.mount(raw);
+  expect(next.engine.initialize).toHaveBeenCalledWith({checkpoint: captured});
+  expect(next.input.resetPhysicalDevices).toHaveBeenCalledOnce();
+  expect(next.input.releaseAll).not.toHaveBeenCalled();
+  await next.tick(16);
+  expect(next.input.keyboard).not.toHaveBeenCalled();
+  buttons[0].pressed = true;
+  await next.tick(32);
+  expect(next.input.keyboard).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({keyCode: 13}), true);
+  await restored.exit();
+});
+
+it("cancels an in-flight native dialog and waits for its frame before disposing once", async () => {
+  const f = fixture();
+  let finishFrame: (() => void) | undefined;
+  let settled = false;
+  f.engine.step.mockImplementationOnce(async () => {
+    await new Promise<void>(resolve => {finishFrame = resolve;});
+    settled = true;
+  });
+  f.engine.cancelHostModal.mockImplementationOnce(() => finishFrame?.());
+  f.engine.dispose.mockImplementationOnce(async () => {expect(settled).toBe(true);});
+  const player = await f.mount();
+  await f.tick(16);
+  expect(f.engine.step).toHaveBeenCalledOnce();
+  const closing = player.exit(), duplicate = player.exit();
+  await Promise.resolve();
+  expect(f.engine.cancelHostModal).toHaveBeenCalledOnce();
+  await Promise.all([closing, duplicate]);
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
 });
 
 it("delivers D-pad and confirm to distinct native inputs and releases the device on exit", async () => {

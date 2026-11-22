@@ -38,7 +38,9 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const exit = () => closing ??= (async () => {
     stopped = true;
     input?.close(); content.signal?.removeEventListener("abort", cancel);
-    const completed = await Promise.allSettled([frames.stop(), operation, project.close()]);
+    const frame = frames.stop();
+    const modal = Promise.resolve().then(() => engine?.cancelHostModal?.());
+    const completed = await Promise.allSettled([modal, frame, operation, project.close()]);
     try {
       if (engine) {await engine.dispose();}
       else {await context?.close();}
@@ -88,10 +90,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     const unlock = () => {if (audio.state === "suspended") {void audio.resume().catch(() => {});}};
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
-    engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace});
-    if (engine.storageNamespace !== parameters.storageNamespace) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
+    engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
+      ...(content.contentSession.preloaded ? {prepareSceneWorkers: false} : {})});
+    if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function") {
+      throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
+    }
     await engine.initialize(checkpoint === null ? undefined : {checkpoint});
     content.signal?.throwIfAborted();
+    if (checkpoint !== null) {engine.inputBindings.resetPhysicalDevices();}
     await engine.render(); fit();
     input = installCatSystem2Input(frameWindow, canvas, engine);
     content.signal?.addEventListener("abort", cancel, {once: true});

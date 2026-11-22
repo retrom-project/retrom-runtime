@@ -1,6 +1,6 @@
 import {checkSignal} from "../content-io/abort.js";
 import {ContentIOError} from "../content-io/errors.js";
-import {validateReadBounds} from "../content-io/source.js";
+import {MAX_READ_BYTES, validateReadBounds} from "../content-io/source.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {LazyContentReader} from "../provider/lazy-reader.js";
 import {fetchMetadataJson, indexByteBudget} from "../provider/metadata.js";
@@ -41,15 +41,19 @@ export class CatSystem2Content {
       files.set(file.path, {size: file.sizeBytes, sha256: file.sha256,
         movieBlob: mime => this.openMovie(source, policy, file.sha256, mime), read: async (offset, count, requestSignal) => {
         checkSignal(signal); checkSignal(requestSignal);
-        validateReadBounds(file.sizeBytes, offset, count);
+        validateReadBounds(file.sizeBytes, offset, count, file.sizeBytes);
         const bytes = new Uint8Array(count);
         if (count === 0) {return bytes;}
         if (!reader) {
           reader = new LazyContentReader(session, source, policy, signal);
           this.readers.add(reader);
         }
-        const length = reader.tryReadInto(offset, bytes) ?? await reader.readInto(offset, bytes, requestSignal);
-        if (length !== count) {throw new ContentIOError("LENGTH_MISMATCH");}
+        for (let read = 0; read < count; read += MAX_READ_BYTES) {
+          const part = bytes.subarray(read, read + MAX_READ_BYTES), at = offset + read;
+          const length = reader.tryReadInto(at, part) ?? await reader.readInto(at, part, requestSignal);
+          if (length !== part.length) {throw new ContentIOError("LENGTH_MISMATCH");}
+          checkSignal(signal); checkSignal(requestSignal);
+        }
         return bytes;
       }});
     }

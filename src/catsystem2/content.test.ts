@@ -2,6 +2,7 @@ import {afterEach, expect, it, vi} from "vitest";
 import {rangePolicy} from "../provider/content-policies.js";
 import {contentHash} from "../runtime/identity.js";
 import {CatSystem2Content} from "./content.js";
+import {MAX_READ_BYTES} from "../content-io/source.js";
 
 const indexURL = new URL("/api/v1/runs/one/resources/index/game", location.href).href;
 const files = [{path: "config/startup.xml", sizeBytes: 24, sha256: "b".repeat(64),
@@ -13,7 +14,7 @@ const treeDigest = (entries = files) => contentHash(entries.map(file => ({...fil
 function fixture(entries = files) {
   const fetch = vi.fn(async () => Response.json({schemaVersion: 1, files: entries}));
   vi.stubGlobal("fetch", fetch);
-  const policy = rangePolicy("ASYNC", 16_000_000);
+  const policy = rangePolicy("ASYNC", 32 * 1024 * 1024);
   const reader = {sizeBytes: 10_000_000, readInto: vi.fn(async (offset: number, destination: Uint8Array) => {
     destination.fill(offset); return destination.length;
   }), tryReadInto: vi.fn(() => null), close: vi.fn(async () => {})};
@@ -39,6 +40,34 @@ it("validates the tree without reading bytes and reads exact ranges by the PRELO
   await f.content.close();
   expect(f.reader.close).toHaveBeenCalledOnce();
   await expect(archive.read(1, 1)).rejects.toThrow();
+});
+
+it("reads a larger core range in public Content I/O requests while preserving exact bytes", async () => {
+  const count = MAX_READ_BYTES + 7;
+  const entries = [...files.slice(0, 1), {...files[1], sizeBytes: count + 50}];
+  const f = fixture(entries);
+  const archive = (await f.content.load(indexURL, treeDigest(entries))).get("game.int")!;
+  f.reader.readInto.mockImplementationOnce(async (_offset, destination) => {
+    destination.fill(123); return destination.length;
+  });
+  const bytes = await archive.read(11, count);
+  expect(bytes.length).toBe(count);
+  expect([bytes[0], bytes[MAX_READ_BYTES - 1], bytes[MAX_READ_BYTES], bytes.at(-1)]).toEqual([123, 123, 11, 11]);
+  expect(f.reader.readInto.mock.calls.map(([offset, part]) => [offset, part.length])).toEqual([[11, MAX_READ_BYTES], [MAX_READ_BYTES + 11, 7]]);
+  await expect(archive.read(51, count)).rejects.toThrow("CONTENT_IO_BOUNDS");
+  await f.content.close();
+});
+
+it("stops a large logical read when its caller cancels between bounded requests", async () => {
+  const entries = [...files.slice(0, 1), {...files[1], sizeBytes: MAX_READ_BYTES + 10}];
+  const f = fixture(entries), controller = new AbortController();
+  const archive = (await f.content.load(indexURL, treeDigest(entries))).get("game.int")!;
+  f.reader.readInto.mockImplementationOnce(async (_offset, destination) => {
+    controller.abort(); return destination.length;
+  });
+  await expect(archive.read(0, MAX_READ_BYTES + 10, controller.signal)).rejects.toThrow("CONTENT_IO_ABORTED");
+  expect(f.reader.readInto).toHaveBeenCalledOnce();
+  await f.content.close();
 });
 
 it.each(["changed digest", "case collision", "external origin"]) ("rejects an index with %s before opening readers", async issue => {

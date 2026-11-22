@@ -26,5 +26,6 @@ export function buildProviderBundle(input: ProviderBundleInput): Promise<Provide
 export function verifyProviderBundle(bundleRoot: string): Promise<void>;
 export function providerBundleSha256(bundleRoot: string): Promise<string>;
 export function deterministicTarGz(entries: Array<[string, Uint8Array]>): Buffer;
-export function readDeterministicTarGz(bytes: Uint8Array): Array<[string, Buffer]>;
+export function readDeterministicTarGz(bytes: Uint8Array,
+    options?: {maxOutputLength?: number; allowRecordPadding?: boolean}): Array<[string, Buffer]>;
 export function providerMediaType(path: string): string;

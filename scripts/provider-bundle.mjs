@@ -150,16 +150,18 @@ export function deterministicTarGz(entries) {
 }
 
 /** Reads only the exact format written by deterministicTarGz; anything else is rejected. */
-export function readDeterministicTarGz(bytes) {
+export function readDeterministicTarGz(bytes, {maxOutputLength, allowRecordPadding = false} = {}) {
   let tar;
-  try {tar = gunzipSync(bytes);} catch {unsafe();}
+  try {tar = gunzipSync(bytes, {maxOutputLength});} catch {unsafe();}
   const entries = [];
   let offset = 0;
   for (;;) {
     if (offset + 512 > tar.byteLength) {unsafe();}
     const header = tar.subarray(offset, offset + 512);
     if (header.every((value) => value === 0)) {
-      if (offset + 1024 !== tar.byteLength || !tar.subarray(offset).every((value) => value === 0)) {unsafe();}
+      const padding = tar.byteLength - offset;
+      if (padding < 1024 || (!allowRecordPadding && padding !== 1024) ||
+        padding % 512 !== 0 || !tar.subarray(offset).every((value) => value === 0)) {unsafe();}
       break;
     }
     const name = readText(header, 0, 100), prefix = readText(header, 345, 155);

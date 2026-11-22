@@ -26,14 +26,16 @@ export type CatSystem2Engine = {
   pointerButton(x: number, y: number, button: number, down: boolean): void;
 };
 type Game = {open(): Promise<void>};
+export type CatSystem2SceneWorkers = {close(): void};
 type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
-  audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean; onClosed(): void};
+  audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean;
+  sceneWorkers?: CatSystem2SceneWorkers; onClosed(): void};
 
 export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;
   GameFiles: new (files: Map<string, CatSystem2File>, options: {identity: string; convertedMovie?: ConvertedMovie}) => Game;
   RangeFile: new (size: number, read: CatSystem2File["read"]) => CatSystem2File;
-  prepareBrowserModules?(options: {signal?: AbortSignal}): Promise<void>;
+  prepareBrowserModules?(options: {signal?: AbortSignal; prepareSceneWorkers?: boolean}): Promise<CatSystem2SceneWorkers | undefined>;
   encodeCheckpointGraph(state: unknown, limit: number): Promise<Uint8Array>;
   decodeCheckpointGraph(bytes: Uint8Array, limit: number): unknown;
 };

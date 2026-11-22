@@ -4,7 +4,7 @@ import {abortable} from "../content-io/abort.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
-import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core} from "./core.js";
+import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSystem2SceneWorkers} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
 import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
 
@@ -22,6 +22,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
+  let startupWorkers: CatSystem2SceneWorkers | undefined;
   let stopped = false, nativeClosed = false, operation = Promise.resolve();
   let closing: Promise<void> | undefined;
   const frames = frameLoop(frameWindow, {
@@ -40,7 +41,10 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     input?.close(); content.signal?.removeEventListener("abort", cancel);
     const frame = frames.stop();
     const modal = Promise.resolve().then(() => engine?.cancelHostModal?.());
-    const completed = await Promise.allSettled([modal, frame, operation, project.close()]);
+    const abandonedWorkers = startupWorkers;
+    startupWorkers = undefined;
+    const workers = Promise.resolve().then(() => abandonedWorkers?.close());
+    const completed = await Promise.allSettled([modal, frame, operation, project.close(), workers]);
     try {
       if (engine) {await engine.dispose();}
       else {await context?.close();}
@@ -71,7 +75,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     if (content.contentSession.preloaded) {
       const prepare = core.prepareBrowserModules;
       if (!prepare) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
-      await withStartupTask(content.startup, "CORE_ASSETS", () => abortable(prepare({signal: content.signal}), content.signal));
+      const signal = content.signal;
+      await withStartupTask(content.startup, "CORE_ASSETS", () => abortable(prepare({signal, prepareSceneWorkers: true}).then(workers => {
+        if (signal?.aborted || stopped) {workers?.close();}
+        else {startupWorkers = workers;}
+      }), signal));
     }
     const prepared = await preparedMovies(files, content.signal);
     const originals = new WeakMap<CatSystem2File, MountedCatSystem2File>();
@@ -91,10 +99,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
-      ...(content.contentSession.preloaded ? {prepareSceneWorkers: false} : {})});
+      ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
     if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function") {
       throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
     }
+    startupWorkers = undefined;
     await engine.initialize(checkpoint === null ? undefined : {checkpoint});
     content.signal?.throwIfAborted();
     if (checkpoint !== null) {engine.inputBindings.resetPhysicalDevices();}

@@ -307,6 +307,7 @@
     "src/native/scene-history.mjs",
     "src/native/scene-image-preparation.mjs",
     "src/native/scene-voice-preparation.mjs",
+    "src/native/scene-workers.mjs",
     "src/native/screen-capture.mjs",
     "src/native/screen-effect-geometry.mjs",
     "src/native/screen-effect-pixels.mjs",

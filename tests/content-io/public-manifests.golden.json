@@ -8974,6 +8974,7 @@
           "assets/catsystem2_web/src/native/scene-history.mjs",
           "assets/catsystem2_web/src/native/scene-image-preparation.mjs",
           "assets/catsystem2_web/src/native/scene-voice-preparation.mjs",
+          "assets/catsystem2_web/src/native/scene-workers.mjs",
           "assets/catsystem2_web/src/native/screen-capture.mjs",
           "assets/catsystem2_web/src/native/screen-effect-geometry.mjs",
           "assets/catsystem2_web/src/native/screen-effect-pixels.mjs",

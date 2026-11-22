@@ -12,7 +12,7 @@ const contentDigest = contentHash(index.files.map(file => ({...file, name: file.
 const storageNamespace = `33333333-3333-4333-8333-333333333333:PRODUCT:${contentDigest}`;
 const state = {format: "catsystem2-web", sourceIdentity: contentDigest, world: {chapter: 2}};
 
-function fixture(scopedCore = true, preloaded = false) {
+function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   const target = document.createElement("div");
   document.body.append(target);
   let next: FrameRequestCallback | null = null;
@@ -23,23 +23,25 @@ function fixture(scopedCore = true, preloaded = false) {
     acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn(), resetPhysicalDevices: vi.fn()};
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
     render: vi.fn(async () => {}), step: vi.fn(async () => {}), snapshot: vi.fn(async () => state), cancelHostModal: vi.fn()};
-  const decode = vi.fn(() => state), encode = vi.fn(async () => raw), prepareBrowserModules = vi.fn(async () => {});
+  const decode = vi.fn(() => state), encode = vi.fn(async () => raw);
+  const prepareBrowserModules = vi.fn(async (): Promise<{close(): void} | undefined> => undefined);
+  const openGame = vi.fn(async () => {});
   const construct = vi.fn();
-  const setup = {reportExit: vi.fn(), engine, decode, encode, prepareBrowserModules, construct, input, target,
+  const setup = {reportExit: vi.fn(), engine, decode, encode, prepareBrowserModules, openGame, construct, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
     modules: {CatSystem2: class {
       constructor(options: {storageNamespace: string}) {
         construct(options);
         return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined};
       }
-    }, GameFiles: class {async open() {}}, RangeFile: class {},
+    }, GameFiles: class {open = openGame;}, RangeFile: class {},
       encodeCheckpointGraph: encode, decodeCheckpointGraph: decode, prepareBrowserModules} as unknown as CatSystem2Core,
   };
   const audio = {state: "running", close: vi.fn(async () => {})};
   const session = {preloaded, inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
   return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
     indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace,
-  }, target, window, restore, {assetIndex: {}, contentSession: session}, setup.reportExit, {
+  }, target, window, restore, {assetIndex: {}, contentSession: session, signal}, setup.reportExit, {
     load: async () => setup.modules, audio: () => audio as unknown as AudioContext,
   })};
 }
@@ -81,11 +83,38 @@ it("prepares the browser dependency instances before starting a preloaded game",
   expect(cold.prepareBrowserModules).not.toHaveBeenCalled();
   expect(cold.construct.mock.lastCall?.[0]).not.toHaveProperty("prepareSceneWorkers");
   const preloaded = fixture(true, true);
+  const sceneWorkers = {close: vi.fn()};
+  preloaded.prepareBrowserModules.mockResolvedValueOnce(sceneWorkers);
   preloaded.engine.initialize.mockImplementation(async () => {
     expect(preloaded.prepareBrowserModules).toHaveBeenCalledOnce();
   });
   await (await preloaded.mount()).exit();
-  expect(preloaded.construct.mock.lastCall?.[0]).toMatchObject({prepareSceneWorkers: false});
+  expect(preloaded.prepareBrowserModules).toHaveBeenCalledExactlyOnceWith({signal: undefined, prepareSceneWorkers: true});
+  expect(preloaded.construct.mock.lastCall?.[0]).toMatchObject({prepareSceneWorkers: false, sceneWorkers});
+  expect(sceneWorkers.close).not.toHaveBeenCalled();
+});
+
+it("closes prepared workers when game opening fails before engine ownership", async () => {
+  const f = fixture(true, true), sceneWorkers = {close: vi.fn()};
+  f.prepareBrowserModules.mockResolvedValueOnce(sceneWorkers);
+  f.openGame.mockRejectedValueOnce(new Error("game could not open"));
+  await expect(f.mount()).rejects.toThrow("game could not open");
+  expect(f.construct).not.toHaveBeenCalled();
+  expect(sceneWorkers.close).toHaveBeenCalledOnce();
+});
+
+it("closes any prepared workers delivered after startup was cancelled", async () => {
+  const controller = new AbortController(), sceneWorkers = {close: vi.fn()};
+  const f = fixture(true, true, controller.signal);
+  let resolve: (value: typeof sceneWorkers) => void = () => {};
+  f.prepareBrowserModules.mockImplementationOnce(() => new Promise(settle => {resolve = settle;}));
+  const mounting = expect(f.mount()).rejects.toThrow("CONTENT_IO_ABORTED");
+  await vi.waitFor(() => expect(f.prepareBrowserModules).toHaveBeenCalledOnce());
+  controller.abort();
+  await mounting;
+  resolve(sceneWorkers);
+  await vi.waitFor(() => expect(sceneWorkers.close).toHaveBeenCalledOnce());
+  expect(f.construct).not.toHaveBeenCalled();
 });
 
 it("clears only restored physical key samples before delivering new gamepad input", async () => {

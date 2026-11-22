@@ -9,7 +9,7 @@ import {stageCoreDevelopmentInput, validCoreDevelopmentInput} from "./core-devel
 import {emulatorJsCandidateSource, readEmulatorJsCoreCandidate} from "./emulatorjs-core-candidate.mjs";
 
 // Explicit, already-built candidates only. This path never compiles a core or changes a catalog.
-export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, assetIndex) {
+export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, assetIndex, candidateAssets) {
   let selection;
   try {
     selection = JSON.parse((await regular(join(outputRoot, "core-inputs.json"))).toString("utf8"));
@@ -24,7 +24,7 @@ export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, 
   for (const core of selection.cores) {
     if (!exact(core, ["id", "directory"]) || typeof core.directory !== "string" || !isAbsolute(core.directory)) {invalid();}
     if (providerId === "retrom-runtime") {
-      result.push(...await readRuntimeCore(core, staging, assetIndex));
+      result.push(...await readRuntimeCore(core, staging, assetIndex, candidateAssets));
       continue;
     }
     const candidateSource = emulatorJsCandidateSource(emulatorJsSourceCatalog, core.id);
@@ -81,11 +81,11 @@ export function requireBaseContentPairs(targets, files) {
   }
 }
 
-async function readRuntimeCore(core, staging, baseFiles) {
+async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   const catalog = await loadProviderSources(new URL("../", import.meta.url));
   const declared = [...catalog.upstreamReleases, ...catalog.developmentInputs ?? []].find(source => source.id === core.id);
   if (!declared) {invalid();}
-  const source = {id: declared.id, repository: declared.repository,
+  const source = declared.distribution ? declared : {id: declared.id, repository: declared.repository,
     upstreamCommit: declared.upstreamCommit ?? declared.commit, adapterAbi: declared.adapterAbi,
     assets: declared.assets.map(({filename, output, maxSizeBytes}) => ({filename, output, maxSizeBytes}))};
   if (!validCoreDevelopmentInput(source)) {invalid();}
@@ -94,14 +94,17 @@ async function readRuntimeCore(core, staging, baseFiles) {
   // every byte of these tools/DATs as part of the complete candidate below.
   const offlineAssets = new Set(["runtime/butterscotch/butterscotch-meta.mjs",
     "runtime/butterscotch/butterscotch-meta.wasm", "runtime/mame/mame-arcade.xml"]);
-  const publicAssets = source.assets.filter(asset => !offlineAssets.has(asset.output));
+  const publicAssets = source.distribution ? [] : source.assets.filter(asset => !offlineAssets.has(asset.output));
   if (publicAssets.some(asset => !Object.hasOwn(baseFiles, publicPath(asset.output)))) {invalid();}
   const destination = join(staging, core.id);
   // Validate the complete candidate, including the license, with the same
   // closed file set, ABI, sizes and hashes used by candidate aggregation.
-  await stageCoreDevelopmentInput(source, core.directory, pathToFileURL(`${destination}/`));
-  return Promise.all(publicAssets.map(async asset => ({
-    path: publicPath(asset.output), contents: await readFile(join(destination, asset.output)),
+  const outputs = (await stageCoreDevelopmentInput(source, core.directory, pathToFileURL(`${destination}/`)))
+    .filter(path => !offlineAssets.has(path));
+  if (source.distribution && outputs.some(output => !Object.hasOwn(baseFiles, publicPath(output)) &&
+    !(candidateAssets && (output.startsWith("licenses/") || candidateAssets.has(publicPath(output)))))) {invalid();}
+  return Promise.all(outputs.map(async output => ({
+    path: publicPath(output), contents: await readFile(join(destination, output)),
   })));
 }
 

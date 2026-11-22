@@ -108,7 +108,14 @@ describe("independent package boundary", () => {
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs ?? []).toEqual([]);
+    expect(sources.developmentInputs).toEqual([expect.objectContaining({id: "catsystem2_web",
+      repository: "https://github.com/retrom-project/catsystem2-web", adapterAbi: "catsystem2-web-standalone"})]);
+    for (const source of sources.developmentInputs) {
+      expect(validCoreDevelopmentInput(source)).toBe(true);
+      expect(source).not.toHaveProperty("tag");
+      expect(source).not.toHaveProperty("upstreamCommit");
+    }
+    expect(() => assertScummvmCandidateMode(sources.developmentInputs, true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g5f358ef1360b-r4",

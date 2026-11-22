@@ -1239,5 +1239,12 @@
     "contentKinds": [
       "SIGLUS_PROJECT"
     ]
+  },
+  {
+    "coreId": "catsystem2_web",
+    "providerId": "retrom-runtime",
+    "targetId": "catsystem2",
+    "platformIds": ["catsystem2"],
+    "contentKinds": ["CATSYSTEM2_PROJECT"]
   }
 ]

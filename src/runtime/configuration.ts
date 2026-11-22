@@ -40,7 +40,7 @@ function validateRpgContent(value: Record<string, unknown>): void {
 
 function parseContent(value: unknown): RuntimeContent {
   if (!object(value) || typeof value.kind !== "string") {configurationFailure();}
-  if (value.kind === "SCUMMVM_PROJECT") {
+  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT") {
     if (!exact(value, ["kind"])) {configurationFailure();}
   } else if (value.kind === "DOS_BUNDLE") {
     if (!exact(value, ["kind", "entryFile"], ["entryPath"]) || !logicalPath(value.entryFile) ||
@@ -52,6 +52,7 @@ function parseContent(value: unknown): RuntimeContent {
 }
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
+  if (config.content.kind === "CATSYSTEM2_PROJECT") {validateCatSystem2Files(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -63,5 +64,12 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
     for (const path of core.parentFiles ?? []) {
       if (!paths.has(path)) {configurationFailure("RUNTIME_PARENT_MISSING", {logicalKey: path});}
     }
+  }
+}
+
+export function validateCatSystem2Files(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  if (new Set(keys).size !== keys.length || !files.some(file => file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))) {
+    configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");
   }
 }

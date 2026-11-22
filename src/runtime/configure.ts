@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration} from "./configuration.js";
+import {parseRuntimeConfiguration, validateCatSystem2Files} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -58,6 +58,9 @@ function constructContent(input: ConfigureRequest): RuntimeContent {
   switch (input.platformId) {
   case "rpgmaker": return rpgContent(input);
   case "scummvm": return {kind: "SCUMMVM_PROJECT"};
+  case "catsystem2":
+    validateCatSystem2Files(input.files);
+    return {kind: "CATSYSTEM2_PROJECT"};
   case "dos": return dosContent(input);
   case "arcade": return {kind: "ARCADE", entryFile: arcadeEntry(input).logicalKey};
   case "ons": return {kind: "ONS_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)nscript\.dat$/u, /(?:^|\/)nscr_sec\.dat$/u, /(?:^|\/)0\.txt$/u, /(?:^|\/)00\.txt$/u]).logicalKey};

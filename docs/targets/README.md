@@ -36,6 +36,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [MV desktop plugin boundary](rpgmaker-mv.md) | Additional behavior for `rpgmaker-mv` |
 | [Visual novel engines](visual-novels.md) | `onscripter-yuri`, `kirikiri2-kag`, `tyranoscript` |
 | [SiglusEngine](siglus.md) | `siglus` |
+| [CatSystem2 Web](catsystem2.md) | `catsystem2` development candidate |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |
 | [JavaScript computer emulators](computer-runtimes.md) | `apple2-apple2js`, `bbc-jsbeeb`, `samcoupe` |
 | [MAME machine families](mame-apple2.md) | `mame-apple2`, `mame-apple2e`, `mame-atom`, `mame-pv1000`, `mame-sg1000`, `mame-coleco` |

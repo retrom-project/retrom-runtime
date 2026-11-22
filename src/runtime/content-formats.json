@@ -128,6 +128,10 @@
       "source": "cap32_libretro.info",
       "sourceSha256": "7ef5d3ad67d195a5dc87ed62d9edf6732169cbde6da045583cc81a1264aad6fb"
     },
+    "catsystem2_web": {
+      "extensions": ["exe", "int", "lst", "xml"],
+      "source": "runtime-owned adapter input formats"
+    },
     "crocods": {
       "extensions": [
         "dsk",

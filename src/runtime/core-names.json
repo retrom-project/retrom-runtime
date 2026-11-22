@@ -414,5 +414,9 @@
   {
     "id": "siglus",
     "displayName": "SiglusEngine (siglus_rs)"
+  },
+  {
+    "id": "catsystem2_web",
+    "displayName": "CatSystem2 Web"
   }
 ]

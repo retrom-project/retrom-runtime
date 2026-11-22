@@ -9,9 +9,10 @@ const raw = Uint8Array.of(40, 41, 42);
 const index = {schemaVersion: 1, files: [{path: "game.exe", sizeBytes: 10, sha256: "a".repeat(64),
   mediaType: "application/octet-stream", url: "/fixture/game.exe"}]};
 const contentDigest = contentHash(index.files.map(file => ({...file, name: file.path, logicalKey: file.path})), "TREE");
+const storageNamespace = `33333333-3333-4333-8333-333333333333:PRODUCT:${contentDigest}`;
 const state = {format: "catsystem2-web", sourceIdentity: contentDigest, world: {chapter: 2}};
 
-function fixture() {
+function fixture(scopedCore = true) {
   const target = document.createElement("div");
   document.body.append(target);
   let next: FrameRequestCallback | null = null;
@@ -25,13 +26,17 @@ function fixture() {
   const decode = vi.fn(() => state), encode = vi.fn(async () => raw);
   const setup = {reportExit: vi.fn(), engine, decode, encode, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
-    modules: {CatSystem2: class {constructor() {return engine;}}, GameFiles: class {async open() {}}, RangeFile: class {},
+    modules: {CatSystem2: class {
+      constructor(options: {storageNamespace: string}) {
+        return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined};
+      }
+    }, GameFiles: class {async open() {}}, RangeFile: class {},
       encodeCheckpointGraph: encode, decodeCheckpointGraph: decode} as unknown as CatSystem2Core,
   };
   const audio = {state: "running", close: vi.fn(async () => {})};
   const session = {inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
   return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
-    indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/",
+    indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace,
   }, target, window, restore, {assetIndex: {}, contentSession: session}, setup.reportExit, {
     load: async () => setup.modules, audio: () => audio as unknown as AudioContext,
   })};
@@ -59,6 +64,12 @@ it("rejects a wrong-world restore instead of starting a new game", async () => {
   const f = fixture();
   f.decode.mockReturnValue({...state, sourceIdentity: "b".repeat(64)});
   await expect(f.mount(raw)).rejects.toThrow("RUNTIME_CATSYSTEM2_CHECKPOINT_INVALID");
+  expect(f.engine.initialize).not.toHaveBeenCalled();
+});
+
+it("does not initialize a core that would open unscoped browser storage", async () => {
+  const f = fixture(false);
+  await expect(f.mount()).rejects.toThrow("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
   expect(f.engine.initialize).not.toHaveBeenCalled();
 });
 

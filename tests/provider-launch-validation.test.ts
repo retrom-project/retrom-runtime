@@ -8,7 +8,7 @@ import {targetEnvelope} from "./provider-fixtures.js";
 describe("current Provider launch boundary", () => {
   it.each(retromRuntimeProviderDefinition.targets.map((target) => target.id))(
     "accepts %s with only its declared inputs", async (id) => {
-      const player = await createRuntime(targetEnvelope(id), hostFixture());
+      const player = await createRuntime(targetEnvelope(id), hostFixture({storageOwner: "33333333-3333-4333-8333-333333333333"}));
       expect(player.getState()).toBe("CREATED");
       expect(player.getCapabilities().checkpoint).toBe(true);
       expect(player.getCapabilities().standardGamepad).toBe(true);

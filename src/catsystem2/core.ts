@@ -14,6 +14,7 @@ type InputBindings = {
 };
 export type CatSystem2Engine = {
   readonly inputBindings: InputBindings;
+  readonly storageNamespace: string | undefined;
   initialize(options?: {checkpoint: unknown}): Promise<void>;
   dispose(): Promise<void>;
   step(count: number): Promise<void>;
@@ -24,7 +25,7 @@ export type CatSystem2Engine = {
 };
 type Game = {open(): Promise<void>};
 type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
-  audioContext: AudioContext; onClosed(): void};
+  audioContext: AudioContext; storageNamespace: string; onClosed(): void};
 
 export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;

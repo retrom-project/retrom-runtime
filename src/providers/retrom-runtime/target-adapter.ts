@@ -38,6 +38,7 @@ import * as parameters from "./target-parameters.js";
 import type {ContentSessionClient} from "../../content-io/client.js";
 export type TargetMountContext = {
   touchGamepadEnabled?: boolean;
+  storageOwner?: string;
   startup?: import("../../provider/startup.js").StartupTasks;
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void;
   requestStartupInteraction?: (interaction: import("../../provider/module-api.js").RuntimeStartupInteractionV1) => Promise<string>;
@@ -68,7 +69,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   const reportFailure = failureReporter(context);
   switch (adapter.kind) {
   case "CATSYSTEM2_WEB":
-    return mountCatSystem2(parameters.catsystem2(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+    return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SIGLUS_WEB":
     return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "NXENGINE_WEB":

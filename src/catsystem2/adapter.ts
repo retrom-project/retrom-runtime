@@ -9,7 +9,7 @@ import {preparedMovies, sidecarDirectory} from "./media.js";
 export const catsystem2CheckpointFormat = "catsystem2-world-v1";
 export const catsystem2CheckpointLimit = 256 * 1024 * 1024;
 
-export type CatSystem2Parameters = {indexURL: string; contentDigest: string; runtimeBaseURL: string};
+export type CatSystem2Parameters = {indexURL: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string};
 type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
 const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => new (win as Window & {AudioContext: typeof AudioContext}).AudioContext()};
 
@@ -76,7 +76,8 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     const unlock = () => {if (audio.state === "suspended") {void audio.resume().catch(() => {});}};
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
-    engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed});
+    engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace});
+    if (engine.storageNamespace !== parameters.storageNamespace) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
     await engine.initialize(checkpoint === null ? undefined : {checkpoint});
     content.signal?.throwIfAborted();
     await engine.render(); fit();

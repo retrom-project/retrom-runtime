@@ -107,6 +107,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
         },
         assetIndex: this.assetIndex, contentSession,
         touchGamepadEnabled: this.host.touchGamepadEnabled ?? true,
+        storageOwner: this.host.storageOwner,
         signal: this.host.signal,
         reportFailure: (error) => {void this.fail(error);},
         frame: frame?.element,

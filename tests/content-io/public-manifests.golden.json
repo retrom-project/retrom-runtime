@@ -8890,6 +8890,7 @@
           "assets/catsystem2_web/src/native/font-catalog.mjs",
           "assets/catsystem2_web/src/native/gallery-tables.mjs",
           "assets/catsystem2_web/src/native/gallery.mjs",
+          "assets/catsystem2_web/src/native/game-save.mjs",
           "assets/catsystem2_web/src/native/geometry.mjs",
           "assets/catsystem2_web/src/native/global-strings.mjs",
           "assets/catsystem2_web/src/native/graphics-device.mjs",

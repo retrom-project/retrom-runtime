@@ -16,6 +16,7 @@ type InputBindings = {
 export type CatSystem2Engine = {
   readonly inputBindings: InputBindings;
   readonly storageNamespace: string | undefined;
+  readonly importedGameSaveRevision: string | null;
   initialize(options: {gameSave: readonly CatSystem2SaveFile[] | null; signal: AbortSignal}): Promise<void>;
   gameSaveStatus(): {progress: boolean; revision: string; busy?: boolean};
   exportGameSave(options?: {signal?: AbortSignal}): Promise<{files: readonly CatSystem2SaveFile[]; revision: string} | null>;

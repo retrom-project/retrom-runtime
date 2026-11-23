@@ -24,6 +24,7 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
     acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
   const native = {progress: false, revision: "0", busy: false};
+  const seeded = {revision: null as string | null};
   const nativeFiles = [{...slot}];
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
     render: vi.fn(async () => {}), step: vi.fn(async () => {}), cancelHostModal: vi.fn(),
@@ -32,12 +33,13 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   const prepareBrowserModules = vi.fn(async (): Promise<{close(): void} | undefined> => undefined);
   const openGame = vi.fn(async () => {});
   const construct = vi.fn();
-  const setup = {reportExit: vi.fn(), engine, native, nativeFiles, prepareBrowserModules, openGame, construct, input, target,
+  const setup = {reportExit: vi.fn(), engine, native, seeded, nativeFiles, prepareBrowserModules, openGame, construct, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
     modules: {CatSystem2: class {
       constructor(options: {storageNamespace: string}) {
         construct(options);
-        return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined};
+        return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined,
+          get importedGameSaveRevision() {return seeded.revision;}};
       }
     }, GameFiles: class {open = openGame;}, RangeFile: class {}, prepareBrowserModules} as unknown as CatSystem2Core,
   };
@@ -69,6 +71,7 @@ it("exports original save files through one Provider gzip and installs them befo
   const second = fixture();
   second.engine.initialize.mockImplementationOnce(async () => {
     Object.assign(second.native, {progress: true, revision: "restored"});
+    second.seeded.revision = "restored";
   });
   second.engine.render.mockImplementationOnce(async () => {
     expect(second.engine.initialize).toHaveBeenCalledOnce();
@@ -147,6 +150,7 @@ it("restores only files and uses fresh physical devices in the next native game"
 
   const next = fixture();
   next.input.configuration.keys.enableJoypad = 0;
+  next.seeded.revision = "0";
   const restored = await next.mount(captured.bytes);
   expect(next.engine.initialize).toHaveBeenCalledWith({gameSave: [slot], signal: expect.any(AbortSignal)});
   expect(next.input.releaseAll).not.toHaveBeenCalled();
@@ -171,6 +175,31 @@ it("only acknowledges the exact exported revision after host durability and reta
   await player.acknowledgeCheckpoint?.(second);
   await player.acknowledgeCheckpoint?.(first);
   expect(player.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+  await player.exit();
+});
+
+it("keeps progress written by the original startup after the selected save was seeded", async () => {
+  const f = fixture();
+  f.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(f.native, {progress: true, revision: "first-boot-write"});
+    f.seeded.revision = "selected-save-seed";
+  });
+  const player = await f.mount(encodeCatSystem2GameSave(contentDigest, [slot]));
+  expect(player.getCheckpointAvailability()).toMatchObject({available: true, revision: "first-boot-write"});
+  const exported = await player.checkpoint({intent: "EXPORT"});
+  await player.acknowledgeCheckpoint?.(exported);
+  expect(player.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+  await player.exit();
+});
+
+it("reports BUSY throughout the core's save operation before revealing committed progress", async () => {
+  const f = fixture(), player = await f.mount();
+  f.native.busy = true;
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "BUSY", save: saveControls});
+  await expect(player.checkpoint()).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+  expect(f.engine.exportGameSave).not.toHaveBeenCalled();
+  Object.assign(f.native, {busy: false, progress: true, revision: "committed"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "committed", save: saveControls});
   await player.exit();
 });
 

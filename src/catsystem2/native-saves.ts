@@ -21,7 +21,10 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
   return {
     gameSave, availability,
     restored(engine: CatSystem2Engine) {
-      if (gameSave !== null) {acknowledged = engine.gameSaveStatus().revision;}
+      if (gameSave === null) {return;}
+      const imported = engine.importedGameSaveRevision;
+      if (typeof imported !== "string" || !imported) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
+      acknowledged = imported;
     },
     async export(engine: CatSystem2Engine): Promise<RuntimeCheckpoint> {
       signal.throwIfAborted();

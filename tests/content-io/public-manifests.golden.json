@@ -9115,12 +9115,12 @@
           "volume": false
         },
         "checkpoint": {
-          "maxBytes": 268435456,
+          "maxBytes": 134217728,
           "readFormats": [
-            "catsystem2-world-v1-storage-v1"
+            "catsystem2-native-save-v1-storage-v1"
           ],
-          "writeFormat": "catsystem2-world-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "catsystem2-native-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "CatSystem2",
         "id": "catsystem2",

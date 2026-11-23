@@ -17,7 +17,7 @@ describe("unified runtime facts", () => {
     expect(runtimeBindings).toHaveLength(112);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
   });
-  it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and INSTANT checkpoint", () => {
+  it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {
     const directory = {platformId: "catsystem2", defaultCoreId: "catsystem2_web", allowedCoreIds: ["catsystem2_web"]};
     const files = [file("original.exe"), file("data/game.int"), file("patch/config/startup.xml")];
     const config = configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files});
@@ -26,7 +26,7 @@ describe("unified runtime facts", () => {
     expect(prepared).toMatchObject({coreId: "catsystem2_web", providerId: "retrom-runtime", targetId: "catsystem2",
       romHash: contentHash(files, "TREE"), coreFingerprint: fingerprint,
       capabilities: {contentLoading: "ON_DEMAND_AND_PRELOAD", standardGamepad: true},
-      checkpoint: {semantics: "INSTANT", writeFormat: "catsystem2-world-v1-storage-v1"}});
+      checkpoint: {semantics: "GAME_SAVE", writeFormat: "catsystem2-native-save-v1-storage-v1"}});
     expect(prepared.resources).toEqual([{role: "game", kind: "FILE_TREE", ordinal: 0,
       files: files.map(file => file.logicalKey), paths: Object.fromEntries(files.map(file => [file.logicalKey, file.logicalKey]))}]);
     expect(() => configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files: files.slice(1)}))

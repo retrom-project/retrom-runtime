@@ -7,9 +7,7 @@ import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from
 import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSystem2SceneWorkers} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
 import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
-
-export const catsystem2CheckpointFormat = "catsystem2-world-v1";
-export const catsystem2CheckpointLimit = 256 * 1024 * 1024;
+import {catSystem2NativeSaves} from "./native-saves.js";
 
 export type CatSystem2Parameters = {indexURL: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string};
 type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
@@ -18,13 +16,16 @@ const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => n
 export async function mountCatSystem2(parameters: CatSystem2Parameters, target: HTMLElement, frameWindow: Window,
     restore: Uint8Array | null, content: AdapterContentOptions, reportExit: RuntimeExitReporter,
     dependencies: Dependencies = defaultDependencies): Promise<MountedRuntimeAdapter> {
+  const saveCancellation = new AbortController();
+  const saveSignal = content.signal ? AbortSignal.any([content.signal, saveCancellation.signal]) : saveCancellation.signal;
+  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal);
   const project = new CatSystem2Content(content);
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
   let startupWorkers: CatSystem2SceneWorkers | undefined;
   let stopped = false, nativeClosed = false, operation = Promise.resolve();
-  let closing: Promise<void> | undefined;
+  let closing: Promise<void> | undefined, finalizing: Promise<void> | undefined;
   const frames = frameLoop(frameWindow, {
     active: () => !stopped && !nativeClosed,
     frame: async count => {
@@ -37,14 +38,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     failure: error => {if (!stopped) {content.onFailure?.(asError(error));}},
   });
   const exit = () => closing ??= (async () => {
-    stopped = true;
+    stopped = true; saveCancellation.abort();
     input?.close(); content.signal?.removeEventListener("abort", cancel);
     const frame = frames.stop();
     const modal = Promise.resolve().then(() => engine?.cancelHostModal?.());
     const abandonedWorkers = startupWorkers;
     startupWorkers = undefined;
     const workers = Promise.resolve().then(() => abandonedWorkers?.close());
-    const completed = await Promise.allSettled([modal, frame, operation, project.close(), workers]);
+    const completed = await Promise.allSettled([modal, frame, operation, finalizing, project.close(), workers]);
     try {
       if (engine) {await engine.dispose();}
       else {await context?.close();}
@@ -56,7 +57,18 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const onClosed = () => {
     if (stopped || nativeClosed) {return;}
     nativeClosed = true;
-    reportExit();
+    input?.close();
+    const active = engine, frame = frames.stop();
+    finalizing = Promise.all([frame, operation]).then(async () => {
+      if (stopped) {return;}
+      if (!active || !saves.availability(active).available) {reportExit(); return;}
+      try {
+        const checkpoint = await saves.export(active);
+        if (!stopped) {reportExit({checkpoint, screenshot: null});}
+      } catch (error) {
+        if (!stopped) {content.onFailure?.(asError(error));}
+      }
+    });
   };
   const exclusive = <T>(run: (active: CatSystem2Engine) => Promise<T>) => {
     const result = operation.then(async () => {
@@ -71,7 +83,6 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   try {
     const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.contentDigest)]);
     core = modules;
-    const checkpoint = restore === null ? null : restoredWorld(core, restore, parameters.contentDigest);
     if (content.contentSession.preloaded) {
       const prepare = core.prepareBrowserModules;
       if (!prepare) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
@@ -100,13 +111,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
-    if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function") {
+    if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
+        typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function") {
       throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
     }
     startupWorkers = undefined;
-    await engine.initialize(checkpoint === null ? undefined : {checkpoint});
-    content.signal?.throwIfAborted();
-    if (checkpoint !== null) {engine.inputBindings.resetPhysicalDevices();}
+    await engine.initialize({gameSave: saves.gameSave, signal: saveSignal});
+    saveSignal.throwIfAborted();
+    saves.restored(engine);
     await engine.render(); fit();
     input = installCatSystem2Input(frameWindow, canvas, engine);
     content.signal?.addEventListener("abort", cancel, {once: true});
@@ -117,15 +129,19 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   return {
     canvasLayout: "CORE",
     touchGamepad: touchGamepadProfiles.twoButton,
-    checkpoint: () => exclusive(async active => {
-      const bytes = await core.encodeCheckpointGraph(await active.snapshot(), catsystem2CheckpointLimit);
-      return {format: catsystem2CheckpointFormat, bytes};
-    }),
+    checkpoint: request => {
+      const capture = operation.then(() => {
+        if (stopped || nativeClosed || !engine || request?.intent === "CAPTURE") {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
+        return saves.export(engine);
+      });
+      operation = capture.then(() => {}, () => {});
+      return capture;
+    },
+    acknowledgeCheckpoint: async checkpoint => {saves.acknowledge(checkpoint);},
     exit,
     getCanvas: () => stopped ? null : canvas,
     getFrameCount: () => frames.count,
-    getCheckpointAvailability: () => stopped || nativeClosed
-      ? {available: false, blocker: "NOT_READY"} : {available: true, blocker: null},
+    getCheckpointAvailability: () => saves.availability(stopped || nativeClosed ? undefined : engine),
     screenshot: () => exclusive(() => new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
       if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
     }, "image/png"))),
@@ -137,15 +153,6 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
-
-function restoredWorld(core: CatSystem2Core, bytes: Uint8Array, identity: string) {
-  const value = core.decodeCheckpointGraph(bytes, catsystem2CheckpointLimit);
-  if (!value || typeof value !== "object" || !("format" in value) || value.format !== "catsystem2-web" ||
-    !("sourceIdentity" in value) || value.sourceIdentity !== identity || !("world" in value) || !value.world) {
-    throw new Error("RUNTIME_CATSYSTEM2_CHECKPOINT_INVALID");
-  }
-  return value;
-}
 
 function createSurface(document: Document) {
   const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");

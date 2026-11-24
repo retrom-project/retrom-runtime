@@ -97,6 +97,7 @@
     "src/motion/library.mjs",
     "src/motion/manager.mjs",
     "src/motion/matrix.mjs",
+    "src/motion/native-rotation.mjs",
     "src/motion/spline.mjs",
     "src/motion/target.mjs",
     "src/native/abi/2.6.1.23.mjs",

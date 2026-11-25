@@ -8765,6 +8765,7 @@
           "assets/catsystem2_web/src/motion/manager.mjs",
           "assets/catsystem2_web/src/motion/matrix.mjs",
           "assets/catsystem2_web/src/motion/native-rotation.mjs",
+          "assets/catsystem2_web/src/motion/native-sse.mjs",
           "assets/catsystem2_web/src/motion/spline.mjs",
           "assets/catsystem2_web/src/motion/target.mjs",
           "assets/catsystem2_web/src/native/abi/2.6.1.23.mjs",

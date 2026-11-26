@@ -1,0 +1,76 @@
+import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+import {afterEach, expect, it} from "vitest";
+import distribution from "../src/catsystem2/distribution.json" with {type: "json"};
+import sources from "../provider-sources.json" with {type: "json"};
+import {catsystem2Target} from "../src/providers/retrom-runtime/catsystem2-declaration.js";
+import {stageCoreDevelopmentInput} from "../scripts/core-development-input.mjs";
+import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
+import {sha256} from "../scripts/provider-sources.mjs";
+
+const roots: string[] = [];
+const encodedBitmap = "src/native/bitmap-encoded.mjs";
+const source = sources.developmentInputs.find(input => input.id === "catsystem2_web");
+const repositoryRoot = pathToFileURL(`${process.cwd()}/`);
+afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
+
+it("declares the encoded bitmap dependency in both derived CatSystem2 target asset sets", () => {
+  const asset = `assets/catsystem2_web/${encodedBitmap}`;
+  expect(distribution.browser).toContain(encodedBitmap);
+  const coreAssets = distribution.browser.map(path => `assets/catsystem2_web/${path}`);
+  expect(catsystem2Target.assetPaths.filter(path => path.startsWith("assets/catsystem2_web/"))).toEqual(coreAssets);
+  expect(catsystem2Target.coreAssetPaths).toEqual(coreAssets);
+  expect(catsystem2Target.assetPaths).toContain(asset);
+  expect(catsystem2Target.coreAssetPaths).toContain(asset);
+});
+
+async function fixture(change?: "missing" | "extra" | "digest") {
+  if (!source) {throw new Error("CATSYSTEM2_SOURCE_MISSING");}
+  const root = await mkdtemp(join(tmpdir(), "catsystem2-distribution-"));
+  roots.push(root);
+  const input = join(root, "candidate"), stage = pathToFileURL(`${join(root, "staged")}/`);
+  await mkdir(input);
+  const files: [string, Buffer][] = [...new Set([...distribution.browser, ...distribution.support, encodedBitmap])]
+    .filter(path => change !== "missing" || path !== encodedBitmap)
+    .map(path => [path, Buffer.from(`owned fixture for ${path}\n`)]);
+  if (change === "extra") {files.push(["src/native/undeclared.mjs", Buffer.from("export const extra=1;\n")]);}
+  const records = files.map(([path, bytes]) => ({path, size: bytes.length, sha256: sha256(bytes)}));
+  if (change === "digest") {
+    const record = records.find(record => record.path === encodedBitmap);
+    if (!record) {throw new Error("ENCODED_BITMAP_NOT_DECLARED");}
+    record.sha256 = "0".repeat(64);
+  }
+  files.push(["build.json", Buffer.from(JSON.stringify({format: source.adapterAbi, files: records}))]);
+  const archive = deterministicTarGz(files.sort(([left], [right]) => Buffer.from(left).compare(Buffer.from(right))));
+  const license = Buffer.from("owned CatSystem2 license fixture\n");
+  const contents = new Map([["catsystem2-web.tar.gz", archive], ["catsystem2-web-LICENSE.txt", license]]);
+  const candidateFiles = [];
+  for (const asset of source.assets) {
+    const bytes = contents.get(asset.filename);
+    if (!bytes) {throw new Error("CATSYSTEM2_ASSET_UNEXPECTED");}
+    await writeFile(join(input, asset.filename), bytes);
+    candidateFiles.push({filename: asset.filename, sizeBytes: bytes.length, sha256: sha256(bytes)});
+  }
+  await writeFile(join(input, "retrom-core-candidate.json"), JSON.stringify({schemaVersion: 1,
+    kind: "RETROM_CORE_CANDIDATE_V1", coreId: source.id, repository: source.repository,
+    adapterAbi: source.adapterAbi, branch: "feat/bitmap-dependency", commit: "a".repeat(40),
+    dirty: false, sourceTreeSha256: "b".repeat(64), files: candidateFiles}));
+  return {input, stage};
+}
+
+it("stages the complete declared CatSystem2 distribution through the strict candidate loader", async () => {
+  const f = await fixture();
+  const staged = await stageCoreDevelopmentInput(source, f.input, f.stage, repositoryRoot);
+  expect(staged).toHaveLength(distribution.browser.length + distribution.support.length + 2);
+  expect(staged).toContain(`runtime/catsystem2_web/${encodedBitmap}`);
+  expect(await readFile(new URL(`runtime/catsystem2_web/${encodedBitmap}`, f.stage), "utf8"))
+    .toBe(`owned fixture for ${encodedBitmap}\n`);
+});
+
+it.each(["missing", "extra", "digest"] as const)("rejects a coherent CatSystem2 candidate with a %s distribution member", async problem => {
+  const f = await fixture(problem);
+  await expect(stageCoreDevelopmentInput(source, f.input, f.stage, repositoryRoot)).rejects.toThrow("CORE_DISTRIBUTION_INVALID");
+  await expect(readFile(new URL("licenses/catsystem2_web/catsystem2-web-LICENSE.txt", f.stage))).rejects.toThrow();
+});

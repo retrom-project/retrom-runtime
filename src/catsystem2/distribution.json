@@ -123,6 +123,7 @@
     "src/native/audio-source.mjs",
     "src/native/audio-spatial.mjs",
     "src/native/bank.mjs",
+    "src/native/bitmap-encoded.mjs",
     "src/native/bitmap-factory.mjs",
     "src/native/bitmap-memory.mjs",
     "src/native/bitmap-operations.mjs",

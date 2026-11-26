@@ -1,3 +1,7 @@
+export function additionalPFBProviderCoreAssets(
+  targets: readonly {readonly assetPaths: readonly string[]}[],
+  baseFiles: Record<string, {sha256: string; sizeBytes: number}>,
+): Set<string>;
 export function readPFBProviderCoreFiles(
   outputRoot: string, providerId: string, staging: string,
   assetIndex: Record<string, {sha256: string; sizeBytes: number}>,

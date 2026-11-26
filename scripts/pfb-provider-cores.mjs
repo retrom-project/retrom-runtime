@@ -8,6 +8,12 @@ import {loadProviderSources} from "./provider-sources.mjs";
 import {stageCoreDevelopmentInput, validCoreDevelopmentInput} from "./core-development-input.mjs";
 import {emulatorJsCandidateSource, readEmulatorJsCoreCandidate} from "./emulatorjs-core-candidate.mjs";
 
+// Only a paired base rebuild may add paths explicitly declared by its current
+// targets. The selected core still has to pass its closed distribution checks.
+export function additionalPFBProviderCoreAssets(targets, baseFiles) {
+  return new Set(targets.flatMap(target => target.assetPaths).filter(path => !Object.hasOwn(baseFiles, path)));
+}
+
 // Explicit, already-built candidates only. This path never compiles a core or changes a catalog.
 export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, assetIndex, candidateAssets) {
   let selection;

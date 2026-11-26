@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -9,6 +10,7 @@ import {catsystem2Target} from "../src/providers/retrom-runtime/catsystem2-decla
 import {stageCoreDevelopmentInput} from "../scripts/core-development-input.mjs";
 import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
 import {sha256} from "../scripts/provider-sources.mjs";
+import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "../scripts/pfb-provider-cores.mjs";
 
 const roots: string[] = [];
 const encodedBitmap = "src/native/bitmap-encoded.mjs";
@@ -57,7 +59,7 @@ async function fixture(change?: "missing" | "extra" | "digest") {
     kind: "RETROM_CORE_CANDIDATE_V1", coreId: source.id, repository: source.repository,
     adapterAbi: source.adapterAbi, branch: "feat/bitmap-dependency", commit: "a".repeat(40),
     dirty: false, sourceTreeSha256: "b".repeat(64), files: candidateFiles}));
-  return {input, stage};
+  return {root, input, stage};
 }
 
 it("stages the complete declared CatSystem2 distribution through the strict candidate loader", async () => {
@@ -73,4 +75,30 @@ it.each(["missing", "extra", "digest"] as const)("rejects a coherent CatSystem2 
   const f = await fixture(problem);
   await expect(stageCoreDevelopmentInput(source, f.input, f.stage, repositoryRoot)).rejects.toThrow("CORE_DISTRIBUTION_INVALID");
   await expect(readFile(new URL("licenses/catsystem2_web/catsystem2-web-LICENSE.txt", f.stage))).rejects.toThrow();
+});
+
+it.each(["existing", "new"] as const)("permits a declared new core path for an %s target without admitting undeclared paths", async targetKind => {
+  const f = await fixture();
+  await writeFile(join(f.root, "core-inputs.json"), JSON.stringify({schemaVersion: 1,
+    cores: [{id: "catsystem2_web", directory: f.input}]}));
+  const oldIndex = Object.fromEntries(distribution.browser.filter(path => path !== encodedBitmap)
+    .map(path => [`assets/catsystem2_web/${path}`, {sha256: "c".repeat(64), sizeBytes: 1}]));
+  const target = {...catsystem2Target, id: targetKind === "existing" ? "catsystem2" : "new-target"};
+  const allowed = additionalPFBProviderCoreAssets([target], oldIndex);
+  const asset = `assets/catsystem2_web/${encodedBitmap}`;
+  expect(allowed.has(asset)).toBe(true);
+  expect(allowed.has("assets/catsystem2_web/src/native/undeclared.mjs")).toBe(false);
+  expect([...allowed].some(path => Object.hasOwn(oldIndex, path))).toBe(false);
+  await expect(readPFBProviderCoreFiles(f.root, "retrom-runtime", join(f.root, "unpaired"), oldIndex))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const files = await readPFBProviderCoreFiles(f.root, "retrom-runtime", join(f.root, "paired"), oldIndex, allowed);
+  expect(files.some(file => file.path === asset)).toBe(true);
+  const completeIndex = Object.fromEntries(files.map(file => [file.path,
+    {sha256: sha256(file.contents), sizeBytes: file.contents.length}]));
+  expect(additionalPFBProviderCoreAssets([target], completeIndex).has(asset)).toBe(false);
+  const originalPathFiles = await readPFBProviderCoreFiles(f.root, "retrom-runtime", join(f.root, "original-path"), completeIndex);
+  expect(originalPathFiles.map(file => file.path)).toEqual(files.map(file => file.path));
+  allowed.delete(asset);
+  await expect(readPFBProviderCoreFiles(f.root, "retrom-runtime", join(f.root, "undeclared"), oldIndex, allowed))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
 });

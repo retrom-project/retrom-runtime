@@ -11,7 +11,7 @@ import {buildContentAssets} from "./content-io/build-assets.mjs";
 import {sourceTreeSha256} from "./provider-release.mjs";
 import {execFileSync} from "node:child_process";
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
-import {readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
+import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
 import {buildRuntimeHostTool} from "./runtime-host-tool.mjs";
 import {writeRebuiltRuntimeInputs} from "./runtime-inputs.mjs";
 import {assertONSCheckpointCore} from "./ons-core-abi.mjs";
@@ -68,7 +68,7 @@ for (const definition of runtimeProviders) {
     const originalIds = new Set(original.targets.map(target => target.id));
     const targetIds = new Set(manifest.targets.map(target => target.id));
     if ([...originalIds].some(id => !targetIds.has(id))) {throw new Error("RUNTIME_CORE_CANDIDATE_DROPS_BASE_TARGET");}
-    const candidateAssets = new Set(manifest.targets.filter(target => !originalIds.has(target.id)).flatMap(target => target.assetPaths));
+    const candidateAssets = additionalPFBProviderCoreAssets(manifest.targets, index);
     const pendingInputs = await Promise.all(selection.cores.map(async ({id, directory}) => {
       const descriptorPath = join(directory, "retrom-core-candidate.json");
       return {id, descriptorPath, descriptorSha256: await fileHash(descriptorPath)};

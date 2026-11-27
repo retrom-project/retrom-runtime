@@ -224,6 +224,7 @@
     "src/native/file-time.mjs",
     "src/native/font-backend.mjs",
     "src/native/font-catalog.mjs",
+    "src/native/frame-pacer.mjs",
     "src/native/gallery-tables.mjs",
     "src/native/gallery.mjs",
     "src/native/game-save.mjs",

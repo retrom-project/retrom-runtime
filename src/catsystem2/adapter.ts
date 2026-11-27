@@ -28,9 +28,13 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   let closing: Promise<void> | undefined, finalizing: Promise<void> | undefined;
   const frames = frameLoop(frameWindow, {
     active: () => !stopped && !nativeClosed,
-    frame: async count => {
+    beginWait: () => engine?.beginFrameWait() ?? null,
+    sampleWait: wait => engine!.frameWaitTime(wait),
+    suspend: () => engine?.suspendFramePacing(),
+    frame: async (count, wait, timer) => {
       input?.samplePad();
-      if (count) {await engine!.step(count);}
+      if (wait) {await engine!.step(count, wait, timer);}
+      else if (count) {await engine!.step(count);}
       if (stopped || nativeClosed) {return false;}
       await engine!.render(); fit();
       return true;
@@ -110,9 +114,12 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
+      frameSource: {now: () => frameWindow.performance.now()},
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
     if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
-        typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function") {
+        typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
+        typeof engine.beginFrameWait !== "function" || typeof engine.frameWaitTime !== "function" ||
+        typeof engine.suspendFramePacing !== "function") {
       throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
     }
     startupWorkers = undefined;
@@ -176,30 +183,39 @@ function createSurface(document: Document) {
   return {surface, canvas, video, fit};
 }
 
-function frameLoop(win: Window, options: {active(): boolean; frame(steps: number): Promise<boolean>; failure(error: unknown): void}) {
+function frameLoop(win: Window, options: {active(): boolean; beginWait(): object | null;
+  sampleWait(wait: object): number | null; suspend(): void;
+  frame(steps: number, wait: object | null, timer: number | null): Promise<boolean>; failure(error: unknown): void}) {
   let running = false, request: number | null = null, current = Promise.resolve();
   let previous: number | null = null, elapsed = 0, count = 1;
+  let wait: object | null = null;
+  const schedule = () => {wait = options.beginWait(); request = win.requestAnimationFrame(frame);};
   const frame = (now: number) => {
     request = null;
     if (!running || !options.active()) {return;}
+    let timer: number | null;
+    try {timer = wait ? options.sampleWait(wait) : null;}
+    catch (error) {options.failure(error); return;}
     elapsed += Math.min(100, previous === null ? 1000 / 60 : Math.max(0, now - previous)) * 0.06;
     previous = now;
     const steps = Math.min(6, Math.floor(elapsed));
     elapsed -= steps;
-    current = options.frame(steps).then(presented => {
+    const returnedWait = wait; wait = null;
+    current = options.frame(steps, returnedWait, timer).then(presented => {
       if (presented) {count++;}
-      if (running && options.active()) {request = win.requestAnimationFrame(frame);}
+      if (running && options.active()) {schedule();}
     }).catch(options.failure);
   };
   return {
     start: () => {
       if (running || !options.active()) {return;}
-      running = true; previous = null; elapsed = 0; request = win.requestAnimationFrame(frame);
+      running = true; previous = null; elapsed = 0; schedule();
     },
     stop: () => {
       running = false;
       if (request !== null) {win.cancelAnimationFrame(request); request = null;}
-      return current;
+      wait = null;
+      return current.then(() => options.suspend());
     },
     get count() {return count;},
   };

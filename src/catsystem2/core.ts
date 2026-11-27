@@ -22,7 +22,10 @@ export type CatSystem2Engine = {
   exportGameSave(options?: {signal?: AbortSignal}): Promise<{files: readonly CatSystem2SaveFile[]; revision: string} | null>;
   cancelHostModal(): void;
   dispose(): Promise<void>;
-  step(count: number): Promise<void>;
+  beginFrameWait(): object | null;
+  frameWaitTime(frameWait: object): number | null;
+  suspendFramePacing(): void;
+  step(count: number, frameWait?: object | null, frameTimer?: number | null): Promise<void>;
   render(): Promise<void>;
   hover(x: number | null, y: number | null): void;
   pointerButton(x: number, y: number, button: number, down: boolean): void;
@@ -31,7 +34,7 @@ type Game = {open(): Promise<void>};
 export type CatSystem2SceneWorkers = {close(): void};
 type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
   audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean;
-  sceneWorkers?: CatSystem2SceneWorkers; onClosed(): void};
+  sceneWorkers?: CatSystem2SceneWorkers; frameSource: {now(): number}; onClosed(): void};
 
 export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;

@@ -11,3 +11,5 @@ Optional browser-compatible movie conversions can travel with the prepared proje
 Direct playback of a complete mounted MP4 or WebM uses the same verified Blob lease. Reads within archives retain the mounted range selected by the core.
 
 The standard D-pad and analog stick supply the core's native directions when native gamepad input is enabled. When it is disabled, Runtime maps directions to the game's arrow keys and A to Enter. Actual keyboard presses retain their own input state, and the game's configuration still determines which keys it accepts.
+
+The adapter reports each actual animation-frame wait separately from its logical catch-up count. A core profile with an observed native scheduler owns that wait and its timer sample; it decides when one native update is complete. Other profiles keep their existing logical driver. Every active host callback still presents, including callbacks with no logical catch-up step. Pausing waits for the current update and presentation before suspending the scheduler; resuming starts a new wait without inventing background callbacks. This does not add timing state to the game's native save files.

@@ -28,6 +28,7 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   const nativeFiles = [{...slot}];
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
     render: vi.fn(async () => {}), step: vi.fn(async () => {}), cancelHostModal: vi.fn(),
+    beginFrameWait: vi.fn<() => object | null>(() => null), frameWaitTime: vi.fn(() => 321), suspendFramePacing: vi.fn(),
     gameSaveStatus: vi.fn(() => ({...native})),
     exportGameSave: vi.fn(async (_options?: {signal?: AbortSignal}) => native.progress ? {files: nativeFiles, revision: native.revision} : null)};
   const prepareBrowserModules = vi.fn(async (): Promise<{close(): void} | undefined> => undefined);
@@ -53,6 +54,35 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
 }
 
 afterEach(() => {document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals();});
+
+it("transports actual wait leases on count0 callbacks and suspends only after inflight presentation", async () => {
+  const f = fixture();
+  let sequence = 0;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({sequence: ++sequence}));
+  const player = await f.mount();
+  expect(f.construct.mock.lastCall?.[0]).toMatchObject({frameSource: {now: expect.any(Function)}});
+  expect(f.engine.beginFrameWait).toHaveBeenCalledOnce();
+  const first = f.engine.beginFrameWait.mock.results[0]?.value;
+  await f.tick(16);
+  expect(f.engine.step).toHaveBeenLastCalledWith(1, first, 321);
+  const second = f.engine.beginFrameWait.mock.results[1]?.value;
+  await f.tick(17);
+  expect(f.engine.step).toHaveBeenLastCalledWith(0, second, 321);
+  expect(f.engine.frameWaitTime).toHaveBeenNthCalledWith(1, first);
+  expect(f.engine.frameWaitTime).toHaveBeenNthCalledWith(2, second);
+  expect(f.engine.render).toHaveBeenCalledTimes(3);
+  let finish: () => void = () => {};
+  f.engine.render.mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}));
+  await f.tick(34);
+  const paused = player.pause?.();
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  finish(); await paused;
+  expect(f.engine.suspendFramePacing).toHaveBeenCalledOnce();
+  const before = f.engine.beginFrameWait.mock.calls.length;
+  await player.resume?.();
+  expect(f.engine.beginFrameWait).toHaveBeenCalledTimes(before + 1);
+  await player.exit();
+});
 
 it("exports original save files through one Provider gzip and installs them before the next game's first frame", async () => {
   const first = fixture(), player = await first.mount();

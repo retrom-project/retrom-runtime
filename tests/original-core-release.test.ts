@@ -87,6 +87,8 @@ it("requires a complete exact source and metadata identity before reading any as
   const f = await fixture();
   expect(validOriginalCoreRelease({...f.source, assets: [null]})).toBe(false);
   expect(validOriginalCoreRelease({...f.source, metadataFilename: "../outside.json"})).toBe(false);
+  expect(validOriginalCoreRelease({...f.source, assets: f.source.assets.map(asset => asset.output.startsWith("licenses/")
+    ? {...asset, filename: "..", output: `licenses/${f.source.id}/..`, url: `${f.source.repository}/releases/download/${f.source.tag}/..`} : asset)})).toBe(false);
   expect(validOriginalCoreRelease({...f.source, assets: f.source.assets.map(asset => ({...asset, sha256: "bad"}))})).toBe(false);
   const invalid = [{...f.metadata, kind: "RETROM_CORE_CANDIDATE_V1"}, {...f.metadata, commit: "d".repeat(40)},
     {...f.metadata, tag: "v0.1.0"}, {...f.metadata, adapterAbi: "different"}, {...f.metadata, prerelease: false},

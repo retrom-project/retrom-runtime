@@ -1,7 +1,7 @@
 import {mkdir, writeFile} from "node:fs/promises";
 import {validCoreDevelopmentInput} from "./core-development-input.mjs";
 import {expandCoreDistribution} from "./core-distribution.mjs";
-import {sha256} from "./provider-sources.mjs";
+import {safePath, sha256} from "./provider-sources.mjs";
 
 const digest = /^[a-f0-9]{64}$/u;
 export function originalCoreDevelopmentSource(source) {
@@ -25,6 +25,7 @@ export function validOriginalCoreRelease(source) {
   if (!validCoreDevelopmentInput(originalCoreDevelopmentSource(source))) {return false;}
   return source.assets.some(asset => asset.output.startsWith(`licenses/${source.id}/`)) &&
     source.assets.every(asset => exact(asset, "filename,maxSizeBytes,output,sha256,sizeBytes,url") &&
+      safePath(asset.filename) && safePath(asset.output) &&
       asset.url === `${source.repository}/releases/download/${source.tag}/${asset.filename}` &&
       Number.isSafeInteger(asset.sizeBytes) && asset.sizeBytes > 0 && asset.sizeBytes <= asset.maxSizeBytes &&
       validDigest(asset.sha256));

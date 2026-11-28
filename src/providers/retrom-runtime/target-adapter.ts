@@ -30,6 +30,7 @@ import {mountOnsYuri} from "../../ons/adapter.js";
 import {mountTyranoScript} from "../../tyranoscript/adapter.js";
 import {mountWasm4} from "../../wasm4/adapter.js";
 import {mountSiglus} from "../../siglus/adapter.js";
+import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../../internal-adapter.js";
 import type {AssetIndexV1, LaunchEnvelopeV1} from "../../provider/module-api.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
@@ -38,6 +39,7 @@ import * as parameters from "./target-parameters.js";
 import type {ContentSessionClient} from "../../content-io/client.js";
 export type TargetMountContext = {
   touchGamepadEnabled?: boolean;
+  storageOwner?: string;
   touchStickMode?: import("../../provider/module-api.js").RuntimeTouchStickModeV1;
   startup?: import("../../provider/startup.js").StartupTasks;
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void;
@@ -68,6 +70,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   const {frameWindow, restorePayload, reportProgress, reportExitRequested, contentSession} = context;
   const reportFailure = failureReporter(context);
   switch (adapter.kind) {
+  case "CATSYSTEM2_WEB":
+    return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "BGI_WEB":
     return mountBgi(parameters.bgi(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SIGLUS_WEB":
@@ -111,13 +115,6 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   case "SCUMMVM_WEB":
     return mountScummvm(parameters.scummvm(envelope), target, frameWindow, restorePayload, reportProgress,
       reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
-
-  case "TIC80_WEB":
-  case "FAKE08_WEB":
-    return mountFantasyConsole(parameters.fantasy(envelope, context.assetIndex), target, frameWindow,
-      restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
-  case "WASM4_WEB":
-    return mountWasm4(parameters.wasm4(envelope), target, frameWindow, restorePayload, reportProgress, undefined, {...contentOptions(context), signal: context.signal});
   default: return mountMachineAdapter(adapter.kind, envelope, target, context);
   }
 }
@@ -170,6 +167,12 @@ function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: H
   case "SAMCOUPE_WEB":
     return mountSamCoupe(parameters.samcoupe(envelope), target, frameWindow, restorePayload, reportProgress,
       contentOptions(context), reportFailure, context.signal);
+  case "TIC80_WEB":
+  case "FAKE08_WEB":
+    return mountFantasyConsole(parameters.fantasy(envelope, context.assetIndex), target, frameWindow,
+      restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
+  case "WASM4_WEB":
+    return mountWasm4(parameters.wasm4(envelope), target, frameWindow, restorePayload, reportProgress, undefined, {...contentOptions(context), signal: context.signal});
   default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
   }
 }

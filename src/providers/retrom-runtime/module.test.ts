@@ -86,6 +86,15 @@ describe("retrom-runtime Provider Module V1", () => {
     await expect(provider.createRuntime(wasmEnvelope(), host)).rejects.toThrow("PROVIDER_HOST_INVALID");
   });
 
+  it("requires a stable storage owner only for CatSystem2", async () => {
+    await expect(provider.createRuntime(targetEnvelope("catsystem2"), hostFixture())).rejects.toThrow("PROVIDER_HOST_INVALID");
+    const storageOwner = "33333333-3333-4333-8333-333333333333";
+    const player = await provider.createRuntime(targetEnvelope("catsystem2"), Object.assign(hostFixture(), {storageOwner}));
+    await player.exit();
+    await expect(provider.createRuntime(wasmEnvelope(), Object.assign(hostFixture(), {storageOwner: "unsuitable"})))
+      .rejects.toThrow("PROVIDER_HOST_INVALID");
+  });
+
   it("accepts only the declared touch stick modes", async () => {
     for (const touchStickMode of ["FIXED", "FLOATING"] as const) {
       expect((await provider.createRuntime(wasmEnvelope(), {...hostFixture(), touchStickMode})).getState()).toBe("CREATED");

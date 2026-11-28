@@ -8,11 +8,33 @@ import {readPFBProviderCoreFiles} from "../scripts/pfb-provider-cores.mjs";
 import {buildPFBProviderDev} from "../scripts/pfb-provider-dev.mjs";
 import {emulatorJsProviderDefinition} from "../src/providers/emulatorjs/catalog.js";
 import {loadProviderSources} from "../scripts/provider-sources.mjs";
+import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
+import layout from "../src/catsystem2/distribution.json" with {type: "json"};
 
 const roots: string[] = [];
 afterEach(async () => {await Promise.all(roots.splice(0).map((root) => rm(root, {recursive: true, force: true})));});
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const corePath = "assets/4.2.3/data/cores/cap32-wasm.data";
+
+it("adds a verified ESM tree only for explicitly declared assets during a full candidate rebuild", async () => {
+  const {root, directory, descriptor} = await kirikiriFixture("catsystem2_web");
+  const files: [string, Uint8Array][] = [...layout.browser, ...layout.support].map(path => [path, Buffer.from(path)]);
+  const manifest = {format: descriptor.adapterAbi, files: files.map(([path, bytes]) => ({path, size: bytes.length, sha256: digest(path)}))};
+  files.push(["build.json", Buffer.from(JSON.stringify(manifest))]);
+  const bytes = deterministicTarGz(files.sort(([left], [right]) => Buffer.from(left).compare(Buffer.from(right))));
+  const name = "catsystem2-web.tar.gz";
+  await writeFile(join(directory, name), bytes);
+  Object.assign(descriptor.files.find(file => file.filename === name)!,
+    {sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify(descriptor));
+  const allPaths = layout.browser.map(path => `assets/catsystem2_web/${path}`);
+  const readFiles = (stage: string, allowed?: ReadonlySet<string>) => readPFBProviderCoreFiles(root, "retrom-runtime", join(root, stage), {}, allowed);
+  await expect(readFiles("loose")).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  await expect(readFiles("undeclared", new Set(allPaths.slice(1)))).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const staged = await readFiles("rebuild", new Set(allPaths));
+  expect(staged.filter(file => file.path.startsWith("assets/")).map(file => file.path)).toEqual(allPaths);
+  expect(staged.some(file => file.path === "licenses/catsystem2_web/distribution/vendor/freetype-2.7.1-source.tar.gz")).toBe(true);
+});
 
 it("loads a declared KiriKiri candidate and rejects incomplete or tampered overrides", async () => {
   const {root, directory, index, descriptor} = await kirikiriFixture();

@@ -8,7 +8,7 @@ import {targetEnvelope} from "./provider-fixtures.js";
 describe("current Provider launch boundary", () => {
   it.each(retromRuntimeProviderDefinition.targets.map((target) => target.id))(
     "accepts %s with only its declared inputs", async (id) => {
-      const player = await createRuntime(targetEnvelope(id), hostFixture());
+      const player = await createRuntime(targetEnvelope(id), hostFixture({storageOwner: "33333333-3333-4333-8333-333333333333"}));
       expect(player.getState()).toBe("CREATED");
       expect(player.getCapabilities().checkpoint).toBe(true);
       expect(player.getCapabilities().standardGamepad).toBe(true);
@@ -56,7 +56,7 @@ describe("current Provider launch boundary", () => {
       "rpgmaker-2000", "rpgmaker-2003", "rpgmaker-mv", "rpgmaker-mz", "rpgmaker-vx", "rpgmaker-vx-ace", "rpgmaker-xp",
     ]);
     expect(retromRuntimeProviderDefinition.adapters.map((entry) => entry.kind).sort()).toEqual([
-      "APPLE2JS_WEB", "BGI_WEB", "BUTTERSCOTCH_WEB", "EASYRPG_WEB", "FAKE08_WEB", "GBE_POKEMINI_WEB", "J2ME_MINIJVM_WEB", "JSBEEB_WEB", "KIRIKIRI2_WEB", "MAME_DYLINK", "MKXP_LIBRETRO_WEB", "NATIVE_WEB", "NP2KAI_WEB", "NXENGINE_WEB", "ONS_YURI_WEB", "OPENBOR_WEB",
+      "APPLE2JS_WEB", "BGI_WEB", "BUTTERSCOTCH_WEB", "CATSYSTEM2_WEB", "EASYRPG_WEB", "FAKE08_WEB", "GBE_POKEMINI_WEB", "J2ME_MINIJVM_WEB", "JSBEEB_WEB", "KIRIKIRI2_WEB", "MAME_DYLINK", "MKXP_LIBRETRO_WEB", "NATIVE_WEB", "NP2KAI_WEB", "NXENGINE_WEB", "ONS_YURI_WEB", "OPENBOR_WEB",
       "PLAY_WEB", "PPSSPP_WEB", "PX68K_WEB", "RUFFLE_WEB", "SAMCOUPE_WEB", "SCUMMVM_WEB", "SIGLUS_WEB", "TIC80_WEB", "TYRANOSCRIPT_WEB", "WASM4_WEB", "WEBMSX_WEB",
     ]);
     for (const entry of targets) {

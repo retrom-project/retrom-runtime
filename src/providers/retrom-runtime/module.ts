@@ -17,7 +17,9 @@ export const providerApiVersion = 1 as const;
 
 export async function createRuntime(value: unknown, host: RuntimeHostV1) {
   const request = validateProviderLaunchRequest(value, retromRuntimeProviderDefinition);
-  return createRetromRuntimePlayer(request, validateRuntimeHost(host), embeddedAssetIndex());
+  const validatedHost = validateRuntimeHost(host);
+  if (request.runtime.targetId === "catsystem2" && !validatedHost.storageOwner) {throw new Error("PROVIDER_HOST_INVALID");}
+  return createRetromRuntimePlayer(request, validatedHost, embeddedAssetIndex());
 }
 
 function embeddedAssetIndex(): AssetIndexV1 {

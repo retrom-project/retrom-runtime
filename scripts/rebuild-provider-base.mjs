@@ -11,7 +11,7 @@ import {buildContentAssets} from "./content-io/build-assets.mjs";
 import {sourceTreeSha256} from "./provider-release.mjs";
 import {execFileSync} from "node:child_process";
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
-import {readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
+import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
 import {buildRuntimeHostTool} from "./runtime-host-tool.mjs";
 import {writeRebuiltRuntimeInputs} from "./runtime-inputs.mjs";
 import {assertONSCheckpointCore} from "./ons-core-abi.mjs";
@@ -34,7 +34,9 @@ for (const definition of runtimeProviders) {
   if (!original || !/^[a-f0-9]{64}$/u.test(original.bundleSha256) ||
     original.installationPath !== `${original.providerId}/${original.bundleSha256}`) {throw new Error("RUNTIME_BASE_INVALID");}
   const installation = join(sourceRoot, "installed", original.installationPath);
-  const integrity = JSON.parse(await readFile(join(installation, "integrity.json"), "utf8"));
+  const integrityPath = join(installation, "integrity.json");
+  if (await fileHash(integrityPath) !== original.bundleSha256) {throw new Error("RUNTIME_BASE_INVALID");}
+  const integrity = JSON.parse(await readFile(integrityPath, "utf8"));
   const index = {};
   for (const file of integrity.files) {
     if (!safePath(file.path)) {throw new Error("RUNTIME_BASE_INVALID");}
@@ -48,8 +50,7 @@ for (const definition of runtimeProviders) {
   const assets = new Map();
   const declared = new Set(manifest.targets.flatMap(target => target.assetPaths));
   for (const path of declared) {
-    if (!index[path]) {throw new Error(`RUNTIME_BASE_ASSET_MISSING:${path}`);}
-    assets.set(path, join(installation, path));
+    if (index[path]) {assets.set(path, join(installation, path));}
   }
   for (const asset of generated.files) {
     if (declared.has(asset.path)) {assets.set(asset.path, join(generatedRoot, asset.path.split("/").at(-1)));}
@@ -64,8 +65,19 @@ for (const definition of runtimeProviders) {
   const coreLicenses = new Map();
   if (coreInputRoot && definition.providerId === "retrom-runtime") {
     const selection = JSON.parse(await readFile(join(coreInputRoot, "core-inputs.json"), "utf8"));
-    const coreFiles = await readPFBProviderCoreFiles(coreInputRoot, definition.providerId, join(outputRoot, "core-staging"), index);
+    const originalIds = new Set(original.targets.map(target => target.id));
+    const targetIds = new Set(manifest.targets.map(target => target.id));
+    if ([...originalIds].some(id => !targetIds.has(id))) {throw new Error("RUNTIME_CORE_CANDIDATE_DROPS_BASE_TARGET");}
+    const candidateAssets = additionalPFBProviderCoreAssets(manifest.targets, index);
+    const pendingInputs = await Promise.all(selection.cores.map(async ({id, directory}) => {
+      const descriptorPath = join(directory, "retrom-core-candidate.json");
+      return {id, descriptorPath, descriptorSha256: await fileHash(descriptorPath)};
+    }));
+    const coreFiles = await readPFBProviderCoreFiles(coreInputRoot, definition.providerId, join(outputRoot, "core-staging"), index, candidateAssets);
+    const corePaths = new Set();
     for (const file of coreFiles) {
+      if (corePaths.has(file.path)) {throw new Error("RUNTIME_CORE_ASSET_DUPLICATE");}
+      corePaths.add(file.path);
       const source = join(outputRoot, "core-overrides", file.path);
       await mkdir(dirname(source), {recursive: true}); await writeFile(source, file.contents);
       if (file.path.startsWith("licenses/")) {coreLicenses.set(file.path, source);}
@@ -74,12 +86,17 @@ for (const definition of runtimeProviders) {
         assets.set(file.path, source); index[file.path] = {sha256: await fileHash(source), sizeBytes: file.contents.length};
       }
     }
-    for (const core of selection.cores) {
-      const descriptorPath = join(core.directory, "retrom-core-candidate.json");
-      const descriptor = JSON.parse(await readFile(descriptorPath, "utf8"));
-      coreInputs.push({id: core.id, commit: descriptor.commit, branch: descriptor.branch,
-        sourceTreeSha256: descriptor.sourceTreeSha256, descriptorSha256: await fileHash(descriptorPath), files: descriptor.files});
+    for (const {id, descriptorPath, descriptorSha256} of pendingInputs) {
+      const bytes = await readFile(descriptorPath);
+      if (createHash("sha256").update(bytes).digest("hex") !== descriptorSha256) {throw new Error("RUNTIME_CORE_CANDIDATE_CHANGED");}
+      const descriptor = JSON.parse(bytes);
+      coreInputs.push({id, repository: descriptor.repository, adapterAbi: descriptor.adapterAbi,
+        commit: descriptor.commit, branch: descriptor.branch, dirty: descriptor.dirty,
+        sourceTreeSha256: descriptor.sourceTreeSha256, descriptorSha256, files: descriptor.files});
     }
+  }
+  for (const path of declared) {
+    if (!assets.has(path)) {throw new Error(`RUNTIME_BASE_ASSET_MISSING:${path}`);}
   }
   if (definition.providerId === "retrom-runtime") {
     assertONSCheckpointCore(await readFile(assets.get("assets/ons/onsyuri.js")),

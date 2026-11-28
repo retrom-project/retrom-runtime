@@ -20,3 +20,4 @@ The [Target guide index](targets/README.md) groups every native runtime and the 
 - [Development and releases](development.md)
 - [Adding and Integrating a Core](adding-a-core.md)
 - [Maintaining Upstream Forks](maintaining-forks.md)
+- [Original standalone core releases](original-core-releases.md)

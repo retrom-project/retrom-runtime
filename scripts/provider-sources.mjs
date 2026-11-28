@@ -1,3 +1,4 @@
+import {validOriginalCoreRelease} from "./original-core-release.mjs";
 import {validEmulatorJsDevelopmentSource} from "./emulatorjs-development-forks.mjs";
 import {usesPinnedCoreAssets, validMameRelease, validPinnedCoreAssets} from "./pinned-core-release.mjs";
 import {validCoreDevelopmentInput} from "./core-development-input.mjs";
@@ -33,7 +34,8 @@ export function validateProviderSources(sources) {
       !/^https:\/\/github\.com\/retrom-project\/[A-Za-z0-9._-]+$/u.test(release.repository) ||
       !/^[0-9a-f]{40}$/u.test(release.commit) ||
       !(release.id === "webmsx" ? validWebMSXRelease(release) : release.id === "scummvm" ? validScummvmRelease(release) :
-        release.id === "mame" ? validMameRelease(release) : release.archive ? validJ2meRelease(release) : validCoreRelease(release))) {
+        release.id === "mame" ? validMameRelease(release) : release.archive ? validJ2meRelease(release) :
+        release.sourceKind === "original" ? validOriginalCoreRelease(release) : validCoreRelease(release))) {
       throw new Error("PROVIDER_SOURCES_INVALID");
     }
     if (usesPinnedCoreAssets(release.id) && !validPinnedCoreAssets(release)) {throw new Error("PROVIDER_SOURCES_INVALID");}

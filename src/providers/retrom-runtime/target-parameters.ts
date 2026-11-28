@@ -324,6 +324,14 @@ export function siglus(envelope: LaunchEnvelopeV1): import("../../siglus/adapter
     runtimeBaseURL: assetBase(envelope, "siglus"), language};
 }
 
+export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): import("../../catsystem2/adapter.js").CatSystem2Parameters {
+  if (!storageOwner) {throw new Error("PROVIDER_HOST_INVALID");}
+  const game = resource(envelope, "game", "FILE_TREE");
+  if (game.contentDigest !== envelope.runtime.romHash) {invalidRequest();}
+  return {indexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, "catsystem2_web"),
+    storageNamespace: `${storageOwner}:${envelope.session.purpose}:${game.contentDigest}`};
+}
+
 function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core.js").MameParameters, {arcade: true}> {
   const machine = envelope.targetOptions.machine;
   if (typeof machine !== "string" || !/^[a-z0-9_]{1,32}$/u.test(machine)) {invalidRequest();}

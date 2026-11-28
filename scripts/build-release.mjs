@@ -1,3 +1,4 @@
+import {originalCoreDevelopmentSource, stageOriginalCoreRelease} from "./original-core-release.mjs";
 import {buildVersion} from "./release-version.mjs";
 import {assertFormalCoreSources} from "./release-source-policy.mjs";
 import {validEmulatorJsDevelopmentSource} from "./emulatorjs-development-forks.mjs";
@@ -64,6 +65,18 @@ for (const document of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) {
 }
 for (const release of sources.upstreamReleases) {
   const devRoot = devReleaseOverrides.get(release.id);
+  if (release.sourceKind === "original") {
+    if (devRoot) {
+      if (process.env.RETROM_PFB_CANDIDATE_BUILD !== "1") {throw new Error("UNPUBLISHED_CORE_INPUT");}
+      candidateReleaseOutputs.set(release.id,
+        await stageCoreDevelopmentInput(originalCoreDevelopmentSource(release), devRoot, stage, root));
+    } else {
+      const metadata = JSON.parse(new TextDecoder().decode(await download(release.metadataUrl, 65536)));
+      candidateReleaseOutputs.set(release.id,
+        await stageOriginalCoreRelease(release, metadata, download, stage, root));
+    }
+    continue;
+  }
   if (release.id === "mame" && devRoot) {
     if (process.env.RETROM_PFB_CANDIDATE_BUILD !== "1") {throw new Error("UNPUBLISHED_CORE_INPUT");}
     candidateReleaseOutputs.set(release.id, await stageMameCandidate(release, devRoot, stage));

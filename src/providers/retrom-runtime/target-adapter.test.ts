@@ -10,6 +10,7 @@ import {mountKirikiri2} from "../../kirikiri/adapter.js";
 import {mountButterscotch} from "../../butterscotch/adapter.js";
 import {mountTyranoScript} from "../../tyranoscript/adapter.js";
 import {mountWasm4} from "../../wasm4/adapter.js";
+import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import {targetEnvelope} from "../../../tests/provider-fixtures.js";
 import {mountTargetAdapter, type TargetMountContext} from "./target-adapter.js";
 
@@ -22,6 +23,9 @@ vi.mock("../../kirikiri/adapter.js", () => ({mountKirikiri2: vi.fn()}));
 vi.mock("../../butterscotch/adapter.js", () => ({mountButterscotch: vi.fn()}));
 vi.mock("../../tyranoscript/adapter.js", () => ({mountTyranoScript: vi.fn()}));
 vi.mock("../../wasm4/adapter.js", () => ({mountWasm4: vi.fn()}));
+vi.mock("../../catsystem2/adapter.js", async (original) => ({
+  ...await original<typeof import("../../catsystem2/adapter.js")>(), mountCatSystem2: vi.fn(),
+}));
 vi.mock("../../fantasy-console/adapter.js", () => ({mountFantasyConsole: vi.fn()}));
 vi.mock("../../native-web/content-bridge.js", () => ({
   mountWithNativeContent: vi.fn((_envelope: unknown, _frame: unknown, _session: unknown, mount: (loading: NativeContentActivity, files: []) => Promise<unknown>) => mount(new NativeContentActivity(), [])),
@@ -41,6 +45,20 @@ function context(): TargetMountContext {
 }
 
 describe("Provider to core-private parameters", () => {
+  it("scopes CatSystem2 native storage by authenticated owner, purpose and verified project", async () => {
+    const envelope = targetEnvelope("catsystem2"), target = document.createElement("div");
+    const alice = "33333333-3333-4333-8333-333333333333", bob = "44444444-4444-4444-8444-444444444444";
+    await mountTargetAdapter(envelope, target, Object.assign(context(), {storageOwner: alice}));
+    await mountTargetAdapter(envelope, target, Object.assign(context(), {storageOwner: bob}));
+    await mountTargetAdapter({...envelope, session: {...envelope.session, purpose: "REVIEW_PREVIEW"}}, target,
+      Object.assign(context(), {storageOwner: alice}));
+    expect(vi.mocked(mountCatSystem2).mock.calls.map(([parameters]) => parameters)).toEqual([
+      expect.objectContaining({contentDigest: envelope.runtime.romHash, storageNamespace: `${alice}:PRODUCT:${envelope.runtime.romHash}`}),
+      expect.objectContaining({contentDigest: envelope.runtime.romHash, storageNamespace: `${bob}:PRODUCT:${envelope.runtime.romHash}`}),
+      expect.objectContaining({contentDigest: envelope.runtime.romHash, storageNamespace: `${alice}:REVIEW_PREVIEW:${envelope.runtime.romHash}`}),
+    ]);
+  });
+
   it.each(["tic80", "fake08"])("passes verified cartridge identity and cancellation for %s", async (id) => {
     const request = targetEnvelope(id), options = {...context(), signal: new AbortController().signal, reportFailure: vi.fn()};
     const target = document.createElement("div");

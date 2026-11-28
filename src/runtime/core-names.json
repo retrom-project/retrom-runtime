@@ -418,5 +418,9 @@
   {
     "id": "ethornell",
     "displayName": "Ethornell (ethornell-rs)"
+  },
+  {
+    "id": "catsystem2_web",
+    "displayName": "CatSystem2 Web"
   }
 ]

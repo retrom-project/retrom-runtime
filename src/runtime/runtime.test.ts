@@ -12,10 +12,25 @@ const file = (logicalKey: string, digest = sha): RuntimeContentFile => ({logical
 const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: ["fceumm", "nestopia"]};
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
-  it("retains the existing Targets and bindings and adds BGI", () => {
-    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 37]);
-    expect(runtimeBindings).toHaveLength(112);
+  it("retains the existing Targets and bindings and adds BGI and CatSystem2", () => {
+    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 38]);
+    expect(runtimeBindings).toHaveLength(113);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
+  });
+  it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {
+    const directory = {platformId: "catsystem2", defaultCoreId: "catsystem2_web", allowedCoreIds: ["catsystem2_web"]};
+    const files = [file("original.exe"), file("data/game.int"), file("patch/config/startup.xml")];
+    const config = configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files});
+    const prepared = prepareRuntime({directory, config, files, fingerprints: {"retrom-runtime/catsystem2": fingerprint}});
+    expect(config).toEqual({content: {kind: "CATSYSTEM2_PROJECT"}});
+    expect(prepared).toMatchObject({coreId: "catsystem2_web", providerId: "retrom-runtime", targetId: "catsystem2",
+      romHash: contentHash(files, "TREE"), coreFingerprint: fingerprint,
+      capabilities: {contentLoading: "ON_DEMAND_AND_PRELOAD", standardGamepad: true},
+      checkpoint: {semantics: "GAME_SAVE", writeFormat: "catsystem2-native-save-v1-storage-v1"}});
+    expect(prepared.resources).toEqual([{role: "game", kind: "FILE_TREE", ordinal: 0,
+      files: files.map(file => file.logicalKey), paths: Object.fromEntries(files.map(file => [file.logicalKey, file.logicalKey]))}]);
+    expect(() => configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files: files.slice(1)}))
+      .toThrow("RUNTIME_CATSYSTEM2_PROJECT_INVALID");
   });
   it("prepares restored Thomson options from frozen context and remaps a renamed single ROM", () => {
     const request = {directory: {platformId: "thomson", defaultCoreId: "theodore", allowedCoreIds: ["theodore"]},

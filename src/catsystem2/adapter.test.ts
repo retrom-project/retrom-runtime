@@ -1,0 +1,327 @@
+import {afterEach, expect, it, vi} from "vitest";
+import {rangePolicy} from "../provider/content-policies.js";
+import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
+import {contentHash} from "../runtime/identity.js";
+import {mountCatSystem2} from "./adapter.js";
+import type {CatSystem2Core} from "./core.js";
+import {catsystem2GameSaveFormat, decodeCatSystem2GameSave, encodeCatSystem2GameSave} from "./game-save.js";
+
+const index = {schemaVersion: 1, files: [{path: "game.exe", sizeBytes: 10, sha256: "a".repeat(64),
+  mediaType: "application/octet-stream", url: "/fixture/game.exe"}]};
+const contentDigest = contentHash(index.files.map(file => ({...file, name: file.path, logicalKey: file.path})), "TREE");
+const storageNamespace = `33333333-3333-4333-8333-333333333333:PRODUCT:${contentDigest}`;
+const slot = {path: "save5000.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 15), createdMs: 1, accessedMs: 2,
+  modifiedMs: 3, attributes: 0x80};
+const saveControls = {dataKind: "PROGRESS", capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false};
+
+function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
+  const target = document.createElement("div");
+  document.body.append(target);
+  let next: FrameRequestCallback | null = null;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {next = callback; return 1;});
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {next = null;});
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
+  const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
+    acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
+  const native = {progress: false, revision: "0", busy: false};
+  const seeded = {revision: null as string | null};
+  const nativeFiles = [{...slot}];
+  const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
+    render: vi.fn(async () => {}), step: vi.fn(async () => {}), cancelHostModal: vi.fn(),
+    beginFrameWait: vi.fn<() => object | null>(() => null), frameWaitTime: vi.fn(() => 321), suspendFramePacing: vi.fn(),
+    gameSaveStatus: vi.fn(() => ({...native})),
+    exportGameSave: vi.fn(async (_options?: {signal?: AbortSignal}) => native.progress ? {files: nativeFiles, revision: native.revision} : null)};
+  const prepareBrowserModules = vi.fn(async (): Promise<{close(): void} | undefined> => undefined);
+  const openGame = vi.fn(async () => {});
+  const construct = vi.fn();
+  const setup = {reportExit: vi.fn(), engine, native, seeded, nativeFiles, prepareBrowserModules, openGame, construct, input, target,
+    async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
+    modules: {CatSystem2: class {
+      constructor(options: {storageNamespace: string}) {
+        construct(options);
+        return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined,
+          get importedGameSaveRevision() {return seeded.revision;}};
+      }
+    }, GameFiles: class {open = openGame;}, RangeFile: class {}, prepareBrowserModules} as unknown as CatSystem2Core,
+  };
+  const audio = {state: "running", close: vi.fn(async () => {})};
+  const session = {preloaded, inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
+  return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
+    indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace,
+  }, target, window, restore, {assetIndex: {}, contentSession: session, signal}, setup.reportExit, {
+    load: async () => setup.modules, audio: () => audio as unknown as AudioContext,
+  })};
+}
+
+afterEach(() => {document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals();});
+
+it("transports actual wait leases on count0 callbacks and suspends only after inflight presentation", async () => {
+  const f = fixture();
+  let sequence = 0;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({sequence: ++sequence}));
+  const player = await f.mount();
+  expect(f.construct.mock.lastCall?.[0]).toMatchObject({frameSource: {now: expect.any(Function)}});
+  expect(f.engine.beginFrameWait).toHaveBeenCalledOnce();
+  const first = f.engine.beginFrameWait.mock.results[0]?.value;
+  await f.tick(16);
+  expect(f.engine.step).toHaveBeenLastCalledWith(1, first, 321);
+  const second = f.engine.beginFrameWait.mock.results[1]?.value;
+  await f.tick(17);
+  expect(f.engine.step).toHaveBeenLastCalledWith(0, second, 321);
+  expect(f.engine.frameWaitTime).toHaveBeenNthCalledWith(1, first);
+  expect(f.engine.frameWaitTime).toHaveBeenNthCalledWith(2, second);
+  expect(f.engine.render).toHaveBeenCalledTimes(3);
+  let finish: () => void = () => {};
+  f.engine.render.mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}));
+  await f.tick(34);
+  const paused = player.pause?.();
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  finish(); await paused;
+  expect(f.engine.suspendFramePacing).toHaveBeenCalledOnce();
+  const before = f.engine.beginFrameWait.mock.calls.length;
+  await player.resume?.();
+  expect(f.engine.beginFrameWait).toHaveBeenCalledTimes(before + 1);
+  await player.exit();
+});
+
+it("exports original save files through one Provider gzip and installs them before the next game's first frame", async () => {
+  const first = fixture(), player = await first.mount();
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "NO_SAVE", save: saveControls});
+  await expect(player.checkpoint()).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+  Object.assign(first.native, {progress: true, revision: "1"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "1", save: saveControls});
+  await expect(player.checkpoint({intent: "CAPTURE"})).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+  const captured = await player.checkpoint({intent: "EXPORT"});
+  expect(captured.format).toBe(catsystem2GameSaveFormat);
+  expect(decodeCatSystem2GameSave(captured.bytes, contentDigest)).toEqual([slot]);
+  const format = `${captured.format}-storage-v1`;
+  const stored = await encodeStoredCheckpoint(captured.bytes, format, 1024);
+  expect(stored.subarray(0, 2)).toEqual(Uint8Array.of(0x1f, 0x8b));
+  await player.exit();
+  const second = fixture();
+  second.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(second.native, {progress: true, revision: "restored"});
+    second.seeded.revision = "restored";
+  });
+  second.engine.render.mockImplementationOnce(async () => {
+    expect(second.engine.initialize).toHaveBeenCalledOnce();
+  });
+  const restored = await second.mount(await decodeStoredCheckpoint(stored, format, 1024));
+  expect(second.engine.initialize).toHaveBeenCalledWith({gameSave: [slot], signal: expect.any(AbortSignal)});
+  expect(restored.getCheckpointAvailability()).toEqual({available: false, blocker: "UNCHANGED", save: saveControls});
+  await restored.exit();
+});
+
+it("rejects a mismatched payload before starting a native world", async () => {
+  const f = fixture();
+  await expect(f.mount(encodeCatSystem2GameSave("b".repeat(64), [slot]))).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
+  expect(f.engine.initialize).not.toHaveBeenCalled();
+});
+
+it("does not initialize a core that would open unscoped browser storage", async () => {
+  const f = fixture(false);
+  await expect(f.mount()).rejects.toThrow("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
+  expect(f.engine.initialize).not.toHaveBeenCalled();
+});
+
+it("prepares the browser dependency instances before starting a preloaded game", async () => {
+  const cold = fixture();
+  await (await cold.mount()).exit();
+  expect(cold.prepareBrowserModules).not.toHaveBeenCalled();
+  expect(cold.construct.mock.lastCall?.[0]).not.toHaveProperty("prepareSceneWorkers");
+  const preloaded = fixture(true, true);
+  const sceneWorkers = {close: vi.fn()};
+  preloaded.prepareBrowserModules.mockResolvedValueOnce(sceneWorkers);
+  preloaded.engine.initialize.mockImplementation(async () => {
+    expect(preloaded.prepareBrowserModules).toHaveBeenCalledOnce();
+  });
+  await (await preloaded.mount()).exit();
+  expect(preloaded.prepareBrowserModules).toHaveBeenCalledExactlyOnceWith({signal: undefined, prepareSceneWorkers: true});
+  expect(preloaded.construct.mock.lastCall?.[0]).toMatchObject({prepareSceneWorkers: false, sceneWorkers});
+  expect(sceneWorkers.close).not.toHaveBeenCalled();
+});
+
+it("closes prepared workers when game opening fails before engine ownership", async () => {
+  const f = fixture(true, true), sceneWorkers = {close: vi.fn()};
+  f.prepareBrowserModules.mockResolvedValueOnce(sceneWorkers);
+  f.openGame.mockRejectedValueOnce(new Error("game could not open"));
+  await expect(f.mount()).rejects.toThrow("game could not open");
+  expect(f.construct).not.toHaveBeenCalled();
+  expect(sceneWorkers.close).toHaveBeenCalledOnce();
+});
+
+it("closes any prepared workers delivered after startup was cancelled", async () => {
+  const controller = new AbortController(), sceneWorkers = {close: vi.fn()};
+  const f = fixture(true, true, controller.signal);
+  let resolve: (value: typeof sceneWorkers) => void = () => {};
+  f.prepareBrowserModules.mockImplementationOnce(() => new Promise(settle => {resolve = settle;}));
+  const mounting = expect(f.mount()).rejects.toThrow("CONTENT_IO_ABORTED");
+  await vi.waitFor(() => expect(f.prepareBrowserModules).toHaveBeenCalledOnce());
+  controller.abort();
+  await mounting;
+  resolve(sceneWorkers);
+  await vi.waitFor(() => expect(sceneWorkers.close).toHaveBeenCalledOnce());
+  expect(f.construct).not.toHaveBeenCalled();
+});
+
+it("restores only files and uses fresh physical devices in the next native game", async () => {
+  const first = fixture();
+  first.input.configuration.keys.enableJoypad = 0;
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await first.mount();
+  await first.tick(16);
+  const pressed = first.input.keyboard.mock.calls.map(([event]) => event.code);
+  expect(pressed).toEqual(["RetromGamepad40", "RetromGamepad13"]);
+  Object.assign(first.native, {progress: true, revision: "1"});
+  const captured = await player.checkpoint();
+  await player.exit();
+  buttons[0].pressed = false; buttons[13].pressed = false;
+
+  const next = fixture();
+  next.input.configuration.keys.enableJoypad = 0;
+  next.seeded.revision = "0";
+  const restored = await next.mount(captured.bytes);
+  expect(next.engine.initialize).toHaveBeenCalledWith({gameSave: [slot], signal: expect.any(AbortSignal)});
+  expect(next.input.releaseAll).not.toHaveBeenCalled();
+  await next.tick(16);
+  expect(next.input.keyboard).not.toHaveBeenCalled();
+  buttons[0].pressed = true;
+  await next.tick(32);
+  expect(next.input.keyboard).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({keyCode: 13}), true);
+  await restored.exit();
+});
+
+it("only acknowledges the exact exported revision after host durability and retains newer writes", async () => {
+  const f = fixture(), player = await f.mount();
+  Object.assign(f.native, {progress: true, revision: "first"});
+  const first = await player.checkpoint();
+  expect(player.getCheckpointAvailability()).toMatchObject({available: true, revision: "first"});
+  Object.assign(f.native, {revision: "second"});
+  f.nativeFiles[0] = {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 18)};
+  const second = await player.checkpoint();
+  await player.acknowledgeCheckpoint?.(first);
+  expect(player.getCheckpointAvailability()).toMatchObject({available: true, revision: "second"});
+  await player.acknowledgeCheckpoint?.(second);
+  await player.acknowledgeCheckpoint?.(first);
+  expect(player.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+  await player.exit();
+});
+
+it("keeps progress written by the original startup after the selected save was seeded", async () => {
+  const f = fixture();
+  f.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(f.native, {progress: true, revision: "first-boot-write"});
+    f.seeded.revision = "selected-save-seed";
+  });
+  const player = await f.mount(encodeCatSystem2GameSave(contentDigest, [slot]));
+  expect(player.getCheckpointAvailability()).toMatchObject({available: true, revision: "first-boot-write"});
+  const exported = await player.checkpoint({intent: "EXPORT"});
+  await player.acknowledgeCheckpoint?.(exported);
+  expect(player.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+  await player.exit();
+});
+
+it("reports BUSY throughout the core's save operation before revealing committed progress", async () => {
+  const f = fixture(), player = await f.mount();
+  f.native.busy = true;
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "BUSY", save: saveControls});
+  await expect(player.checkpoint()).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+  expect(f.engine.exportGameSave).not.toHaveBeenCalled();
+  Object.assign(f.native, {busy: false, progress: true, revision: "committed"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "committed", save: saveControls});
+  await player.exit();
+});
+
+it("cancels an export and awaits its release before disposing the engine", async () => {
+  const f = fixture(), player = await f.mount();
+  Object.assign(f.native, {progress: true, revision: "1"});
+  let released = false;
+  f.engine.exportGameSave.mockImplementationOnce(options => new Promise((_, reject) => {
+    const signal = options!.signal!;
+    signal.addEventListener("abort", () => {released = true; reject(signal.reason);}, {once: true});
+  }));
+  f.engine.dispose.mockImplementationOnce(async () => {expect(released).toBe(true);});
+  const capture = expect(player.checkpoint()).rejects.toThrow();
+  await vi.waitFor(() => expect(f.engine.exportGameSave).toHaveBeenCalledOnce());
+  await Promise.all([player.exit(), player.exit(), capture]);
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});
+
+it("reports a native ending once with the latest committed and unsynchronized slot files", async () => {
+  const f = fixture(), player = await f.mount();
+  Object.assign(f.native, {progress: true, revision: "latest"});
+  const onClosed = f.construct.mock.lastCall?.[0].onClosed;
+  onClosed(); onClosed();
+  await vi.waitFor(() => expect(f.reportExit).toHaveBeenCalledOnce());
+  const saved = f.reportExit.mock.lastCall?.[0];
+  expect(saved.screenshot).toBeNull();
+  expect(decodeCatSystem2GameSave(saved.checkpoint.bytes, contentDigest)).toEqual([slot]);
+  await player.exit();
+});
+
+it("finishes a native ending without creating a save when no native progress exists", async () => {
+  const f = fixture(), player = await f.mount();
+  f.construct.mock.lastCall?.[0].onClosed();
+  await vi.waitFor(() => expect(f.reportExit).toHaveBeenCalledOnce());
+  expect(f.engine.exportGameSave).not.toHaveBeenCalled();
+  expect(f.reportExit).toHaveBeenCalledWith();
+  await player.exit();
+});
+
+it("cancels an in-flight native dialog and waits for its frame before disposing once", async () => {
+  const f = fixture();
+  let finishFrame: (() => void) | undefined;
+  let settled = false;
+  f.engine.step.mockImplementationOnce(async () => {
+    await new Promise<void>(resolve => {finishFrame = resolve;});
+    settled = true;
+  });
+  f.engine.cancelHostModal.mockImplementationOnce(() => finishFrame?.());
+  f.engine.dispose.mockImplementationOnce(async () => {expect(settled).toBe(true);});
+  const player = await f.mount();
+  await f.tick(16);
+  expect(f.engine.step).toHaveBeenCalledOnce();
+  const closing = player.exit(), duplicate = player.exit();
+  await Promise.resolve();
+  expect(f.engine.cancelHostModal).toHaveBeenCalledOnce();
+  await Promise.all([closing, duplicate]);
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});
+
+it("delivers D-pad and confirm to distinct native inputs and releases the device on exit", async () => {
+  const f = fixture();
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await f.mount();
+  await f.tick(16);
+  const pads = f.input.gamepad.mock.lastCall?.[0];
+  expect(pads).toEqual([{connected: true, axes: [0, 1], buttons: expect.any(Array)}]);
+  expect(pads[0].buttons[0].pressed).toBe(true);
+  expect(pads[0].buttons[13].pressed).toBe(false);
+  await Promise.all([player.exit(), player.exit()]);
+  expect(f.input.releaseAll).toHaveBeenCalledOnce();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+  expect(f.target.querySelector("canvas")).toBeNull();
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "NOT_READY", save: saveControls});
+});
+
+it("uses only the game's keyboard input for a pad with native joypad preference disabled", async () => {
+  const f = fixture();
+  f.input.configuration.keys.enableJoypad = 0;
+  const buttons = Array.from({length: 16}, (_, index) => ({pressed: index === 0 || index === 13}));
+  vi.stubGlobal("navigator", {getGamepads: () => [{connected: true, mapping: "standard", axes: [0, 0], buttons}]});
+  const player = await f.mount();
+  await f.tick(16);
+  expect(f.input.gamepad).not.toHaveBeenCalled();
+  expect(f.input.keyboard.mock.calls.map(([event, pressed]) => [event.keyCode, pressed])).toEqual([[40, true], [13, true]]);
+  window.document.dispatchEvent(new KeyboardEvent("keydown", {code: "Enter"}));
+  const physical = f.input.keyboard.mock.lastCall?.[0];
+  buttons[13].pressed = false; buttons[0].pressed = false;
+  await f.tick(32);
+  const released = f.input.keyboard.mock.lastCall?.[0];
+  expect(physical.code).toBe("Enter");
+  expect(released.code).not.toBe(physical.code);
+  expect(released.keyCode).toBe(13);
+  await player.exit();
+});

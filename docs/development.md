@@ -14,6 +14,8 @@ npm run package:check
 
 `npm run build` compiles TypeScript and the project's own browser bridges. It does not compile third-party cores. `npm test` runs this build before the test suite. The package check verifies the packaged runtime and offline host tool independently of the source checkout.
 
+Vitest starts its Node 24 workers with `--experimental-wasm-stack-switching` so the real JSPI checkpoint and exit regressions can suspend Wasm stacks. This enables the actual V8 API; the tests do not replace it with a successful stub.
+
 `ci:checks` runs lint, type checking, the Vitest suite, self-contained Node script tests and support-catalog verification. Lint-policy regression tests check the current complexity, file-size and exclusion settings. `test:scripts` includes release and Content I/O tooling tests; the product-baseline evidence test remains in Content I/O stage S00 as `baseline.integration.mjs`, where `CONTENT_IO_ENV` and real PFB evidence are required.
 
 `npm run check:duplicates` runs the pinned jscpd 5.4.2 binary as part of `ci:checks`. It scans project-owned JS/JSX/TS/TSX across the repository and new paths, including production scripts and bridge sources. Clones need at least 120 tokens and 10 lines; comments and whitespace are ignored, consistent identifier renaming is recognized, and JS/TS formats are compared together. Test/declaration files, dependencies, build/cache directories and the two generated isolated `bridge.js` outputs are excluded; their source files remain scanned.

@@ -106,10 +106,10 @@ describe("independent package boundary", () => {
     expect(sources.developmentInputs ?? []).toEqual([]);
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-g7cfc2fba8261-r1",
-      commit: "cd0906ce3c956e6c3f0825807d92d2a958543d16", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-g0b870c3574ed-r1",
+      commit: "e35ca3073bc378b00947fc9202fe29bcfec3c9d0", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
-        sha256: "694b95adf45177700f6c6abecb33e33a46ebe2c571f81bffe27744958d79062b"})]),
+        sha256: "37f6516ae9023543f7fb14d1b0d3d3563b3d3c2c82d14cf847d5a44db7bd745d"})]),
     }));
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",
@@ -118,8 +118,8 @@ describe("independent package boundary", () => {
     }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g5f358ef1360b-r5",
-      commit: "cf84dcb56a25df3f0be10aa7f22dc6b95d732a70", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r1",
+      commit: "724bd6f821bdfb477b456e3b24fa82708fb061b3", adapterAbi: "siglus-host-v1",
     }));
     const candidate = {id: siglus.id, repository: siglus.repository, upstreamCommit: siglus.upstreamCommit,
       adapterAbi: siglus.adapterAbi, assets: siglus.assets.map(

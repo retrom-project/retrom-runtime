@@ -8,13 +8,15 @@ import distribution from "../src/catsystem2/distribution.json" with {type: "json
 import sources from "../provider-sources.json" with {type: "json"};
 import {catsystem2Target} from "../src/providers/retrom-runtime/catsystem2-declaration.js";
 import {stageCoreDevelopmentInput} from "../scripts/core-development-input.mjs";
+import {originalCoreDevelopmentSource} from "../scripts/original-core-release.mjs";
 import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
 import {sha256} from "../scripts/provider-sources.mjs";
 import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "../scripts/pfb-provider-cores.mjs";
 
 const roots: string[] = [];
 const encodedBitmap = "src/native/bitmap-encoded.mjs";
-const source = sources.developmentInputs.find(input => input.id === "catsystem2_web");
+const source = sources.upstreamReleases.find(input => input.id === "catsystem2_web");
+const developmentSource = source ? originalCoreDevelopmentSource(source) : undefined;
 const repositoryRoot = pathToFileURL(`${process.cwd()}/`);
 afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
 
@@ -64,7 +66,7 @@ async function fixture(change?: "missing" | "extra" | "digest") {
 
 it("stages the complete declared CatSystem2 distribution through the strict candidate loader", async () => {
   const f = await fixture();
-  const staged = await stageCoreDevelopmentInput(source, f.input, f.stage, repositoryRoot);
+  const staged = await stageCoreDevelopmentInput(developmentSource, f.input, f.stage, repositoryRoot);
   expect(staged).toHaveLength(distribution.browser.length + distribution.support.length + 2);
   expect(staged).toContain(`runtime/catsystem2_web/${encodedBitmap}`);
   expect(await readFile(new URL(`runtime/catsystem2_web/${encodedBitmap}`, f.stage), "utf8"))
@@ -73,7 +75,7 @@ it("stages the complete declared CatSystem2 distribution through the strict cand
 
 it.each(["missing", "extra", "digest"] as const)("rejects a coherent CatSystem2 candidate with a %s distribution member", async problem => {
   const f = await fixture(problem);
-  await expect(stageCoreDevelopmentInput(source, f.input, f.stage, repositoryRoot)).rejects.toThrow("CORE_DISTRIBUTION_INVALID");
+  await expect(stageCoreDevelopmentInput(developmentSource, f.input, f.stage, repositoryRoot)).rejects.toThrow("CORE_DISTRIBUTION_INVALID");
   await expect(readFile(new URL("licenses/catsystem2_web/catsystem2-web-LICENSE.txt", f.stage))).rejects.toThrow();
 });
 

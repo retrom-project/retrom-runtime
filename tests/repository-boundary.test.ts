@@ -99,18 +99,24 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["apple2js", "butterscotch", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx"]);
+    expect(releaseIds).toEqual(["apple2js", "butterscotch", "catsystem2_web", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs).toEqual([expect.objectContaining({id: "catsystem2_web",
-      repository: "https://github.com/retrom-project/catsystem2-web", adapterAbi: "catsystem2-web-standalone"})]);
-    for (const source of sources.developmentInputs) {
-      expect(validCoreDevelopmentInput(source)).toBe(true);
-      expect(source).not.toHaveProperty("tag");
-      expect(source).not.toHaveProperty("upstreamCommit");
-    }
-    expect(() => assertScummvmCandidateMode(sources.developmentInputs, true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
+    expect(sources.developmentInputs ?? []).toEqual([]);
+    const catsystem2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "catsystem2_web");
+    expect(catsystem2).toEqual(expect.objectContaining({
+      sourceKind: "original",
+      repository: "https://github.com/retrom-project/catsystem2-web",
+      tag: "v0.1.0",
+      commit: "f75f8384a384e27f93d91975dc7c01d46fc455f9",
+      adapterAbi: "catsystem2-web-standalone",
+      metadataFilename: "catsystem2-web-release.json",
+      assets: expect.arrayContaining([expect.objectContaining({
+        filename: "catsystem2-web.tar.gz",
+        sha256: "fd478162c9808271ed6caa01a716efacdced79bbf2e8c8ddbb4df92fc2ec6125",
+      })]),
+    }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-g0b870c3574ed-r1",

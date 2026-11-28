@@ -1,3 +1,4 @@
+import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
@@ -37,7 +38,7 @@ const kirikiriOptionsSchema = {
   additionalProperties: false,
   properties: {
     startupXp3Path: {format: "safe-path", maxLength: 240, type: ["string", "null"]},
-    engineMode: {enum: ["KIRIKIRI2", "KIRIKIRI_Z"], type: "string"},
+    engineMode: {enum: ["AUTO", "KIRIKIRI2", "KIRIKIRI_Z"], type: "string"},
     overlayRoot: {format: "safe-path", maxLength: 240, type: "string"},
     overlayArchives: {type: "array", maxItems: 32, items: {format: "safe-path", maxLength: 240, type: "string"}},
     engineArguments: {type: "array", maxItems: 64, items: {type: "string", minLength: 1, maxLength: 1024}},
@@ -54,6 +55,7 @@ const isolatedCapabilities = capabilities(true, true, true);
 const wasm4Capabilities = capabilities(true, true, false);
 
 const adapters = [
+  bgiAdapter,
   catsystem2Adapter,
   siglusAdapter,
   mameAdapter,
@@ -85,9 +87,10 @@ const adapters = [
     capabilities: capabilities(true, true, true),
     checkpoint: {writeFormat: "tic80-pmem-v1", readFormats: ["tic80-pmem-v1"], semantics: "GAME_SAVE"}}),
   adapter("fake08-web", "FAKE08_WEB", "fake08-state-v1", "fake08-state-v1", capabilities(true, true, true)),
-  adapter("butterscotch-web", "BUTTERSCOTCH_WEB", "butterscotch-checkpoint-v2",
-    "butterscotch-checkpoint-v2", standardCapabilities),
-  adapter("easyrpg-web", "EASYRPG_WEB", "easyrpg-save", "easyrpg-save-bundle-v1", rpgCapabilities),
+  defineAdapter({id: "butterscotch-web", kind: "BUTTERSCOTCH_WEB", abi: "butterscotch-native-save-v1",
+    capabilities: standardCapabilities,
+    checkpoint: {writeFormat: "butterscotch-game-save-v1", readFormats: ["butterscotch-game-save-v1"], semantics: "GAME_SAVE"}}),
+  rpgAdapter("easyrpg-web", "EASYRPG_WEB", "easyrpg-save", rpgCapabilities),
   defineAdapter({
     id: "j2me-minijvm-web", kind: "J2ME_MINIJVM_WEB", abi: "j2me-rms",
     capabilities: capabilities(true, true, true),
@@ -96,9 +99,8 @@ const adapters = [
   defineAdapter({id: "kirikiri2-web", kind: "KIRIKIRI2_WEB", abi: "kirikiri-content-io-v1",
     capabilities: standardCapabilities,
     checkpoint: {writeFormat: "kirikiri-game-save-v1", readFormats: ["kirikiri-game-save-v1"], semantics: "GAME_SAVE"}}),
-  defineAdapter({id: "mkxp-libretro-web", kind: "MKXP_LIBRETRO_WEB", abi: "mkxp-content-io-v1",
-    checkpoint: {semantics: "INSTANT", writeFormat: "mkxp-state-v1", readFormats: ["mkxp-state-v1"]}, capabilities: rpgCapabilities}),
-  adapter("native-web", "NATIVE_WEB", "native-save", "native-save-bundle-v1", nativeCapabilities),
+  rpgAdapter("mkxp-libretro-web", "MKXP_LIBRETRO_WEB", "mkxp-content-io-v1", rpgCapabilities),
+  rpgAdapter("native-web", "NATIVE_WEB", "native-save", nativeCapabilities),
   defineAdapter({id: "ons-yuri-web", kind: "ONS_YURI_WEB", abi: "ons-content-io-v1",
     capabilities: standardCapabilities,
     checkpoint: {writeFormat: "ons-game-save-v1", readFormats: ["ons-game-save-v1"], semantics: "GAME_SAVE"}}),
@@ -131,6 +133,7 @@ const targets = [
     contentIO: {game: runtimeGamePolicy("bbc-jsbeeb"), external: eagerPolicy(1024 * 1024)},
     hostKeyboardShortcuts: ["MENU"],
   }),
+  bgiTarget,
   defineTarget({...target(
     "butterscotch-gamemaker", "GameMaker (Butterscotch)", "butterscotch-web", noOptionsSchema,
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 16 * 1024 * 1024,
@@ -230,6 +233,11 @@ function capabilities(
   };
 }
 
+function rpgAdapter(id: string, kind: string, abi: string, capabilities: ProviderCapabilities) {
+  return defineAdapter({id, kind, abi, capabilities,
+    checkpoint: {semantics: "GAME_SAVE", writeFormat: "rpgmaker-game-save-v1", readFormats: ["rpgmaker-game-save-v1"]}});
+}
+
 function adapter(
   id: string,
   kind: string,
@@ -281,7 +289,7 @@ function target(
 function mkxpTarget(id: string, displayName: string, rgssVersion: 1 | 2 | 3) {
   const result = target(
     id, displayName, "mkxp-libretro-web", noOptionsSchema, true, "SAME_ORIGIN_BLANK", "SEEKABLE_BLOB",
-    256 * 1024 * 1024,
+    64 * 1024 * 1024,
     ["assets/mkxp/mkxp-z_libretro.js", "assets/mkxp/mkxp-z_libretro.wasm"], {rgssVersion},
   );
   return defineTarget({

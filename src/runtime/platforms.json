@@ -384,6 +384,10 @@
     "displayName": "SiglusEngine"
   },
   {
+    "id": "bgi",
+    "displayName": "BGI / Ethornell"
+  },
+  {
     "id": "catsystem2",
     "displayName": "CatSystem2"
   }

@@ -22,7 +22,7 @@ describe("independent package boundary", () => {
     const sources = JSON.parse(await readFile(join(root, "provider-sources.json"), "utf8"));
     expect(retromRuntimeProviderDefinition.providerId).toBe("retrom-runtime");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual([
-      "apple2-apple2js", "bbc-jsbeeb", "butterscotch-gamemaker", "catsystem2", "fake08", "flash-ruffle", "gbe-pokemini", "j2me", "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k", "rpgmaker-2000", "rpgmaker-2003",
+      "apple2-apple2js", "bbc-jsbeeb", "bgi", "butterscotch-gamemaker", "catsystem2", "fake08", "flash-ruffle", "gbe-pokemini", "j2me", "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k", "rpgmaker-2000", "rpgmaker-2003",
       "rpgmaker-mv", "rpgmaker-mz", "rpgmaker-vx", "rpgmaker-vx-ace", "rpgmaker-xp", "samcoupe", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4",
     ]);
     expect(sources.localAssets.map((asset: { output: string }) => asset.output).sort()).toEqual([
@@ -35,11 +35,11 @@ describe("independent package boundary", () => {
 
   it("contains one clean Provider-private adapter role without migration-era aliases", async () => {
     expect(retromRuntimeProviderDefinition.adapters.map((adapter) => adapter.id).sort()).toEqual([
-      "apple2js-web", "butterscotch-web", "catsystem2-web", "easyrpg-web", "fake08-web", "gbe-pokemini-web", "j2me-minijvm-web", "jsbeeb-web", "kirikiri2-web", "mame-dylink", "mkxp-libretro-web", "native-web", "np2kai-web", "nxengine-web", "ons-yuri-web", "openbor-web",
+      "apple2js-web", "butterscotch-web", "catsystem2-web", "easyrpg-web", "ethornell-web", "fake08-web", "gbe-pokemini-web", "j2me-minijvm-web", "jsbeeb-web", "kirikiri2-web", "mame-dylink", "mkxp-libretro-web", "native-web", "np2kai-web", "nxengine-web", "ons-yuri-web", "openbor-web",
       "play-web", "ppsspp-web", "px68k-web", "ruffle-web", "samcoupe-web", "scummvm-web", "siglus-web", "tic80-web", "tyranoscript-web", "wasm4-web", "webmsx-web",
     ]);
     expect(retromRuntimeProviderDefinition.adapters.map((adapter) => adapter.abi).sort()).toEqual([
-      "apple2js-web-v1", "butterscotch-checkpoint-v2", "catsystem2-web-standalone", "easyrpg-save", "fake08-state-v1", "gbe-pokemini-host-v1", "j2me-rms", "jsbeeb-web-v1", "kirikiri-content-io-v1", "mkxp-content-io-v1",
+      "apple2js-web-v1", "butterscotch-native-save-v1", "catsystem2-web-standalone", "easyrpg-save", "ethornell-host-v1", "fake08-state-v1", "gbe-pokemini-host-v1", "j2me-rms", "jsbeeb-web-v1", "kirikiri-content-io-v1", "mkxp-content-io-v1",
       "native-save", "np2kai-host-v1", "nxengine-host-v1", "ons-content-io-v1", "openbor-host-v1", "play-host-v3", "ppsspp-host-v4", "px68k-host-v1", "retrom-mame-dylink-v1", "ruffle-host-v1", "samcoupe-web-v1", "scummvm-host-v1", "siglus-host-v1", "tic80-pmem-v1", "tyranoscript-snapshot-v1", "wasm4-state-v1", "webmsx-host-v1",
     ]);
     expect((await readdir(join(root, "assets/runtime"))).sort()).toEqual(["butterscotch", "native", "tyranoscript"]);
@@ -88,11 +88,6 @@ describe("independent package boundary", () => {
     const sources = JSON.parse(await readFile(join(root, "provider-sources.json"), "utf8"));
     expect(sources).not.toHaveProperty("sourceBuilds");
     expect(sources.upstreamReleases).toEqual(expect.arrayContaining([expect.objectContaining({
-      adapterAbi: "butterscotch-checkpoint-v2",
-      id: "butterscotch",
-      repository: "https://github.com/retrom-project/Butterscotch",
-      tag: "retrom-core-g0a36f3762700-r2",
-    }), expect.objectContaining({
       adapterAbi: "tyranoscript-snapshot-v1",
       id: "tyranoscript",
       repository: "https://github.com/retrom-project/tyranoscript",
@@ -104,7 +99,7 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["apple2js", "butterscotch", "easyrpg", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx"]);
+    expect(releaseIds).toEqual(["apple2js", "butterscotch", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
@@ -116,10 +111,22 @@ describe("independent package boundary", () => {
       expect(source).not.toHaveProperty("upstreamCommit");
     }
     expect(() => assertScummvmCandidateMode(sources.developmentInputs, true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
+    const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
+    expect(ethornell).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-g0b870c3574ed-r1",
+      commit: "e35ca3073bc378b00947fc9202fe29bcfec3c9d0", adapterAbi: "ethornell-host-v1",
+      assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
+        sha256: "37f6516ae9023543f7fb14d1b0d3d3563b3d3c2c82d14cf847d5a44db7bd745d"})]),
+    }));
+    expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
+      id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",
+      upstreamCommit: "0c94bfb05e3cb4b8946a38f8085747035dd37f94", adapterAbi: "butterscotch-native-save-v1",
+      tag: "retrom-core-g0c94bfb05e3c-r1",
+    }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g5f358ef1360b-r4",
-      commit: "b2aafb6fed6ffb461151a2fe759b72e2c03678b1", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r1",
+      commit: "724bd6f821bdfb477b456e3b24fa82708fb061b3", adapterAbi: "siglus-host-v1",
     }));
     const candidate = {id: siglus.id, repository: siglus.repository, upstreamCommit: siglus.upstreamCommit,
       adapterAbi: siglus.adapterAbi, assets: siglus.assets.map(

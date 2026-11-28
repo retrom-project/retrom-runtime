@@ -12,9 +12,9 @@ const file = (logicalKey: string, digest = sha): RuntimeContentFile => ({logical
 const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: ["fceumm", "nestopia"]};
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
-  it("retains the existing Targets and bindings and adds CatSystem2", () => {
-    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 37]);
-    expect(runtimeBindings).toHaveLength(112);
+  it("retains the existing Targets and bindings and adds BGI and CatSystem2", () => {
+    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 38]);
+    expect(runtimeBindings).toHaveLength(113);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {
@@ -206,7 +206,7 @@ describe("unified runtime facts", () => {
     expect(prepared.resources[0].entryFile).toBe(prepared.targetOptions.startupXp3Path);
     expect(prepared.resources[0].paths).toEqual({[entryFile]: "data.xp3", "nested/project/patch.xp3": "patch.xp3"});
   });
-  it.each(["KIRIKIRI2", "KIRIKIRI_Z"])("prepares the explicit %s script engine mode independently of project identity", engineMode => {
+  it.each(["AUTO", "KIRIKIRI2", "KIRIKIRI_Z"])("prepares the %s script engine mode independently of project identity", engineMode => {
     const prepared = prepareRuntime({
       directory: {platformId: "kirikiri", defaultCoreId: "kirikiri2", allowedCoreIds: ["kirikiri2"]},
       files: [file("arbitrary/startup.tjs"), file("arbitrary/resources.xp3")],

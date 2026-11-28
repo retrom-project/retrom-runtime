@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 97 |
-| Bound cores (`coreId`) | 105 |
-| Product bindings | 112 |
-| Bound Provider Targets | 112 |
-| Declared Provider Targets | 113 |
+| Platforms (`platformId`) | 98 |
+| Bound cores (`coreId`) | 106 |
+| Product bindings | 113 |
+| Bound Provider Targets | 113 |
+| Declared Provider Targets | 114 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 37 | 37 |
+| `retrom-runtime` | 38 | 38 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -46,6 +46,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Sammy Atomiswave (`atomiswave`) | Flycast Atomiswave (`flycast-atomiswave`) |
 | BBC Micro (`bbc`) | jsbeeb (`jsbeeb`) |
 | 步步高 RPG (`bbkrpg`) | GAM4980 (`gam4980`) |
+| BGI / Ethornell (`bgi`) | Ethornell (ethornell-rs) (`ethornell`) |
 | GameMaker (`butterscotch`) | Butterscotch (`butterscotch`) |
 | Commodore 128 (`c128`) | VICE x128 (`vice_x128`) |
 | Commodore 64 (`c64`) | VICE C64 (`vice_x64`); VICE x64sc (`vice_x64sc`) |
@@ -219,7 +220,8 @@ The Content column lists the accepted content kind and, where present, the requi
 | --- | --- | --- | --- | --- |
 | Apple2JS (`apple2js`) | Apple IIe (Apple2JS) (`apple2-apple2js`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | jsbeeb (`jsbeeb`) | BBC Micro (jsbeeb) (`bbc-jsbeeb`) | `bbc` | `SINGLE_FILE` | `INSTANT` |
-| Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `INSTANT` |
+| Ethornell (ethornell-rs) (`ethornell`) | BGI / Ethornell (`bgi`) | `bgi` | `BGI_PROJECT` | `GAME_SAVE` |
+| Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |
@@ -241,13 +243,13 @@ The Content column lists the accepted content kind and, where present, the requi
 | Play! (`play`) | Play! (PlayStation 2) (`play-ps2`) | `ps2` | `SINGLE_FILE` | `INSTANT` |
 | PPSSPP (`ppsspp`) | PPSSPP (PSP) (`ppsspp`) | `psp` | `SINGLE_FILE` | `GAME_SAVE` |
 | PX68K (`px68k`) | Sharp X68000 (PX68K) (`px68k`) | `x68000` | `SINGLE_FILE` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker 2000 (`rpgmaker-2000`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2000` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker 2003 (`rpgmaker-2003`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2003` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker MV (`rpgmaker-mv`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGMV` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker MZ (`rpgmaker-mz`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGMZ` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker VX (`rpgmaker-vx`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGVX` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker VX Ace (`rpgmaker-vx-ace`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGVXACE` | `INSTANT` |
-| RPG Maker (`rpgmaker`) | RPG Maker XP (`rpgmaker-xp`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGXP` | `INSTANT` |
+| RPG Maker (`rpgmaker`) | RPG Maker 2000 (`rpgmaker-2000`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2000` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker 2003 (`rpgmaker-2003`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2003` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker MV (`rpgmaker-mv`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGMV` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker MZ (`rpgmaker-mz`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGMZ` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker VX (`rpgmaker-vx`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGVX` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker VX Ace (`rpgmaker-vx-ace`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGVXACE` | `GAME_SAVE` |
+| RPG Maker (`rpgmaker`) | RPG Maker XP (`rpgmaker-xp`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGXP` | `GAME_SAVE` |
 | SamCoupeWeb (`samcoupeweb`) | SAM Coupé (SamCoupeWeb) (`samcoupe`) | `samcoupe` | `SINGLE_FILE` | `GAME_SAVE` |
 | ScummVM (`scummvm`) | ScummVM (`scummvm`) | `scummvm` | `SCUMMVM_PROJECT` | `GAME_SAVE` |
 | SiglusEngine (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |

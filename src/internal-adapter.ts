@@ -4,7 +4,7 @@ import type {
   RuntimeCheckpoint,
   RuntimeLoadProgress,
 } from "./contract.js";
-import type {RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeTouchGamepadV1} from "./provider/module-api.js";
+import type {RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeTouchGamepadV1, RuntimeTouchStickV1} from "./provider/module-api.js";
 import type {TouchGamepadLayoutOptions} from "./provider/touch-gamepad-layout.js";
 
 import type {GamepadCursor} from "./provider/gamepad-cursor.js";
@@ -14,11 +14,13 @@ export type MountedRuntimeAdapter = {
   /** Same-origin targets whose core reads the standard Gamepad API can opt into the on-screen pad. */
   touchGamepad?: true | (TouchGamepadLayoutOptions & {inputWindow?: Window});
   getTouchGamepad?(): RuntimeTouchGamepadV1 | null;
+  getTouchStick?(): RuntimeTouchStickV1 | null;
   /** CORE owns responsive canvas sizing; otherwise the Provider fits a fixed-resolution canvas. */
   canvasLayout?: "CORE";
   checkpoint(request?: CheckpointRequest): Promise<RuntimeCheckpoint>;
   acknowledgeCheckpoint?(checkpoint: RuntimeCheckpoint): Promise<void>;
   exit(): Promise<void>;
+  requestClose?(): Promise<void>;
   getCanvas(): HTMLCanvasElement | null;
   /** Display ratio may differ from frame-buffer dimensions for non-square pixels. */
   getDisplayAspectRatio?(): number;

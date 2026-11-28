@@ -1241,10 +1241,25 @@
     ]
   },
   {
+    "coreId": "ethornell",
+    "providerId": "retrom-runtime",
+    "targetId": "bgi",
+    "platformIds": [
+      "bgi"
+    ],
+    "contentKinds": [
+      "BGI_PROJECT"
+    ]
+  },
+  {
     "coreId": "catsystem2_web",
     "providerId": "retrom-runtime",
     "targetId": "catsystem2",
-    "platformIds": ["catsystem2"],
-    "contentKinds": ["CATSYSTEM2_PROJECT"]
+    "platformIds": [
+      "catsystem2"
+    ],
+    "contentKinds": [
+      "CATSYSTEM2_PROJECT"
+    ]
   }
 ]

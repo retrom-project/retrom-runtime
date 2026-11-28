@@ -61,7 +61,7 @@
   function editable(event) {
     return event.composedPath().some((target) => {
       let element = target;
-      return typeof element.matches == "function" && (element.matches("input,select,textarea") || element.closest('[contenteditable]:not([contenteditable="false"])') !== null);
+      return typeof element.matches == "function" && (element.matches("input,select,textarea") || element.closest('[contenteditable]:not([contenteditable="false"]), dialog[aria-modal="true"], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]') !== null);
     });
   }
 
@@ -105,44 +105,87 @@
   }
   var touchGamepadStyle = `
 [data-retrom-touch-gamepad]{position:fixed;inset:0;pointer-events:none;z-index:2147483646;
+  --left:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));
+  --base:max(70px,calc(env(safe-area-inset-bottom) + 20px));--stick:125px;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:system-ui,sans-serif}
 [data-retrom-touch-gamepad][hidden]{display:none}
 [data-retrom-touch-gamepad] [data-control]{position:absolute;pointer-events:auto;touch-action:none;box-sizing:border-box;
   border:2px solid rgba(255,255,255,.55);background:rgba(20,22,30,.35);color:rgba(255,255,255,.85);
   display:flex;align-items:center;justify-content:center;opacity:.7;padding:0}
 [data-retrom-touch-gamepad] [data-control="dpad"],
-[data-retrom-touch-gamepad] [data-control="analog"]{--size:clamp(100px,30vmin,160px);width:var(--size);height:var(--size);
-  left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));border-radius:50%}
-[data-retrom-touch-gamepad] [data-control="analog"]{left:calc(max(20px,env(safe-area-inset-left)) + clamp(100px,30vmin,160px) + 16px)}
+[data-retrom-touch-gamepad] [data-control="analog"]{width:var(--stick);height:var(--stick);
+  left:var(--left);bottom:var(--base);border-radius:50%;translate:var(--float-x,0px) var(--float-y,0px)}
+/* The floating zone sits beneath every control and stops short of the centre menu buttons. */
+[data-retrom-touch-gamepad] [data-control="stick-zone"]{left:0;bottom:0;width:min(40%,calc(50% - 64px));height:65%;
+  border:0;background:none;opacity:0}
+[data-retrom-touch-gamepad] [data-control="analog"]{left:calc(var(--left) + var(--stick))}
 [data-retrom-touch-gamepad][data-layout="JOYSTICK"] [data-control="dpad"]{display:none}
-[data-retrom-touch-gamepad][data-layout="JOYSTICK"] [data-control="analog"]{left:max(20px,env(safe-area-inset-left))}
-[data-retrom-touch-gamepad] [data-knob]{width:50%;height:50%;border-radius:50%;
+[data-retrom-touch-gamepad][data-layout="JOYSTICK"] [data-control="analog"]{left:var(--left)}
+[data-retrom-touch-gamepad] [data-knob]{width:50px;height:50px;border-radius:50%;
   transform:translate(var(--stick-x,0px),var(--stick-y,0px));pointer-events:none;background:rgba(255,0,0,.5)}
-[data-retrom-touch-gamepad] [data-face]{--size:clamp(44px,12vmin,64px);--gap:calc(var(--size) * .95);width:var(--size);height:var(--size);
+[data-retrom-touch-gamepad] [data-face]{--size:50px;--gap:40px;width:var(--size);height:var(--size);
   border-radius:50%;font-size:calc(var(--size) * .38);font-weight:600;
-  right:calc(max(20px,env(safe-area-inset-right)) + var(--gap));bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--gap))}
+  right:calc(var(--right) + var(--gap));bottom:calc(var(--base) + var(--gap))}
 [data-retrom-touch-gamepad] [data-face="bottom"]{transform:translateY(var(--gap))}
 [data-retrom-touch-gamepad] [data-face="right"]{transform:translateX(var(--gap))}
 [data-retrom-touch-gamepad] [data-face="left"]{transform:translateX(calc(var(--gap) * -1))}
 [data-retrom-touch-gamepad] [data-face="top"]{transform:translateY(calc(var(--gap) * -1))}
+[data-retrom-touch-gamepad]:not(:has([data-face="left"],[data-face="top"])) [data-face="bottom"]{transform:translate(-30px,30px)}
 [data-retrom-touch-gamepad] [data-side]{min-width:52px;min-height:36px;border-radius:8px;font-size:14px;
-  bottom:max(20px,env(safe-area-inset-bottom))}
+  bottom:calc(var(--base) - 10px)}
 [data-retrom-touch-gamepad] [data-side="center-left"]{right:calc(50% + 6px)}
 [data-retrom-touch-gamepad] [data-side="center-right"]{left:calc(50% + 6px)}
 [data-retrom-touch-gamepad] [data-side="left"],
-[data-retrom-touch-gamepad] [data-side="right"]{bottom:calc(max(20px,env(safe-area-inset-bottom)) + clamp(100px,30vmin,160px) + 16px)}
-[data-retrom-touch-gamepad] [data-side="left"]{left:max(20px,env(safe-area-inset-left))}
-[data-retrom-touch-gamepad] [data-side="right"]{right:max(20px,env(safe-area-inset-right))}
+[data-retrom-touch-gamepad] [data-side="right"]{bottom:calc(var(--base) + 185px)}
+[data-retrom-touch-gamepad] [data-side="left"]{left:calc(var(--left) + 3px)}
+[data-retrom-touch-gamepad] [data-side="right"]{right:calc(var(--right) + 3px)}
 [data-retrom-touch-gamepad] [data-control][data-active]{background:rgba(255,255,255,.4);color:#fff;opacity:.95}
 [data-retrom-touch-gamepad] [data-control="dpad"],
-[data-retrom-touch-gamepad] [data-control="analog"]{border:0;background:rgba(255,0,0,.5);opacity:.5}
+[data-retrom-touch-gamepad] [data-control="analog"]{border:0;opacity:.5;
+  background:radial-gradient(circle,rgba(255,0,0,.5) 0 50px,transparent 50px)}
 [data-retrom-touch-gamepad] [data-control="dpad"][data-active],
-[data-retrom-touch-gamepad] [data-control="analog"][data-active]{background:rgba(255,0,0,.5);opacity:1}
+[data-retrom-touch-gamepad] [data-control="analog"][data-active]{opacity:1}
 @media(max-width:639px){
- [data-retrom-touch-gamepad][data-layout="PSP"] [data-control="analog"]{left:max(20px,env(safe-area-inset-left));
-  bottom:calc(max(20px,env(safe-area-inset-bottom)) + clamp(100px,30vmin,160px) + 58px)}
+ [data-retrom-touch-gamepad][data-layout="PSP"] [data-control="analog"]{left:var(--left);
+  bottom:calc(var(--base) + 227px)}
 }
 `;
+
+  // src/provider/touch-stick-float.ts
+  function createStickZone(document, root, options) {
+    let stickMode = options.stickMode ?? "FLOATING";
+    if (root.dataset.stickMode = stickMode, stickMode !== "FLOATING" || !(options.wideStickZone ?? options.layout !== "POINTER"))
+      return null;
+    let zone = document.createElement("div");
+    return zone.dataset.control = "stick-zone", root.append(zone), zone;
+  }
+  function floatingSticks(frameWindow) {
+    let floats = /* @__PURE__ */ new Map(), restCentre = (control) => {
+      let bounds = control.getBoundingClientRect(), offset2 = floats.get(control) ?? { x: 0, y: 0 };
+      return { x: bounds.left + bounds.width / 2 - offset2.x, y: bounds.top + bounds.height / 2 - offset2.y, radius: bounds.width / 2 };
+    }, floatTo = (control, origin) => {
+      if (!origin) {
+        floats.delete(control), control.style.removeProperty("--float-x"), control.style.removeProperty("--float-y");
+        return;
+      }
+      let rest = restCentre(control), offset2 = { x: origin.x - rest.x, y: origin.y - rest.y };
+      floats.set(control, offset2), control.style.setProperty("--float-x", `${offset2.x}px`), control.style.setProperty("--float-y", `${offset2.y}px`);
+    };
+    return { floatTo, offset: (point, control, origin) => {
+      let rest = restCentre(control);
+      if (!origin)
+        return { dx: point.x - rest.x, dy: point.y - rest.y, radius: rest.radius };
+      let dx = point.x - origin.x, dy = point.y - origin.y, distance = Math.hypot(dx, dy);
+      if (rest.radius > 0 && distance > rest.radius) {
+        let excess = (distance - rest.radius) / distance;
+        origin.x += dx * excess, origin.y += dy * excess, dx = point.x - origin.x, dy = point.y - origin.y, floatTo(control, origin);
+      }
+      return { dx, dy, radius: rest.radius };
+    }, nearest: (point, controls) => controls.filter((control) => control !== null && frameWindow.getComputedStyle(control).display !== "none").map((control) => {
+      let rest = restCentre(control);
+      return { control, distance: Math.hypot(point.x - rest.x, point.y - rest.y) };
+    }).sort((left, right) => left.distance - right.distance)[0]?.control ?? null };
+  }
 
   // src/provider/touch-gamepad.ts
   var dpad = { up: 12, down: 13, left: 14, right: 15 }, buttonCount = 17, device = "touch-gamepad", TouchGamepadState = class {
@@ -220,7 +263,7 @@
     style.dataset.retromTouchGamepadStyle = "", style.textContent = touchGamepadStyle, document.head.append(style);
     let root = document.createElement("div");
     root.dataset.retromTouchGamepad = "", root.dataset.layout = options.layout ?? "STANDARD", root.setAttribute("aria-hidden", "true");
-    let layout = touchGamepadLayout(options.layout, options), pad = document.createElement("div");
+    let layout = touchGamepadLayout(options.layout, options), zone = createStickZone(document, root, options), floating = root.dataset.stickMode === "FLOATING", { floatTo, offset, nearest } = floatingSticks(frameWindow), pad = document.createElement("div");
     pad.dataset.control = "dpad";
     let padKnob = document.createElement("span");
     padKnob.dataset.knob = "", pad.append(padKnob), root.append(pad);
@@ -246,7 +289,7 @@
       }, now()));
     }, hold = (pointerId, control, next) => {
       let previous = owners.get(pointerId)?.held ?? [];
-      owners.set(pointerId, { control, held: next });
+      owners.set(pointerId, { ...owners.get(pointerId), control, held: next });
       for (let index of previous)
         !next.includes(index) && !heldElsewhere(pointerId, index) && apply(index, !1);
       for (let index of next)
@@ -254,7 +297,8 @@
     }, release = (pointerId) => {
       let owner = owners.get(pointerId);
       if (owner) {
-        if (owners.delete(pointerId), owner.control === "analog" && resetAnalog(), owner.control === "dpad") {
+        if (owners.delete(pointerId), owner.control === "analog" && (resetAnalog(), analog && floatTo(analog)), owner.control === "dpad") {
+          owner.origin && floatTo(pad, [...owners.values()].reverse().find((value) => value.control === "dpad")?.origin);
           let remaining = [...owners.values()].reverse().find((value) => value.control === "dpad")?.point;
           positionStick(pad, remaining?.x ?? 0, remaining?.y ?? 0);
         }
@@ -262,7 +306,7 @@
           heldElsewhere(pointerId, index) || apply(index, !1);
       }
     }, releaseAll = () => {
-      owners.clear(), resetAnalog(), positionStick(pad);
+      owners.clear(), resetAnalog(), positionStick(pad), floatTo(pad), analog && floatTo(analog);
       for (let index of state.releaseAll(now()))
         faces.get(index)?.removeAttribute("data-active"), inputObserver(frameWindow)?.record({ device, control: `Button ${index}`, value: 0, stage: "BROWSER", target: null, reason: null }, now());
     }, resetAnalog = () => {
@@ -274,16 +318,16 @@
     }, moveStick = (event, control, x, y) => {
       let distance = Math.hypot(x, y), scale = distance > 1 ? 1 / distance : 1, travel = control.getBoundingClientRect().width / 4, point = { x: x * scale * travel, y: y * scale * travel }, owner = owners.get(event.pointerId);
       owner && (owner.point = point), positionStick(control, point.x, point.y);
-    }, moveAnalog = (event) => {
+    }, relative = (event, control) => offset({ x: event.clientX, y: event.clientY }, control, owners.get(event.pointerId)?.origin), moveAnalog = (event) => {
       if (!analog || !knob)
         return;
-      let bounds = analog.getBoundingClientRect(), radius = bounds.width / 2;
+      let { dx: offsetX, dy: offsetY, radius } = relative(event, analog);
       if (!(radius > 0))
         return;
-      let dx = (event.clientX - bounds.left - radius) / radius, dy = (event.clientY - bounds.top - radius) / radius, distance = Math.hypot(dx, dy), scale = distance > 1 ? 1 / distance : 1, x = distance < 0.15 ? 0 : dx * scale, y = distance < 0.15 ? 0 : dy * scale;
+      let dx = offsetX / radius, dy = offsetY / radius, distance = Math.hypot(dx, dy), scale = distance > 1 ? 1 / distance : 1, x = distance < 0.15 ? 0 : dx * scale, y = distance < 0.15 ? 0 : dy * scale;
       state.setAxis(0, x, now()), state.setAxis(1, y, now()), moveStick(event, analog, x, y);
     }, moveDpad = (event) => {
-      let bounds = pad.getBoundingClientRect(), radius = bounds.width / 2, dx = event.clientX - (bounds.left + radius), dy = event.clientY - (bounds.top + bounds.height / 2);
+      let { dx, dy, radius } = relative(event, pad);
       hold(event.pointerId, "dpad", dpadDirections(dx, dy, radius)), radius > 0 && moveStick(event, pad, dx / radius, dy / radius);
     }, swallow = (event) => {
       event.preventDefault(), event.stopPropagation();
@@ -305,18 +349,22 @@
       let control = event.target?.closest?.("[data-control]");
       if (!control || !root.contains(control) || root.hidden || (swallow(event), frameWindow.focus(), disposed || !root.isConnected) || !capturePointer(control, event.pointerId, capture))
         return;
-      if (control === pad) {
-        moveDpad(event);
+      let stick = control === zone ? nearest({ x: event.clientX, y: event.clientY }, [pad, analog]) : control;
+      if (stick === pad) {
+        startStick(event, pad, "dpad"), moveDpad(event);
         return;
       }
-      if (control === analog) {
+      if (stick === analog && analog) {
         if ([...owners.values()].some((owner) => owner.control === "analog"))
           return;
-        hold(event.pointerId, "analog", []), moveAnalog(event);
+        startStick(event, analog, "analog"), moveAnalog(event);
         return;
       }
       let index = [...faces].find(([, element]) => element === control)?.[0];
       index !== void 0 && hold(event.pointerId, index, [index]);
+    }, startStick = (event, control, kind) => {
+      let origin = floating ? { x: event.clientX, y: event.clientY } : void 0;
+      owners.set(event.pointerId, { control: kind, held: owners.get(event.pointerId)?.held ?? [], origin }), origin && floatTo(control, origin);
     }, move = (event) => {
       let owner = owners.get(event.pointerId);
       owner && (swallow(event), owner.control === "dpad" && moveDpad(event), owner.control === "analog" && moveAnalog(event));
@@ -884,8 +932,405 @@
     };
   }
 
+  // node_modules/@noble/hashes/utils.js
+  function isBytes(a) {
+    return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
+  }
+  function abytes(value, length, title = "") {
+    let bytes = isBytes(value), len = value?.length, needsLen = length !== void 0;
+    if (!bytes || needsLen && len !== length) {
+      let prefix = title && `"${title}" `, ofLen = needsLen ? ` of length ${length}` : "", got = bytes ? `length=${len}` : `type=${typeof value}`;
+      throw new Error(prefix + "expected Uint8Array" + ofLen + ", got " + got);
+    }
+    return value;
+  }
+  function aexists(instance, checkFinished = !0) {
+    if (instance.destroyed)
+      throw new Error("Hash instance has been destroyed");
+    if (checkFinished && instance.finished)
+      throw new Error("Hash#digest() has already been called");
+  }
+  function aoutput(out, instance) {
+    abytes(out, void 0, "digestInto() output");
+    let min = instance.outputLen;
+    if (out.length < min)
+      throw new Error('"digestInto() output" expected to be of length >=' + min);
+  }
+  function clean(...arrays) {
+    for (let i = 0; i < arrays.length; i++)
+      arrays[i].fill(0);
+  }
+  function createView(arr) {
+    return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+  }
+  function rotr(word, shift) {
+    return word << 32 - shift | word >>> shift;
+  }
+  function createHasher(hashCons, info = {}) {
+    let hashC = (msg, opts) => hashCons(opts).update(msg).digest(), tmp = hashCons(void 0);
+    return hashC.outputLen = tmp.outputLen, hashC.blockLen = tmp.blockLen, hashC.create = (opts) => hashCons(opts), Object.assign(hashC, info), Object.freeze(hashC);
+  }
+  var oidNist = (suffix) => ({
+    oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
+  });
+
+  // node_modules/@noble/hashes/_md.js
+  function Chi(a, b, c) {
+    return a & b ^ ~a & c;
+  }
+  function Maj(a, b, c) {
+    return a & b ^ a & c ^ b & c;
+  }
+  var HashMD = class {
+    blockLen;
+    outputLen;
+    padOffset;
+    isLE;
+    // For partial updates less than block size
+    buffer;
+    view;
+    finished = !1;
+    length = 0;
+    pos = 0;
+    destroyed = !1;
+    constructor(blockLen, outputLen, padOffset, isLE) {
+      this.blockLen = blockLen, this.outputLen = outputLen, this.padOffset = padOffset, this.isLE = isLE, this.buffer = new Uint8Array(blockLen), this.view = createView(this.buffer);
+    }
+    update(data) {
+      aexists(this), abytes(data);
+      let { view, buffer, blockLen } = this, len = data.length;
+      for (let pos = 0; pos < len; ) {
+        let take = Math.min(blockLen - this.pos, len - pos);
+        if (take === blockLen) {
+          let dataView = createView(data);
+          for (; blockLen <= len - pos; pos += blockLen)
+            this.process(dataView, pos);
+          continue;
+        }
+        buffer.set(data.subarray(pos, pos + take), this.pos), this.pos += take, pos += take, this.pos === blockLen && (this.process(view, 0), this.pos = 0);
+      }
+      return this.length += data.length, this.roundClean(), this;
+    }
+    digestInto(out) {
+      aexists(this), aoutput(out, this), this.finished = !0;
+      let { buffer, view, blockLen, isLE } = this, { pos } = this;
+      buffer[pos++] = 128, clean(this.buffer.subarray(pos)), this.padOffset > blockLen - pos && (this.process(view, 0), pos = 0);
+      for (let i = pos; i < blockLen; i++)
+        buffer[i] = 0;
+      view.setBigUint64(blockLen - 8, BigInt(this.length * 8), isLE), this.process(view, 0);
+      let oview = createView(out), len = this.outputLen;
+      if (len % 4)
+        throw new Error("_sha2: outputLen must be aligned to 32bit");
+      let outLen = len / 4, state = this.get();
+      if (outLen > state.length)
+        throw new Error("_sha2: outputLen bigger than state");
+      for (let i = 0; i < outLen; i++)
+        oview.setUint32(4 * i, state[i], isLE);
+    }
+    digest() {
+      let { buffer, outputLen } = this;
+      this.digestInto(buffer);
+      let res = buffer.slice(0, outputLen);
+      return this.destroy(), res;
+    }
+    _cloneInto(to) {
+      to ||= new this.constructor(), to.set(...this.get());
+      let { blockLen, buffer, length, finished, destroyed, pos } = this;
+      return to.destroyed = destroyed, to.finished = finished, to.length = length, to.pos = pos, length % blockLen && to.buffer.set(buffer), to;
+    }
+    clone() {
+      return this._cloneInto();
+    }
+  }, SHA256_IV = /* @__PURE__ */ Uint32Array.from([
+    1779033703,
+    3144134277,
+    1013904242,
+    2773480762,
+    1359893119,
+    2600822924,
+    528734635,
+    1541459225
+  ]);
+
+  // node_modules/@noble/hashes/sha2.js
+  var SHA256_K = /* @__PURE__ */ Uint32Array.from([
+    1116352408,
+    1899447441,
+    3049323471,
+    3921009573,
+    961987163,
+    1508970993,
+    2453635748,
+    2870763221,
+    3624381080,
+    310598401,
+    607225278,
+    1426881987,
+    1925078388,
+    2162078206,
+    2614888103,
+    3248222580,
+    3835390401,
+    4022224774,
+    264347078,
+    604807628,
+    770255983,
+    1249150122,
+    1555081692,
+    1996064986,
+    2554220882,
+    2821834349,
+    2952996808,
+    3210313671,
+    3336571891,
+    3584528711,
+    113926993,
+    338241895,
+    666307205,
+    773529912,
+    1294757372,
+    1396182291,
+    1695183700,
+    1986661051,
+    2177026350,
+    2456956037,
+    2730485921,
+    2820302411,
+    3259730800,
+    3345764771,
+    3516065817,
+    3600352804,
+    4094571909,
+    275423344,
+    430227734,
+    506948616,
+    659060556,
+    883997877,
+    958139571,
+    1322822218,
+    1537002063,
+    1747873779,
+    1955562222,
+    2024104815,
+    2227730452,
+    2361852424,
+    2428436474,
+    2756734187,
+    3204031479,
+    3329325298
+  ]), SHA256_W = /* @__PURE__ */ new Uint32Array(64), SHA2_32B = class extends HashMD {
+    constructor(outputLen) {
+      super(64, outputLen, 8, !1);
+    }
+    get() {
+      let { A, B, C, D, E, F, G, H } = this;
+      return [A, B, C, D, E, F, G, H];
+    }
+    // prettier-ignore
+    set(A, B, C, D, E, F, G, H) {
+      this.A = A | 0, this.B = B | 0, this.C = C | 0, this.D = D | 0, this.E = E | 0, this.F = F | 0, this.G = G | 0, this.H = H | 0;
+    }
+    process(view, offset) {
+      for (let i = 0; i < 16; i++, offset += 4)
+        SHA256_W[i] = view.getUint32(offset, !1);
+      for (let i = 16; i < 64; i++) {
+        let W15 = SHA256_W[i - 15], W2 = SHA256_W[i - 2], s0 = rotr(W15, 7) ^ rotr(W15, 18) ^ W15 >>> 3, s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
+        SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
+      }
+      let { A, B, C, D, E, F, G, H } = this;
+      for (let i = 0; i < 64; i++) {
+        let sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25), T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0, T2 = (rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22)) + Maj(A, B, C) | 0;
+        H = G, G = F, F = E, E = D + T1 | 0, D = C, C = B, B = A, A = T1 + T2 | 0;
+      }
+      A = A + this.A | 0, B = B + this.B | 0, C = C + this.C | 0, D = D + this.D | 0, E = E + this.E | 0, F = F + this.F | 0, G = G + this.G | 0, H = H + this.H | 0, this.set(A, B, C, D, E, F, G, H);
+    }
+    roundClean() {
+      clean(SHA256_W);
+    }
+    destroy() {
+      this.set(0, 0, 0, 0, 0, 0, 0, 0), clean(this.buffer);
+    }
+  }, _SHA256 = class extends SHA2_32B {
+    // We cannot use array here since array allows indexing by variable
+    // which means optimizer/compiler cannot use registers.
+    A = SHA256_IV[0] | 0;
+    B = SHA256_IV[1] | 0;
+    C = SHA256_IV[2] | 0;
+    D = SHA256_IV[3] | 0;
+    E = SHA256_IV[4] | 0;
+    F = SHA256_IV[5] | 0;
+    G = SHA256_IV[6] | 0;
+    H = SHA256_IV[7] | 0;
+    constructor() {
+      super(32);
+    }
+  };
+  var sha256 = /* @__PURE__ */ createHasher(
+    () => new _SHA256(),
+    /* @__PURE__ */ oidNist(1)
+  );
+
+  // src/checkpoint.ts
+  var rpgCheckpointMagic = "RTRPGSV1";
+  function hex(bytes) {
+    return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+  }
+  async function digest(bytes) {
+    let value = await crypto.subtle.digest("SHA-256", bytes.slice());
+    return hex(new Uint8Array(value));
+  }
+  function validEngine(value) {
+    return ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXAce", "RPGMV", "RPGMZ"].includes(String(value));
+  }
+  function validStore(value) {
+    return value === "FILESYSTEM" || value === "LOCAL_STORAGE" || value === "LOCALFORAGE";
+  }
+  function validKey(store, key) {
+    return !key || new TextEncoder().encode(key).byteLength > 1024 || key.includes("\0") || key.normalize("NFC") !== key ? !1 : store !== "FILESYSTEM" ? !0 : !key.startsWith("/") && !key.includes("\\") && !key.includes("//") && key.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+  }
+  function assertHeader(bundle) {
+    if (!validEngine(bundle.engine) || !Array.isArray(bundle.entries) || !bundle.entries.length || bundle.entries.length > 512)
+      throw new Error("RPG_CHECKPOINT_INVALID");
+  }
+  async function encodeRpgCheckpoint(bundle) {
+    assertHeader(bundle);
+    let ordered = bundle.entries.map((entry) => ({ ...entry, data: new Uint8Array(entry.data) })).sort(rpgSaveEntryOrder), manifestEntries = [], offset = 0, previous = "";
+    for (let entry of ordered) {
+      let identity = `${entry.store}\0${entry.key}`;
+      if (!validStore(entry.store) || !validKey(entry.store, entry.key) || entry.mediaType !== "application/octet-stream" || identity <= previous)
+        throw new Error("RPG_CHECKPOINT_INVALID");
+      manifestEntries.push({
+        store: entry.store,
+        key: entry.key,
+        mediaType: entry.mediaType,
+        offset,
+        sizeBytes: entry.data.byteLength,
+        sha256: await digest(entry.data)
+      }), offset += entry.data.byteLength, previous = identity;
+    }
+    let manifest = {
+      engine: bundle.engine,
+      entries: manifestEntries.map((entry) => ({
+        key: entry.key,
+        mediaType: entry.mediaType,
+        offset: entry.offset,
+        sha256: entry.sha256,
+        sizeBytes: entry.sizeBytes,
+        store: entry.store
+      })),
+      schemaVersion: 1
+    }, manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)), total = rpgCheckpointMagic.length + 4 + manifestBytes.byteLength + offset;
+    if (!manifestBytes.byteLength || manifestBytes.byteLength > 262144 || total > 67108864)
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    let result = new Uint8Array(total);
+    result.set(new TextEncoder().encode(rpgCheckpointMagic)), new DataView(result.buffer).setUint32(rpgCheckpointMagic.length, manifestBytes.byteLength), result.set(manifestBytes, rpgCheckpointMagic.length + 4);
+    let payloadOffset = rpgCheckpointMagic.length + 4 + manifestBytes.byteLength;
+    for (let entry of ordered)
+      result.set(entry.data, payloadOffset), payloadOffset += entry.data.byteLength;
+    return result;
+  }
+  function parseManifest(bytes) {
+    if (bytes.byteLength < rpgCheckpointMagic.length + 4 || bytes.byteLength > 67108864 || new TextDecoder().decode(bytes.subarray(0, rpgCheckpointMagic.length)) !== rpgCheckpointMagic)
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    let manifestSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(rpgCheckpointMagic.length), start = rpgCheckpointMagic.length + 4, end = start + manifestSize;
+    if (!manifestSize || manifestSize > 262144 || end > bytes.byteLength)
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    let parsed;
+    try {
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: !0 }).decode(bytes.subarray(start, end)));
+    } catch {
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    }
+    return { manifest: parsed, payload: bytes.subarray(end) };
+  }
+  async function decodeRpgCheckpoint(bytes, expectedEngine) {
+    let { manifest, payload } = parseManifest(bytes);
+    if (!validManifestHeader(manifest, expectedEngine))
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    let entries = await decodeManifestEntries(manifest.entries, payload);
+    return { engine: expectedEngine, entries };
+  }
+  function validManifestHeader(manifest, expectedEngine) {
+    return manifest && manifest.schemaVersion === 1 && manifest.engine === expectedEngine && Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 512;
+  }
+  async function decodeManifestEntries(manifestEntries, payload) {
+    let entries = [], offset = 0, previous = "";
+    for (let entry of manifestEntries) {
+      let identity = `${entry.store}\0${entry.key}`;
+      if (!validDecodedEntry(entry, offset, previous, payload.byteLength))
+        throw new Error("RPG_CHECKPOINT_INVALID");
+      let data = payload.slice(offset, offset + entry.sizeBytes);
+      if (await digest(data) !== entry.sha256)
+        throw new Error("RPG_CHECKPOINT_INVALID");
+      entries.push({ store: entry.store, key: entry.key, mediaType: entry.mediaType, data }), offset += entry.sizeBytes, previous = identity;
+    }
+    if (offset !== payload.byteLength)
+      throw new Error("RPG_CHECKPOINT_INVALID");
+    return entries;
+  }
+  function validDecodedEntry(entry, offset, previous, payloadBytes) {
+    let identity = `${entry.store}\0${entry.key}`;
+    return validStore(entry.store) && validKey(entry.store, entry.key) && entry.mediaType === "application/octet-stream" && entry.offset === offset && Number.isSafeInteger(entry.sizeBytes) && entry.sizeBytes >= 0 && /^[0-9a-f]{64}$/.test(entry.sha256) && identity > previous && entry.sizeBytes <= payloadBytes - offset;
+  }
+  function rpgSaveEntryOrder(left, right) {
+    let a = `${left.store}\0${left.key}`, b = `${right.store}\0${right.key}`;
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  // src/rpgmaker/game-saves.ts
+  var inGameSave = { capture: "IN_GAME", restore: "IN_GAME", captureAvailable: !1 }, RpgGameSaves = class {
+    constructor(engine, read, restored, isProgress2 = () => !0) {
+      this.engine = engine;
+      this.read = read;
+      this.isProgress = isProgress2;
+      this.baseline = signature(restored?.entries ?? []), this.baselineEntries = copyEntries(restored?.entries ?? []);
+    }
+    baseline;
+    baselineEntries;
+    availability() {
+      let entries = this.read(), save = { ...inGameSave, dataKind: entries.some(this.isProgress) ? "PROGRESS" : "STORAGE" };
+      if (!entries.length)
+        return { available: !1, blocker: "NO_SAVE", save };
+      let revision = signature(entries);
+      return revision === this.baseline ? { available: !1, blocker: "UNCHANGED", save } : { available: !0, blocker: null, revision, save };
+    }
+    async capture() {
+      let entries = this.read();
+      if (!entries.length || signature(entries) === this.baseline)
+        throw new Error("RPG_GAME_SAVE_UNAVAILABLE");
+      let unchanged = signature(entries.filter(this.isProgress)) === signature(this.baselineEntries.filter(this.isProgress));
+      return {
+        bytes: await encodeRpgCheckpoint({ engine: this.engine, entries }),
+        ...unchanged ? { screenshot: "UNCHANGED" } : {}
+      };
+    }
+    async acknowledge(bytes) {
+      let bundle = await decodeRpgCheckpoint(bytes, this.engine);
+      this.acknowledgeBundle(bundle);
+    }
+    acknowledgeBundle(bundle) {
+      if (bundle.engine !== this.engine)
+        throw new Error("RPG_GAME_SAVE_INVALID");
+      this.baseline = signature(bundle.entries), this.baselineEntries = copyEntries(bundle.entries);
+    }
+  };
+  function copyEntries(entries) {
+    return entries.map((entry) => ({ ...entry, data: entry.data.slice() }));
+  }
+  function signature(entries) {
+    let hash = sha256.create(), encoder3 = new TextEncoder();
+    for (let entry of [...entries].sort(rpgSaveEntryOrder))
+      hash.update(encoder3.encode(JSON.stringify([entry.store, entry.key, entry.data.byteLength]))), hash.update(entry.data);
+    return [...hash.digest()].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  // src/runtime/rpg-plugin-paths.ts
+  function isRpgPluginTextPath(path) {
+    return /^data\/.+\.json$/iu.test(path) ? !/^data\/(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu.test(path) : /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
+  }
+
   // src/native-web/plugin-files.ts
-  var encoder = new TextEncoder(), decoder = new TextDecoder();
+  var maximumBytes = 16 * 1024 * 1024, maximumSaveFiles = 128, encoder = new TextEncoder(), decoder = new TextDecoder();
   function canonical(path) {
     return typeof path == "string" && path.length > 0 && encoder.encode(path).length <= 1024 && !/[\\:?#]/u.test(path) && !path.includes("\0") && path.normalize("NFC") === path && path.split("/").every((part) => part && part !== "." && part !== "..");
   }
@@ -906,20 +1351,20 @@
     }
   };
   function createRpgPluginFiles(href, content) {
-    let root = decodeURIComponent(new URL(".", href).pathname).replace(/www\/$/iu, ""), readonly = /* @__PURE__ */ new Map(), saves = /* @__PURE__ */ new Map(), size = 0;
+    let assetRoot = decodeURIComponent(new URL(".", href).pathname), root = assetRoot.replace(/www\/$/iu, ""), readonly = /* @__PURE__ */ new Map(), saves = /* @__PURE__ */ new Map(), size = 0;
     if (!Array.isArray(content) || content.length > 4096)
       throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
     for (let entry of content) {
-      if (!canonical(entry.path) || !/^scenario\/.+\.(sl|txt)$/iu.test(entry.path) || readonly.has(entry.path) || !(entry.data instanceof ArrayBuffer))
+      if (!canonical(entry.path) || !isRpgPluginTextPath(entry.path) || readonly.has(entry.path) || !(entry.data instanceof ArrayBuffer))
         throw new Error("RPG_PLUGIN_FILE_INVALID");
-      if (size += entry.data.byteLength, size > 16777216)
+      if (size += entry.data.byteLength, size > maximumBytes)
         throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
       readonly.set(entry.path, new Uint8Array(entry.data));
     }
     function key(path) {
       if (typeof path != "string")
         throw new Error("RPG_PLUGIN_PATH_INVALID");
-      let relative = path.startsWith(root) ? path.slice(root.length) : path;
+      let relative = (path.startsWith(assetRoot) ? path.slice(assetRoot.length) : path.startsWith(root) ? path.slice(root.length) : path).replace(/^(?:\.\/)+/u, "").replace(/\/$/u, "");
       if (!canonical(relative))
         throw new Error("RPG_PLUGIN_PATH_INVALID");
       return relative;
@@ -932,12 +1377,12 @@
     }
     function validateSaves(files) {
       let result = /* @__PURE__ */ new Map(), bytes = 0;
-      if (files.length > 128)
+      if (files.length > maximumSaveFiles)
         throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
       for (let file of files) {
         if (!isPluginSavePath(file.path) || result.has(file.path) || !(file.data instanceof ArrayBuffer))
           throw new Error("RPG_PLUGIN_FILE_INVALID");
-        if (bytes += file.data.byteLength, bytes > 16777216)
+        if (bytes += file.data.byteLength, bytes > maximumBytes)
           throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
         result.set(file.path, new Uint8Array(file.data).slice());
       }
@@ -950,7 +1395,11 @@
           if (path === `${root}save/` || path === `${root}save` || path === "save" || path === "save/")
             return !0;
           let name = key(path);
-          return saves.has(name) || readonly.has(name);
+          return saves.has(name) || readonly.has(name) || [...readonly.keys(), ...saves.keys()].some((file) => file.startsWith(`${name}/`));
+        },
+        readdirSync(path) {
+          let prefix = `${key(path)}/`;
+          return [...new Set([...readonly.keys(), ...saves.keys()].filter((name) => name.startsWith(prefix)).map((name) => name.slice(prefix.length).split("/")[0]))].sort();
         },
         mkdirSync(path) {
           if (path !== `${root}save/` && path !== `${root}save` && path !== "save" && path !== "save/")
@@ -986,6 +1435,331 @@
     };
   }
 
+  // src/native-web/game-saves.ts
+  var encoder2 = new TextEncoder(), decoder2 = new TextDecoder("utf-8", { fatal: !0 }), maximumBytes2 = 64 * 1024 * 1024;
+  function createRpgWebSaves(global, engine, initial, pluginFiles) {
+    let restored = initial === null ? null : readWebSaveBundle(initial, engine), forage = [], ready = !1, initialization = null, read = () => {
+      let entries = [], storage = global.localStorage;
+      if (storage.length > 512)
+        throw new Error("RPG_GAME_SAVE_INVALID");
+      for (let index = 0; index < storage.length; index++) {
+        let key = storage.key(index);
+        key !== null && entries.push(textEntry("LOCAL_STORAGE", key, storage.getItem(key)));
+      }
+      for (let file of pluginFiles?.snapshot() ?? [])
+        entries.push({
+          store: "FILESYSTEM",
+          key: file.path,
+          mediaType: "application/octet-stream",
+          data: new Uint8Array(file.data)
+        });
+      return entries.push(...forage), validateSize(entries), entries;
+    }, saves = new RpgGameSaves(engine, read, restored, (entry) => isProgress(entry, global, engine));
+    restored && global.localStorage.clear();
+    for (let entry of restored?.entries ?? [])
+      entry.store === "LOCAL_STORAGE" && global.localStorage.setItem(entry.key, decoder2.decode(entry.data));
+    pluginFiles && pluginFiles.restore((restored?.entries ?? []).filter((entry) => entry.store === "FILESYSTEM").map((entry) => ({ path: entry.key, data: entry.data.slice().buffer })));
+    let refresh = async () => {
+      if (engine !== "RPGMZ")
+        return;
+      let storage = global.localforage;
+      if (!storage)
+        throw new Error("RPG_GAME_SAVE_STORAGE_UNAVAILABLE");
+      let keys = await storage.keys();
+      if (keys.length > 512)
+        throw new Error("RPG_GAME_SAVE_INVALID");
+      let entries = [];
+      for (let key of keys.sort()) {
+        if (key === global.StorageManager?.forageTestKey?.())
+          continue;
+        let value = await storage.getItem(key);
+        value !== null && entries.push(textEntry("LOCALFORAGE", key, value));
+      }
+      validateSize(entries), forage = entries;
+    };
+    return {
+      initialize() {
+        return initialization ??= (async () => {
+          if (engine === "RPGMZ") {
+            if (!global.localforage)
+              throw new Error("RPG_GAME_SAVE_STORAGE_UNAVAILABLE");
+            restored && await global.localforage.clear();
+            for (let entry of restored?.entries ?? [])
+              entry.store === "LOCALFORAGE" && await global.localforage.setItem(entry.key, decoder2.decode(entry.data));
+          }
+          await refresh(), ready = !0;
+        })();
+      },
+      async availability() {
+        return ready ? (await refresh(), saves.availability()) : { available: !1, blocker: "NOT_READY" };
+      },
+      async capture() {
+        if (!ready)
+          throw new Error("RPG_GAME_SAVE_NOT_READY");
+        return await refresh(), saves.capture();
+      },
+      acknowledge(bundle) {
+        saves.acknowledgeBundle(readWebSaveBundle(bundle, engine));
+      },
+      isReady: () => ready
+    };
+  }
+  function readWebSaveBundle(value, engine) {
+    if (!value || typeof value != "object" || !("engine" in value) || value.engine !== engine || !("entries" in value) || !Array.isArray(value.entries) || !value.entries.length || value.entries.length > 512)
+      throw new Error("RPG_GAME_SAVE_INVALID");
+    let entries = [], seen = /* @__PURE__ */ new Set();
+    for (let entry of value.entries) {
+      let parsed = parseWebEntry(entry, engine), identity = `${entry.store}\0${entry.key}`;
+      if (seen.has(identity))
+        throw new Error("RPG_GAME_SAVE_INVALID");
+      seen.add(identity), entries.push(parsed);
+    }
+    return validateSize(entries), { engine, entries };
+  }
+  function parseWebEntry(entry, engine) {
+    if (!entry || typeof entry != "object" || typeof entry.key != "string" || !entry.key || encoder2.encode(entry.key).length > 1024 || entry.key.includes("\0") || entry.key.normalize("NFC") !== entry.key || entry.mediaType !== "application/octet-stream" || !(entry.data instanceof ArrayBuffer) || !validStore2(entry.store, entry.key, engine))
+      throw new Error("RPG_GAME_SAVE_INVALID");
+    let data = new Uint8Array(entry.data).slice();
+    return entry.store !== "FILESYSTEM" && decoder2.decode(data), { store: entry.store, key: entry.key, data, mediaType: "application/octet-stream" };
+  }
+  function validStore2(store, key, engine) {
+    return store === "LOCAL_STORAGE" || engine === "RPGMZ" && store === "LOCALFORAGE" || engine === "RPGMV" && store === "FILESYSTEM" && isPluginSavePath(key);
+  }
+  function textEntry(store, key, value) {
+    if (typeof value != "string" || !key || encoder2.encode(key).length > 1024 || key.includes("\0") || key.normalize("NFC") !== key)
+      throw new Error("RPG_GAME_SAVE_INVALID");
+    return { store, key, mediaType: "application/octet-stream", data: encoder2.encode(value) };
+  }
+  function validateSize(entries) {
+    if (entries.length > 512 || entries.reduce((total, entry) => total + entry.data.byteLength, 0) > maximumBytes2)
+      throw new Error("RPG_GAME_SAVE_INVALID");
+  }
+  function isProgress(entry, global, engine) {
+    if (entry.store === "FILESYSTEM")
+      return /(?:^|\/)file\d+\.rpgsave$/iu.test(entry.key);
+    let maximum = global.DataManager?.maxSavefiles?.();
+    if (typeof maximum != "number" || !Number.isSafeInteger(maximum) || maximum < 1 || maximum > 512)
+      return !1;
+    try {
+      for (let slot = engine === "RPGMZ" ? 0 : 1; slot <= maximum; slot++)
+        if (nativeProgressKey(global, engine, entry.store, slot) === entry.key)
+          return !0;
+    } catch {
+    }
+    return !1;
+  }
+  function nativeProgressKey(global, engine, store, slot) {
+    if (engine === "RPGMV" && store === "LOCAL_STORAGE")
+      return global.StorageManager?.webStorageKey?.(slot);
+    if (engine === "RPGMZ" && store === "LOCALFORAGE") {
+      let name = global.DataManager?.makeSavename?.(slot);
+      return name === void 0 ? void 0 : global.StorageManager?.forageKey?.(name);
+    }
+  }
+
+  // src/native-web/plugin-text-xhr.ts
+  function installRpgPluginTextXhr(realm, href, files) {
+    if (!realm.XMLHttpRequest)
+      return () => {
+      };
+    let prototype = realm.XMLHttpRequest.prototype, { open, send, abort } = prototype, root = new URL(".", href), active = /* @__PURE__ */ new Set(), pending = /* @__PURE__ */ new WeakMap(), responses = /* @__PURE__ */ new WeakMap(), release = (xhr) => {
+      let url = pending.get(xhr);
+      url && (realm.URL.revokeObjectURL(url), active.delete(url), pending.delete(xhr));
+    };
+    function text(input) {
+      let url = new URL(input, href);
+      if (url.origin !== root.origin || url.username || url.password || !url.pathname.startsWith(root.pathname))
+        return null;
+      let path;
+      try {
+        path = decodeURIComponent(url.pathname.slice(root.pathname.length));
+      } catch {
+        return null;
+      }
+      if (!isRpgPluginTextPath(path))
+        return null;
+      let content = files();
+      if (!content)
+        throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+      return content.fs.existsSync(path) ? (url.hash = "", {
+        url: url.href,
+        bytes: content.fs.readFileSync(path),
+        type: /\.json$/iu.test(path) ? "application/json" : "text/plain;charset=utf-8"
+      }) : null;
+    }
+    let wrappedOpen = function(method, url, async = !0, username, password) {
+      if (release(this), responses.has(this)) {
+        let previous = responses.get(this);
+        previous ? Object.defineProperty(this, "responseURL", previous) : Reflect.deleteProperty(this, "responseURL"), responses.delete(this);
+      }
+      let content = !async && method.toUpperCase() === "GET" ? text(url) : null;
+      if (!content)
+        return open.call(this, method, url, async, username, password);
+      let blob = realm.URL.createObjectURL(new realm.Blob([content.bytes], { type: content.type }));
+      active.add(blob), pending.set(this, blob);
+      try {
+        open.call(this, method, blob, !1, username, password), responses.set(this, Object.getOwnPropertyDescriptor(this, "responseURL")), Object.defineProperty(this, "responseURL", { configurable: !0, get: () => content.url });
+      } catch (error) {
+        throw release(this), error;
+      }
+    }, wrappedSend = function(body) {
+      try {
+        return send.call(this, body);
+      } finally {
+        release(this);
+      }
+    }, wrappedAbort = function() {
+      try {
+        return abort.call(this);
+      } finally {
+        release(this);
+      }
+    };
+    return prototype.open = wrappedOpen, prototype.send = wrappedSend, prototype.abort = wrappedAbort, () => {
+      for (let url of active)
+        realm.URL.revokeObjectURL(url);
+      active.clear(), prototype.open === wrappedOpen && (prototype.open = open), prototype.send === wrappedSend && (prototype.send = send), prototype.abort === wrappedAbort && (prototype.abort = abort);
+    };
+  }
+
+  // src/native-web/editor-variables.ts
+  function createRpgVariableEditor(owner, validId) {
+    let paths = /* @__PURE__ */ new Map(), identities = /* @__PURE__ */ new Map();
+    function identify(path) {
+      let key = JSON.stringify([path.root, path.keys]), previous = identities.get(key);
+      if (previous)
+        return previous;
+      if (paths.size >= 16384)
+        throw invalid();
+      let id = `${path.root}:${paths.size + 1}`;
+      return paths.set(id, path), identities.set(key, id), id;
+    }
+    function describe(id, label, value, depth) {
+      let base = { id, label: label.slice(0, 160) };
+      if (numeric(value))
+        return {
+          ...base,
+          value,
+          valueType: "number",
+          min: -Number.MAX_SAFE_INTEGER,
+          max: Number.MAX_SAFE_INTEGER,
+          step: "any"
+        };
+      if (typeof value == "boolean")
+        return { ...base, value, valueType: "boolean" };
+      if (typeof value == "string" && value.length <= 500)
+        return { ...base, value, valueType: "text" };
+      if (value === null)
+        return { ...base, value: null, valueType: "null" };
+      if (collection(value) && depth < 16) {
+        let count = Object.keys(value).length;
+        return {
+          ...base,
+          value: `${Array.isArray(value) ? "\u6570\u7EC4" : "\u5BF9\u8C61"} \xB7 ${count} \u9879`,
+          valueType: "collection",
+          children: `variables:${id}`
+        };
+      }
+      return { ...base, value: null, valueType: "unsupported" };
+    }
+    function rootPath(id) {
+      if (!/^[1-9]\d*$/u.test(id) || !validId(Number(id)))
+        throw invalid();
+      return { root: Number(id), keys: [], category: "variables", label: id };
+    }
+    function pathFor(id) {
+      return paths.get(id) ?? rootPath(id);
+    }
+    function scope(category) {
+      if (!category.startsWith("variables:"))
+        throw invalid();
+      let path = pathFor(category.slice(10));
+      if (path.keys.length >= 16)
+        throw invalid();
+      let value = readPath(owner().value(path.root), path.keys);
+      if (!collection(value))
+        throw invalid();
+      return { path, value };
+    }
+    function child(category, parent, value, key) {
+      let label = Array.isArray(value) ? `[${key}]` : key || '""', path = { root: parent.root, keys: [...parent.keys, key], category, label }, id = identify(path), descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor))
+        return { id, label: label.slice(0, 160), value: null, valueType: "unsupported" };
+      let entry = describe(id, label, descriptor.value, path.keys.length);
+      return descriptor.writable === !1 && entry.valueType !== "collection" && entry.valueType !== "null" ? { id, label: entry.label, value: null, valueType: "unsupported" } : entry;
+    }
+    return {
+      entry(id, label) {
+        return describe(String(id), label, owner().value(id), 0);
+      },
+      entries(category, query, offset, limit) {
+        let { path, value } = scope(category), filter = query.trim().toLowerCase(), keys = Object.keys(value).filter((key) => !filter || key.toLowerCase().includes(filter)), rows = keys.slice(offset, offset + limit).map((key) => child(category, path, value, key)), page = pageEditorEntries(rows, 0, limit), next = offset + page.entries.length;
+        return { entries: page.entries, nextOffset: next < keys.length ? next : null };
+      },
+      set(category, id, value) {
+        let path = pathFor(id);
+        if (path.category !== category)
+          throw invalid();
+        let root = owner().value(path.root), current = readPath(root, path.keys);
+        if (!validWrite(current, value))
+          throw invalid();
+        let replacement = replacePath(root, path.keys, value);
+        return owner().setValue(path.root, replacement), describe(id, path.label, readPath(owner().value(path.root), path.keys), path.keys.length);
+      }
+    };
+  }
+  function pageEditorEntries(rows, offset, limit) {
+    let entries = [], encoder3 = new TextEncoder(), bytes = 0;
+    for (let row of rows.slice(offset, offset + limit)) {
+      let size = encoder3.encode(JSON.stringify(row)).byteLength + 1;
+      if (bytes + size > 48 * 1024)
+        break;
+      bytes += size, entries.push(row);
+    }
+    let next = offset + entries.length;
+    return { entries, nextOffset: next < rows.length ? next : null };
+  }
+  function collection(value) {
+    if (!value || typeof value != "object")
+      return !1;
+    if (Array.isArray(value))
+      return !0;
+    let prototype = Object.getPrototypeOf(value);
+    return prototype === null || Object.getPrototypeOf(prototype) === null;
+  }
+  function readPath(root, keys) {
+    let value = root;
+    for (let key of keys) {
+      if (!collection(value))
+        throw invalid();
+      let descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor))
+        throw invalid();
+      value = descriptor.value;
+    }
+    return value;
+  }
+  function replacePath(root, keys, value) {
+    if (!keys.length)
+      return value;
+    if (!collection(root))
+      throw invalid();
+    let [key, ...tail] = keys, descriptor = Object.getOwnPropertyDescriptor(root, key);
+    if (!descriptor || !("value" in descriptor) || descriptor.writable === !1)
+      throw invalid();
+    let descriptors = Object.getOwnPropertyDescriptors(root);
+    return descriptors[key] = { ...descriptor, value: replacePath(descriptor.value, tail, value) }, Array.isArray(root) ? Object.defineProperties([], descriptors) : Object.create(Object.getPrototypeOf(root), descriptors);
+  }
+  function numeric(value) {
+    return typeof value == "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+  }
+  function validWrite(current, value) {
+    return numeric(current) && numeric(value) || typeof current == "boolean" && typeof value == "boolean" || typeof current == "string" && typeof value == "string" && value.length <= 500;
+  }
+  function invalid() {
+    return new Error("RPG_GAME_EDITOR_INVALID");
+  }
+
   // assets/runtime/native/bridge-source.js
   function installRpgRuntimeNativeBridge(global, inputFilter) {
     "use strict";
@@ -1018,7 +1792,10 @@
       ["luk", "\u5E78\u8FD0"]
     ]);
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
-    let encoder2 = new TextEncoder(), decoder2 = new TextDecoder("utf-8", { fatal: !0 }), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, bootCompleted = !1, titleStarted = !1, closed = !1, pluginFiles = null, inputDiagnostics = null, restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map();
+    let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
+      () => global.$gameVariables,
+      (id) => Number.isSafeInteger(id) && id > 0 && id < (global.$dataSystem?.variables?.length || 0)
+    );
     function ownKeys(value, expected) {
       if (!value || typeof value != "object" || Array.isArray(value)) return !1;
       let keys = Object.keys(value).sort();
@@ -1035,175 +1812,16 @@
     function send(requestId, type, body, transfer) {
       if (!port) return;
       let message = envelope(requestId, type, body);
-      if (encoder2.encode(JSON.stringify(message)).byteLength > 65536)
+      if (encoder3.encode(JSON.stringify(message)).byteLength > 65536)
         throw new Error("RPG_NATIVE_CONTROL_TOO_LARGE");
       port.postMessage(message, transfer || []);
     }
     function event(type, body) {
       send(0, type, body);
     }
-    function readyForCheckpoint() {
-      let scene = global.SceneManager && global.SceneManager._scene, sceneMap = global.Scene_Map, messageBusy = global.$gameMessage && typeof global.$gameMessage.isBusy == "function" && global.$gameMessage.isBusy(), eventBusy = global.$gameMap && typeof global.$gameMap.isEventRunning == "function" && global.$gameMap.isEventRunning();
-      return !!(scene && sceneMap && scene instanceof sceneMap && !messageBusy && !eventBusy && global.DataManager && global.StorageManager && global.$gameMap && typeof global.$gameMap.mapId == "function" && global.$gameMap.mapId() > 0);
-    }
     function engineRuntimeReady() {
       let manager = global.SceneManager, utils = global.Utils, expectedName = profile === "RPGMV" ? "MV" : "MZ";
       return !!(manager && typeof manager.updateMain == "function" && global.DataManager && global.StorageManager && utils && utils.RPGMAKER_NAME === expectedName);
-    }
-    function storageNames(slot) {
-      return profile === "RPGMZ" ? ["global", `file${slot}`] : ["0", String(slot)];
-    }
-    function replaceMethod(target, name, create, restorers) {
-      if (!target || typeof target[name] != "function") return !1;
-      let original = target[name];
-      return target[name] = create(original), restorers.push(function() {
-        target[name] = original;
-      }), !0;
-    }
-    function runGameSystemHook(name) {
-      let gameSystem = global.$gameSystem;
-      gameSystem && typeof gameSystem[name] == "function" && gameSystem[name]();
-    }
-    async function captureNativeSave() {
-      if (!readyForCheckpoint()) throw new Error("RPG_CHECKPOINT_UNAVAILABLE");
-      let slot = Number(global.DataManager.maxSavefiles()) + 1;
-      if (!Number.isSafeInteger(slot) || slot < 1) throw new Error("RPG_CHECKPOINT_SLOT_INVALID");
-      let captured = /* @__PURE__ */ new Map(), storage = global.StorageManager, restorers = [], allowed = new Set(storageNames(slot)), supported = !1;
-      if (profile === "RPGMV" ? supported = replaceMethod(storage, "save", (original) => function(savefileId, json) {
-        let key = String(savefileId);
-        if (!allowed.has(key)) return original.apply(this, arguments);
-        let bytes = encoder2.encode(String(json));
-        if (!bytes.byteLength || bytes.byteLength > 67108864) throw new Error("RPG_CHECKPOINT_TOO_LARGE");
-        captured.set(key, bytes);
-      }, restorers) : supported = replaceMethod(storage, "saveObject", (original) => async function(saveName, object) {
-        let key = String(saveName);
-        if (!allowed.has(key)) return original.apply(this, arguments);
-        let jsonEx = global.JsonEx;
-        if (!jsonEx || typeof jsonEx.stringify != "function")
-          throw new Error("RPG_CHECKPOINT_STORAGE_UNSUPPORTED");
-        let serialized = jsonEx.stringify(object);
-        if (typeof serialized != "string") throw new Error("RPG_CHECKPOINT_CREATE_FAILED");
-        let bytes = encoder2.encode(serialized);
-        if (!bytes.byteLength || bytes.byteLength > 67108864) throw new Error("RPG_CHECKPOINT_TOO_LARGE");
-        captured.set(key, bytes);
-      }, restorers), !supported) throw new Error("RPG_CHECKPOINT_STORAGE_UNSUPPORTED");
-      try {
-        if (runGameSystemHook("onBeforeSave"), await global.DataManager.saveGame(slot) === !1 || !captured.has(storageNames(slot)[1])) throw new Error("RPG_CHECKPOINT_CREATE_FAILED");
-      } finally {
-        restorers.reverse().forEach((restore) => restore());
-      }
-      let entries = [...captured.entries()].map(([key, bytes]) => ({
-        store: profile === "RPGMZ" ? "LOCALFORAGE" : "LOCAL_STORAGE",
-        key,
-        mediaType: "application/octet-stream",
-        data: bytes.slice().buffer
-      }));
-      if (profile === "RPGMV" && pluginFiles)
-        for (let file of pluginFiles.snapshot()) entries.push({
-          store: "FILESYSTEM",
-          key: file.path,
-          mediaType: "application/octet-stream",
-          data: file.data
-        });
-      return { bundle: { engine: engine(), resumeSlot: slot, entries } };
-    }
-    function validateRestoreBundle(bundle) {
-      if (!bundle || bundle.engine !== engine() || !Number.isSafeInteger(bundle.resumeSlot) || bundle.resumeSlot < 1 || !Array.isArray(bundle.entries) || bundle.entries.length < 1 || bundle.entries.length > 130)
-        throw new Error("RPG_CHECKPOINT_RESTORE_INVALID");
-      let allowed = new Set(storageNames(bundle.resumeSlot)), expectedStore = profile === "RPGMZ" ? "LOCALFORAGE" : "LOCAL_STORAGE", entries = /* @__PURE__ */ new Map(), files = [], fileKeys = /* @__PURE__ */ new Set(), totalBytes = 0;
-      for (let entry of bundle.entries) {
-        if (!ownKeys(entry, ["data", "key", "mediaType", "store"]) || typeof entry.key != "string" || entry.mediaType !== "application/octet-stream" || !(entry.data instanceof ArrayBuffer) || entry.data.byteLength > 67108864)
-          throw new Error("RPG_CHECKPOINT_RESTORE_INVALID");
-        if (totalBytes += entry.data.byteLength, totalBytes > 67108864) throw new Error("RPG_CHECKPOINT_RESTORE_INVALID");
-        if (profile === "RPGMV" && entry.store === "FILESYSTEM" && isPluginSavePath(entry.key) && !fileKeys.has(entry.key))
-          fileKeys.add(entry.key), files.push({ path: entry.key, data: entry.data });
-        else if (entry.store === expectedStore && allowed.has(entry.key) && !entries.has(entry.key) && entry.data.byteLength)
-          entries.set(entry.key, new Uint8Array(entry.data));
-        else throw new Error("RPG_CHECKPOINT_RESTORE_INVALID");
-      }
-      if (!entries.has(storageNames(bundle.resumeSlot)[1])) throw new Error("RPG_CHECKPOINT_RESTORE_INVALID");
-      return { slot: bundle.resumeSlot, entries, files };
-    }
-    async function restoreNativeSave(bundle) {
-      let validated = validateRestoreBundle(bundle), deadline = performance.now() + 3e4, releaseInput = suppressRestoreInput();
-      try {
-        if (!global.DataManager || typeof global.DataManager.isDatabaseLoaded != "function")
-          throw new Error("RPG_CHECKPOINT_DATABASE_UNAVAILABLE");
-        return await waitForRestore(() => global.DataManager.isDatabaseLoaded(), deadline, "RPG_CHECKPOINT_DATABASE_TIMEOUT"), await waitForRestore(() => bootCompleted, deadline), await prepareRestoreTitle(deadline), await loadNativeSave(validated, deadline);
-      } finally {
-        releaseInput();
-      }
-    }
-    function suppressRestoreInput() {
-      let restorers = [];
-      for (let input of [global.Input, global.TouchInput])
-        !input || typeof input.clear != "function" || (input.clear(), replaceMethod(input, "update", () => function() {
-          this.clear();
-        }, restorers), restorers.push(() => input.clear()));
-      return () => restorers.reverse().forEach((restore) => restore());
-    }
-    async function prepareRestoreTitle(deadline) {
-      let manager = global.SceneManager, title = global.Scene_Title;
-      if (typeof title != "function") throw new Error("RPG_CHECKPOINT_RESTORE_UNSUPPORTED");
-      !titleStarted && !(manager._scene instanceof title) && !(manager._nextScene instanceof title) && manager.goto(title), await waitForRestore(() => titleStarted && !manager.isSceneChanging() && isCurrentSceneStarted() && !manager.isCurrentSceneBusy(), deadline);
-    }
-    function isCurrentSceneStarted() {
-      let manager = global.SceneManager;
-      if (typeof manager.isCurrentSceneStarted == "function") return manager.isCurrentSceneStarted();
-      let scene = manager._scene;
-      return !!scene && typeof scene.isStarted == "function" && scene.isStarted();
-    }
-    async function loadNativeSave(validated, deadline) {
-      let storage = global.StorageManager, restorers = [], supported = !1;
-      if (profile === "RPGMV" ? (supported = replaceMethod(storage, "load", (original) => function(savefileId) {
-        let value = validated.entries.get(String(savefileId));
-        return value ? decoder2.decode(value) : original.apply(this, arguments);
-      }, restorers), replaceMethod(storage, "exists", (original) => function(savefileId) {
-        return validated.entries.has(String(savefileId)) || original.apply(this, arguments);
-      }, restorers)) : (supported = replaceMethod(storage, "loadObject", (original) => async function(saveName) {
-        let value = validated.entries.get(String(saveName));
-        if (!value) return original.apply(this, arguments);
-        let jsonEx = global.JsonEx;
-        if (!jsonEx || typeof jsonEx.parse != "function")
-          throw new Error("RPG_CHECKPOINT_STORAGE_UNSUPPORTED");
-        return jsonEx.parse(decoder2.decode(value));
-      }, restorers), replaceMethod(storage, "exists", (original) => function(saveName) {
-        return validated.entries.has(String(saveName)) || original.apply(this, arguments);
-      }, restorers)), !supported) throw new Error("RPG_CHECKPOINT_STORAGE_UNSUPPORTED");
-      profile === "RPGMV" && (global.DataManager._globalInfo = null);
-      let previousFiles = pluginFiles && pluginFiles.snapshot();
-      try {
-        if (pluginFiles && pluginFiles.restore(validated.files), await global.DataManager.loadGame(validated.slot) === !1) throw new Error("RPG_CHECKPOINT_RESTORE_FAILED");
-        if (closed) throw new Error("RPG_NATIVE_CHANNEL_CLOSED");
-        if (performance.now() >= deadline) throw new Error("RPG_CHECKPOINT_RESTORE_TIMEOUT");
-        global.SceneManager && global.Scene_Map && global.SceneManager.goto(global.Scene_Map), runGameSystemHook("onAfterLoad"), await waitForMap(deadline);
-      } catch (error) {
-        throw pluginFiles && previousFiles && pluginFiles.restore(previousFiles), error;
-      } finally {
-        restorers.reverse().forEach((restore) => restore());
-      }
-      return {};
-    }
-    function waitForRestore(ready, deadline, timeoutCode = "RPG_CHECKPOINT_RESTORE_TIMEOUT") {
-      return new Promise((resolve, reject) => {
-        function poll() {
-          try {
-            if (closed) throw new Error("RPG_NATIVE_CHANNEL_CLOSED");
-            if (performance.now() >= deadline) throw new Error(timeoutCode);
-            if (ready()) {
-              resolve();
-              return;
-            }
-            global.requestAnimationFrame(poll);
-          } catch (error) {
-            reject(error);
-          }
-        }
-        poll();
-      });
-    }
-    function waitForMap(deadline) {
-      return waitForRestore(() => isCurrentSceneStarted() && readyForCheckpoint(), deadline);
     }
     async function screenshot() {
       for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -1421,13 +2039,7 @@
           throw new Error("RPG_GAME_EDITOR_UNAVAILABLE");
         let named = [], unnamed = [];
         return names.slice(1).forEach((name, index) => {
-          let id = index + 1, value = owner.value(id), fallback = category === "variables" ? "\u53D8\u91CF" : "\u5F00\u5173", displayName = String(name || "").trim(), row = editorEntry(
-            String(id),
-            displayName || `${fallback} ${id}`,
-            value,
-            category === "variables" && typeof value == "number" ? -999999999 : void 0,
-            category === "variables" && typeof value == "number" ? 999999999 : void 0
-          );
+          let id = index + 1, value = owner.value(id), fallback = category === "variables" ? "\u53D8\u91CF" : "\u5F00\u5173", displayName = String(name || "").trim(), row = category === "variables" ? variableEditor.entry(id, displayName || `${fallback} ${id}`) : editorEntry(String(id), displayName || `${fallback} ${id}`, value);
           (displayName ? named : unnamed).push(row);
         }), [...named, ...unnamed];
       }
@@ -1436,11 +2048,11 @@
     function editorList(body) {
       if (!body || typeof body.category != "string" || typeof body.query != "string" || body.query.length > 80 || !Number.isSafeInteger(body.offset) || body.offset < 0 || !Number.isSafeInteger(body.limit) || body.limit < 1 || body.limit > 40)
         throw new Error("RPG_GAME_EDITOR_INVALID");
+      if (!editorReady()) throw new Error("RPG_GAME_EDITOR_NOT_READY");
+      if (body.category.startsWith("variables:"))
+        return variableEditor.entries(body.category, body.query, body.offset, body.limit);
       let query = body.query.trim().toLowerCase(), rows = editorRows(body.category).filter((row) => !query || row.id.includes(query) || row.label.toLowerCase().includes(query));
-      return {
-        entries: rows.slice(body.offset, body.offset + body.limit),
-        nextOffset: body.offset + body.limit < rows.length ? body.offset + body.limit : null
-      };
+      return pageEditorEntries(rows, body.offset, body.limit);
     }
     function editorPageRequest(body, withMap) {
       if (!body || typeof body.query != "string" || body.query.length > 80 || !Number.isSafeInteger(body.offset) || body.offset < 0 || !Number.isSafeInteger(body.limit) || body.limit < 1 || body.limit > 40 || withMap && !editorMapInfo(body.mapId)) throw new Error("RPG_GAME_EDITOR_INVALID");
@@ -1528,6 +2140,15 @@
     }
     function editorSet(body) {
       if (!body || typeof body.category != "string" || typeof body.id != "string" || !/^[a-z0-9:_-]{1,60}$/u.test(body.id)) throw new Error("RPG_GAME_EDITOR_INVALID");
+      if (body.category === "variables" || body.category.startsWith("variables:")) {
+        if (!editorReady()) throw new Error("RPG_GAME_EDITOR_NOT_READY");
+        let entry2 = variableEditor.set(body.category, body.id, body.value);
+        if (body.category === "variables") {
+          let name = global.$dataSystem.variables[Number(body.id)];
+          entry2.label = (String(name || "").trim() || `\u53D8\u91CF ${body.id}`).slice(0, 160);
+        }
+        return { entry: entry2 };
+      }
       let entry = editorRows(body.category).find((row) => row.id === body.id);
       if (!entry || entry.valueType === "unsupported" || (entry.valueType === "text" ? typeof body.value != "string" : entry.valueType !== typeof body.value) || entry.valueType === "number" && (!Number.isSafeInteger(body.value) || body.value < entry.min || body.value > entry.max) || entry.valueType === "text" && body.value.length > 500)
         throw new Error("RPG_GAME_EDITOR_INVALID");
@@ -1537,9 +2158,7 @@
       else if (["items", "weapons", "armors"].includes(body.category)) {
         let item = { items: global.$dataItems, weapons: global.$dataWeapons, armors: global.$dataArmors }[body.category][Number(body.id)];
         global.$gameParty.gainItem(item, value - global.$gameParty.numItems(item), !1);
-      } else if (body.category === "variables")
-        global.$gameVariables.setValue(Number(body.id), value);
-      else if (body.category === "switches")
+      } else if (body.category === "switches")
         global.$gameSwitches.setValue(Number(body.id), value);
       else if (body.category === "skills" || body.category.startsWith("skills:")) {
         let [actorId, skillId] = body.id.split(":").map(Number), actor = global.$gameParty.members().find((candidate) => candidate.actorId() === actorId);
@@ -1671,7 +2290,7 @@
           return inputFilter.setHostShortcutPolicy(message.body.policy), { type: "SET_HOST_SHORTCUT_POLICY_RESULT", body: {} };
         case "STATUS":
           return { type: "STATUS_RESULT", body: {
-            ready: readyForCheckpoint(),
+            availability: await nativeSaves.availability(),
             frameCount,
             ...inputDiagnostics ? { inputDiagnostics: inputDiagnostics.read() } : {}
           } };
@@ -1680,10 +2299,12 @@
           return inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = message.body.enabled ? startInputDiagnostics() : null, { type: "INPUT_DIAGNOSTICS_RESULT", body: {} };
         case "CLEAR_INPUT_DIAGNOSTICS":
           return inputDiagnostics && inputDiagnostics.clear(), { type: "CLEAR_INPUT_DIAGNOSTICS_RESULT", body: {} };
-        case "SAVE":
-          return { type: "SAVE_RESULT", body: await captureNativeSave() };
-        case "RESTORE":
-          return { type: "RESTORE_RESULT", body: await restoreNativeSave(message.body.bundle) };
+        case "SAVE": {
+          let checkpoint = await nativeSaves.capture();
+          return { type: "SAVE_RESULT", body: { data: checkpoint.bytes.buffer, screenshot: checkpoint.screenshot || null } };
+        }
+        case "ACKNOWLEDGE_SAVE":
+          return nativeSaves.acknowledge(message.body.bundle), { type: "ACKNOWLEDGE_SAVE_RESULT", body: { availability: await nativeSaves.availability() } };
         case "SCREENSHOT":
           return { type: "SCREENSHOT_RESULT", body: await screenshot() };
         case "PAUSE":
@@ -1691,8 +2312,8 @@
         case "RESUME":
           return setPaused(!1), inputFilter.setPaused(!1), { type: "RESUME_RESULT", body: {} };
         case "SET_TOUCH_GAMEPAD":
-          if (!ownKeys(message.body, ["enabled"]) || typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
-          return await inputFilter.setTouchGamepadEnabled(message.body.enabled), { type: "SET_TOUCH_GAMEPAD_RESULT", body: {} };
+          if (!ownKeys(message.body, ["enabled", "stickMode"]) || typeof message.body.enabled != "boolean" || !["FIXED", "FLOATING"].includes(message.body.stickMode)) throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+          return await inputFilter.setTouchGamepadEnabled(message.body.enabled, { stickMode: message.body.stickMode, wideStickZone: !1 }), { type: "SET_TOUCH_GAMEPAD_RESULT", body: {} };
         case "SET_VIDEO_MODE":
           return setVideoMode(message.body.mode), { type: "SET_VIDEO_MODE_RESULT", body: {} };
         case "SET_INPUT_FILTER":
@@ -1719,29 +2340,45 @@
         case "EDITOR_SELF_SWITCH_SET":
           return { type: "EDITOR_SELF_SWITCH_SET_RESULT", body: await editorSetSelfSwitch(message.body) };
         case "CLEANUP":
-          return closed = !0, restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, { type: "CLEANUP_RESULT", body: {} };
+          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, { type: "CLEANUP_RESULT", body: {} };
         default:
           throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       }
     }
     async function receive(message) {
-      if (!(!ownKeys(message, ["body", "launchId", "nonce", "protocolVersion", "requestId", "type"]) || message.protocolVersion !== 1 || message.launchId !== launchId || message.nonce !== nonce || !Number.isSafeInteger(message.requestId) || message.requestId !== lastRequestId + 1 || typeof message.type != "string" || !ownKeys(message.body, Object.keys(message.body || {}).sort()) || requestPending || encoder2.encode(JSON.stringify(message)).byteLength > 65536)) {
-        lastRequestId = message.requestId, requestPending = !0;
+      if (!(closed || !ownKeys(message, ["body", "launchId", "nonce", "protocolVersion", "requestId", "type"]) || message.protocolVersion !== 1 || message.launchId !== launchId || message.nonce !== nonce || !Number.isSafeInteger(message.requestId) || message.requestId <= lastRequestId || typeof message.type != "string" || !ownKeys(message.body, Object.keys(message.body || {}).sort()) || controlQueue.length >= 8 || encoder3.encode(JSON.stringify(message)).byteLength > 65536) && (lastRequestId = message.requestId, controlQueue.push(message), !requestPending)) {
+        requestPending = !0;
         try {
-          let result = await dispatch(message), transfers = [];
-          result.type === "SAVE_RESULT" && result.body.bundle.entries.forEach((entry) => transfers.push(entry.data)), result.type === "SCREENSHOT_RESULT" && transfers.push(result.body.data), send(message.requestId, result.type, result.body, transfers);
-        } catch (error) {
-          send(message.requestId, "ERROR", { code: error && error.message || "RPG_NATIVE_RUNTIME_FAILED" });
+          for (; !closed && controlQueue.length; ) {
+            let current = controlQueue.shift();
+            try {
+              let result = await dispatch(current), transfers = [];
+              result.type === "SAVE_RESULT" && transfers.push(result.body.data), result.type === "SCREENSHOT_RESULT" && transfers.push(result.body.data), send(current.requestId, result.type, result.body, transfers);
+            } catch (error) {
+              send(current.requestId, "ERROR", { code: error && error.message || "RPG_NATIVE_RUNTIME_FAILED" });
+            }
+          }
         } finally {
-          requestPending = !1;
+          requestPending = !1, closed && (controlQueue.length = 0);
         }
       }
     }
     function observeFrame() {
-      frameCount += 1, !engineReadySent && engineRuntimeReady() && (engineReadySent = !0, event("READY", { engine: engine(), engineProfile: profile }));
+      frameCount += 1, !engineReadySent && nativeSaves && nativeSaves.isReady() && engineRuntimeReady() && (engineReadySent = !0, event("READY", { engine: engine(), engineProfile: profile }));
     }
     function requestExit() {
-      exitRequested || (exitRequested = !0, event("EXIT_REQUESTED", {}));
+      exitRequested || (exitRequested = !0, (async () => {
+        try {
+          if ((await nativeSaves.availability()).available) {
+            let checkpoint = await nativeSaves.capture();
+            event("EXIT_REQUESTED", { data: checkpoint.bytes.buffer });
+            return;
+          }
+        } catch (error) {
+          event("ERROR", { code: error.message || "RPG_GAME_SAVE_EXPORT_FAILED" });
+        }
+        event("EXIT_REQUESTED", {});
+      })());
     }
     function installSceneManagerHook() {
       let manager = global.SceneManager;
@@ -1782,70 +2419,88 @@
       let isReady = bootPrototype.isReady;
       typeof isReady == "function" && (bootPrototype.isReady = function() {
         return !!pluginFiles && isReady.apply(this, arguments);
-      }), global.require = function(name) {
-        if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
-        if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
-        return pluginFiles.fs;
-      }, global.StorageManager.localFileDirectoryPath = () => pluginFiles.saveDirectory;
-      let manager = global.DataManager;
-      if (typeof manager.makeSavefileInfo == "function") {
-        let makeInfo = manager.makeSavefileInfo;
-        manager.makeSavefileInfo = function() {
-          return { ...makeInfo.apply(this, arguments), runtimeGameTitle: global.$dataSystem.gameTitle };
-        };
-      }
-      if (typeof manager.isThisGameFile == "function") {
-        let isThisGameFile = manager.isThisGameFile;
-        manager.isThisGameFile = function(id) {
-          let info = this.loadGlobalInfo()[id];
-          if (!info || !Object.hasOwn(info, "runtimeGameTitle")) return isThisGameFile.apply(this, arguments);
-          if (info.runtimeGameTitle !== global.$dataSystem.gameTitle) return !1;
-          let loadInfo = this.loadGlobalInfo;
-          this.loadGlobalInfo = function() {
-            let result = loadInfo.apply(this, arguments).slice();
-            return result[id] = { ...result[id], title: info.runtimeGameTitle }, result;
-          };
-          try {
-            return isThisGameFile.apply(this, arguments);
-          } finally {
-            this.loadGlobalInfo = loadInfo;
-          }
-        };
-      }
+      }), global.StorageManager.localFileDirectoryPath = () => pluginFiles.saveDirectory;
     }
-    installCanvasTextAlignCompatibility(), global.addEventListener("load", function(event2) {
-      if (event2.target !== global.document) return;
+    function installPluginModules() {
+      let os = Object.freeze({ EOL: `
+` }), writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
+        if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+        if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
+        return pluginFiles.fs[name](...args);
+      }])), readFile: readPluginFile });
+      global.require = function(name) {
+        if (name === "os") return os;
+        if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
+        return fs;
+      };
+    }
+    function readPluginFile(path, options, callback) {
+      if (typeof options == "function" && (callback = options, options = void 0), typeof callback != "function") throw new TypeError("RPG_PLUGIN_CALLBACK_REQUIRED");
+      let operation = (async () => {
+        await Promise.resolve();
+        let data;
+        try {
+          let deadline = performance.now() + 3e4;
+          for (; !pluginFiles; ) {
+            if (closed) throw new Error("RPG_NATIVE_CHANNEL_CLOSED");
+            if (performance.now() >= deadline) throw new Error("RPG_NATIVE_BOOTSTRAP_TIMEOUT");
+            await new Promise((resolve) => global.setTimeout(resolve, 10));
+          }
+          data = pluginFiles.fs.readFileSync(path, options);
+        } catch (error) {
+          callback(error);
+          return;
+        }
+        callback(null, data);
+      })();
+      pluginReads.add(operation), operation.finally(() => pluginReads.delete(operation)).catch((error) => event("ERROR", { code: error.message || "RPG_PLUGIN_READ_FAILED" }));
+    }
+    async function waitForNativeStorage() {
+      let deadline = performance.now() + 3e4;
+      for (; !nativeSaves; ) {
+        if (closed) throw new Error("RPG_NATIVE_CHANNEL_CLOSED");
+        if (performance.now() >= deadline) throw new Error("RPG_NATIVE_BOOTSTRAP_TIMEOUT");
+        await new Promise((resolve) => global.setTimeout(resolve, 10));
+      }
+      for (await nativeSaves.initialize(); pluginReads.size; ) await Promise.all([...pluginReads]);
+    }
+    installCanvasTextAlignCompatibility(), installPluginModules();
+    let restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
+    global.addEventListener("load", function(loadEvent) {
+      if (loadEvent.target !== global.document) return;
       installViewportFit();
       let prototype = global.Scene_Boot && global.Scene_Boot.prototype;
       if (!prototype || typeof prototype.start != "function") return;
       global.Utils && global.Utils.RPGMAKER_NAME === "MV" && installDesktopCompatibility(prototype);
-      let start = prototype.start;
-      prototype.start = function() {
-        let result = start.apply(this, arguments);
-        return bootCompleted = !0, result;
+      let manager = global.SceneManager;
+      if (!manager || typeof manager.run != "function") return;
+      let run = manager.run;
+      manager.run = function() {
+        let args = arguments, owner = this;
+        waitForNativeStorage().then(() => {
+          closed || run.apply(owner, args);
+        }).catch((error) => event("ERROR", { code: error.message || "RPG_GAME_SAVE_IMPORT_FAILED" }));
       };
-      let title = global.Scene_Title && global.Scene_Title.prototype;
-      if (title && typeof title.start == "function") {
-        let startTitle = title.start;
-        title.start = function() {
-          let result = startTitle.apply(this, arguments);
-          return titleStarted = !0, result;
-        };
-      }
     }, !0), global.addEventListener("pagehide", () => {
-      closed = !0, restoreViewport && restoreViewport();
+      closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport();
     }, { once: !0 }), global.addEventListener("message", function(eventMessage) {
       let message = eventMessage.data;
-      if (!(eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "type"]) || message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== 1 || typeof message.launchId != "string" || typeof message.nonce != "string" || typeof message.parentOrigin != "string" || eventMessage.origin !== message.parentOrigin || message.profile !== "RPGMV" && message.profile !== "RPGMZ" || eventMessage.ports.length !== 1 || port)) {
-        if (eventMessage.stopImmediatePropagation(), launchId = message.launchId, nonce = message.nonce, parentOrigin = message.parentOrigin, profile = message.profile, port = eventMessage.ports[0], port.onmessage = (portEvent) => {
+      if (!(eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"]) || message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== 1 || typeof message.launchId != "string" || typeof message.nonce != "string" || typeof message.parentOrigin != "string" || eventMessage.origin !== message.parentOrigin || message.profile !== "RPGMV" && message.profile !== "RPGMZ" || eventMessage.ports.length !== 1 || port)) {
+        eventMessage.stopImmediatePropagation(), launchId = message.launchId, nonce = message.nonce, parentOrigin = message.parentOrigin, profile = message.profile, port = eventMessage.ports[0], port.onmessage = (portEvent) => {
           receive(portEvent.data);
-        }, port.start(), profile === "RPGMV")
-          try {
-            pluginFiles = createRpgPluginFiles(global.location.href, message.pluginFiles);
-          } catch (error) {
-            event("ERROR", { code: error.message });
-            return;
-          }
+        }, port.start();
+        try {
+          pluginFiles = createRpgPluginFiles(global.location.href, message.pluginFiles);
+        } catch (error) {
+          event("ERROR", { code: error.message });
+          return;
+        }
+        try {
+          nativeSaves = createRpgWebSaves(global, profile, message.saves, profile === "RPGMV" ? pluginFiles : null);
+        } catch (error) {
+          event("ERROR", { code: error.message });
+          return;
+        }
         pollForEngine();
       }
     }, !0), global.parent.postMessage({ type: "RPG_RUNTIME_NATIVE_BRIDGE_READY", protocolVersion: 1 }, "*"), global.__RPG_RUNTIME_NATIVE_BRIDGE__ = Object.freeze({ protocolVersion: 1 });

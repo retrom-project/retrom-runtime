@@ -74,7 +74,7 @@ describe("Provider to core-private parameters", () => {
       const options = {...context(), signal: new AbortController().signal};
       await mountTargetAdapter(request, target, options);
       expect(mountEasyRpg).toHaveBeenCalledWith({
-        sessionId: request.session.id, engineMode, checkpointSlot: 100,
+        sessionId: request.session.id, engineMode,
         projectRootUrl: `/runtime/content/project/${"a".repeat(64)}/index.json/`, rtpSource: null,
         runtimeBaseUrl: request.runtime.runtimeBaseUrl + "assets/easyrpg/",
       }, target, window, null, {signal: options.signal, reportExitRequested: options.reportExitRequested, tasks: options.startup});
@@ -98,7 +98,6 @@ describe("Provider to core-private parameters", () => {
           url: `/runtime/content/project/${"a".repeat(64)}/game.mkxpz`,
         },
         rgssVersion, rtpArchives: [], runtimeBaseUrl: request.runtime.runtimeBaseUrl + "assets/mkxp/",
-        stateBufferBytes: 268435456,
       });
     },
   );
@@ -139,7 +138,7 @@ describe("Provider to core-private parameters", () => {
     kiri.targetOptions.startupXp3Path = "data.xp3";
     await mountTargetAdapter(kiri, document.createElement("div"), context());
     expect(vi.mocked(mountKirikiri2).mock.calls[0][0]).toEqual({
-      contentDigest:"a".repeat(64), startupXp3Path: "data.xp3", engineMode: "KIRIKIRI2", overlayRoot: null, overlayArchives: [],
+      contentDigest:"a".repeat(64), startupXp3Path: "data.xp3", engineMode: "AUTO", overlayRoot: null, overlayArchives: [],
       engineArguments: [], steamService: "DISABLED", projectIndexUrl: `/runtime/content/project/${"a".repeat(64)}/index.json`,
       runtimeBaseUrl: kiri.runtime.runtimeBaseUrl + "assets/kirikiri/",
     });

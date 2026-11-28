@@ -4,9 +4,9 @@ import {runtimeCatalog} from "../src/runtime/catalog.js";
 test("declares STORE ZIP for the fifteen project targets and preserves native file layouts", () => {
   const bindings = runtimeCatalog().bindings;
   const projects = bindings.filter(binding => binding.storageLayout === "ZIP_STORE");
-  expect(projects).toHaveLength(15);
+  expect(projects).toHaveLength(16);
   expect([...new Set(projects.map(binding => binding.coreId))].sort()).toEqual([
-    "butterscotch", "catsystem2_web", "kirikiri2", "nxengine", "onscripter_yuri", "rpgmaker", "scummvm", "siglus", "tyranoscript",
+    "butterscotch", "catsystem2_web", "ethornell", "kirikiri2", "nxengine", "onscripter_yuri", "rpgmaker", "scummvm", "siglus", "tyranoscript",
   ]);
   expect(projects.filter(binding => binding.coreId === "rpgmaker")).toHaveLength(7);
   for (const coreId of ["daphne", "dosbox_pure", "fceumm", "fbneo"]) {

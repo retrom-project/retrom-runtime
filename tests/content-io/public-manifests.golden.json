@@ -8616,6 +8616,70 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/ethornell/audio-worklet.mjs",
+          "assets/ethornell/ethornell-worker.mjs",
+          "assets/ethornell/ethornell.mjs",
+          "assets/ethornell/ethornell_bg.wasm",
+          "assets/ethornell/font.ttf"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "bgi-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "bgi-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "BGI / Ethornell",
+        "id": "bgi",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "cp932",
+                "gbk"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/butterscotch/butterscotch.mjs",
           "assets/butterscotch/butterscotch.wasm",
           "assets/butterscotch/worker.mjs",
@@ -8642,10 +8706,10 @@
         "checkpoint": {
           "maxBytes": 16777216,
           "readFormats": [
-            "butterscotch-checkpoint-v2-storage-v1"
+            "butterscotch-game-save-v1-storage-v1"
           ],
-          "writeFormat": "butterscotch-checkpoint-v2-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "butterscotch-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "GameMaker (Butterscotch)",
         "id": "butterscotch-gamemaker",
@@ -9416,6 +9480,7 @@
             },
             "engineMode": {
               "enum": [
+                "AUTO",
                 "KIRIKIRI2",
                 "KIRIKIRI_Z"
               ],
@@ -10428,10 +10493,10 @@
         "checkpoint": {
           "maxBytes": 67108864,
           "readFormats": [
-            "easyrpg-save-bundle-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "easyrpg-save-bundle-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker 2000",
         "id": "rpgmaker-2000",
@@ -10485,10 +10550,10 @@
         "checkpoint": {
           "maxBytes": 67108864,
           "readFormats": [
-            "easyrpg-save-bundle-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "easyrpg-save-bundle-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker 2003",
         "id": "rpgmaker-2003",
@@ -10541,10 +10606,10 @@
         "checkpoint": {
           "maxBytes": 67108864,
           "readFormats": [
-            "native-save-bundle-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "native-save-bundle-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker MV",
         "id": "rpgmaker-mv",
@@ -10590,10 +10655,10 @@
         "checkpoint": {
           "maxBytes": 67108864,
           "readFormats": [
-            "native-save-bundle-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "native-save-bundle-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker MZ",
         "id": "rpgmaker-mz",
@@ -10638,12 +10703,12 @@
           "volume": false
         },
         "checkpoint": {
-          "maxBytes": 268435456,
+          "maxBytes": 67108864,
           "readFormats": [
-            "mkxp-state-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "mkxp-state-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker VX",
         "id": "rpgmaker-vx",
@@ -10695,12 +10760,12 @@
           "volume": false
         },
         "checkpoint": {
-          "maxBytes": 268435456,
+          "maxBytes": 67108864,
           "readFormats": [
-            "mkxp-state-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "mkxp-state-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker VX Ace",
         "id": "rpgmaker-vx-ace",
@@ -10752,12 +10817,12 @@
           "volume": false
         },
         "checkpoint": {
-          "maxBytes": 268435456,
+          "maxBytes": 67108864,
           "readFormats": [
-            "mkxp-state-v1-storage-v1"
+            "rpgmaker-game-save-v1-storage-v1"
           ],
-          "writeFormat": "mkxp-state-v1-storage-v1",
-          "semantics": "INSTANT"
+          "writeFormat": "rpgmaker-game-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
         },
         "displayName": "RPG Maker XP",
         "id": "rpgmaker-xp",

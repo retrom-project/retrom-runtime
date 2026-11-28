@@ -108,6 +108,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
         assetIndex: this.assetIndex, contentSession,
         touchGamepadEnabled: this.host.touchGamepadEnabled ?? true,
         storageOwner: this.host.storageOwner,
+        touchStickMode: this.touchStickMode,
         signal: this.host.signal,
         reportFailure: (error) => {void this.fail(error);},
         frame: frame?.element,
@@ -161,7 +162,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.cleanupTouchInputFilter = installRuntimeGamepadFilter(inputWindow, this.inputFilter);
     }
     this.touchGamepad = installTouchGamepad(inputWindow, {
-      ...settings, enabled: this.host.touchGamepadEnabled ?? true,
+      ...settings, enabled: this.host.touchGamepadEnabled ?? true, stickMode: this.touchStickMode,
     });
     this.inputFilter.setTouchGamepad(this.touchGamepad);
     this.suspendTouchGamepad();
@@ -184,6 +185,21 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
 
   pause() {return this.enqueue(() => this.changePause("PAUSED"));}
   resume() {return this.enqueue(() => this.changePause("RUNNING"));}
+
+  get requestClose(): (() => Promise<void>) | undefined {
+    if (!this.adapter?.requestClose) {return undefined;}
+    return () => this.enqueue(async () => {
+      const adapter = this.requireAdapter();
+      if (!adapter.requestClose || this.state !== "RUNNING" && this.state !== "PAUSED") {throw contractError();}
+      await adapter.requestClose();
+      // Dispatch may synchronously accept closure in another adapter. Never
+      // revive that instance; only a live confirmation/refusal resumes input.
+      if (this.stopping()) {return;}
+      this.transition("RUNNING");
+      focusRuntimeInput(adapter.getCanvas(), this.runtimeWindow);
+      this.refreshAvailability();
+    });
+  }
 
   checkpoint(request?: RuntimeCheckpointRequestV1) {
     return this.enqueue(async () => {
@@ -266,6 +282,12 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   getCanvas() {return this.adapter?.getCanvas() ?? null;}
   getGamepadCursor() {return this.adapter?.gamepadCursor ?? null;}
   getTouchGamepad() {return this.touchGamepad ?? this.adapter?.getTouchGamepad?.() ?? null;}
+  /** The stick mode applies to whichever touch pad this launch renders and stays fixed until the next launch. */
+  getTouchStick() {
+    if (this.touchGamepad) {return {getState: () => ({mode: this.touchStickMode})};}
+    return this.adapter?.getTouchStick?.() ?? null;
+  }
+  private get touchStickMode() {return this.host.touchStickMode ?? "FLOATING";}
   getFrameCount() {
     if (!this.envelope.runtime.capabilities.frameCounter) {return null;}
     const value = this.adapter?.getFrameCount() ?? null;

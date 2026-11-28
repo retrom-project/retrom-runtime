@@ -69,7 +69,6 @@ export function easyRpg(envelope: LaunchEnvelopeV1, implementation: Readonly<Rec
   if (implementation.engineMode !== "rpg2k" && implementation.engineMode !== "rpg2k3") {invalidRequest();}
   return {
     sessionId: envelope.session.id,
-    checkpointSlot: 100,
     engineMode: implementation.engineMode,
     projectRootUrl: `${game.indexUrl}/`,
     rtpSource: rtp ? fileTreeSource(rtp) : null,
@@ -105,7 +104,6 @@ export function mkxp(
         ...seekableSource(entry), declaredName: rgssRtp[rgssVersion],
       })),
     runtimeBaseUrl: assetBase(envelope, "mkxp"),
-    stateBufferBytes: 268435456,
   };
 }
 
@@ -138,8 +136,8 @@ export function kirikiri(envelope: LaunchEnvelopeV1): KirikiriParameters {
   const game = resource(envelope, "game", "FILE_TREE");
   const startupXp3Path = envelope.targetOptions.startupXp3Path;
   if (startupXp3Path !== null && typeof startupXp3Path !== "string") {invalidRequest();}
-  const engineMode = envelope.targetOptions.engineMode ?? "KIRIKIRI2";
-  if (engineMode !== "KIRIKIRI2" && engineMode !== "KIRIKIRI_Z") {invalidRequest();}
+  const engineMode = envelope.targetOptions.engineMode ?? "AUTO";
+  if (engineMode !== "AUTO" && engineMode !== "KIRIKIRI2" && engineMode !== "KIRIKIRI_Z") {invalidRequest();}
   const overlayRoot = envelope.targetOptions.overlayRoot ?? null;
   if (overlayRoot !== null && typeof overlayRoot !== "string") {invalidRequest();}
   const steamService = envelope.targetOptions.steamService ?? "DISABLED";
@@ -344,4 +342,11 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
   return {machine, arcade: true, game, parents: parents?.files ?? [],
     media: media?.files ?? [],
     deviceBios: external?.files ?? [], runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
+}
+
+export function bgi(envelope: LaunchEnvelopeV1): import("../../bgi/adapter.js").BgiParameters {
+  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  if (textEncoding !== "cp932" && textEncoding !== "gbk") {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "ethornell"), textEncoding};
 }

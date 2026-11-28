@@ -86,6 +86,11 @@ it.each(["v01.0.0", "v1.0.0-rc.0", "v1.0.0-beta.1", "v1.0.0\n", "main"])("reject
 it("requires a complete exact source and metadata identity before reading any asset", async () => {
   const f = await fixture();
   expect(validOriginalCoreRelease({...f.source, assets: [null]})).toBe(false);
+  for (const field of ["id", "repository", "adapterAbi"]) {
+    expect(validOriginalCoreRelease({...f.source, [field]: [f.source.id]})).toBe(false);
+  }
+  expect(validOriginalCoreRelease({...f.source, distribution: {...f.source.distribution, layout: ["src/layout.json"]}})).toBe(false);
+  expect(validOriginalCoreRelease({...f.source, assets: f.source.assets.map(asset => ({...asset, output: [asset.output]}))})).toBe(false);
   expect(validOriginalCoreRelease({...f.source, metadataFilename: "../outside.json"})).toBe(false);
   expect(validOriginalCoreRelease({...f.source, assets: f.source.assets.map(asset => asset.output.startsWith("licenses/")
     ? {...asset, filename: "..", output: `licenses/${f.source.id}/..`, url: `${f.source.repository}/releases/download/${f.source.tag}/..`} : asset)})).toBe(false);

@@ -17,11 +17,12 @@ function tagVersion(tag) {
 }
 export function validOriginalCoreRelease(source) {
   if (!exact(source, "adapterAbi,assets,commit,distribution,id,metadataFilename,metadataUrl,repository,sourceKind,tag") ||
+    [source.id, source.repository, source.adapterAbi].some(value => typeof value !== "string") ||
     source.sourceKind !== "original" || !tagVersion(source.tag) || typeof source.commit !== "string" || !/^[a-f0-9]{40}$/u.test(source.commit) ||
     typeof source.metadataFilename !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u.test(source.metadataFilename) ||
     source.metadataUrl !== `${source.repository}/releases/download/${source.tag}/${source.metadataFilename}` ||
-    !Array.isArray(source.assets) || source.assets.some(asset => !asset || typeof asset !== "object" || Array.isArray(asset)) ||
-    !source.distribution) {return false;}
+    !Array.isArray(source.assets) || source.assets.some(asset => !asset || !safePath(asset.filename) || !safePath(asset.output)) ||
+    !source.distribution || ["filename", "layout", "manifest"].some(key => typeof source.distribution[key] !== "string")) {return false;}
   if (!validCoreDevelopmentInput(originalCoreDevelopmentSource(source))) {return false;}
   return source.assets.some(asset => asset.output.startsWith(`licenses/${source.id}/`)) &&
     source.assets.every(asset => exact(asset, "filename,maxSizeBytes,output,sha256,sizeBytes,url") &&

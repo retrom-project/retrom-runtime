@@ -3,23 +3,26 @@ import {mkdtemp, mkdir, readFile, readdir, rm, writeFile} from "node:fs/promises
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
-import {afterEach, expect, it} from "vitest";
+import {afterEach, expect, it, vi} from "vitest";
+import distribution from "../src/catsystem2/distribution.json" with {type: "json"};
 import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
 import {sha256, validateProviderSources} from "../scripts/provider-sources.mjs";
 import {parseDevReleaseOverrides} from "../scripts/dev-release-overrides.mjs";
 import {assertFormalCoreSources} from "../scripts/release-source-policy.mjs";
 import {stageOriginalCoreRelease, validOriginalCoreRelease, validateOriginalCoreMetadata} from "../scripts/original-core-release.mjs";
+import * as sourceCatalog from "../scripts/provider-sources.mjs";
+import {readPFBProviderCoreFiles} from "../scripts/pfb-provider-cores.mjs";
 
 const roots: string[] = [];
 afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
 
-async function fixture(extra = false) {
+async function fixture(extra = false, layout = {browser: ["engine.mjs"], support: ["NOTICE"]}) {
   const root = await mkdtemp(join(tmpdir(), "original-core-release-"));
   roots.push(root);
   await mkdir(join(root, "src"));
-  await writeFile(join(root, "src/layout.json"), JSON.stringify({browser: ["engine.mjs"], support: ["NOTICE"]}));
-  const members: [string, Buffer][] = [["engine.mjs", Buffer.from("export const owned = true;\n")],
-    ["NOTICE", Buffer.from("Original test fixture, owned by this project.\n")]];
+  await writeFile(join(root, "src/layout.json"), JSON.stringify(layout));
+  const members: [string, Buffer][] = [...layout.browser, ...layout.support]
+    .map(path => [path, Buffer.from(path === "engine.mjs" ? "export const owned = true;\n" : `Owned original fixture for ${path}\n`)]);
   const records = members.map(([path, bytes]) => ({path, size: bytes.length, sha256: sha256(bytes)}));
   members.push(["build.json", Buffer.from(JSON.stringify({format: "original-test-standalone", files: records}))]);
   if (extra) {members.push(["undeclared.mjs", Buffer.from("export const unexpected = true;\n")]);}
@@ -29,10 +32,10 @@ async function fixture(extra = false) {
   const source = {id: "original_test", sourceKind: "original", repository, tag, commit: "a".repeat(40),
     adapterAbi: "original-test-standalone", metadataFilename: "original-test-release.json",
     metadataUrl: `${repository}/releases/download/${tag}/original-test-release.json`,
-    distribution: {filename: "original-test.tar.gz", layout: "src/layout.json", manifest: "build.json", maxExpandedBytes: 8192},
+    distribution: {filename: "original-test.tar.gz", layout: "src/layout.json", manifest: "build.json", maxExpandedBytes: 1024 * 1024},
     assets: [...contents].map(([filename, bytes]) => ({filename,
       output: `${filename.endsWith(".tar.gz") ? "runtime" : "licenses"}/original_test/${filename}`,
-      url: `${repository}/releases/download/${tag}/${filename}`, maxSizeBytes: 8192,
+      url: `${repository}/releases/download/${tag}/${filename}`, maxSizeBytes: 1024 * 1024,
       sizeBytes: bytes.length, sha256: sha256(bytes)}))};
   const metadata = {schemaVersion: 1, kind: "RETROM_CORE_RELEASE_V1", repository, tag,
     coreId: source.id, commit: source.commit, sourceTreeSha256: "b".repeat(64), adapterAbi: source.adapterAbi,
@@ -120,4 +123,32 @@ it("rejects a corrupt later license before publishing the verified browser distr
   await expect(stageOriginalCoreRelease(f.source, f.metadata, f.download, f.stage, f.repositoryRoot))
     .rejects.toThrow("ORIGINAL_CORE_ASSET_INVALID");
   await expect(readdir(f.stage)).rejects.toThrow();
+});
+
+it("loads a verified override of an original published source through the real PFB reader", async () => {
+  const f = await fixture(false, distribution);
+  f.source.distribution.layout = "src/catsystem2/distribution.json";
+  vi.spyOn(sourceCatalog, "loadProviderSources").mockResolvedValue(catalog(f.source));
+  const directory = join(f.root, "candidate");
+  await mkdir(directory);
+  for (const [name, bytes] of f.contents) {await writeFile(join(directory, name), bytes);}
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify({schemaVersion: 1,
+    kind: "RETROM_CORE_CANDIDATE_V1", coreId: f.source.id, repository: f.source.repository,
+    branch: "feat/original-release", commit: f.source.commit, dirty: false,
+    sourceTreeSha256: "b".repeat(64), adapterAbi: f.source.adapterAbi, files: f.metadata.files}));
+  await writeFile(join(f.root, "core-inputs.json"), JSON.stringify({schemaVersion: 1,
+    cores: [{id: f.source.id, directory}]}));
+  const paths = [...distribution.browser.map(path => `assets/${f.source.id}/${path}`),
+    ...[...distribution.support, "build.json"].map(path => `licenses/${f.source.id}/distribution/${path}`),
+    `licenses/${f.source.id}/original-test-LICENSE.txt`];
+  const index = Object.fromEntries(paths.map(path => [path, {sha256: "c".repeat(64), sizeBytes: 1}]));
+  const read = (stage: string, files = index) => readPFBProviderCoreFiles(f.root, "retrom-runtime", join(f.root, stage), files);
+  const result = await read("positive");
+  expect(result.map(file => file.path).sort()).toEqual(paths.sort());
+  expect(result.find(file => file.path === `assets/${f.source.id}/${distribution.browser[0]}`)?.contents.toString())
+    .toBe(`Owned original fixture for ${distribution.browser[0]}\n`);
+  const incomplete = {...index}; delete incomplete[`assets/${f.source.id}/${distribution.browser[0]}`];
+  await expect(read("missing", incomplete)).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  await writeFile(join(directory, "original-test-LICENSE.txt"), "tampered");
+  await expect(read("tampered")).rejects.toThrow("CORE_CANDIDATE_INVALID");
 });

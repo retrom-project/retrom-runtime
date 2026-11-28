@@ -6,6 +6,7 @@ import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalo
 import {developmentForkFiles, developmentForkSource, stageDevelopmentForks} from "./emulatorjs-development-forks.mjs";
 import {loadProviderSources} from "./provider-sources.mjs";
 import {stageCoreDevelopmentInput, validCoreDevelopmentInput} from "./core-development-input.mjs";
+import {originalCoreDevelopmentSource} from "./original-core-release.mjs";
 import {emulatorJsCandidateSource, readEmulatorJsCoreCandidate} from "./emulatorjs-core-candidate.mjs";
 
 // Only a paired base rebuild may add paths explicitly declared by its current
@@ -91,7 +92,7 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   const catalog = await loadProviderSources(new URL("../", import.meta.url));
   const declared = [...catalog.upstreamReleases, ...catalog.developmentInputs ?? []].find(source => source.id === core.id);
   if (!declared) {invalid();}
-  const source = declared.distribution ? declared : {id: declared.id, repository: declared.repository,
+  const source = declared.sourceKind === "original" ? originalCoreDevelopmentSource(declared) : declared.distribution ? declared : {id: declared.id, repository: declared.repository,
     upstreamCommit: declared.upstreamCommit ?? declared.commit, adapterAbi: declared.adapterAbi,
     assets: declared.assets.map(({filename, output, maxSizeBytes}) => ({filename, output, maxSizeBytes}))};
   if (!validCoreDevelopmentInput(source)) {invalid();}

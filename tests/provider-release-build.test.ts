@@ -56,7 +56,7 @@ describe("retrom-runtime Provider release build", () => {
     const provider = JSON.parse(await readFile(join(first.bundleRoot, "provider.json"), "utf8")) as {
       targets: Array<Record<string, unknown>>;
     };
-    expect(provider.targets).toHaveLength(39);
+    expect(provider.targets).toHaveLength(40);
     const identity = JSON.parse(await readFile(join(first.bundleRoot, "runtime-fingerprints.json"), "utf8"));
     expect(identity.providerId).toBe("retrom-runtime");
     expect(Object.keys(identity.targets).sort()).toEqual(provider.targets.map(target => target.id).sort());

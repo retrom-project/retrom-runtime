@@ -60,7 +60,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(29);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(30);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

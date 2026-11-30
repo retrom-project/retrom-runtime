@@ -99,12 +99,22 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["apple2js", "artemis", "butterscotch", "catsystem2_web", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx"]);
+    expect(releaseIds).toEqual(["apple2js", "artemis", "butterscotch", "catsystem2_web", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect((sources.developmentInputs ?? []).map((input: {id: string}) => input.id)).toEqual(["yuris"]);
-    expect(validCoreDevelopmentInput(sources.developmentInputs[0])).toBe(true);
+    expect(sources.developmentInputs ?? []).toEqual([]);
+    const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
+    expect(yuris).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/yuris-kernel",
+      tag: "retrom-core-g21c5d1c24c4e-r2",
+      commit: "d91d72a53d40059b129aecb4f36c054c42b30dd9",
+      adapterAbi: "yuris-host-v1",
+      assets: expect.arrayContaining([expect.objectContaining({
+        filename: "yuris_bg.wasm",
+        sha256: "45704bc382894925538c88b58bab853113caed2330de013e1342acb0f027216f",
+      })]),
+    }));
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");
     expect(artemis).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/art3m1s-core",

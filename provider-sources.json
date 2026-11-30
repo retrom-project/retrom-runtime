@@ -3462,63 +3462,92 @@
           "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r1/artemis-source.tar.gz"
         }
       ]
-    }
-  ],
-  "developmentInputs": [
+    },
     {
       "id": "yuris",
       "repository": "https://github.com/retrom-project/yuris-kernel",
-      "upstreamCommit": "464f6a6bf6bd1c535df07ca3265dec40a32ccbf6",
+      "upstreamCommit": "21c5d1c24c4eab018eb09b5f094a6b35b3be6a2c",
       "adapterAbi": "yuris-host-v1",
+      "tag": "retrom-core-g21c5d1c24c4e-r2",
+      "commit": "d91d72a53d40059b129aecb4f36c054c42b30dd9",
+      "metadataUrl": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "yuris.mjs",
+          "sha256": "e8d7f61517add782e308d13879ba3badfd05d49c351e3e48ae830f2dfba90c96",
+          "sizeBytes": 7473,
           "output": "runtime/yuris/yuris.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/yuris.mjs"
         },
         {
           "filename": "yuris-worker.mjs",
+          "sha256": "a6165d58145e3c1f192dca8acb88ca0a043539e4d986b8324cd92922719d9bbf",
+          "sizeBytes": 45013,
           "output": "runtime/yuris/yuris-worker.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/yuris-worker.mjs"
         },
         {
           "filename": "yuris_bg.wasm",
+          "sha256": "45704bc382894925538c88b58bab853113caed2330de013e1342acb0f027216f",
+          "sizeBytes": 11039274,
           "output": "runtime/yuris/yuris_bg.wasm",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/yuris_bg.wasm"
         },
         {
           "filename": "audio-worklet.mjs",
+          "sha256": "19c58b1713f9739774709cc9b6ce0088c417c38cba786c4f6d5cc3abefcfffee",
+          "sizeBytes": 1299,
           "output": "runtime/yuris/audio-worklet.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/audio-worklet.mjs"
         },
         {
           "filename": "font.ttf",
+          "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "sizeBytes": 17772300,
           "output": "runtime/yuris/font.ttf",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/font.ttf"
         },
         {
           "filename": "LICENSE",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "sizeBytes": 35149,
           "output": "licenses/yuris/LICENSE",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/LICENSE"
         },
         {
           "filename": "FONT-OFL.txt",
+          "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+          "sizeBytes": 4388,
           "output": "licenses/yuris/FONT-OFL.txt",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
+          "sha256": "39516057c500e36ac4956df0f2b43893e2e2eebbbf763ef82df2b141167b7e56",
+          "sizeBytes": 58475,
           "output": "licenses/yuris/THIRD-PARTY-NOTICES.md",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "yuris-source.tar.gz",
+          "sha256": "5635b7b4d09a4738f9a4170aa8caddea366796c0386bb7205e92d44da8ffbf33",
+          "sizeBytes": 3189425,
           "output": "licenses/yuris/yuris-source.tar.gz",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/yuris-source.tar.gz"
         }
       ]
     }
   ],
+  "developmentInputs": [],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

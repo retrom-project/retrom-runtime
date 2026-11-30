@@ -533,3 +533,95 @@ it("preserves non-black save screenshots across black fade-out auto/suspend save
   const visibleSave = await saves.export(engine);
   expect(visibleSave.screenshot).toBeUndefined();
 });
+
+it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to the last visible frame on black fade-out saves and exit", async () => {
+  const f = fixture();
+  const framePixels = {value: 200};
+  const drawnSnapshots = new WeakMap<HTMLCanvasElement, number>();
+  let nowMs = 1000;
+  vi.spyOn(window.performance, "now").mockImplementation(() => nowMs);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== "2d") {return null;}
+    return {
+      clearRect: vi.fn(),
+      drawImage: vi.fn((source: HTMLCanvasElement) => {
+        drawnSnapshots.set(this, source === playerCanvas ? framePixels.value : (drawnSnapshots.get(source) ?? 0));
+      }),
+      getImageData: vi.fn(() => {
+        const v = drawnSnapshots.get(this) ?? 0;
+        const data = new Uint8ClampedArray(16 * 9 * 4);
+        for (let i = 0; i < data.length; i += 4) {data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;}
+        return {data};
+      }),
+    } as unknown as CanvasRenderingContext2D;
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+    const tag = this === playerCanvas ? framePixels.value : (drawnSnapshots.get(this) ?? 0);
+    callback(new Blob([Uint8Array.of(137, 80, 78, 71, tag)], {type: "image/png"}));
+  });
+
+  let playerCanvas: HTMLCanvasElement | null = null;
+  f.engine.render.mockImplementation(async () => {
+    if (playerCanvas && playerCanvas.width === 0) {playerCanvas.width = 1280; playerCanvas.height = 720;}
+  });
+  const player = await f.mount(null);
+  playerCanvas = player.getCanvas();
+  expect(playerCanvas).not.toBeNull();
+  playerCanvas!.width = 1280; playerCanvas!.height = 720;
+
+  // Render a bright gameplay frame (luma 180) so lastVisibleCanvas records it.
+  framePixels.value = 180;
+  nowMs = 2000;
+  await f.tick(16);
+
+  // Fade through near-black (peak 12) to pitch-black (peak 0): near-black must NOT overwrite the bright cached frame.
+  framePixels.value = 12;
+  nowMs = 2500;
+  await f.tick(32);
+  framePixels.value = 0;
+  nowMs = 3000;
+  await f.tick(48);
+
+  // First auto-save fires on a pitch-black frame -> must attach the cached bright frame (tag 180), NOT black!
+  Object.assign(f.native, {progress: true, revision: "1", slotRevision: "1"});
+  const firstOnBlack = await player.checkpoint({intent: "EXPORT"});
+  expect(firstOnBlack.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (firstOnBlack.screenshot as Blob).arrayBuffer())[4]).toBe(180);
+  await player.acknowledgeCheckpoint?.(firstOnBlack);
+
+  // Manual save on a live visible frame (tag 210) -> attaches live canvas atomically even if canvas turns black later.
+  framePixels.value = 210;
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 21)});
+  Object.assign(f.native, {revision: "2", slotRevision: "2"});
+  const manual = await player.checkpoint({intent: "EXPORT"});
+  framePixels.value = 0;
+  expect(manual.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (manual.screenshot as Blob).arrayBuffer())[4]).toBe(210);
+  await player.acknowledgeCheckpoint?.(manual);
+
+  // Later fade-out save with valid existing thumbnail keeps UNCHANGED.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 22)});
+  Object.assign(f.native, {revision: "3", slotRevision: "3"});
+  const fadeOut = await player.checkpoint({intent: "EXPORT"});
+  expect(fadeOut.screenshot).toBe("UNCHANGED");
+  await player.exit();
+
+  // Separate fresh launch where the ONLY save happens during in-game EXIT on a black fade-out frame:
+  // reportExit must forward the cached non-blank frame as finalSnapshot.screenshot.
+  const f2 = fixture();
+  framePixels.value = 165;
+  nowMs = 5000;
+  const player2 = await f2.mount(null);
+  playerCanvas = player2.getCanvas();
+  playerCanvas!.width = 1280; playerCanvas!.height = 720;
+  nowMs = 5500;
+  await f2.tick(16);
+  framePixels.value = 0;
+  Object.assign(f2.native, {progress: true, revision: "exit-1", slotRevision: "1"});
+  f2.construct.mock.lastCall?.[0].onClosed();
+  await vi.waitFor(() => expect(f2.reportExit).toHaveBeenCalledOnce());
+  const finalSnap = f2.reportExit.mock.lastCall?.[0];
+  expect(finalSnap.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (finalSnap.screenshot as Blob).arrayBuffer())[4]).toBe(165);
+  await player2.exit();
+});

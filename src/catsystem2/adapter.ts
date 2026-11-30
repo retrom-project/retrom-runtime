@@ -22,8 +22,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const saveSignal = content.signal ? AbortSignal.any([content.signal, saveCancellation.signal]) : saveCancellation.signal;
   const project = new CatSystem2Content(content);
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
-  const isBlankFrame = createBlankFrameProbe(frameWindow.document, canvas);
-  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal, {isBlankFrame});
+  const frameCapture = createFrameCapture(frameWindow.document, canvas, () => frameWindow.performance.now());
+  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal, {
+    isBlankFrame: frameCapture.isBlankFrame,
+    captureScreenshot: frameCapture.captureNonBlank,
+  });
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
   let startupWorkers: CatSystem2SceneWorkers | undefined;
@@ -39,7 +42,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (wait) {await engine!.step(count, wait, timer);}
       else if (count) {await engine!.step(count);}
       if (stopped || nativeClosed) {return false;}
-      await engine!.render(); fit();
+      await engine!.render(); fit(); frameCapture.observe();
       return true;
     },
     failure: error => {if (!stopped) {content.onFailure?.(asError(error));}},
@@ -66,7 +69,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       else {await context?.close();}
     } catch (error) {
       if (!contentAborted || !isContentAbortedOnly(error)) {disposeError = error;}
-    } finally {surface.remove();}
+    } finally {frameCapture.dispose(); surface.remove();}
     const projectResult = await Promise.allSettled([closeProject()]);
     if (disposeError) {throw disposeError;}
     const failed = [...completed, ...projectResult].find(result => result.status === "rejected");
@@ -83,7 +86,8 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (!active || !saves.availability(active).available) {reportExit(); return;}
       try {
         const checkpoint = await saves.export(active);
-        if (!stopped) {reportExit({checkpoint, screenshot: null});}
+        const screenshot = checkpoint.screenshot && checkpoint.screenshot !== "UNCHANGED" ? checkpoint.screenshot : null;
+        if (!stopped) {reportExit({checkpoint, screenshot});}
       } catch (error) {
         if (!stopped) {content.onFailure?.(asError(error));}
       }
@@ -142,7 +146,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     await engine.initialize({gameSave: saves.gameSave, signal: saveSignal});
     saveSignal.throwIfAborted();
     saves.restored(engine);
-    await engine.render(); fit();
+    await engine.render(); fit(); frameCapture.observe(true);
     input = installCatSystem2Input(frameWindow, canvas, engine);
     content.signal?.addEventListener("abort", cancel, {once: true});
     content.signal?.throwIfAborted();
@@ -177,27 +181,99 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
 
-function createBlankFrameProbe(document: Document, canvas: HTMLCanvasElement): () => boolean {
+const MAX_SCREENSHOT_BYTES = 16 * 1024 * 1024;
+const LAST_VISIBLE_INTERVAL_MS = 400;
+
+function validPngBlob(blob: Blob | null): blob is Blob {
+  return Object.prototype.toString.call(blob) === "[object Blob]" &&
+    blob!.size > 0 && blob!.size <= MAX_SCREENSHOT_BYTES && blob!.type === "image/png";
+}
+
+function canvasToPng(source: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise(resolve => {
+    try {
+      source.toBlob(blob => resolve(validPngBlob(blob) ? blob : null), "image/png");
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: () => number) {
   let sampleCanvas: HTMLCanvasElement | undefined;
   let sampleContext: CanvasRenderingContext2D | null | undefined;
-  return () => {
-    if (canvas.width <= 0 || canvas.height <= 0) {return false;}
+  let lastVisibleCanvas: HTMLCanvasElement | undefined;
+  let lastVisibleContext: CanvasRenderingContext2D | null | undefined;
+  let hasLastVisible = false;
+  let lastSampleAt = -Infinity;
+
+  const maxChannel = (): number | null => {
+    if (canvas.width <= 0 || canvas.height <= 0) {return null;}
     try {
       if (sampleContext === undefined) {
         sampleCanvas = document.createElement("canvas");
         sampleCanvas.width = 16; sampleCanvas.height = 9;
         sampleContext = sampleCanvas.getContext("2d", {willReadFrequently: true});
       }
-      if (!sampleContext) {return false;}
+      if (!sampleContext) {return null;}
+      sampleContext.clearRect(0, 0, 16, 9);
       sampleContext.drawImage(canvas, 0, 0, 16, 9);
       const pixels = sampleContext.getImageData(0, 0, 16, 9).data;
+      let peak = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i] > 4 || pixels[i + 1] > 4 || pixels[i + 2] > 4) {return false;}
+        if (pixels[i] > peak) {peak = pixels[i];}
+        if (pixels[i + 1] > peak) {peak = pixels[i + 1];}
+        if (pixels[i + 2] > peak) {peak = pixels[i + 2];}
       }
-      return true;
+      return peak;
     } catch {
-      return false;
+      return null;
     }
+  };
+
+  const observe = (force = false) => {
+    if (canvas.width <= 0 || canvas.height <= 0) {return;}
+    const timestamp = now();
+    if (!force && timestamp - lastSampleAt < LAST_VISIBLE_INTERVAL_MS) {return;}
+    lastSampleAt = timestamp;
+    const peak = maxChannel();
+    if (peak === null || peak <= 4 || (hasLastVisible && peak <= 24)) {return;}
+    try {
+      if (lastVisibleContext === undefined) {
+        lastVisibleCanvas = document.createElement("canvas");
+        lastVisibleContext = lastVisibleCanvas.getContext("2d");
+      }
+      if (!lastVisibleCanvas || !lastVisibleContext) {return;}
+      if (lastVisibleCanvas.width !== canvas.width || lastVisibleCanvas.height !== canvas.height) {
+        lastVisibleCanvas.width = canvas.width;
+        lastVisibleCanvas.height = canvas.height;
+      }
+      lastVisibleContext.clearRect(0, 0, lastVisibleCanvas.width, lastVisibleCanvas.height);
+      lastVisibleContext.drawImage(canvas, 0, 0);
+      hasLastVisible = true;
+    } catch {
+      // Ignore transient canvas readback failures.
+    }
+  };
+
+  return {
+    observe,
+    isBlankFrame: () => {
+      const peak = maxChannel();
+      return peak !== null && peak <= 4;
+    },
+    captureNonBlank: async (): Promise<Blob | null> => {
+      const peak = maxChannel();
+      if (peak === null) {return null;}
+      if (peak > 4) {return canvasToPng(canvas);}
+      if (hasLastVisible && lastVisibleCanvas) {return canvasToPng(lastVisibleCanvas);}
+      return null;
+    },
+    dispose: () => {
+      hasLastVisible = false;
+      if (sampleCanvas) {sampleCanvas.width = 0; sampleCanvas.height = 0;}
+      if (lastVisibleCanvas) {lastVisibleCanvas.width = 0; lastVisibleCanvas.height = 0;}
+    },
   };
 }
 

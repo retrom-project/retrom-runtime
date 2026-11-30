@@ -19,6 +19,7 @@ function slotSignature(files: readonly CatSystem2SaveFile[]) {
 
 export type CatSystem2NativeSaveOptions = {
   isBlankFrame?: () => boolean;
+  captureScreenshot?: () => Promise<Blob | null>;
 };
 
 export function catSystem2NativeSaves(identity: string, restore: Uint8Array | null, signal: AbortSignal,
@@ -65,11 +66,22 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
       const unchangedSlots = acknowledgedSlots !== "" && slots === acknowledgedSlots;
       const blank = options.isBlankFrame?.() ?? false;
       const keepScreenshot = (unchangedSlots && !lastScreenshotBlank) || (hasTarget && blank && !lastScreenshotBlank);
+      let screenshot: Blob | "UNCHANGED" | undefined = keepScreenshot ? "UNCHANGED" : undefined;
+      let capturedVisible = false;
+      if (!keepScreenshot && options.captureScreenshot) {
+        const image = await options.captureScreenshot().catch(() => null);
+        signal.throwIfAborted();
+        if (image) {
+          screenshot = image;
+          capturedVisible = true;
+        }
+      }
+      const screenshotBlank = capturedVisible ? false : blank;
       const bytes = encodeCatSystem2GameSave(identity, captured.files);
       const key = hashBytes(bytes);
-      exported.set(key, {revision: captured.revision, slots, blank, keptScreenshot: keepScreenshot, order: ++sequence});
+      exported.set(key, {revision: captured.revision, slots, blank: screenshotBlank, keptScreenshot: keepScreenshot, order: ++sequence});
       if (exported.size > 32) {exported.delete(exported.keys().next().value!);}
-      return {format: catsystem2GameSaveFormat, bytes, ...(keepScreenshot ? {screenshot: "UNCHANGED" as const} : {})};
+      return {format: catsystem2GameSaveFormat, bytes, ...(screenshot ? {screenshot} : {})};
     },
     acknowledge(checkpoint: RuntimeCheckpoint) {
       signal.throwIfAborted();

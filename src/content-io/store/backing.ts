@@ -272,7 +272,7 @@ export class PersistentBacking {
   private async commitReceipts(revision: number, addedBytes: number, toCommit: readonly BlockReceipt[],
     existingByIndex: ReadonlyMap<number, BlockReceipt>): Promise<void> {
     const {metadata} = this.resources;
-    if (typeof metadata.canBatch === "function" && metadata.canBatch()) {
+    if (toCommit.length > 1 && typeof metadata.canBatch === "function" && metadata.canBatch()) {
       await metadata.updateMany(this.key, this.generation, revision, (record) => {
         if (record.state === "COMPLETE") {fail("IDENTITY_CHANGED");}
         record.committedBytes += addedBytes;

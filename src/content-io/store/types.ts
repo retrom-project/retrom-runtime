@@ -26,7 +26,7 @@ export interface DataStore {
   readMany?(receipts: readonly BlockReceipt[], complete: boolean): Promise<Array<Uint8Array<ArrayBuffer> | Error>>;
   write(receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>): Promise<void>;
   writeBatch?(key: string, generation: string,
-    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void) => Promise<void>, flush?: boolean): Promise<void>;
+    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>) => Promise<void>, flush?: boolean): Promise<void>;
   remove(key: string, generations: readonly string[]): Promise<void>;
   file?(key: string, generation: string): Promise<File>;
 }

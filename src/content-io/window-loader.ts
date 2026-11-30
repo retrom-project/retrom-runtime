@@ -60,15 +60,7 @@ export class WindowLoader {
       }
     }
     if (toSave.length > 0) {
-      if (this.store.requirement === "OPTIONAL" && !this.store.isMaterializing) {
-        this.store.scheduleOptionalSave(object, toSave.map(item => ({
-          index: item.index,
-          length: item.length,
-          read: () => this.cache.get(this.key(object, item.index)) ?? null,
-        })));
-      } else {
-        await this.store.saveBlocks(object, toSave, signal);
-      }
+      await this.store.saveBlocks(object, toSave, signal);
     }
     return bytes;
   }

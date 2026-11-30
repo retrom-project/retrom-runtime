@@ -65,7 +65,11 @@ export class OPFSStore implements DataStore {
     try {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); handle.flush();} finally {handle.close();}
   }
   async writeBatch(key: string, generation: string,
-    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void) => Promise<void>, flush = true): Promise<void> {
+    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>) => Promise<void>, flush = true): Promise<void> {
+    if (this.write !== defaultOpfsWrite) {
+      await writer((receipt, bytes) => this.write(receipt, bytes));
+      return;
+    }
     const file = await this.handle(key, generation, true), handle = await file.createSyncAccessHandle();
     let wrote = false;
     try {
@@ -98,6 +102,7 @@ export class OPFSStore implements DataStore {
     return directory.getFileHandle(`${generation}.data`, {create}) as Promise<SyncFile>;
   }
 }
+const defaultOpfsWrite = OPFSStore.prototype.write;
 export function syncRead(handle: SyncAccess, bytes: Uint8Array<ArrayBuffer>, start: number): void {
   for (let offset = 0; offset < bytes.length;) {
     const count = handle.read(bytes.subarray(offset), {at: start + offset});

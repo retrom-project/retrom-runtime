@@ -90,7 +90,7 @@ it("PersistentBacking skips lock and metadata reads for blocks absent from known
   expect(backing.hasKnownBlock(1)).toBe(true);
 });
 
-it("WindowLoader returns immediately in OPTIONAL mode while background batch write drains cleanly", async () => {
+it("WindowLoader persists a multi-block window in a single batch write", async () => {
   const sizeBytes = 2 * BLOCK_BYTES;
   const payload = Uint8Array.from({length: sizeBytes}, (_, i) => i % 251);
   const object: BlockObject = {key: "c".repeat(64), state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false}, source: {
@@ -98,8 +98,6 @@ it("WindowLoader returns immediately in OPTIONAL mode while background batch wri
     sizeBytes, url: "https://example.test/cg.ypf", purpose: "GAME",
     transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
   }};
-  let releaseFlush!: () => void;
-  const flushGate = new Promise<void>(resolve => {releaseFlush = resolve;});
   const written: number[] = [];
   const generation: GenerationRecord = {objectKey: object.key, generation: crypto.randomUUID(), backend: "OPFS", state: "PARTIAL",
     pinnedEtag: null, completionAssurance: null, localSha256: null, committedBytes: 0, revision: 0, retiredAtMs: null};
@@ -125,7 +123,6 @@ it("WindowLoader returns immediately in OPTIONAL mode while background batch wri
     writeBatch: async (_k, _g, writer) => {
       batchCalls++;
       await writer(receipt => {written.push(receipt.index);});
-      await flushGate;
     },
     remove: async () => {},
   }});
@@ -145,14 +142,6 @@ it("WindowLoader returns immediately in OPTIONAL mode while background batch wri
     const win = fetchWindow(sizeBytes, 0, {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: 0, networkWindowBytes: sizeBytes});
     const bytes = await loader.load(object, win, new AbortController().signal);
     expect(bytes.length).toBe(sizeBytes);
-    // Populate L2 cache as BlockPool.acquire does synchronously after loader.load returns.
-    for (let n = 0; n < win.blockCount; n++) {
-      pool.cache.put(pool.key(object, n), bytes.subarray(n * BLOCK_BYTES, (n + 1) * BLOCK_BYTES));
-    }
-    // Load returned BEFORE the slow OPFS flush completed!
-    expect(store.stats.optionalWrites).toBe(1);
-    releaseFlush();
-    await store.drainOptionalWrites(2000);
     expect(store.stats.optionalWrites).toBe(0);
     expect(batchCalls).toBe(1);
     expect(written).toEqual([0, 1]);

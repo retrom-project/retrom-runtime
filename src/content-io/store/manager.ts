@@ -335,7 +335,6 @@ export class ContentStoreManager {
   private async writeBatch(binding: Binding,
     items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>,
     signal: AbortSignal, provenance: BlockReceipt["provenance"] = "RANGE_VALIDATED"): Promise<boolean> {
-    const batchTimeout = Math.max(this.operationTimeoutMs, 2500);
     return await this.optional(async (active) => {
       checkSignal(active);
       const sources: BatchBlockSource[] = items.map(item => ({
@@ -352,14 +351,14 @@ export class ContentStoreManager {
           } catch (error) {release(); throw error;}
         },
       }));
-      const added = await binding.backing.writeMany(sources, active, provenance, this.requirement === "REQUIRED");
+      const added = await binding.backing.writeMany(sources, active, provenance, true);
       this.addedBytes += added;
       if (this.addedBytes >= 64 * 1024 * 1024) {
         this.addedBytes = 0;
         void this.collectors.get(binding.backing.resources)?.collect().catch(() => {});
       }
       return true;
-    }, signal, binding.backing.resources.data.backend, "CACHE_WRITE", batchTimeout) ?? false;
+    }, signal, binding.backing.resources.data.backend, "CACHE_WRITE") ?? false;
   }
   private async optional<Value>(operation: (signal: AbortSignal) => Promise<Value>, signal?: AbortSignal,backend?:string, operationName: CacheOperation = "CACHE_PROBE", timeoutMs = this.operationTimeoutMs): Promise<Value | undefined> {
     const combined = combineSignals([this.controller.signal, ...(signal ? [signal] : [])]);

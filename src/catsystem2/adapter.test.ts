@@ -325,3 +325,71 @@ it("uses only the game's keyboard input for a pad with native joypad preference 
   expect(released.keyCode).toBe(13);
   await player.exit();
 });
+
+it("marks savegen-only exports screenshot UNCHANGED while capturing screenshots for new or updated player slots", async () => {
+  const f = fixture(), player = await f.mount();
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile});
+  Object.assign(f.native, {progress: true, revision: "slot-1"});
+  const first = await player.checkpoint({intent: "EXPORT"});
+  expect(first.screenshot).toBeUndefined();
+  await player.acknowledgeCheckpoint?.(first);
+
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "index-only"});
+  const indexOnly = await player.checkpoint({intent: "EXPORT"});
+  expect(indexOnly.screenshot).toBe("UNCHANGED");
+  await player.acknowledgeCheckpoint?.(indexOnly);
+
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 99)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 3)});
+  Object.assign(f.native, {revision: "slot-2"});
+  const updatedSlot = await player.checkpoint({intent: "EXPORT"});
+  expect(updatedSlot.screenshot).toBeUndefined();
+  await player.exit();
+
+  const restored = fixture();
+  restored.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(restored.native, {progress: true, revision: "boot-index-write"});
+    restored.seeded.revision = "restored-seed";
+    restored.nativeFiles.splice(0, restored.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 9)});
+  });
+  const resumed = await restored.mount(encodeCatSystem2GameSave(contentDigest, [slot, indexFile]));
+  const bootExport = await resumed.checkpoint({intent: "EXPORT"});
+  expect(bootExport.screenshot).toBe("UNCHANGED");
+  await resumed.exit();
+});
+
+it("does not intercept F12 browser DevTools key so boss-key minimize cannot freeze games", async () => {
+  const f = fixture(), player = await f.mount();
+  const down = new KeyboardEvent("keydown", {code: "F12", key: "F12", keyCode: 123, cancelable: true});
+  const up = new KeyboardEvent("keyup", {code: "F12", key: "F12", keyCode: 123, cancelable: true});
+  window.document.dispatchEvent(down);
+  window.document.dispatchEvent(up);
+  expect(down.defaultPrevented).toBe(false);
+  expect(up.defaultPrevented).toBe(false);
+  expect(f.input.keyboard).not.toHaveBeenCalled();
+  await player.exit();
+});
+
+it("exits cleanly mid-frame with an unsettled pacing dispatch without calling suspendFramePacing", async () => {
+  const f = fixture();
+  let pendingDispatch = false;
+  let releaseStep: (() => void) | undefined;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  f.engine.step.mockImplementationOnce(async () => {
+    pendingDispatch = true;
+    await new Promise<void>(resolve => {releaseStep = resolve;});
+  });
+  f.engine.render.mockImplementation(async () => {pendingDispatch = false;});
+  f.engine.suspendFramePacing.mockImplementation(() => {
+    if (pendingDispatch) {throw new Error("Native pacing suspension requires a settled dispatch");}
+  });
+  const player = await f.mount();
+  await f.tick(16);
+  expect(pendingDispatch).toBe(true);
+  const exiting = player.exit();
+  releaseStep?.();
+  await expect(exiting).resolves.toBeUndefined();
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});

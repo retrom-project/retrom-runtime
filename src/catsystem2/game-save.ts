@@ -58,7 +58,7 @@ function validateFiles(files: readonly SaveFile[]) {
   if (!progress) {throw invalid();}
 }
 
-function isProgressPath(path: string) {
+export function isProgressPath(path: string) {
   return /(?:^|\/)save(?:[0-9]{4,10}|-[0-9]{3,10})\.dat$/u.test(path);
 }
 

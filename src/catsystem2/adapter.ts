@@ -44,7 +44,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const exit = () => closing ??= (async () => {
     stopped = true; saveCancellation.abort();
     input?.close(); content.signal?.removeEventListener("abort", cancel);
-    const frame = frames.stop();
+    const frame = frames.stop(false);
     const modal = Promise.resolve().then(() => engine?.cancelHostModal?.());
     const abandonedWorkers = startupWorkers;
     startupWorkers = undefined;
@@ -62,7 +62,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     if (stopped || nativeClosed) {return;}
     nativeClosed = true;
     input?.close();
-    const active = engine, frame = frames.stop();
+    const active = engine, frame = frames.stop(false);
     finalizing = Promise.all([frame, operation]).then(async () => {
       if (stopped) {return;}
       if (!active || !saves.availability(active).available) {reportExit(); return;}
@@ -211,11 +211,11 @@ function frameLoop(win: Window, options: {active(): boolean; beginWait(): object
       if (running || !options.active()) {return;}
       running = true; previous = null; elapsed = 0; schedule();
     },
-    stop: () => {
+    stop: (suspend = true) => {
       running = false;
       if (request !== null) {win.cancelAnimationFrame(request); request = null;}
       wait = null;
-      return current.then(() => options.suspend());
+      return suspend ? current.then(() => options.suspend()) : current;
     },
     get count() {return count;},
   };

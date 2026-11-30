@@ -36,8 +36,11 @@ export class BlockPool {
     checkSignal(this.controller.signal);
     if (object.state.revoked) {fail("IDENTITY_CHANGED");}
   }
+  /** Optional hook invoked whenever a foreground demand read begins. */
+  onForegroundActivity: () => void = () => {};
   async copy(object: BlockObject, index: number, offset: number, destination: Uint8Array,
     guard: () => void, options: ReadOptions = {}): Promise<void> {
+    this.onForegroundActivity();
     this.demand.set(object.key, (this.demand.get(object.key) ?? 0) + 1);
     try {
       for(let attempt=0;;attempt++){
@@ -51,6 +54,8 @@ export class BlockPool {
   }
   /** Whether a consumer is currently waiting for bytes of the object, as opposed to only speculative prefetch. */
   demanding(objectKey: string): boolean {return this.demand.has(objectKey);}
+  /** Whether any foreground demand read is currently in flight across the session. */
+  get hasForegroundDemand(): boolean {return this.demand.size > 0;}
   private async copyGeneration(object: BlockObject, index: number, offset: number, destination: Uint8Array,
     guard: () => void, options: ReadOptions): Promise<void> {
     this.check(object); checkSignal(options.signal); guard();

@@ -6,7 +6,8 @@ import {installGamepadCursor} from "./gamepad-cursor.js";
 import {touchGamepadProfiles} from "./touch-gamepad-layout.js";
 import type {IndexedProjectContent} from "./indexed-project-content.js";
 export type FileSaveGame<S> = {frames(): number; status(): {progress: boolean; revision: string; changed: boolean};
-  acknowledge(revision: string): void; export(): Promise<{snapshot: S; revision: string}>;
+  acknowledge(revision: string): void;
+  export(): Promise<{snapshot: S; revision: string; screenshot?: Blob | "UNCHANGED"}>;
   close(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; volume(value: number): void;
   screenshot?(): Promise<Blob>};
 type FileSaveCore<S> = {abi: string; create(options: Record<string, unknown>): Promise<FileSaveGame<S>>};
@@ -44,13 +45,19 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     const bytes = options.codec.encode(captured.snapshot, identity);
     captures.set(await digest(bytes), captured.revision);
     if (captures.size > 32) {captures.delete(captures.keys().next().value!);}
-    return {bytes, format: options.codec.format};
+    return {
+      bytes,
+      format: options.codec.format,
+      ...(captured.screenshot !== undefined ? {screenshot: captured.screenshot} : {}),
+    };
   };
   const onExit = () => {
     if (exiting || stopped) {return;} exiting = true;
     void (async () => {
       const saved = game?.status().progress ? await checkpoint() : null;
-      const image = saved ? await screenshot() : null;
+      const image = saved
+        ? (saved.screenshot === "UNCHANGED" ? null : saved.screenshot ?? await screenshot())
+        : null;
       reportExit(saved ? {checkpoint: saved, screenshot: image} : undefined);
     })().catch(error => content.onFailure?.(error as Error));
   };

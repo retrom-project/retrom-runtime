@@ -23,7 +23,10 @@ export interface DataStore {
   readonly backend: Backend;
   location(key: string, generation: string, index: number): string;
   read(receipt: BlockReceipt, complete: boolean): Promise<Uint8Array<ArrayBuffer>>;
+  readMany?(receipts: readonly BlockReceipt[], complete: boolean): Promise<Array<Uint8Array<ArrayBuffer> | Error>>;
   write(receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>): Promise<void>;
+  writeBatch?(key: string, generation: string,
+    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void) => Promise<void>, flush?: boolean): Promise<void>;
   remove(key: string, generations: readonly string[]): Promise<void>;
   file?(key: string, generation: string): Promise<File>;
 }

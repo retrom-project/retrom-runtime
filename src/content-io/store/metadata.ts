@@ -40,9 +40,27 @@ export class ContentMetadata {
     });
   }
   close(): void {this.db.close();}
+  canBatch(): boolean {return typeof this.db?.transaction === "function";}
   object(key: string): Promise<ObjectRecord | undefined> {return this.get("objects", key);}
   generation(key: string, generation: string): Promise<GenerationRecord | undefined> {return this.get("generations", [key, generation]);}
   block(key: string, generation: string, index: number): Promise<BlockReceipt | undefined> {return this.get("blocks", [key, generation, index]);}
+  blockIndices(key: string, generation: string): Promise<number[]> {
+    return this.transaction(["blocks"], "readonly", (tx, finish) => {
+      const range = IDBKeyRange.bound([key, generation, 0], [key, generation, Number.MAX_SAFE_INTEGER]);
+      const request = tx.objectStore("blocks").getAllKeys(range);
+      request.onsuccess = () => {
+        const keys = request.result as Array<[string, string, number]>;
+        finish(keys.map(entry => entry[2]));
+      };
+    });
+  }
+  blocksInRange(key: string, generation: string, first: number, last: number): Promise<BlockReceipt[]> {
+    return this.transaction(["blocks"], "readonly", (tx, finish) => {
+      const range = IDBKeyRange.bound([key, generation, first], [key, generation, last]);
+      const request = tx.objectStore("blocks").getAll(range);
+      request.onsuccess = () => finish(request.result as BlockReceipt[]);
+    });
+  }
   attach(key: string, source: ContentSourceV1, backend: Backend, privateGeneration = false): Promise<Backing> {
     return this.transaction(["objects", "generations"], "readwrite", (tx, finish) => {
       const objects = tx.objectStore("objects"), request = objects.get(key);
@@ -81,6 +99,31 @@ export class ContentMetadata {
           if ("deleteIndex" in block) {tx.objectStore("blocks").delete([key, generation, block.deleteIndex]);}
           else {tx.objectStore("blocks").put({...block, commitRevision: record.revision});}
         }
+        const objects = tx.objectStore("objects"), current = objects.get(key);
+        current.onsuccess = () => {
+          const object = current.result as ObjectRecord | undefined;
+          if (object?.generation === generation) {
+            objects.put({...object, backend: record.backend, state: record.state, pinnedEtag: record.pinnedEtag,
+              completionAssurance: record.completionAssurance, localSha256: record.localSha256,
+              committedBytes: record.committedBytes, revision: record.revision, lastAccessMs: Date.now()});
+          }
+          finish(record);
+        };
+      };
+    });
+  }
+  updateMany(key: string, generation: string, revision: number, change: (record: GenerationRecord) => void,
+    blocks: readonly BlockReceipt[]): Promise<GenerationRecord> {
+    return this.transaction(["objects", "generations", "blocks"], "readwrite", (tx, finish) => {
+      const generations = tx.objectStore("generations"), request = generations.get([key, generation]);
+      request.onsuccess = () => {
+        const record = request.result as GenerationRecord | undefined;
+        if (!record || record.revision !== revision || record.state === "QUARANTINED") {tx.abort(); return;}
+        try {change(record);} catch {tx.abort(); return;}
+        record.revision++; if (!Number.isSafeInteger(record.revision)) {tx.abort(); return;}
+        generations.put(record);
+        const store = tx.objectStore("blocks");
+        for (const block of blocks) {store.put({...block, commitRevision: record.revision});}
         const objects = tx.objectStore("objects"), current = objects.get(key);
         current.onsuccess = () => {
           const object = current.result as ObjectRecord | undefined;

@@ -31,9 +31,47 @@ export class OPFSStore implements DataStore {
       const bytes = new Uint8Array(receipt.length); syncRead(handle, bytes, start); return bytes;
     } finally {handle.close();}
   }
+  async readMany(receipts: readonly BlockReceipt[], complete: boolean): Promise<Array<Uint8Array<ArrayBuffer> | Error>> {
+    if (receipts.length === 0) {return [];}
+    const first = receipts[0]!;
+    try {
+      const file = await this.handle(first.objectKey, first.generation, false);
+      if (complete) {
+        const blob = await file.getFile();
+        return await Promise.all(receipts.map(async receipt => {
+          try {
+            const start = receipt.index * BLOCK_BYTES;
+            return await readExact(blob.slice(start, start + receipt.length).stream(), receipt.length);
+          } catch (error) {return error instanceof Error ? error : new Error(String(error));}
+        }));
+      }
+      const handle = await file.createSyncAccessHandle();
+      try {
+        return receipts.map(receipt => {
+          try {
+            const bytes = new Uint8Array(receipt.length);
+            syncRead(handle, bytes, receipt.index * BLOCK_BYTES);
+            return bytes;
+          } catch (error) {return error instanceof Error ? error : new Error(String(error));}
+        });
+      } finally {handle.close();}
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      return receipts.map(() => err);
+    }
+  }
   async write(receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
     const file = await this.handle(receipt.objectKey, receipt.generation, true), handle = await file.createSyncAccessHandle();
     try {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); handle.flush();} finally {handle.close();}
+  }
+  async writeBatch(key: string, generation: string,
+    writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void) => Promise<void>, flush = true): Promise<void> {
+    const file = await this.handle(key, generation, true), handle = await file.createSyncAccessHandle();
+    let wrote = false;
+    try {
+      await writer((receipt, bytes) => {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); wrote = true;});
+      if (wrote && flush) {handle.flush();}
+    } finally {handle.close();}
   }
   async file(key: string, generation: string): Promise<File> {return (await this.handle(key, generation, false)).getFile();}
   async remove(key: string, _generations: readonly string[]): Promise<void> {

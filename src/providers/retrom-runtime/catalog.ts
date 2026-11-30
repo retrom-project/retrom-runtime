@@ -14,6 +14,7 @@ import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
+import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -107,6 +108,7 @@ const adapters = [
   adapter("tyranoscript-web", "TYRANOSCRIPT_WEB", "tyranoscript-snapshot-v1",
     "tyranoscript-snapshot-v1", isolatedCapabilities),
   adapter("wasm4-web", "WASM4_WEB", "wasm4-state-v1", "wasm4-state-v1", wasm4Capabilities),
+  yurisAdapter,
 ] as const;
 
 const targets = [
@@ -208,6 +210,7 @@ const targets = [
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],
   ),
+  yurisTarget,
 ] as const;
 
 export const retromRuntimeProviderDefinition = defineProvider({

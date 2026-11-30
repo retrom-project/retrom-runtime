@@ -101,15 +101,16 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   // every byte of these tools/DATs as part of the complete candidate below.
   const offlineAssets = new Set(["runtime/butterscotch/butterscotch-meta.mjs",
     "runtime/butterscotch/butterscotch-meta.wasm", "runtime/mame/mame-arcade.xml"]);
+  const admitted = output => Object.hasOwn(baseFiles, publicPath(output)) ||
+    Boolean(candidateAssets && (output.startsWith("licenses/") || candidateAssets.has(publicPath(output))));
   const publicAssets = source.distribution ? [] : source.assets.filter(asset => !offlineAssets.has(asset.output));
-  if (publicAssets.some(asset => !Object.hasOwn(baseFiles, publicPath(asset.output)))) {invalid();}
+  if (publicAssets.some(asset => !admitted(asset.output))) {invalid();}
   const destination = join(staging, core.id);
   // Validate the complete candidate, including the license, with the same
   // closed file set, ABI, sizes and hashes used by candidate aggregation.
   const outputs = (await stageCoreDevelopmentInput(source, core.directory, pathToFileURL(`${destination}/`)))
     .filter(path => !offlineAssets.has(path));
-  if (source.distribution && outputs.some(output => !Object.hasOwn(baseFiles, publicPath(output)) &&
-    !(candidateAssets && (output.startsWith("licenses/") || candidateAssets.has(publicPath(output)))))) {invalid();}
+  if (source.distribution && outputs.some(output => !admitted(output))) {invalid();}
   return Promise.all(outputs.map(async output => ({
     path: publicPath(output), contents: await readFile(join(destination, output)),
   })));

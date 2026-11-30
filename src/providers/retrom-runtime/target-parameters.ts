@@ -344,9 +344,18 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
     deviceBios: external?.files ?? [], runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
 }
 
+import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
+
 export function bgi(envelope: LaunchEnvelopeV1): import("../../bgi/adapter.js").BgiParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (textEncoding !== "cp932" && textEncoding !== "gbk") {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "ethornell"), textEncoding};
+}
+
+export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
+  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding};
 }

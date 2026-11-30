@@ -359,3 +359,9 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding};
 }
+
+export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {
+  const game = resource(envelope, "game", "FILE_TREE");
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "artemis")};
+}

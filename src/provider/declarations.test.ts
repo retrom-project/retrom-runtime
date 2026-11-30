@@ -5,6 +5,7 @@ import { retromRuntimeProviderDefinition } from "../providers/retrom-runtime/cat
 
 const targetIds = [
   "apple2-apple2js",
+  "artemis",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
@@ -32,6 +33,7 @@ const targetIds = [
 ];
 const sameOriginFrameTargetIds = [
   "apple2-apple2js",
+  "artemis",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",

@@ -43,6 +43,9 @@ export async function planNormalization(context, plugins) {
       requireValue(Array.isArray(overrides) && new Set(overrides).size === overrides.length &&
         (!overrides.length || plugin.phase === "container") && overrides.every(key => files.has(key) &&
           plan.outputs.includes(key) && !plan.claims.includes(key)), "RUNTIME_NORMALIZATION_PLAN_INVALID");
+      const preserveClaims = Boolean(plan.preserveClaims);
+      requireValue(!preserveClaims || plugin.phase === "resource" && !overrides.length && plan.launchDomain === undefined,
+        "RUNTIME_NORMALIZATION_PLAN_INVALID");
       if (plan.launchDomain !== undefined) {
         requireValue(plugin.phase === "container" && plan.claims.includes(plan.launchDomain), "RUNTIME_NORMALIZATION_PLAN_INVALID");
         domains.add(plan.launchDomain);
@@ -54,10 +57,11 @@ export async function planNormalization(context, plugins) {
     }
   }
   requireValue(domains.size <= 1, "RUNTIME_NORMALIZATION_LAUNCH_AMBIGUOUS");
-  const targets = new Set([...files].filter(key => !claimed.has(key)));
+  const removed = new Set(plans.flatMap(({plan}) => plan.preserveClaims ? [] : [...plan.claims, ...(plan.overrides ?? [])]));
+  const targets = new Set([...files].filter(key => !removed.has(key)));
   for (const {plan} of plans) {
     for (const key of plan.outputs) {
-      if (targets.has(key) || files.has(key) && !plan.claims.includes(key) && !plan.overrides?.includes(key)) {
+      if (targets.has(key) || files.has(key) && (plan.preserveClaims || !plan.claims.includes(key) && !plan.overrides?.includes(key))) {
         throw new Error("RUNTIME_NORMALIZATION_CONFLICT");
       }
       targets.add(key);
@@ -115,7 +119,7 @@ function appendReceipt(summary, plugin, plan, result, files) {
 }
 
 async function convertPhase(context, plans, outputRoot, auditRoot, summary, staged) {
-  const changed = new Set(plans.flatMap(({plan}) => [...plan.claims, ...(plan.overrides ?? [])]));
+  const changed = new Set(plans.flatMap(({plan}) => plan.preserveClaims ? [] : [...plan.claims, ...(plan.overrides ?? [])]));
   const retained = context.files.filter(file => !changed.has(file.logicalKey)), outputs = [];
   for (const {plugin, plan} of plans) {
     context.signal?.throwIfAborted();

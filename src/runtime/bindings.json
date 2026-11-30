@@ -1263,6 +1263,17 @@
     ]
   },
   {
+    "coreId": "artemis",
+    "providerId": "retrom-runtime",
+    "targetId": "artemis",
+    "platformIds": [
+      "artemis"
+    ],
+    "contentKinds": [
+      "ARTEMIS_PROJECT"
+    ]
+  },
+  {
     "coreId": "yuris",
     "providerId": "retrom-runtime",
     "targetId": "yuris",

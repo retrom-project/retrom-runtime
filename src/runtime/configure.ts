@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateCatSystem2Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -63,6 +63,9 @@ function constructContent(input: ConfigureRequest): RuntimeContent {
   case "catsystem2":
     validateCatSystem2Files(input.files);
     return {kind: "CATSYSTEM2_PROJECT"};
+  case "artemis":
+    validateArtemisFiles(input.files);
+    return {kind: "ARTEMIS_PROJECT"};
   case "yuris":
     validateYurisFiles(input.files);
     return {kind: "YURIS_PROJECT"};

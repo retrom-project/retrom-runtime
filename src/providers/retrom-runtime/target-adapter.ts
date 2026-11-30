@@ -1,3 +1,4 @@
+import {mountArtemis} from "../../artemis/adapter.js";
 import {mountBgi} from "../../bgi/adapter.js";
 import {withStartupTask} from "../../provider/startup.js";
 import {mountWithNativeContent} from "../../native-web/content-bridge.js";
@@ -71,6 +72,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   const {frameWindow, restorePayload, reportProgress, reportExitRequested, contentSession} = context;
   const reportFailure = failureReporter(context);
   switch (adapter.kind) {
+  case "ARTEMIS_WEB":
+    return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "CATSYSTEM2_WEB":
     return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "BGI_WEB":

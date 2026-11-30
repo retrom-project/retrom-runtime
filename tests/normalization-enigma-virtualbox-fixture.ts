@@ -86,3 +86,49 @@ export function virtualBoxExecutable(masks: string[], internal: Buffer, options:
   });
   return {bytes: Buffer.concat([head, ...sections]), configRaw: headerSize + sections[0].length};
 }
+
+/** PE32+ (x86-64) with a TLS callback connected to a loader reading section[n-2] config. */
+export function virtualBoxExecutable64(masks: string[], internal: Buffer, options: {disconnect?: boolean; prefix?: string} = {}) {
+  const imageBase = 0x140000000n, align = 0x200, sectionRva = (i: number) => 0x1000 * (i + 1);
+  const prefix = options.prefix ?? "%DEFAULT FOLDER%\\";
+  const config = Buffer.alloc(192);
+  config.writeUInt32LE(masks.length, 184);
+  const entries = Buffer.concat(masks.map(mask => {
+    const full = prefix + mask;
+    return Buffer.concat([u16(full.length), Buffer.from(full, "utf16le")]);
+  }));
+  const internalOffset = config.length + entries.length;
+  config.writeUInt32LE(internalOffset, 188); config.writeUInt32LE(internal.length, 140);
+  const configSection = Buffer.concat([config, entries, internal]);
+  const callbackRva = sectionRva(2), dispRva = sectionRva(2) + 0x80, attachRva = sectionRva(2) + 0x180, initRva = sectionRva(2) + 0x300;
+  const loader = Buffer.alloc(0x1400);
+  const callback = Buffer.from([0x48, 0x8d, 0x64, 0x24, 0xd8, 0xe8, 0, 0, 0, 0, 0xc3]);
+  callback.writeInt32LE(dispRva - (callbackRva + 10), 6); callback.copy(loader, 0);
+  const disp = Buffer.from([0x53, 0xe8, 0, 0, 0, 0, 0xc3]);
+  disp.writeInt32LE(attachRva - (dispRva + 6), 2); disp.copy(loader, 0x80);
+  const attach = Buffer.from([0x55, 0x48, 0xba, 0, 0, 0, 0, 0, 0, 0, 0, 0xb9, 0, 0, 0, 0, 0xe8, 0, 0, 0, 0, 0xc3]);
+  attach.writeInt32LE(initRva - (attachRva + 21), 17); attach.copy(loader, 0x180);
+  const init = Buffer.from([
+    0x0f, 0xb7, 0x40, 6, 0x48, 0x6b, 0xc0, 0x28, 0x8b, 0x84, 2, 0xc4, 0, 0, 0,
+    0x0f, 0xb7, 0x40, 6, 0x48, 0x6b, 0xc0, 0x28, 0x8b, 0x84, 2, 0xcc, 0, 0, 0,
+    0x8b, 0x80, 0xbc, 0, 0, 0, 0x8b, 0x80, 0x8c, 0, 0, 0,
+    0x48, 0x63, 0x80, 0xb8, 0, 0, 0, 0x48, 0x8d, 0x80, 0xc0, 0, 0, 0, 0xc3]);
+  if (options.disconnect) {init[11] = 0xc8;}
+  init.copy(loader, 0x300);
+  const tls = Buffer.alloc(0x60);
+  tls.writeBigUInt64LE(imageBase + BigInt(sectionRva(0) + 0x40), 24);
+  tls.writeBigUInt64LE(imageBase + BigInt(callbackRva), 0x40);
+  const sections = [tls, configSection, loader].map(data => Buffer.concat([data, Buffer.alloc((align - data.length % align) % align)]));
+  const nt = 0x80, optional = 0xf0, headerSize = align;
+  const head = Buffer.alloc(headerSize); head.write("MZ", 0, "latin1"); head.writeUInt32LE(nt, 60);
+  head.writeUInt32LE(0x4550, nt); head.writeUInt16LE(0x8664, nt + 4); head.writeUInt16LE(sections.length, nt + 6); head.writeUInt16LE(optional, nt + 20);
+  const opt = nt + 24; head.writeUInt16LE(0x20b, opt); head.writeUInt32LE(initRva, opt + 16); head.writeBigUInt64LE(imageBase, opt + 24);
+  head.writeUInt32LE(16, opt + 108); head.writeUInt32LE(sectionRva(0), opt + 112 + 9 * 8); head.writeUInt32LE(0x28, opt + 116 + 9 * 8);
+  let raw = headerSize;
+  sections.forEach((data, i) => {
+    const at = opt + optional + 40 * i; head.write(".s" + i, at, "latin1");
+    head.writeUInt32LE(data.length, at + 8); head.writeUInt32LE(sectionRva(i), at + 12);
+    head.writeUInt32LE(data.length, at + 16); head.writeUInt32LE(raw, at + 20); raw += data.length;
+  });
+  return {bytes: Buffer.concat([head, ...sections]), configRaw: headerSize + sections[0].length};
+}

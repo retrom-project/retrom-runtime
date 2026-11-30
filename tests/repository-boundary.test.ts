@@ -118,12 +118,12 @@ describe("independent package boundary", () => {
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");
     expect(artemis).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/art3m1s-core",
-      tag: "retrom-core-g2c222784776e-r1",
-      commit: "dc3788bf58e883a78815345e79e2acec380f905d",
+      tag: "retrom-core-g2c222784776e-r2",
+      commit: "408b575fdaeb8633724744bcb2cc7df1015b8973",
       adapterAbi: "artemis-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "artemis.wasm",
-        sha256: "2cc4dbe6f3a2e56af4ec08987454a94228e12b24ebd0dd733f33d1498ae2aba8",
+        sha256: "57321439bb3b17710aabb1dc96ae52a41bfbfcd936e7e5c8c0b4f51c598e62b1",
       })]),
     }));
     const catsystem2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "catsystem2_web");

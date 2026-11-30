@@ -11564,6 +11564,76 @@
           "required": [],
           "type": "object"
         }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/yuris/audio-worklet.mjs",
+          "assets/yuris/font.ttf",
+          "assets/yuris/yuris-worker.mjs",
+          "assets/yuris/yuris.mjs",
+          "assets/yuris/yuris_bg.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "yuris-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "yuris-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "YU-RIS",
+        "id": "yuris",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "big5",
+                "cp1252",
+                "cp949",
+                "gbk",
+                "original",
+                "tunnel",
+                "utf8"
+              ]
+            }
+          }
+        }
       }
     ]
   }

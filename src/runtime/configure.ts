@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files} from "./configuration.js";
+import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -42,6 +42,7 @@ export function configureRuntime(input: ConfigureRequest): RuntimeConfiguration 
     : input.platformId === "ons" && "entryFile" in content
       ? {onscripter_yuri: {options: {scriptEncoding: onsScriptEncoding(input.files, content.entryFile, input.evidence)}}}
     : input.platformId === "bgi" ? {ethornell: {options: {textEncoding: "cp932"}}}
+    : input.platformId === "yuris" ? {yuris: {options: {textEncoding: "auto"}}}
     : input.platformId === "siglus" && "entryFile" in content ? {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}}
     : content.kind === "KIRIKIRI_PROJECT" ? kirikiriPatchCore(input, content.entryFile) : undefined;
   const config = parseRuntimeConfiguration({content, ...(cores ? {cores} : {})});
@@ -65,6 +66,9 @@ function constructContent(input: ConfigureRequest): RuntimeContent {
   case "artemis":
     validateArtemisFiles(input.files);
     return {kind: "ARTEMIS_PROJECT"};
+  case "yuris":
+    validateYurisFiles(input.files);
+    return {kind: "YURIS_PROJECT"};
   case "dos": return dosContent(input);
   case "arcade": return {kind: "ARCADE", entryFile: arcadeEntry(input).logicalKey};
   case "ons": return {kind: "ONS_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)nscript\.dat$/u, /(?:^|\/)nscr_sec\.dat$/u, /(?:^|\/)0\.txt$/u, /(?:^|\/)00\.txt$/u]).logicalKey};

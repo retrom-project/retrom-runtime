@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 99 |
-| Bound cores (`coreId`) | 107 |
-| Product bindings | 114 |
-| Bound Provider Targets | 114 |
-| Declared Provider Targets | 115 |
+| Platforms (`platformId`) | 100 |
+| Bound cores (`coreId`) | 108 |
+| Product bindings | 115 |
+| Bound Provider Targets | 115 |
+| Declared Provider Targets | 116 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 39 | 39 |
+| `retrom-runtime` | 40 | 40 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -126,6 +126,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | WonderSwan / Color (`wonderswan`) | Beetle WonderSwan (`mednafen_wswan`) |
 | Sharp X68000 (`x68000`) | PX68K (`px68k`) |
 | Atari XEGS (`xegs`) | Atari800 XEGS (`atari800-xegs`) |
+| YU-RIS (`yuris`) | YU-RIS (yuris-kernel) (`yuris`) |
 | Sinclair ZX81 (`zx81`) | EightyOne (`81`) |
 | ZX Spectrum (`zxspectrum`) | Fuse (`fuse`) |
 
@@ -258,6 +259,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) | `wasm4` | `SINGLE_FILE` | `INSTANT` |
+| YU-RIS (yuris-kernel) (`yuris`) | YU-RIS (`yuris`) | `yuris` | `YURIS_PROJECT` | `GAME_SAVE` |
 
 ## Targets without a product binding
 

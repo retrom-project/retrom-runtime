@@ -42,7 +42,9 @@ export async function completeBacking(backing: PersistentBacking, receipt: Mater
       if (current.revision !== before.revision) {return false;}
       await metadata.update(backing.key, backing.generation, current.revision, (record) => {
         record.state = "COMPLETE"; record.localSha256 = receipt.localSha256; record.completionAssurance = receipt.assurance; record.committedBytes = receipt.sizeBytes;
-      }); return true;
+      });
+      backing.markComplete();
+      return true;
     });
   } finally {hash.destroy();}
 }

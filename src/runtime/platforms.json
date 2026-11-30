@@ -394,5 +394,9 @@
   {
     "id": "artemis",
     "displayName": "Artemis Engine"
+  },
+  {
+    "id": "yuris",
+    "displayName": "YU-RIS"
   }
 ]

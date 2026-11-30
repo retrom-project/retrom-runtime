@@ -426,5 +426,9 @@
   {
     "id": "artemis",
     "displayName": "Artemis Engine (art3m1s-core)"
+  },
+  {
+    "id": "yuris",
+    "displayName": "YU-RIS (yuris-kernel)"
   }
 ]

@@ -37,7 +37,24 @@ function decodedSize(data: string): number {
 }
 function validEntry(value: unknown): value is FileSaveSnapshot["files"][number] {
   return record(value) && Object.keys(value).sort().join() === "data,path" && validPath(value.path) &&
-    (value.data === null || typeof value.data === "string" && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(value.data));
+    (value.data === null || typeof value.data === "string" && isValidBase64(value.data));
+}
+function isValidBase64(data: string): boolean {
+  const len = data.length;
+  if ((len & 3) !== 0) {return false;}
+  if (len === 0) {return true;}
+  let end = len;
+  if (data.charCodeAt(end - 1) === 61) {
+    end--;
+    if (data.charCodeAt(end - 1) === 61) {end--;}
+  }
+  for (let i = 0; i < end; i++) {
+    const c = data.charCodeAt(i);
+    if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 43 || c === 47)) {
+      return false;
+    }
+  }
+  return true;
 }
 function validPath(path: unknown): path is string {
   return typeof path === "string" && path.length > 0 && path.length <= 4096 && !/[A-Z\\:]/u.test(path) &&

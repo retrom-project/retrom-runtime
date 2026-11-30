@@ -1272,5 +1272,16 @@
     "contentKinds": [
       "ARTEMIS_PROJECT"
     ]
+  },
+  {
+    "coreId": "yuris",
+    "providerId": "retrom-runtime",
+    "targetId": "yuris",
+    "platformIds": [
+      "yuris"
+    ],
+    "contentKinds": [
+      "YURIS_PROJECT"
+    ]
   }
 ]

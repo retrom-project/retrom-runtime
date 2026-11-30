@@ -6,13 +6,13 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {runNormalization} from "../scripts/normalization/pipeline.mjs";
 import {normalizers} from "../scripts/normalization/registry.mjs";
-import {virtualBoxExecutable, virtualBoxPackage, type VirtualFile} from "./normalization-enigma-virtualbox-fixture.js";
+import {virtualBoxExecutable, virtualBoxExecutable64, virtualBoxPackage, type VirtualFile} from "./normalization-enigma-virtualbox-fixture.js";
 
 const roots: string[] = [];
 afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 type Request = Awaited<ReturnType<typeof input>>;
-async function input(members: Record<string, Buffer>) {
+async function input(members: Record<string, Buffer>, platformId = "kirikiri") {
   const root = await mkdtemp(join(tmpdir(), "evb-normalization-")); roots.push(root);
   const outputRoot = join(root, "output"); await mkdir(outputRoot);
   const files: {logicalKey: string; name: string; sha256: string; sizeBytes: number}[] = [];
@@ -23,7 +23,7 @@ async function input(members: Record<string, Buffer>) {
     files.push({logicalKey, name: logicalKey.split("/").at(-1)!, sha256: sha(bytes), sizeBytes: bytes.length});
     locators[logicalKey] = {path, offset: 0, sizeBytes: bytes.length};
   }
-  return {platformId: "kirikiri", files, locators, outputRoot};
+  return {platformId, files, locators, outputRoot};
 }
 const read = (request: Request, key: string) => readFile(join(request.outputRoot, key));
 const story = Buffer.from("translated scenario"), font = Buffer.alloc(70000, 7);
@@ -94,4 +94,27 @@ it("rejects truncated or trailing metadata and payload ranges outside the filesy
 it("rejects an unsupported configuration prefix after the loader is recognized", async () => {
   const exe = virtualBoxExecutable(["p.dat"], virtualBoxPackage([]), {prefix: "%APPDATA%\\"}).bytes;
   await expect(runNormalization(await input({"run.exe": exe, "p.dat": virtualBoxPackage(files)}), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_UNSUPPORTED");
+});
+
+it("materializes PE32+ (x86-64) internal and external virtual files on artemis", async () => {
+  const script = Buffer.from("ast = { block_00000 = {} }");
+  const movie = Buffer.from("patched movie payload");
+  const exe = virtualBoxExecutable64(["video.xp3"], virtualBoxPackage([{path: "script/01_00.ast", data: script}], {timestamp: 10})).bytes;
+  const xp3 = virtualBoxPackage([{path: "movie/op.dat", data: movie}], {timestamp: 20});
+  const request = await input({"GAME_CHS.exe": exe, "video.xp3": xp3, "movie/op.dat": Buffer.from("original movie")}, "artemis");
+  const result = await runNormalization(request, normalizers);
+  expect(result.files.map(file => file.logicalKey)).toEqual(
+    expect.arrayContaining(["GAME_CHS.exe", "video.xp3", "script/01_00.ast", "movie/op.dat"])
+  );
+  expect(await read(request, "script/01_00.ast")).toEqual(script);
+  expect(await read(request, "movie/op.dat")).toEqual(movie);
+  expect(result.normalization?.details).toContainEqual(expect.objectContaining({code: "CONTAINER_FILE_OVERRIDE", member: "movie/op.dat"}));
+});
+
+it("leaves disconnected PE32+ executables unchanged and rejects unsupported PE32+ mask prefixes", async () => {
+  const disconnected = virtualBoxExecutable64(["video.xp3"], virtualBoxPackage([{path: "script/a.ast", data: Buffer.from("a")}]), {disconnect: true}).bytes;
+  const res = await runNormalization(await input({"run.exe": disconnected, "video.xp3": virtualBoxPackage(files)}, "artemis"), normalizers);
+  expect(res.files.map(file => file.logicalKey).sort()).toEqual(["run.exe", "video.xp3"]);
+  const badPrefix = virtualBoxExecutable64(["video.xp3"], virtualBoxPackage([]), {prefix: "%APPDATA%\\"}).bytes;
+  await expect(runNormalization(await input({"run.exe": badPrefix, "video.xp3": virtualBoxPackage(files)}, "artemis"), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_UNSUPPORTED");
 });

@@ -14,6 +14,16 @@ const packageOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x8
 const prefixLength = [0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70];
 const prefixStart = [5, 0xb0, 0, 0, 0];
 const packageCount = [0x8b, 0x80, 0xa4, 0, 0, 0, 0x50];
+// PE32+ (x86-64) loader reads section[count - 2].VirtualAddress (+0xc4) and
+// PointerToRawData (+0xcc), then internal offset +0xbc, size +0x8c, external
+// package count +0xb8 and length-prefixed UTF-16LE mask entries starting at +0xc0.
+const x64InitCall = [0x48, 0xba, 0, 0, 0, 0, 0, 0, 0, 0, 0xb9, 0, 0, 0, 0, 0xe8];
+const x64ConfigSection = [0x0f, 0xb7, 0x40, 6, 0x48, 0x6b, 0xc0, 0x28, 0x8b, 0x84, 2, 0xc4, 0, 0, 0];
+const x64RawSection = [0x0f, 0xb7, 0x40, 6, 0x48, 0x6b, 0xc0, 0x28, 0x8b, 0x84, 2, 0xcc, 0, 0, 0];
+const x64InternalOffset = [0x8b, 0x80, 0xbc, 0, 0, 0];
+const x64InternalSize = [0x8b, 0x80, 0x8c, 0, 0, 0];
+const x64PackageCount = [0x48, 0x63, 0x80, 0xb8, 0, 0, 0];
+const x64PackageList = [0x48, 0x8d, 0x80, 0xc0, 0, 0, 0];
 const evbMagic = Buffer.from("EVB\0", "latin1");
 
 function wide(bytes, at, units) {
@@ -26,10 +36,77 @@ function cstring(bytes, start) {
   return {text: wide(bytes, start, (at - start) / 2), end: at + 2};
 }
 
+function rvaFromVa64(pe, va) {
+  if (va <= pe.imageBase64) {return -1;}
+  const diff = va - pe.imageBase64;
+  return diff <= 0xffffffffn ? Number(diff) : -1;
+}
+
+async function virtualBoxPE64(pe, tls, handle, size, signal) {
+  const tlsAt = pe.fromRva(tls.rva, 32);
+  if (tlsAt < 0) {return null;}
+  const callbacksRva = rvaFromVa64(pe, (await readEnigma(handle, size, tlsAt + 24, 8, signal)).readBigUInt64LE());
+  const callbacksAt = callbacksRva >= 0 ? pe.fromRva(callbacksRva, 8) : -1;
+  if (callbacksAt < 0) {return null;}
+  const callbackRva = rvaFromVa64(pe, (await readEnigma(handle, size, callbacksAt, 8, signal)).readBigUInt64LE());
+  const callbackAt = callbackRva >= 0 ? pe.fromRva(callbackRva, 128) : -1;
+  if (callbackAt < 0) {return null;}
+  const callback = await readEnigma(handle, size, callbackAt, 128, signal);
+  let initRva = -1;
+  const checkInit = async candidate => {
+    const at = pe.fromRva(candidate, 4096);
+    if (at < 0) {return;}
+    const init = await readEnigma(handle, size, at, 4096, signal), select = find(init, x64ConfigSection);
+    if (select >= 0 && find(init.subarray(select), x64RawSection) >= 0 && find(init.subarray(select), x64InternalOffset) >= 0 &&
+        find(init.subarray(select), x64InternalSize) >= 0 && find(init.subarray(select), x64PackageCount) >= 0 &&
+        find(init.subarray(select), x64PackageList) >= 0 && candidate > initRva) {initRva = candidate;}
+  };
+  const scanAttach = async (fnRva, fn) => {
+    for (let pos = 0; pos + x64InitCall.length + 4 <= fn.length; pos++) {
+      if (!match(fn, pos, x64InitCall)) {continue;}
+      await checkInit(fnRva + pos + x64InitCall.length + 4 + fn.readInt32LE(pos + x64InitCall.length));
+    }
+  };
+  // The TLS callback either calls the attach helper directly or via its reason dispatcher.
+  await scanAttach(callbackRva, callback);
+  for (let call = 0; call + 5 <= callback.length && initRva < 0; call++) {
+    if (callback[call] !== 0xe8) {continue;}
+    const dispRva = callbackRva + call + 5 + callback.readInt32LE(call + 1), dispAt = pe.fromRva(dispRva, 256);
+    if (dispAt < 0) {continue;}
+    const disp = await readEnigma(handle, size, dispAt, 256, signal);
+    await scanAttach(dispRva, disp);
+    for (let sub = 0; sub + 5 <= disp.length; sub++) {
+      if (disp[sub] !== 0xe8) {continue;}
+      const attachRva = dispRva + sub + 5 + disp.readInt32LE(sub + 1), attachAt = pe.fromRva(attachRva, 256);
+      if (attachAt < 0) {continue;}
+      await scanAttach(attachRva, await readEnigma(handle, size, attachAt, 256, signal));
+    }
+  }
+  if (initRva < 0) {return null;}
+  const section = pe.sections.at(-2);
+  requireEnigma(section.length >= 192, "UNSUPPORTED");
+  const config = await readEnigma(handle, size, section.raw, Math.min(section.length, 64 * 1024), signal);
+  const count = config.readUInt32LE(184);
+  requireEnigma(count <= 64, "UNSUPPORTED");
+  let at = 192; const masks = []; const prefix = defaultFolder + "\\";
+  for (let i = 0; i < count; i++) {
+    const units = enigmaRange(config, at, 2).readUInt16LE(), entry = wide(config, at + 2, units); at += 2 + units * 2;
+    requireEnigma(entry.startsWith(prefix), "UNSUPPORTED");
+    const mask = entry.slice(prefix.length);
+    requireEnigma(mask.length > 0 && !/[\\/:%]/u.test(mask) && [...mask].every(c => c.charCodeAt(0) >= 32), "PATH_INVALID");
+    masks.push(mask);
+  }
+  const internalOffset = config.readUInt32LE(188), internalSize = config.readUInt32LE(140);
+  requireEnigma(internalOffset >= at && internalSize >= 64 && internalSize <= section.length - internalOffset, "UNSUPPORTED");
+  return {masks, internal: {base: section.raw + internalOffset, size: internalSize},
+    evidence: {tlsCallbackRva: callbackRva, loaderRva: initRva, configSection: pe.sections.length - 2, masks: masks.length}};
+}
+
 /** Recognize the connected TLS loader and its section-relative package configuration. */
 export async function virtualBoxPE(handle, size, signal) {
   const pe = await enigmaLayout(handle, size, signal), tls = pe?.directory(9);
   if (!pe || !tls?.rva || pe.sections.length < 3) {return null;}
+  if (pe.is64) {return virtualBoxPE64(pe, tls, handle, size, signal);}
   const tlsAt = pe.fromRva(tls.rva, 24);
   if (tlsAt < 0) {return null;}
   const callbacksVa = (await readEnigma(handle, size, tlsAt + 12, 4, signal)).readUInt32LE();
@@ -193,4 +270,4 @@ async function convert(context, plan) {
   return {files, summary: {archiveCount: plan.sources.length, verifiedEntries: plan.rows.length, details: []}};
 }
 export const enigmaVirtualBox = Object.freeze({id: "enigma-virtualbox", version: 1, phase: "container", priority: 100,
-  platforms: ["kirikiri"], formats: ["enigma-virtualbox"], probe, convert});
+  platforms: ["kirikiri", "artemis"], formats: ["enigma-virtualbox"], probe, convert});

@@ -7,11 +7,12 @@ export async function enigmaLayout(handle, size, signal) {
   if (size < 64) {return null;}
   const dos = await readEnigma(handle, size, 0, 64, signal), nt = dos.readUInt32LE(60);
   if (dos.toString("ascii", 0, 2) !== "MZ" || nt < 64 || nt > Math.min(size - 24, 1024 * 1024)) {return null;}
-  const head = await readEnigma(handle, size, nt, 24, signal), count = head.readUInt16LE(6), optional = head.readUInt16LE(20);
-  if (head.readUInt32LE() !== 0x4550 || head.readUInt16LE(4) !== 0x14c || !count || count > 96 || optional < 96 ||
-      optional > 4096 || nt + 24 + optional + count * 40 > size) {return null;}
+  const head = await readEnigma(handle, size, nt, 24, signal), machine = head.readUInt16LE(4), count = head.readUInt16LE(6), optional = head.readUInt16LE(20);
+  const is64 = machine === 0x8664;
+  if (head.readUInt32LE() !== 0x4550 || (machine !== 0x14c && !is64) || !count || count > 96 ||
+      optional < (is64 ? 112 : 96) || optional > 4096 || nt + 24 + optional + count * 40 > size) {return null;}
   const rest = await readEnigma(handle, size, nt + 24, optional + count * 40, signal);
-  if (rest.readUInt16LE() !== 0x10b) {return null;}
+  if (rest.readUInt16LE() !== (is64 ? 0x20b : 0x10b)) {return null;}
   const sections = [];
   for (let i = 0; i < count; i++) {
     const at = optional + 40 * i, raw = rest.readUInt32LE(at + 20), length = rest.readUInt32LE(at + 16);
@@ -24,9 +25,11 @@ export async function enigmaLayout(handle, size, signal) {
     const section = sections.findLast(s => rva >= s.rva && rva < s.rva + s.virtual);
     return section && length <= section.length - (rva - section.rva) ? section.raw + rva - section.rva : -1;
   };
-  const directories = Math.min(rest.readUInt32LE(92), Math.floor((optional - 96) / 8));
-  const directory = index => index < directories ? {rva: rest.readUInt32LE(96 + 8 * index), size: rest.readUInt32LE(100 + 8 * index)} : null;
-  return {sections, fromRva, entry: rest.readUInt32LE(16), imageBase: rest.readUInt32LE(28), directory};
+  const dirBase = is64 ? 112 : 96;
+  const directories = Math.min(rest.readUInt32LE(dirBase - 4), Math.floor((optional - dirBase) / 8));
+  const directory = index => index < directories ? {rva: rest.readUInt32LE(dirBase + 8 * index), size: rest.readUInt32LE(dirBase + 4 + 8 * index)} : null;
+  const imageBase = is64 ? rest.readBigUInt64LE(24) : BigInt(rest.readUInt32LE(28));
+  return {is64, sections, fromRva, entry: rest.readUInt32LE(16), imageBase: Number(imageBase), imageBase64: imageBase, directory};
 }
 function decodeBootstrap(bytes, entry) {
   if (!match(bytes, 10, [0x60, 0xe8, 0, 0, 0, 0, 0x5d, 0x81, 0xed, 16, 0, 0, 0, 0x81, 0xed]) || bytes.readUInt32LE(25) !== entry) {return null;}
@@ -71,7 +74,7 @@ function settings(config) {
 /** Recognize the connected self-decoder/configuration vocabulary; no x86 execution. */
 export async function enigmaPE(handle, size, signal) {
   const pe = await enigmaLayout(handle, size, signal);
-  if (!pe) {return null;}
+  if (!pe || pe.is64) {return null;}
   const entryAt = pe.fromRva(pe.entry, 80);
   if (entryAt < 0) {return null;}
   const section = pe.sections.findLast(s => pe.entry >= s.rva && pe.entry < s.rva + s.virtual);

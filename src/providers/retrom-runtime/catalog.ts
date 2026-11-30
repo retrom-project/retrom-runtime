@@ -2,7 +2,7 @@ import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
-import {eagerPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, eagerPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
 import {pspAdapter, pspTarget} from "./psp-declaration.js";
@@ -153,12 +153,12 @@ const targets = [
       "assets/j2me/runtime.wasm", "assets/j2me/runtime.data", "assets/j2me/runtime.worker.js",
       "assets/j2me/audio-transcoder.wasm", "assets/j2me/audio-transcoder.worker.js"],
   ),
-  target(
+  defineTarget({...target(
     "kirikiri2-kag", "KiriKiri2 KAG", "kirikiri2-web", kirikiriOptionsSchema,
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
-  ),
+  ), fetchPolicy: archiveFetchPolicy}),
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,
   target("msx-webmsx", "MSX (WebMSX)", "webmsx-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
@@ -166,11 +166,11 @@ const targets = [
   np2kaiTarget,
   target("nxengine", "Cave Story (NXEngine)", "nxengine-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "FILE_TREE",
     16384, ["assets/nxengine/nxengine-retrom.mjs", "assets/nxengine/nxengine-retrom.wasm"]),
-  target(
+  defineTarget({...target(
     "onscripter-yuri", "ONScripter Yuri", "ons-yuri-web", onsOptionsSchema,
     false, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm"],
-  ),
+  ), fetchPolicy: archiveFetchPolicy}),
   target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
   playTarget,

@@ -121,3 +121,42 @@ it.each([false, true])("[ST-11] UNIT/cached-fallback-%s verifies replacement byt
     expect(incremental).toHaveBeenCalledOnce(); expect(network).toHaveBeenCalledOnce();
   } finally {materializer.close(); store.close(); pool.close();}
 });
+
+it("reuses a persisted ranged BLOB movie across two runtime instances with zero network requests on the second instance", async () => {
+  const {object, generation, backing} = fixture();
+  const file = new File([Uint8Array.of(1, 2, 3)], "movie.webm");
+  const openFile = vi.fn(async () => file);
+  Object.assign(backing.resources.data, {file: openFile});
+  const networkCalls: number[] = [];
+  const createInstance = (complete: boolean) => {
+    generation.state = complete ? "COMPLETE" : "PARTIAL";
+    const pool = new BlockPool(0, undefined, undefined, async () => {}, {
+      policy: {smallFileThresholdBytes: 0, networkWindowBytes: 262144},
+      local: async () => null,
+      load: async (_obj, window) => {networkCalls.push(window.length); return Uint8Array.of(1, 2, 3);},
+    });
+    const store = new ContentStoreManager("https://example.test", pool.credits);
+    vi.spyOn(store, "prepare").mockResolvedValue();
+    vi.spyOn(store, "persistent").mockReturnValue(backing);
+    vi.spyOn(store, "local").mockResolvedValue(null);
+    vi.spyOn(store, "lease").mockResolvedValue(vi.fn());
+    return {pool, store, materializer: new ContentMaterializer(pool, store)};
+  };
+  const first = createInstance(false);
+  try {
+    const firstResult = await first.materializer.prepare(object, {kind: "BLOB", maxBytes: 3});
+    expect(firstResult.kind).toBe("BLOB");
+    expect(networkCalls).toHaveLength(1);
+    if (firstResult.kind === "BLOB") {await firstResult.release();}
+  } finally {first.materializer.close(); first.store.close(); first.pool.close();}
+  const second = createInstance(true);
+  try {
+    const secondResult = await second.materializer.prepare(object, {kind: "BLOB", maxBytes: 3});
+    expect(secondResult.kind).toBe("BLOB");
+    expect(networkCalls).toHaveLength(1);
+    if (secondResult.kind === "BLOB") {
+      expect(secondResult.blob).toBe(file);
+      await secondResult.release();
+    }
+  } finally {second.materializer.close(); second.store.close(); second.pool.close();}
+});

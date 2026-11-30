@@ -1,6 +1,7 @@
 import distribution from "../../catsystem2/distribution.json" with {type: "json"};
 import {catsystem2GameSaveFormat, catsystem2GameSaveLimit} from "../../catsystem2/game-save.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {BLOCK_BYTES} from "../../content-io/source.js";
 import {eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 
@@ -20,6 +21,7 @@ export const catsystem2Target = defineTarget({
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
   contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
+  fetchPolicy: {smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES},
   targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
   videoModes: ["original", "pixel", "smooth"],
 });

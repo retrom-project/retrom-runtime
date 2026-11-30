@@ -4,7 +4,9 @@ import {wasmEnvelope} from "../../../tests/provider-fixtures.js";
 import {bootstrapContentSession} from "../../content-io/bootstrap.js";
 import type {ContentSessionClient} from "../../content-io/client.js";
 import {ContentIOError} from "../../content-io/errors.js";
+import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {ProviderContentPreload} from "../../provider/content-preload.js";
+import {catsystem2Target} from "./catsystem2-declaration.js";
 import {createRuntime} from "./module.js";
 import {mountTargetAdapter} from "./target-adapter.js";
 vi.mock("./target-adapter.js", () => ({mountTargetAdapter: vi.fn()}));
@@ -113,4 +115,17 @@ it.each(["ABI_MISMATCH", "CHECKSUM_MISMATCH"] as const)("[BR-12] UNIT/provider-b
   const player = await createRuntime(wasmEnvelope(), hostFixture());
   await expect(player.mount(document.createElement("div"))).rejects.toThrow(name);
   expect(mountTargetAdapter).not.toHaveBeenCalled(); expect(player.getState()).toBe("FAILED"); await player.exit();
+});
+
+it("forwards a target's declared fetchPolicy when bootstrapping its ContentSession", async () => {
+  sessionFixture();
+  const owner = new ProviderContentOwner(vi.fn());
+  const envelope = wasmEnvelope();
+  await owner.start(catsystem2Target, {...envelope, resources: [{role: "game", ordinal: 0, kind: "FILE_TREE",
+    indexUrl: "https://example.test/index.json", contentDigest: "a".repeat(64)}]}, {});
+  expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({
+    fetchPolicy: catsystem2Target.fetchPolicy,
+  }));
+  expect(catsystem2Target.fetchPolicy).toBeDefined();
+  await owner.close();
 });

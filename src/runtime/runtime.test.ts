@@ -13,8 +13,8 @@ const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: [
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI and CatSystem2", () => {
-    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 38]);
-    expect(runtimeBindings).toHaveLength(113);
+    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 39]);
+    expect(runtimeBindings).toHaveLength(114);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {

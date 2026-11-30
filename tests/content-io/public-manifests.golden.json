@@ -8537,6 +8537,57 @@
       },
       {
         "assetPaths": [
+          "assets/artemis/artemis.mjs",
+          "assets/artemis/artemis.wasm",
+          "assets/artemis/font.ttf",
+          "assets/content-io/worker.mjs"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": false,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "artemis-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "artemis-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "Artemis Engine",
+        "id": "artemis",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/jsbeeb/site/assets/__vite-browser-external-CmSenmEo.js",
           "assets/jsbeeb/site/assets/audio-renderer-C6Qrquvd.js",

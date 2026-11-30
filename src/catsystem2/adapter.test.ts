@@ -393,3 +393,61 @@ it("exits cleanly mid-frame with an unsettled pacing dispatch without calling su
   expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
   expect(f.engine.dispose).toHaveBeenCalledOnce();
 });
+
+it("keeps mounted content readable during engine.dispose() teardown before closing project readers", async () => {
+  const f = fixture();
+  let mountedFile: {read(offset: number, count: number): Promise<Uint8Array>} | undefined;
+  let closed = false;
+  f.session.open.mockResolvedValue({id: "r1", size: 10, read: vi.fn(async () => new Uint8Array(10)), close: vi.fn(async () => {closed = true;})});
+  const OrigRangeFile = f.modules.RangeFile;
+  f.modules.RangeFile = class extends (OrigRangeFile as new (...args: unknown[]) => object) {
+    constructor(size: number, read: (offset: number, count: number) => Promise<Uint8Array>) {
+      super(size, read);
+      mountedFile = {read};
+    }
+  } as unknown as CatSystem2Core["RangeFile"];
+  f.engine.dispose.mockImplementationOnce(async () => {
+    expect(closed).toBe(false);
+    const bytes = await mountedFile!.read(0, 0);
+    expect(bytes.byteLength).toBe(0);
+  });
+  const player = await f.mount();
+  await expect(player.exit()).resolves.toBeUndefined();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+  await expect(mountedFile!.read(0, 0)).rejects.toThrow("CONTENT_IO_ABORTED");
+});
+
+it("does not call suspendFramePacing when exit interrupts an in-flight pause or screenshot", async () => {
+  const f = fixture();
+  let pendingDispatch = false;
+  let releaseStep: (() => void) | undefined;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  f.engine.step.mockImplementationOnce(async () => {
+    pendingDispatch = true;
+    await new Promise<void>(resolve => {releaseStep = resolve;});
+  });
+  f.engine.render.mockImplementation(async () => {pendingDispatch = false;});
+  f.engine.suspendFramePacing.mockImplementation(() => {
+    if (pendingDispatch) {throw new Error("Native pacing suspension requires a settled dispatch");}
+  });
+  const player = await f.mount();
+  await f.tick(16);
+  const pausing = player.pause?.();
+  const exiting = player.exit();
+  releaseStep?.();
+  await Promise.all([pausing, exiting]);
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});
+
+it("keeps the frame loop paused after taking a screenshot while paused", async () => {
+  const f = fixture();
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(callback => callback(new Blob([Uint8Array.of(1)], {type: "image/png"})));
+  const player = await f.mount();
+  await player.pause?.();
+  const waitsAfterPause = f.engine.beginFrameWait.mock.calls.length;
+  await expect(player.screenshot()).resolves.toBeInstanceOf(Blob);
+  expect(f.engine.beginFrameWait).toHaveBeenCalledTimes(waitsAfterPause);
+  await player.exit();
+});

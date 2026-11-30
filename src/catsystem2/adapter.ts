@@ -1,6 +1,7 @@
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
 import {abortable} from "../content-io/abort.js";
+import {ContentIOError} from "../content-io/errors.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
@@ -24,7 +25,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
   let startupWorkers: CatSystem2SceneWorkers | undefined;
-  let stopped = false, nativeClosed = false, operation = Promise.resolve();
+  let stopped = false, nativeClosed = false, paused = false, operation = Promise.resolve();
   let closing: Promise<void> | undefined, finalizing: Promise<void> | undefined;
   const frames = frameLoop(frameWindow, {
     active: () => !stopped && !nativeClosed,
@@ -49,12 +50,24 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     const abandonedWorkers = startupWorkers;
     startupWorkers = undefined;
     const workers = Promise.resolve().then(() => abandonedWorkers?.close());
-    const completed = await Promise.allSettled([modal, frame, operation, finalizing, project.close(), workers]);
+    let projectClosed: Promise<void> | undefined;
+    const closeProject = () => projectClosed ??= project.close();
+    let drainTimer: ReturnType<typeof setTimeout> | undefined;
+    if (!engine) {void closeProject().catch(() => {});}
+    else {drainTimer = setTimeout(() => {void closeProject().catch(() => {});}, 3000);}
+    const completed = await Promise.allSettled([modal, frame, operation, finalizing, workers]);
+    if (drainTimer !== undefined) {clearTimeout(drainTimer);}
+    const contentAborted = Boolean(projectClosed || content.signal?.aborted);
+    let disposeError: unknown;
     try {
       if (engine) {await engine.dispose();}
       else {await context?.close();}
+    } catch (error) {
+      if (!contentAborted || !isContentAbortedOnly(error)) {disposeError = error;}
     } finally {surface.remove();}
-    const failed = completed.find(result => result.status === "rejected");
+    const projectResult = await Promise.allSettled([closeProject()]);
+    if (disposeError) {throw disposeError;}
+    const failed = [...completed, ...projectResult].find(result => result.status === "rejected");
     if (failed) {throw failed.reason;}
   })();
   const cancel = () => {void exit().catch(error => content.onFailure?.(asError(error)));};
@@ -79,7 +92,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       await frames.stop();
       if (stopped || nativeClosed || !engine) {throw new Error("RUNTIME_CATSYSTEM2_STOPPED");}
       try {return await run(engine);}
-      finally {if (!stopped && !nativeClosed) {frames.start();}}
+      finally {if (!stopped && !nativeClosed && !paused) {frames.start();}}
     });
     operation = result.then(() => {}, () => {});
     return result;
@@ -153,13 +166,22 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
     }, "image/png"))),
     setInputFilter: async policy => input?.suppress(policy?.suppressInput === true),
-    pause: async () => {await frames.stop();},
-    resume: async () => frames.start(),
+    pause: async () => {paused = true; await frames.stop();},
+    resume: async () => {paused = false; frames.start();},
     setVolume: null,
   };
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
+
+function isContentAbortedOnly(error: unknown): boolean {
+  if (error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
+  if (error && typeof error === "object" && (error as {name?: unknown}).name === "AggregateError") {
+    const errors = (error as {errors?: unknown}).errors;
+    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isContentAbortedOnly(entry));
+  }
+  return false;
+}
 
 function createSurface(document: Document) {
   const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");
@@ -186,7 +208,7 @@ function createSurface(document: Document) {
 function frameLoop(win: Window, options: {active(): boolean; beginWait(): object | null;
   sampleWait(wait: object): number | null; suspend(): void;
   frame(steps: number, wait: object | null, timer: number | null): Promise<boolean>; failure(error: unknown): void}) {
-  let running = false, request: number | null = null, current = Promise.resolve();
+  let running = false, inFlight = false, request: number | null = null, current = Promise.resolve();
   let previous: number | null = null, elapsed = 0, count = 1;
   let wait: object | null = null;
   const schedule = () => {wait = options.beginWait(); request = win.requestAnimationFrame(frame);};
@@ -201,21 +223,27 @@ function frameLoop(win: Window, options: {active(): boolean; beginWait(): object
     const steps = Math.min(6, Math.floor(elapsed));
     elapsed -= steps;
     const returnedWait = wait; wait = null;
+    inFlight = true;
     current = options.frame(steps, returnedWait, timer).then(presented => {
+      inFlight = false;
       if (presented) {count++;}
       if (running && options.active()) {schedule();}
-    }).catch(options.failure);
+    }, error => {
+      inFlight = false;
+      options.failure(error);
+    });
   };
   return {
     start: () => {
       if (running || !options.active()) {return;}
-      running = true; previous = null; elapsed = 0; schedule();
+      running = true; previous = null; elapsed = 0;
+      if (!inFlight) {schedule();}
     },
     stop: (suspend = true) => {
       running = false;
       if (request !== null) {win.cancelAnimationFrame(request); request = null;}
       wait = null;
-      return suspend ? current.then(() => options.suspend()) : current;
+      return suspend ? current.then(() => {if (options.active()) {options.suspend();}}) : current;
     },
     get count() {return count;},
   };

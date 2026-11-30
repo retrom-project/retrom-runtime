@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
 import {abortable} from "../content-io/abort.js";
 import {ContentIOError} from "../content-io/errors.js";
+import {reclaimContentCache} from "../content-io/store/reclaim.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
@@ -19,9 +20,10 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     dependencies: Dependencies = defaultDependencies): Promise<MountedRuntimeAdapter> {
   const saveCancellation = new AbortController();
   const saveSignal = content.signal ? AbortSignal.any([content.signal, saveCancellation.signal]) : saveCancellation.signal;
-  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal);
   const project = new CatSystem2Content(content);
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
+  const isBlankFrame = createBlankFrameProbe(frameWindow.document, canvas);
+  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal, {isBlankFrame});
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
   let startupWorkers: CatSystem2SceneWorkers | undefined;
@@ -128,6 +130,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
       frameSource: {now: () => frameWindow.performance.now()},
+      reclaimStorage: ({targetBytes}) => reclaimContentCache({targetBytes, signal: saveSignal}),
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
     if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
         typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
@@ -173,6 +176,30 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
+
+function createBlankFrameProbe(document: Document, canvas: HTMLCanvasElement): () => boolean {
+  let sampleCanvas: HTMLCanvasElement | undefined;
+  let sampleContext: CanvasRenderingContext2D | null | undefined;
+  return () => {
+    if (canvas.width <= 0 || canvas.height <= 0) {return false;}
+    try {
+      if (sampleContext === undefined) {
+        sampleCanvas = document.createElement("canvas");
+        sampleCanvas.width = 16; sampleCanvas.height = 9;
+        sampleContext = sampleCanvas.getContext("2d", {willReadFrequently: true});
+      }
+      if (!sampleContext) {return false;}
+      sampleContext.drawImage(canvas, 0, 0, 16, 9);
+      const pixels = sampleContext.getImageData(0, 0, 16, 9).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 4 || pixels[i + 1] > 4 || pixels[i + 2] > 4) {return false;}
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
 
 function isContentAbortedOnly(error: unknown): boolean {
   if (error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}

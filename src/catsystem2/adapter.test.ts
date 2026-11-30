@@ -3,8 +3,9 @@ import {rangePolicy} from "../provider/content-policies.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
 import {contentHash} from "../runtime/identity.js";
 import {mountCatSystem2} from "./adapter.js";
-import type {CatSystem2Core} from "./core.js";
+import type {CatSystem2Core, CatSystem2Engine} from "./core.js";
 import {catsystem2GameSaveFormat, decodeCatSystem2GameSave, encodeCatSystem2GameSave} from "./game-save.js";
+import {catSystem2NativeSaves} from "./native-saves.js";
 
 const index = {schemaVersion: 1, files: [{path: "game.exe", sizeBytes: 10, sha256: "a".repeat(64),
   mediaType: "application/octet-stream", url: "/fixture/game.exe"}]};
@@ -23,7 +24,7 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
   const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
     acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
-  const native = {progress: false, revision: "0", busy: false};
+  const native = {progress: false, revision: "0", slotRevision: "0", busy: false};
   const seeded = {revision: null as string | null};
   const nativeFiles = [{...slot}];
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
@@ -450,4 +451,85 @@ it("keeps the frame loop paused after taking a screenshot while paused", async (
   await expect(player.screenshot()).resolves.toBeInstanceOf(Blob);
   expect(f.engine.beginFrameWait).toHaveBeenCalledTimes(waitsAfterPause);
   await player.exit();
+});
+
+it("does not export stale local IndexedDB saves or savegen-only boot writes on a fresh launch until a player slot changes", async () => {
+  const f = fixture();
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  // Simulate pre-existing IndexedDB slots loaded by NativeGameSaveProgress.fromLocal() on restore === null.
+  f.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(f.native, {progress: true, revision: "0", slotRevision: "0"});
+    f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile});
+  });
+  const player = await f.mount(null);
+  expect(f.construct.mock.lastCall?.[0]).toMatchObject({reclaimStorage: expect.any(Function)});
+
+  // At boot (black screen): pre-existing local state must NOT create a new Retrom save.
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "UNCHANGED", save: saveControls});
+  await expect(player.checkpoint({intent: "EXPORT"})).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+
+  // Boot/transition savegen.dat writes before any slot save in this session must STILL stay UNCHANGED.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "1", slotRevision: "0"});
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "UNCHANGED", save: saveControls});
+
+  // Once the player writes a slot in this session, export becomes available and captures a fresh screenshot.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 42)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "2", slotRevision: "1"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "2", save: saveControls});
+  const first = await player.checkpoint({intent: "EXPORT"});
+  expect(first.screenshot).toBeUndefined();
+  await player.acknowledgeCheckpoint?.(first);
+
+  // Subsequent savegen.dat-only writes DO sync to the session save while preserving its screenshot.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 42)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 3)});
+  Object.assign(f.native, {revision: "3", slotRevision: "1"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "3", save: saveControls});
+  const indexAfterSave = await player.checkpoint({intent: "EXPORT"});
+  expect(indexAfterSave.screenshot).toBe("UNCHANGED");
+  await player.exit();
+});
+
+it("preserves non-black save screenshots across black fade-out auto/suspend saves and heals blank first captures", async () => {
+  const controller = new AbortController();
+  let blank = true;
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  const state = {progress: false, revision: "0", slotRevision: "0"};
+  const files = [{...slot}, {...indexFile}];
+  const engine = {
+    importedGameSaveRevision: null,
+    gameSaveStatus: () => ({...state}),
+    exportGameSave: async () => state.progress ? {files: files.map(f => ({...f})), revision: state.revision} : null,
+  } as unknown as CatSystem2Engine;
+  const saves = catSystem2NativeSaves(contentDigest, null, controller.signal, {isBlankFrame: () => blank});
+  saves.restored(engine);
+
+  // First auto-save fires on a black transition frame.
+  Object.assign(state, {progress: true, revision: "1", slotRevision: "1"});
+  const firstBlank = await saves.export(engine);
+  expect(firstBlank.screenshot).toBeUndefined();
+  saves.acknowledge(firstBlank);
+
+  // Once gameplay is visible (non-blank), even a savegen.dat update heals the blank first screenshot.
+  blank = false;
+  files[1] = {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)};
+  Object.assign(state, {revision: "2", slotRevision: "1"});
+  const healed = await saves.export(engine);
+  expect(healed.screenshot).toBeUndefined();
+  saves.acknowledge(healed);
+
+  // Later fade-to-black suspend/auto-save slot write must NOT overwrite the real screenshot with black.
+  blank = true;
+  files[0] = {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 77)};
+  Object.assign(state, {revision: "3", slotRevision: "2"});
+  const fadeOutSave = await saves.export(engine);
+  expect(fadeOutSave.screenshot).toBe("UNCHANGED");
+  saves.acknowledge(fadeOutSave);
+
+  // A subsequent manual save on a visible screen updates the screenshot normally.
+  blank = false;
+  files[0] = {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 88)};
+  Object.assign(state, {revision: "4", slotRevision: "3"});
+  const visibleSave = await saves.export(engine);
+  expect(visibleSave.screenshot).toBeUndefined();
 });

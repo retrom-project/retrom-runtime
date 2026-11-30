@@ -17,10 +17,17 @@ function slotSignature(files: readonly CatSystem2SaveFile[]) {
   return [...hash.digest()].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function catSystem2NativeSaves(identity: string, restore: Uint8Array | null, signal: AbortSignal) {
+export type CatSystem2NativeSaveOptions = {
+  isBlankFrame?: () => boolean;
+};
+
+export function catSystem2NativeSaves(identity: string, restore: Uint8Array | null, signal: AbortSignal,
+    options: CatSystem2NativeSaveOptions = {}) {
   const gameSave = restore === null ? null : decodeCatSystem2GameSave(restore, identity);
-  const exported = new Map<string, {revision: string; slots: string; order: number}>();
+  const exported = new Map<string, {revision: string; slots: string; blank: boolean; keptScreenshot: boolean; order: number}>();
+  let hasTarget = gameSave !== null;
   let acknowledged: string | undefined, acknowledgedSlots = gameSave === null ? "" : slotSignature(gameSave);
+  let baselineSlotRevision: string | undefined, lastScreenshotBlank = false;
   let lastAck = 0, sequence = 0;
   const availability = (engine?: CatSystem2Engine): CheckpointAvailability => {
     if (!engine || signal.aborted) {return {available: false, blocker: "NOT_READY", save};}
@@ -28,12 +35,22 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
     if (state.busy) {return {available: false, blocker: "BUSY", save};}
     if (!state.progress) {return {available: false, blocker: "NO_SAVE", save};}
     if (state.revision === acknowledged) {return {available: false, blocker: "UNCHANGED", save};}
+    if (!hasTarget && baselineSlotRevision !== undefined && (state.slotRevision ?? "0") === baselineSlotRevision) {
+      return {available: false, blocker: "UNCHANGED", save};
+    }
     return {available: true, blocker: null, revision: state.revision, save};
   };
   return {
     gameSave, availability,
     restored(engine: CatSystem2Engine) {
-      if (gameSave === null) {return;}
+      if (gameSave === null) {
+        const initial = engine.gameSaveStatus();
+        if (initial.progress && (initial.slotRevision === undefined || initial.slotRevision === "0")) {
+          acknowledged = initial.revision;
+          baselineSlotRevision = initial.slotRevision ?? "0";
+        }
+        return;
+      }
       const imported = engine.importedGameSaveRevision;
       if (typeof imported !== "string" || !imported) {throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");}
       acknowledged = imported;
@@ -46,11 +63,13 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
       if (!captured || captured.revision === acknowledged) {throw unavailable();}
       const slots = slotSignature(captured.files);
       const unchangedSlots = acknowledgedSlots !== "" && slots === acknowledgedSlots;
+      const blank = options.isBlankFrame?.() ?? false;
+      const keepScreenshot = (unchangedSlots && !lastScreenshotBlank) || (hasTarget && blank && !lastScreenshotBlank);
       const bytes = encodeCatSystem2GameSave(identity, captured.files);
       const key = hashBytes(bytes);
-      exported.set(key, {revision: captured.revision, slots, order: ++sequence});
+      exported.set(key, {revision: captured.revision, slots, blank, keptScreenshot: keepScreenshot, order: ++sequence});
       if (exported.size > 32) {exported.delete(exported.keys().next().value!);}
-      return {format: catsystem2GameSaveFormat, bytes, ...(unchangedSlots ? {screenshot: "UNCHANGED" as const} : {})};
+      return {format: catsystem2GameSaveFormat, bytes, ...(keepScreenshot ? {screenshot: "UNCHANGED" as const} : {})};
     },
     acknowledge(checkpoint: RuntimeCheckpoint) {
       signal.throwIfAborted();
@@ -60,8 +79,10 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
       exported.delete(key);
       if (captured.order > lastAck) {
         lastAck = captured.order;
+        hasTarget = true;
         acknowledged = captured.revision;
         acknowledgedSlots = captured.slots;
+        if (!captured.keptScreenshot) {lastScreenshotBlank = captured.blank;}
       }
     },
   };

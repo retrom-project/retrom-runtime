@@ -1261,5 +1261,16 @@
     "contentKinds": [
       "CATSYSTEM2_PROJECT"
     ]
+  },
+  {
+    "coreId": "artemis",
+    "providerId": "retrom-runtime",
+    "targetId": "artemis",
+    "platformIds": [
+      "artemis"
+    ],
+    "contentKinds": [
+      "ARTEMIS_PROJECT"
+    ]
   }
 ]

@@ -1,3 +1,4 @@
+import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
@@ -55,6 +56,7 @@ const isolatedCapabilities = capabilities(true, true, true);
 const wasm4Capabilities = capabilities(true, true, false);
 
 const adapters = [
+  artemisAdapter,
   bgiAdapter,
   catsystem2Adapter,
   siglusAdapter,
@@ -121,6 +123,7 @@ const targets = [
     ],
     contentIO: {game: runtimeGamePolicy("apple2-apple2js"), external: eagerPolicy(16 * 1024)},
   }),
+  artemisTarget,
   defineTarget({
     ...target("bbc-jsbeeb", "BBC Micro (jsbeeb)", "jsbeeb-web", noOptionsSchema, false,
       "SAME_ORIGIN_BLANK", "ROM_BLOB", 32 * 1024 * 1024,

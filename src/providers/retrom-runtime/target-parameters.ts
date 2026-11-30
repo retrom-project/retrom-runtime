@@ -350,3 +350,9 @@ export function bgi(envelope: LaunchEnvelopeV1): import("../../bgi/adapter.js").
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "ethornell"), textEncoding};
 }
+
+export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {
+  const game = resource(envelope, "game", "FILE_TREE");
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "artemis")};
+}

@@ -1,0 +1,43 @@
+import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {rangePolicy} from "../../provider/content-policies.js";
+import {contentLimits} from "../../content-io/limits.js";
+
+const files = ["artemis.mjs", "artemis.wasm", "font.ttf"].map(file => `assets/artemis/${file}`);
+
+export const artemisAdapter = defineAdapter({
+  id: "artemis-web",
+  kind: "ARTEMIS_WEB",
+  abi: "artemis-host-v1",
+  capabilities: {
+    checkpoint: true,
+    frameCounter: true,
+    pause: true,
+    screenshot: true,
+    standardGamepad: true,
+    volume: true,
+  },
+  checkpoint: {
+    semantics: "GAME_SAVE",
+    writeFormat: "artemis-save-files-v1",
+    readFormats: ["artemis-save-files-v1"],
+  },
+});
+
+export const artemisTarget = defineTarget({
+  id: "artemis",
+  displayName: "Artemis Engine",
+  adapterId: artemisAdapter.id,
+  assetPaths: files,
+  coreAssetPaths: files,
+  checkpointMaxBytes: 128 * 1024 * 1024,
+  frameMode: "SAME_ORIGIN_BLANK",
+  implementation: {},
+  inputFilter: true,
+  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  nativeSettings: false,
+  requiresThreads: false,
+  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
+  contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
+  videoModes: ["original", "pixel", "smooth"],
+});

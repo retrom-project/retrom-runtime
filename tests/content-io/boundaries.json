@@ -924,6 +924,18 @@
         "runtime:src/content-io/store/reclaim.test.ts",
         "runtime:tests/content-io/reclaim.browser.ts"
       ]
+    },
+    {
+      "id": "B-097",
+      "repository": "runtime",
+      "path": "src/renpy/game-save.ts",
+      "symbol": "decodeZipPayload",
+      "classification": "SAVE_OR_OVERLAY",
+      "reason": "Decompresses embedded screenshot.png bytes from an in-memory Ren'Py .save ZIP archive using bounded DecompressionStream reader, independent of game content acquisition.",
+      "ownerStage": "S09",
+      "tests": [
+        "runtime:src/renpy/game-save.test.ts"
+      ]
     }
   ]
 }

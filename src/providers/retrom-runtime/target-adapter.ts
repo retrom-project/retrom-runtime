@@ -33,6 +33,7 @@ import {mountWasm4} from "../../wasm4/adapter.js";
 import {mountSiglus} from "../../siglus/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
+import {mountRenpy} from "../../renpy/adapter.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../../internal-adapter.js";
 import type {AssetIndexV1, LaunchEnvelopeV1} from "../../provider/module-api.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
@@ -66,22 +67,15 @@ export function mountTargetAdapter(
   return withStartupTask(input.startup, "CORE_INITIALIZATION", () => mountAdapter(envelope, target, input), {summary: true});
 }
 
+const vnAdapterKinds = new Set(["ARTEMIS_WEB", "CATSYSTEM2_WEB", "BGI_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB"]);
+
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
   const context = bindMountContext(envelope, declaration, input);
   const {frameWindow, restorePayload, reportProgress, reportExitRequested, contentSession} = context;
   const reportFailure = failureReporter(context);
+  if (vnAdapterKinds.has(adapter.kind)) {return mountVisualNovelAdapter(adapter.kind, envelope, target, context);}
   switch (adapter.kind) {
-  case "ARTEMIS_WEB":
-    return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "CATSYSTEM2_WEB":
-    return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "BGI_WEB":
-    return mountBgi(parameters.bgi(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "YURIS_WEB":
-    return mountYuris(parameters.yuris(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SIGLUS_WEB":
-    return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "NXENGINE_WEB":
     return mountNXEngine(parameters.nxengine(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
   case "OPENBOR_WEB":
@@ -139,6 +133,25 @@ function resolveAdapter(targetId: string) {
   const adapter = retromRuntimeProviderDefinition.adapters.find((entry) => entry.id === declaration?.adapterId);
   if (!declaration || !adapter) {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
   return {declaration, adapter};
+}
+
+function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {
+  const {frameWindow, restorePayload, reportExitRequested} = context;
+  switch (kind) {
+  case "ARTEMIS_WEB":
+    return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "CATSYSTEM2_WEB":
+    return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "BGI_WEB":
+    return mountBgi(parameters.bgi(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "YURIS_WEB":
+    return mountYuris(parameters.yuris(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "RENPY_WEB":
+    return mountRenpy(parameters.renpy(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "SIGLUS_WEB":
+    return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
+  }
 }
 
 function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {

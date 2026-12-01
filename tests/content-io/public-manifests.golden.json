@@ -10520,6 +10520,76 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/renpy_web/renpy7/engine7.zip",
+          "assets/renpy_web/renpy7/index.js",
+          "assets/renpy_web/renpy7/index.wasm",
+          "assets/renpy_web/renpy7/pyapp-data.js",
+          "assets/renpy_web/renpy7/pyapp.data",
+          "assets/renpy_web/renpy7/pythonhome-data.js",
+          "assets/renpy_web/renpy7/pythonhome.data",
+          "assets/renpy_web/renpy8/engine8.zip",
+          "assets/renpy_web/renpy8/renpy.data",
+          "assets/renpy_web/renpy8/renpy.js",
+          "assets/renpy_web/renpy8/renpy.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": false,
+          "requiresThreads": false,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": false
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "renpy-native-save-v1-storage-v1"
+          ],
+          "writeFormat": "renpy-native-save-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "Ren'Py",
+        "id": "renpy",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "engineVersion"
+          ],
+          "properties": {
+            "engineVersion": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "renpy7",
+                "renpy8"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/worker.mjs",
           "assets/easyrpg/easyrpg-player.js",
           "assets/easyrpg/easyrpg-player.wasm"
         ],

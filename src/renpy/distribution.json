@@ -1,0 +1,18 @@
+{
+  "browser": [
+    "renpy7/engine7.zip",
+    "renpy7/index.js",
+    "renpy7/index.wasm",
+    "renpy7/pyapp-data.js",
+    "renpy7/pyapp.data",
+    "renpy7/pythonhome-data.js",
+    "renpy7/pythonhome.data",
+    "renpy8/engine8.zip",
+    "renpy8/renpy.data",
+    "renpy8/renpy.js",
+    "renpy8/renpy.wasm"
+  ],
+  "support": [
+    "LICENSE"
+  ]
+}

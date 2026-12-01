@@ -345,6 +345,8 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
 }
 
 import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
+import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
+import type {RenpyParameters} from "../../renpy/adapter.js";
 
 export function bgi(envelope: LaunchEnvelopeV1): import("../../bgi/adapter.js").BgiParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
@@ -358,6 +360,18 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding};
+}
+
+export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
+  const game = resource(envelope, "game", "FILE_TREE");
+  const engineVersion = envelope.targetOptions.engineVersion ?? "auto";
+  if (typeof engineVersion !== "string" || !(renpyEngineVersions as readonly string[]).includes(engineVersion)) {invalidRequest();}
+  return {
+    projectIndexURL: game.indexUrl,
+    contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "renpy_web"),
+    engineVersion: engineVersion as RenpyEngineOption,
+  };
 }
 
 export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {

@@ -1283,5 +1283,16 @@
     "contentKinds": [
       "YURIS_PROJECT"
     ]
+  },
+  {
+    "coreId": "renpy_web",
+    "providerId": "retrom-runtime",
+    "targetId": "renpy",
+    "platformIds": [
+      "renpy"
+    ],
+    "contentKinds": [
+      "RENPY_PROJECT"
+    ]
   }
 ]

@@ -212,4 +212,40 @@ describe("mkxp game editor", () => {
       .rejects.toThrow("RPG_RUNTIME_ARTIFACT_INVALID");
     stale.frame.remove();
   });
+
+  it("accepts large 256 KiB category responses, rejects oversized payloads, and resets mailbox on read failure", async () => {
+    const fixture = createEditorFixture();
+    const longLabel = "勇".repeat(160);
+    const groups = (prefix: string) => Array.from({length: 64}, (_, index) => ({
+      id: `${prefix}:${index + 1}`,
+      label: longLabel,
+    }));
+    fixture.setOnSubmit(() => {
+      fixture.reply({type: "EDITOR_CATEGORIES_RESULT", body: {categories: [
+        {id: "actors", label: "角色", groups: groups("actors")},
+        {id: "skills", label: "技能", groups: groups("skills")},
+        {id: "states", label: "状态", groups: groups("states")},
+        {id: "classes", label: "职业", groups: groups("classes")},
+      ]}});
+    });
+    const categories = await fixture.editor.categories();
+    expect(categories).toHaveLength(4);
+    expect(categories[0]?.groups).toHaveLength(64);
+    expect(fixture.resetCalls).toBe(1);
+
+    fixture.setOnSubmit(() => {
+      fixture.reply("x".repeat(262_145), 1);
+    });
+    await expect(fixture.editor.categories()).rejects.toThrow("RPG_GAME_EDITOR_UNAVAILABLE");
+    expect(fixture.resetCalls).toBe(2);
+
+    const originalDecode = fixture.module.UTF8ToString;
+    fixture.module.UTF8ToString = () => {throw new Error("boom");};
+    fixture.setOnSubmit(() => {
+      fixture.reply({type: "EDITOR_CATEGORIES_RESULT", body: {categories: []}});
+    });
+    await expect(fixture.editor.categories()).rejects.toThrow("boom");
+    expect(fixture.resetCalls).toBe(3);
+    fixture.module.UTF8ToString = originalDecode;
+  });
 });

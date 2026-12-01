@@ -2,7 +2,7 @@ import type {RuntimeGameEditorV1} from "../provider/module-api.js";
 import {createRpgGameEditor} from "../rpgmaker/game-editor.js";
 
 const maxRequestBytes = 16_384;
-const maxResponseBytes = 65_536;
+const maxResponseBytes = 262_144;
 const pollIntervalMs = 8;
 const idleTimeoutMs = 15_000;
 const editorErrorCode = /^RPG_GAME_EDITOR_[A-Z0-9_]+$/u;
@@ -79,9 +79,13 @@ async function dispatch(
   }
   if (submitted !== 1) {throw unavailable();}
   const result = await waitForReply(module, hooks);
-  const length = module._runtime_editor_response_length();
-  const raw = readResponse(module, length);
-  module._runtime_editor_reset();
+  let raw = "";
+  try {
+    const length = module._runtime_editor_response_length();
+    raw = readResponse(module, length);
+  } finally {
+    if (!hooks.isExited()) {module._runtime_editor_reset();}
+  }
   return decodeReply(raw, result);
 }
 

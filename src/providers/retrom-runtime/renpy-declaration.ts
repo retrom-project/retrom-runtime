@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {rangePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import distribution from "../../renpy/distribution.json" with {type: "json"};
 import {renpyEngineVersions} from "../../renpy/engine-detect.js";
@@ -41,6 +41,7 @@ export const renpyTarget = defineTarget({
   requiresThreads: false,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {
     type: "object",
     additionalProperties: false,

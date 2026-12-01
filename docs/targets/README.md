@@ -46,6 +46,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [AliceSoft System 1-3](system3.md) | `system3` |
 | [AliceSoft System 3.x](xsystem35.md) | `xsystem35` |
 | [AliceSoft System 4](xsystem4.md) | `xsystem4` |
+| [FAVORITE FVP](fvp.md) | `fvp` |
 | [Ren'Py](renpy.md) | `renpy` development candidate |
 | [SystemNNN](systemnnn.md) | `systemnnn` development candidate |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |

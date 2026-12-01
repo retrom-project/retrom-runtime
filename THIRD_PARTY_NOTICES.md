@@ -183,3 +183,14 @@ Each core bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full license text
 (`COPYING`), `THIRD-PARTY-NOTICES.md` and deterministic GPL-2.0 corresponding source
 archive (`licenses/{xsystem4,xsystem35,system3}/*-source.tar.gz`). Retrom's adapter
 license does not relicense these engines; no game assets or proprietary fonts are included.
+
+## FAVORITE FVP browser core (rfvp)
+
+The FAVORITE View Point (FVP) browser core is maintained in
+<https://github.com/retrom-project/rfvp> (fork of `xmoezzz/rfvp` at
+`1f0c2795f26e3a7d705980f7de2a8891a513281c`, MPL-2.0; release
+<https://github.com/retrom-project/rfvp/releases/tag/retrom-core-g1f0c2795f26e-r1>).
+It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), `LICENSE-MPL-2.0`,
+`THIRD-PARTY-NOTICES.md` and its deterministic corresponding source archive
+(`licenses/rfvp/rfvp-source.tar.gz`). Retrom's adapter license does not relicense
+the engine; no game assets or upstream proprietary fonts are included.

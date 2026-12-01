@@ -8,7 +8,7 @@ const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", 
 const entrylessKinds = [
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
-  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT",
+  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
@@ -68,6 +68,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   XSYSTEM4_PROJECT: validateXsystem4Files,
   XSYSTEM35_PROJECT: validateXsystem35Files,
   SYSTEM3_PROJECT: validateSystem3Files,
+  FVP_PROJECT: validateFvpFiles,
 };
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
@@ -110,6 +111,16 @@ export function validateRenpyFiles(files: readonly RuntimeContentFile[]): void {
   );
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasGameContent) {
     configurationFailure("RUNTIME_RENPY_PROJECT_INVALID");
+  }
+}
+
+export function validateFvpFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasScript = files.some(file =>
+    file.sizeBytes > 0 && /^[^/]+\.(?:hcb|bch)$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasScript) {
+    configurationFailure("RUNTIME_FVP_PROJECT_INVALID");
   }
 }
 

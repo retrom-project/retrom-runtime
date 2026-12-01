@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {rangePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 
 const files = ["artemis.mjs", "artemis.wasm", "font.ttf"].map(file => `assets/artemis/${file}`);
@@ -38,6 +38,7 @@ export const artemisTarget = defineTarget({
   requiresThreads: false,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
   videoModes: ["original", "pixel", "smooth"],
 });

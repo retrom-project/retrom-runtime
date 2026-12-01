@@ -398,5 +398,9 @@
   {
     "id": "yuris",
     "displayName": "YU-RIS"
+  },
+  {
+    "id": "renpy",
+    "displayName": "Ren'Py"
   }
 ]

@@ -40,7 +40,7 @@ function validateRpgContent(value: Record<string, unknown>): void {
 
 function parseContent(value: unknown): RuntimeContent {
   if (!object(value) || typeof value.kind !== "string") {configurationFailure();}
-  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT" || value.kind === "ARTEMIS_PROJECT" || value.kind === "YURIS_PROJECT") {
+  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT" || value.kind === "ARTEMIS_PROJECT" || value.kind === "YURIS_PROJECT" || value.kind === "RENPY_PROJECT") {
     if (!exact(value, ["kind"])) {configurationFailure();}
   } else if (value.kind === "DOS_BUNDLE") {
     if (!exact(value, ["kind", "entryFile"], ["entryPath"]) || !logicalPath(value.entryFile) ||
@@ -55,6 +55,7 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
   if (config.content.kind === "CATSYSTEM2_PROJECT") {validateCatSystem2Files(files);}
   if (config.content.kind === "ARTEMIS_PROJECT") {validateArtemisFiles(files);}
   if (config.content.kind === "YURIS_PROJECT") {validateYurisFiles(files);}
+  if (config.content.kind === "RENPY_PROJECT") {validateRenpyFiles(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -83,6 +84,16 @@ export function validateYurisFiles(files: readonly RuntimeContentFile[]): void {
   );
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasContent) {
     configurationFailure("RUNTIME_YURIS_PROJECT_INVALID");
+  }
+}
+
+export function validateRenpyFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasGameContent = files.some(file =>
+    file.sizeBytes > 0 && /^game\/.+\.(?:rpa|rpi|rpyc|rpy|rpymc|rpym)$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasGameContent) {
+    configurationFailure("RUNTIME_RENPY_PROJECT_INVALID");
   }
 }
 

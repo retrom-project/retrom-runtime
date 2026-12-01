@@ -2,7 +2,10 @@ import {afterEach, expect, it, vi} from "vitest";
 import {rangePolicy} from "../provider/content-policies.js";
 import {contentHash} from "../runtime/identity.js";
 import {CatSystem2Content} from "./content.js";
-import {MAX_READ_BYTES} from "../content-io/source.js";
+import {BLOCK_BYTES, MAX_READ_BYTES} from "../content-io/source.js";
+import {BlockPool, type BlockObject} from "../content-io/block-pool.js";
+import {DEFAULT_FETCH_POLICY} from "../content-io/fetch-policy.js";
+import {RangeReader} from "../content-io/range-reader.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {bindTargetContent} from "../provider/target-content.js";
 import {catsystem2Target} from "../providers/retrom-runtime/catsystem2-declaration.js";
@@ -117,4 +120,40 @@ it.each(["changed digest", "case collision", "external origin"]) ("rejects an in
   await expect(f.content.load(indexURL, issue === "changed digest" ? treeDigest() : treeDigest(entries))).rejects.toThrow();
   expect(f.open).not.toHaveBeenCalled();
   await f.content.close();
+});
+
+it("probes .int archive headers with a bounded 256 KiB fetch policy instead of 2-5 MiB cold-start amplification", async () => {
+  expect(catsystem2Target.fetchPolicy).toEqual({smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+  const policy = catsystem2Target.fetchPolicy ?? DEFAULT_FETCH_POLICY;
+  const loadedBytes: number[] = [];
+  const pool = new BlockPool(0, undefined, undefined, undefined, {
+    policy,
+    local: async () => null,
+    load: async (_object, window) => {loadedBytes.push(window.length); return new Uint8Array(window.length);},
+  });
+  const sizes = [1024 * 1024, 3 * 1024 * 1024, 5 * 1024 * 1024, 12 * 1024 * 1024];
+  const readers = sizes.map((sizeBytes, index) => {
+    const object: BlockObject = {
+      key: `archive-${index}`,
+      state: {generation: "one", pinnedEtag: null, revoked: false},
+      source: {
+        identity: {kind: "INDEX_ENTRY", projectDigest: "a".repeat(64), logicalPath: `pack${index}.int`},
+        sizeBytes, url: `https://example.test/pack${index}.int`, purpose: "GAME",
+        transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
+      },
+    };
+    return new RangeReader(`r-${index}`, object, pool);
+  });
+  try {
+    for (const reader of readers) {
+      await reader.readInto(0, new Uint8Array(8));
+      await reader.readInto(8, new Uint8Array(4096));
+    }
+    for (let i = 0; i < 20; i++) {await Promise.resolve();}
+    expect(loadedBytes).toEqual([BLOCK_BYTES, BLOCK_BYTES, BLOCK_BYTES, BLOCK_BYTES]);
+    expect(pool.stats.lruBytes).toBe(4 * BLOCK_BYTES);
+  } finally {
+    await Promise.all(readers.map(reader => reader.close()));
+    pool.close();
+  }
 });

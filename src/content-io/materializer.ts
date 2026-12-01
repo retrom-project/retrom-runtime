@@ -6,6 +6,7 @@ import {checkSignal, combineSignals} from "./abort.js";
 import {BlockPool, type BlockObject} from "./block-pool.js";
 import {createContentHasher, hashBytes} from "./bounded-stream.js";
 import {ContentIOError, fail} from "./errors.js";
+import {MAX_FETCH_BYTES} from "./fetch-policy.js";
 import {SerialGate} from "./gate.js";
 import {fetchWholeStream} from "./http.js";
 import {ContentProgress, type PreparationProgress} from "./progress.js";
@@ -132,14 +133,24 @@ export class ContentMaterializer {
     await this.blocks(object, signal, consume);
   }
   private async blocks(object: BlockObject, signal: AbortSignal, consume: (chunk: Uint8Array<ArrayBuffer>) => Promise<void>, completed?: PersistentBacking) {
+    const windowBlocks = MAX_FETCH_BYTES / BLOCK_BYTES;
+    let hotWindowEnd = -1;
     for (let offset = 0; offset < object.source.sizeBytes; offset += BLOCK_BYTES) {
-      const count = Math.min(BLOCK_BYTES, object.source.sizeBytes - offset), release = await this.pool.credits.reserve(2 * BLOCK_BYTES, "SCRATCH", signal);
+      const index = offset / BLOCK_BYTES, count = Math.min(BLOCK_BYTES, object.source.sizeBytes - offset);
+      const release = await this.pool.credits.reserve(2 * BLOCK_BYTES, "SCRATCH", signal);
       try {
-        const cached = await this.store.local(object, offset / BLOCK_BYTES, signal, true);
+        if (!completed && index < hotWindowEnd) {
+          const memory = new Uint8Array(count);
+          if (this.pool.cache.copyInto(this.pool.key(object, index), 0, memory)) {
+            await consume(memory); this.accounting.copied("MEMORY", memory.length); continue;
+          }
+        }
+        const cached = await this.store.local(object, index, signal, true);
         if (completed && (!cached || this.store.persistent(object) !== completed)) {throw new CachedReplayRequired();}
         if (cached) {await consume(cached); this.accounting.copied("PERSISTENT", cached.length); continue;}
         const bytes = new Uint8Array(count); let origin: ReadOrigin = "NETWORK";
-        await this.pool.copy(object, offset / BLOCK_BYTES, 0, bytes, () => this.pool.check(object), {signal, priority: "MATERIALIZE", copied: value => {origin = value;}});
+        await this.pool.copy(object, index, 0, bytes, () => this.pool.check(object), {signal, priority: "MATERIALIZE", copied: value => {origin = value;}});
+        hotWindowEnd = (Math.floor(index / windowBlocks) + 1) * windowBlocks;
         await consume(bytes); this.accounting.copied(origin, bytes.length);
       } finally {release();}
     }

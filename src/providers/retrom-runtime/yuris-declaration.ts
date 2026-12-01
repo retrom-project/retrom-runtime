@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {rangePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {yurisTextEncodings} from "../../yuris/adapter.js";
 
@@ -40,6 +40,7 @@ export const yurisTarget = defineTarget({
   requiresThreads: true,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+  fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {
     type: "object",
     additionalProperties: false,

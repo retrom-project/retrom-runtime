@@ -1,6 +1,8 @@
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
 import {abortable} from "../content-io/abort.js";
+import {ContentIOError} from "../content-io/errors.js";
+import {reclaimContentCache} from "../content-io/store/reclaim.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
@@ -18,13 +20,17 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     dependencies: Dependencies = defaultDependencies): Promise<MountedRuntimeAdapter> {
   const saveCancellation = new AbortController();
   const saveSignal = content.signal ? AbortSignal.any([content.signal, saveCancellation.signal]) : saveCancellation.signal;
-  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal);
   const project = new CatSystem2Content(content);
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
+  const frameCapture = createFrameCapture(frameWindow.document, canvas, () => frameWindow.performance.now());
+  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal, {
+    isBlankFrame: frameCapture.isBlankFrame,
+    captureScreenshot: frameCapture.captureNonBlank,
+  });
   let core: CatSystem2Core, engine: CatSystem2Engine | undefined, context: AudioContext | undefined;
   let input: ReturnType<typeof installCatSystem2Input> | undefined;
   let startupWorkers: CatSystem2SceneWorkers | undefined;
-  let stopped = false, nativeClosed = false, operation = Promise.resolve();
+  let stopped = false, nativeClosed = false, paused = false, operation = Promise.resolve();
   let closing: Promise<void> | undefined, finalizing: Promise<void> | undefined;
   const frames = frameLoop(frameWindow, {
     active: () => !stopped && !nativeClosed,
@@ -36,7 +42,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (wait) {await engine!.step(count, wait, timer);}
       else if (count) {await engine!.step(count);}
       if (stopped || nativeClosed) {return false;}
-      await engine!.render(); fit();
+      await engine!.render(); fit(); frameCapture.observe();
       return true;
     },
     failure: error => {if (!stopped) {content.onFailure?.(asError(error));}},
@@ -44,17 +50,29 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const exit = () => closing ??= (async () => {
     stopped = true; saveCancellation.abort();
     input?.close(); content.signal?.removeEventListener("abort", cancel);
-    const frame = frames.stop();
+    const frame = frames.stop(false);
     const modal = Promise.resolve().then(() => engine?.cancelHostModal?.());
     const abandonedWorkers = startupWorkers;
     startupWorkers = undefined;
     const workers = Promise.resolve().then(() => abandonedWorkers?.close());
-    const completed = await Promise.allSettled([modal, frame, operation, finalizing, project.close(), workers]);
+    let projectClosed: Promise<void> | undefined;
+    const closeProject = () => projectClosed ??= project.close();
+    let drainTimer: ReturnType<typeof setTimeout> | undefined;
+    if (!engine) {void closeProject().catch(() => {});}
+    else {drainTimer = setTimeout(() => {void closeProject().catch(() => {});}, 3000);}
+    const completed = await Promise.allSettled([modal, frame, operation, finalizing, workers]);
+    if (drainTimer !== undefined) {clearTimeout(drainTimer);}
+    const contentAborted = Boolean(projectClosed || content.signal?.aborted);
+    let disposeError: unknown;
     try {
       if (engine) {await engine.dispose();}
       else {await context?.close();}
-    } finally {surface.remove();}
-    const failed = completed.find(result => result.status === "rejected");
+    } catch (error) {
+      if (!contentAborted || !isContentAbortedOnly(error)) {disposeError = error;}
+    } finally {frameCapture.dispose(); surface.remove();}
+    const projectResult = await Promise.allSettled([closeProject()]);
+    if (disposeError) {throw disposeError;}
+    const failed = [...completed, ...projectResult].find(result => result.status === "rejected");
     if (failed) {throw failed.reason;}
   })();
   const cancel = () => {void exit().catch(error => content.onFailure?.(asError(error)));};
@@ -62,13 +80,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     if (stopped || nativeClosed) {return;}
     nativeClosed = true;
     input?.close();
-    const active = engine, frame = frames.stop();
+    const active = engine, frame = frames.stop(false);
     finalizing = Promise.all([frame, operation]).then(async () => {
       if (stopped) {return;}
       if (!active || !saves.availability(active).available) {reportExit(); return;}
       try {
         const checkpoint = await saves.export(active);
-        if (!stopped) {reportExit({checkpoint, screenshot: null});}
+        const screenshot = checkpoint.screenshot && checkpoint.screenshot !== "UNCHANGED" ? checkpoint.screenshot : null;
+        if (!stopped) {reportExit({checkpoint, screenshot});}
       } catch (error) {
         if (!stopped) {content.onFailure?.(asError(error));}
       }
@@ -79,7 +98,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       await frames.stop();
       if (stopped || nativeClosed || !engine) {throw new Error("RUNTIME_CATSYSTEM2_STOPPED");}
       try {return await run(engine);}
-      finally {if (!stopped && !nativeClosed) {frames.start();}}
+      finally {if (!stopped && !nativeClosed && !paused) {frames.start();}}
     });
     operation = result.then(() => {}, () => {});
     return result;
@@ -115,6 +134,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
       frameSource: {now: () => frameWindow.performance.now()},
+      reclaimStorage: ({targetBytes}) => reclaimContentCache({targetBytes, signal: saveSignal}),
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
     if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
         typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
@@ -126,7 +146,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     await engine.initialize({gameSave: saves.gameSave, signal: saveSignal});
     saveSignal.throwIfAborted();
     saves.restored(engine);
-    await engine.render(); fit();
+    await engine.render(); fit(); frameCapture.observe(true);
     input = installCatSystem2Input(frameWindow, canvas, engine);
     content.signal?.addEventListener("abort", cancel, {once: true});
     content.signal?.throwIfAborted();
@@ -153,13 +173,124 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
     }, "image/png"))),
     setInputFilter: async policy => input?.suppress(policy?.suppressInput === true),
-    pause: async () => {await frames.stop();},
-    resume: async () => frames.start(),
+    pause: async () => {paused = true; await frames.stop();},
+    resume: async () => {paused = false; frames.start();},
     setVolume: null,
   };
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
+
+const MAX_SCREENSHOT_BYTES = 16 * 1024 * 1024;
+const INITIAL_VISIBLE_INTERVAL_MS = 400;
+const REFRESH_VISIBLE_INTERVAL_MS = 4000;
+const MAX_LAST_VISIBLE_WIDTH = 640;
+
+function validPngBlob(blob: Blob | null): blob is Blob {
+  return Object.prototype.toString.call(blob) === "[object Blob]" &&
+    blob!.size > 0 && blob!.size <= MAX_SCREENSHOT_BYTES && blob!.type === "image/png";
+}
+
+function canvasToPng(source: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise(resolve => {
+    try {
+      source.toBlob(blob => resolve(validPngBlob(blob) ? blob : null), "image/png");
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: () => number) {
+  let sampleCanvas: HTMLCanvasElement | undefined;
+  let sampleContext: CanvasRenderingContext2D | null | undefined;
+  let lastVisibleCanvas: HTMLCanvasElement | undefined;
+  let lastVisibleContext: CanvasRenderingContext2D | null | undefined;
+  let hasLastVisible = false;
+  let lastSampleAt = -Infinity;
+
+  const maxChannel = (): number | null => {
+    if (canvas.width <= 0 || canvas.height <= 0) {return null;}
+    try {
+      if (sampleContext === undefined) {
+        sampleCanvas = document.createElement("canvas");
+        sampleCanvas.width = 16; sampleCanvas.height = 9;
+        sampleContext = sampleCanvas.getContext("2d", {willReadFrequently: true});
+      }
+      if (!sampleContext) {return null;}
+      sampleContext.clearRect(0, 0, 16, 9);
+      sampleContext.drawImage(canvas, 0, 0, 16, 9);
+      const pixels = sampleContext.getImageData(0, 0, 16, 9).data;
+      let peak = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > peak) {peak = pixels[i];}
+        if (pixels[i + 1] > peak) {peak = pixels[i + 1];}
+        if (pixels[i + 2] > peak) {peak = pixels[i + 2];}
+      }
+      return peak;
+    } catch {
+      return null;
+    }
+  };
+
+  const observe = (force = false) => {
+    if (canvas.width <= 0 || canvas.height <= 0) {return;}
+    const timestamp = now();
+    const interval = hasLastVisible ? REFRESH_VISIBLE_INTERVAL_MS : INITIAL_VISIBLE_INTERVAL_MS;
+    if (!force && timestamp - lastSampleAt < interval) {return;}
+    lastSampleAt = timestamp;
+    const peak = maxChannel();
+    if (peak === null || peak <= 4 || (hasLastVisible && peak <= 24)) {return;}
+    try {
+      if (lastVisibleContext === undefined) {
+        lastVisibleCanvas = document.createElement("canvas");
+        lastVisibleContext = lastVisibleCanvas.getContext("2d");
+      }
+      if (!lastVisibleCanvas || !lastVisibleContext) {return;}
+      const scale = canvas.width > MAX_LAST_VISIBLE_WIDTH ? MAX_LAST_VISIBLE_WIDTH / canvas.width : 1;
+      const targetWidth = Math.max(1, Math.round(canvas.width * scale));
+      const targetHeight = Math.max(1, Math.round(canvas.height * scale));
+      if (lastVisibleCanvas.width !== targetWidth || lastVisibleCanvas.height !== targetHeight) {
+        lastVisibleCanvas.width = targetWidth;
+        lastVisibleCanvas.height = targetHeight;
+      }
+      lastVisibleContext.clearRect(0, 0, targetWidth, targetHeight);
+      lastVisibleContext.drawImage(canvas, 0, 0, targetWidth, targetHeight);
+      hasLastVisible = true;
+    } catch {
+      // Ignore transient canvas readback failures.
+    }
+  };
+
+  return {
+    observe,
+    isBlankFrame: () => {
+      const peak = maxChannel();
+      return peak !== null && peak <= 4;
+    },
+    captureNonBlank: async (): Promise<Blob | null> => {
+      const peak = maxChannel();
+      if (peak === null) {return null;}
+      if (peak > 4) {return canvasToPng(canvas);}
+      if (hasLastVisible && lastVisibleCanvas) {return canvasToPng(lastVisibleCanvas);}
+      return null;
+    },
+    dispose: () => {
+      hasLastVisible = false;
+      if (sampleCanvas) {sampleCanvas.width = 0; sampleCanvas.height = 0;}
+      if (lastVisibleCanvas) {lastVisibleCanvas.width = 0; lastVisibleCanvas.height = 0;}
+    },
+  };
+}
+
+function isContentAbortedOnly(error: unknown): boolean {
+  if (error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
+  if (error && typeof error === "object" && (error as {name?: unknown}).name === "AggregateError") {
+    const errors = (error as {errors?: unknown}).errors;
+    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isContentAbortedOnly(entry));
+  }
+  return false;
+}
 
 function createSurface(document: Document) {
   const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");
@@ -186,7 +317,7 @@ function createSurface(document: Document) {
 function frameLoop(win: Window, options: {active(): boolean; beginWait(): object | null;
   sampleWait(wait: object): number | null; suspend(): void;
   frame(steps: number, wait: object | null, timer: number | null): Promise<boolean>; failure(error: unknown): void}) {
-  let running = false, request: number | null = null, current = Promise.resolve();
+  let running = false, inFlight = false, request: number | null = null, current = Promise.resolve();
   let previous: number | null = null, elapsed = 0, count = 1;
   let wait: object | null = null;
   const schedule = () => {wait = options.beginWait(); request = win.requestAnimationFrame(frame);};
@@ -201,21 +332,27 @@ function frameLoop(win: Window, options: {active(): boolean; beginWait(): object
     const steps = Math.min(6, Math.floor(elapsed));
     elapsed -= steps;
     const returnedWait = wait; wait = null;
+    inFlight = true;
     current = options.frame(steps, returnedWait, timer).then(presented => {
+      inFlight = false;
       if (presented) {count++;}
       if (running && options.active()) {schedule();}
-    }).catch(options.failure);
+    }, error => {
+      inFlight = false;
+      options.failure(error);
+    });
   };
   return {
     start: () => {
       if (running || !options.active()) {return;}
-      running = true; previous = null; elapsed = 0; schedule();
+      running = true; previous = null; elapsed = 0;
+      if (!inFlight) {schedule();}
     },
-    stop: () => {
+    stop: (suspend = true) => {
       running = false;
       if (request !== null) {win.cancelAnimationFrame(request); request = null;}
       wait = null;
-      return current.then(() => options.suspend());
+      return suspend ? current.then(() => {if (options.active()) {options.suspend();}}) : current;
     },
     get count() {return count;},
   };

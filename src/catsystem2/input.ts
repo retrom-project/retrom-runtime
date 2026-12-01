@@ -57,6 +57,10 @@ function padInput() {
   };
 }
 
+function isBrowserDevToolsKey(event: KeyboardEvent) {
+  return event.code === "F12" || event.key === "F12" || event.keyCode === 123;
+}
+
 function padKeyboardKeys(pad: CatSystem2Pad | undefined) {
   const keys = new Set<number>();
   if (pad) {
@@ -78,7 +82,7 @@ export function installCatSystem2Input(frameWindow: Window, canvas: HTMLCanvasEl
   const pad = padInput();
   const release = () => {pad.reset(); devices().releaseAll();};
   const key = (event: KeyboardEvent, down: boolean) => {
-    if (suppressed || event.defaultPrevented || !devices().acceptsKeyboard(event)) {return;}
+    if (suppressed || event.defaultPrevented || isBrowserDevToolsKey(event) || !devices().acceptsKeyboard(event)) {return;}
     event.preventDefault();
     devices().keyboard(event, down);
   };

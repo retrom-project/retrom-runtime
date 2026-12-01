@@ -4,7 +4,11 @@ import {wasmEnvelope} from "../../../tests/provider-fixtures.js";
 import {bootstrapContentSession} from "../../content-io/bootstrap.js";
 import type {ContentSessionClient} from "../../content-io/client.js";
 import {ContentIOError} from "../../content-io/errors.js";
+import {BLOCK_BYTES} from "../../content-io/source.js";
+import type {TargetDeclaration} from "../../provider/declarations.js";
+import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {ProviderContentPreload} from "../../provider/content-preload.js";
+import {retromRuntimeProviderDefinition} from "./catalog.js";
 import {createRuntime} from "./module.js";
 import {mountTargetAdapter} from "./target-adapter.js";
 vi.mock("./target-adapter.js", () => ({mountTargetAdapter: vi.fn()}));
@@ -114,3 +118,28 @@ it.each(["ABI_MISMATCH", "CHECKSUM_MISMATCH"] as const)("[BR-12] UNIT/provider-b
   await expect(player.mount(document.createElement("div"))).rejects.toThrow(name);
   expect(mountTargetAdapter).not.toHaveBeenCalled(); expect(player.getState()).toBe("FAILED"); await player.exit();
 });
+
+it.each(["artemis", "bgi", "catsystem2", "kirikiri2-kag", "onscripter-yuri", "renpy", "siglus", "yuris"] as const)(
+  "declares and forwards the bounded 256 KiB fetchPolicy when bootstrapping %s",
+  async targetId => {
+    sessionFixture();
+    const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === targetId)!;
+    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+    const owner = new ProviderContentOwner(vi.fn());
+    const envelope = wasmEnvelope();
+    await owner.start(target, {...envelope, resources: [{role: "game", ordinal: 0, kind: "FILE_TREE",
+      indexUrl: "https://example.test/index.json", contentDigest: "a".repeat(64)}]}, {});
+    expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({
+      fetchPolicy: {smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES},
+    }));
+    await owner.close();
+  },
+);
+
+it.each(["play-ps2", "ppsspp"] as const)(
+  "keeps default 2 MiB / 5 MiB fetchPolicy for sequential disc target %s",
+  targetId => {
+    const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === targetId)!;
+    expect(target.fetchPolicy).toBeUndefined();
+  },
+);

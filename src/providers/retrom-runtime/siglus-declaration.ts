@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {rangePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 
 export const siglusAdapter = defineAdapter({
@@ -16,6 +16,7 @@ export const siglusTarget = defineTarget({
   hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: false,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {type: "object", additionalProperties: false, required: ["language"],
     properties: {language: {type: "string", enum: ["chs", "original"]}}},
   videoModes: ["original", "pixel", "smooth"],

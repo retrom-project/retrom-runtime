@@ -1,4 +1,5 @@
 import type {ContentInputPolicyV1, ManagedInputPolicyV1} from "../../contracts/content-io/v1/content-io.js";
+import {validateFetchPolicy, type FetchPolicy} from "../content-io/fetch-policy.js";
 import {validateContentPolicies, validateManagedPolicy} from "../content-io/policy.js";
 import {contentBoundaries} from "./content-policies.js";
 export type ResourceKind =
@@ -118,6 +119,7 @@ export type TargetDeclaration = {
   inputs: readonly TargetInputDeclaration[];
   contentIO: Readonly<Record<string, ContentInputPolicyV1>>;
   contentMembers?: Readonly<Record<string, Readonly<Record<string, ManagedInputPolicyV1>>>>;
+  fetchPolicy?: Partial<FetchPolicy>;
   checkpointMaxBytes: number | null;
   assetPaths: readonly string[];
   /** Packaged core bytes used for save identity. Empty when the engine belongs to game content. */
@@ -158,10 +160,12 @@ export function defineTarget<const Definition extends TargetDeclaration>(definit
     if (!(role in contentIO) || !("bridge" in contentIO[role])) {throw new Error("PROVIDER_CONTENT_POLICY_INVALID");}
     return [role, Object.freeze(Object.fromEntries(Object.entries(members).map(([name, policy]) => [name, validateManagedPolicy(policy)])))];
   }));
+  const fetchPolicy = definition.fetchPolicy === undefined ? undefined : validateFetchPolicy(definition.fetchPolicy);
   const policies=Object.values(contentIO), assets=[...definition.assetPaths];
   if(policies.some(policy=>"bridge" in policy)){assets.push("assets/content-io/worker.mjs");}
   if(policies.some(policy=>"bridge" in policy && policy.bridge==="SYNC_WORKER")){assets.push("assets/content-io/sync-client.mjs");}
-  return {...definition, contentIO, contentMembers: Object.freeze(contentMembers), assetPaths:Object.freeze([...new Set(assets)])};
+  return {...definition, contentIO, contentMembers: Object.freeze(contentMembers),
+    ...(fetchPolicy ? {fetchPolicy} : {}), assetPaths:Object.freeze([...new Set(assets)])};
 }
 
 export function defineProvider<const Definition extends ProviderDefinition>(definition: Definition): Definition {

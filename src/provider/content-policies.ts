@@ -1,5 +1,13 @@
 import type {ContentInputPolicyV1, ManagedInputPolicyV1} from "../../contracts/content-io/v1/content-io.js";
+import type {FetchPolicy} from "../content-io/fetch-policy.js";
 import {contentLimits as limits} from "../content-io/limits.js";
+import {BLOCK_BYTES} from "../content-io/source.js";
+
+/** Bounded 256 KiB Range fetch policy for multi-archive / random-read visual novel engines. */
+export const archiveFetchPolicy: FetchPolicy = Object.freeze({
+  smallFileThresholdBytes: BLOCK_BYTES,
+  networkWindowBytes: BLOCK_BYTES,
+});
 
 export const contentBoundaries = Object.freeze({
   "j2me-loader": "src/j2me/adapter.ts",

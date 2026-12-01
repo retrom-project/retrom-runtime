@@ -4,7 +4,7 @@ import {checkSignal} from "./abort.js";
 import {BufferCredits} from "./credits.js";
 import {ContentIOError, fail, toContentIOError} from "./errors.js";
 import {blockRange, fetchRangeBlock, type ContentObjectState} from "./http.js";
-import {fetchWindow, nextFetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
+import {MAX_FETCH_BYTES, fetchWindow, nextFetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
 import {BLOCK_BYTES} from "./source.js";
 import {ByteLRU} from "./lru.js";
 import {BlockScheduler, type ReadProgress} from "./scheduler.js";
@@ -64,7 +64,10 @@ export class BlockPool {
     const range = blockRange(object.source, index);
     const generation = object.state.generation, length = destination.byteLength;
     if (this.cache.copyInto(this.key(object, index), offset, destination)) {options.copied?.("MEMORY", length); return;}
-    const window = this.windows ? fetchWindow(object.source.sizeBytes, index, this.windows.policy) : undefined;
+    const windowPolicy = this.windows && options.priority === "MATERIALIZE"
+      ? {smallFileThresholdBytes: this.windows.policy.smallFileThresholdBytes, networkWindowBytes: MAX_FETCH_BYTES}
+      : this.windows?.policy;
+    const window = windowPolicy ? fetchWindow(object.source.sizeBytes, index, windowPolicy) : undefined;
     const taskKey = this.taskKey(object, index, window);
     // Join an existing physical request before local I/O can delay promotion or cancellation ownership.
     if (!this.scheduler.has(taskKey) && this.windows && await this.local(object, index, offset, destination, guard, options)) {return;}

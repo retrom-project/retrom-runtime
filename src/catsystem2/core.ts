@@ -18,7 +18,7 @@ export type CatSystem2Engine = {
   readonly storageNamespace: string | undefined;
   readonly importedGameSaveRevision: string | null;
   initialize(options: {gameSave: readonly CatSystem2SaveFile[] | null; signal: AbortSignal}): Promise<void>;
-  gameSaveStatus(): {progress: boolean; revision: string; busy?: boolean};
+  gameSaveStatus(): {progress: boolean; revision: string; slotRevision?: string; busy?: boolean};
   exportGameSave(options?: {signal?: AbortSignal}): Promise<{files: readonly CatSystem2SaveFile[]; revision: string} | null>;
   cancelHostModal(): void;
   dispose(): Promise<void>;
@@ -34,7 +34,8 @@ type Game = {open(): Promise<void>};
 export type CatSystem2SceneWorkers = {close(): void};
 type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
   audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean;
-  sceneWorkers?: CatSystem2SceneWorkers; frameSource: {now(): number}; onClosed(): void};
+  sceneWorkers?: CatSystem2SceneWorkers; frameSource: {now(): number};
+  reclaimStorage?: (request: {targetBytes: number}) => Promise<unknown>; onClosed(): void};
 
 export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;

@@ -40,7 +40,7 @@ export class ProviderContentOwner {
           (loaded, total) => {task?.progress(loaded, total); report(loaded, total);}));
       }
       session = await withStartupTask(startup, "ENVIRONMENT", () => bootstrapContentSession({runtimeBaseURL, assetIndex: index, storageOrigin: location.origin,
-        allowedOrigins: [...origins], signal: this.controller.signal, onFailure: this.failure, onDiagnostic: this.diagnostic,
+        allowedOrigins: [...origins], ...(target.fetchPolicy ? {fetchPolicy: target.fetchPolicy} : {}), signal: this.controller.signal, onFailure: this.failure, onDiagnostic: this.diagnostic,
         onNetwork: state => {if (!this.stopped) {this.network(state);}}}));
     } catch (error) {if (this.stopped) {throw new DOMException("Aborted", "AbortError");} throw error;}
     if (this.stopped) {await session.close(); throw new DOMException("Aborted", "AbortError");}

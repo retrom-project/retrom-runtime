@@ -3,8 +3,9 @@ import {rangePolicy} from "../provider/content-policies.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
 import {contentHash} from "../runtime/identity.js";
 import {mountCatSystem2} from "./adapter.js";
-import type {CatSystem2Core} from "./core.js";
+import type {CatSystem2Core, CatSystem2Engine} from "./core.js";
 import {catsystem2GameSaveFormat, decodeCatSystem2GameSave, encodeCatSystem2GameSave} from "./game-save.js";
+import {catSystem2NativeSaves} from "./native-saves.js";
 
 const index = {schemaVersion: 1, files: [{path: "game.exe", sizeBytes: 10, sha256: "a".repeat(64),
   mediaType: "application/octet-stream", url: "/fixture/game.exe"}]};
@@ -23,7 +24,7 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(index)));
   const input = {configuration: {keys: {enableJoypad: 1}}, gamepad: vi.fn(), releaseAll: vi.fn(),
     acceptsKeyboard: vi.fn(() => true), keyboard: vi.fn()};
-  const native = {progress: false, revision: "0", busy: false};
+  const native = {progress: false, revision: "0", slotRevision: "0", busy: false};
   const seeded = {revision: null as string | null};
   const nativeFiles = [{...slot}];
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
@@ -323,5 +324,329 @@ it("uses only the game's keyboard input for a pad with native joypad preference 
   expect(physical.code).toBe("Enter");
   expect(released.code).not.toBe(physical.code);
   expect(released.keyCode).toBe(13);
+  await player.exit();
+});
+
+it("marks savegen-only exports screenshot UNCHANGED while capturing screenshots for new or updated player slots", async () => {
+  const f = fixture(), player = await f.mount();
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile});
+  Object.assign(f.native, {progress: true, revision: "slot-1"});
+  const first = await player.checkpoint({intent: "EXPORT"});
+  expect(first.screenshot).toBeUndefined();
+  await player.acknowledgeCheckpoint?.(first);
+
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "index-only"});
+  const indexOnly = await player.checkpoint({intent: "EXPORT"});
+  expect(indexOnly.screenshot).toBe("UNCHANGED");
+  await player.acknowledgeCheckpoint?.(indexOnly);
+
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 99)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 3)});
+  Object.assign(f.native, {revision: "slot-2"});
+  const updatedSlot = await player.checkpoint({intent: "EXPORT"});
+  expect(updatedSlot.screenshot).toBeUndefined();
+  await player.exit();
+
+  const restored = fixture();
+  restored.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(restored.native, {progress: true, revision: "boot-index-write"});
+    restored.seeded.revision = "restored-seed";
+    restored.nativeFiles.splice(0, restored.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 9)});
+  });
+  const resumed = await restored.mount(encodeCatSystem2GameSave(contentDigest, [slot, indexFile]));
+  const bootExport = await resumed.checkpoint({intent: "EXPORT"});
+  expect(bootExport.screenshot).toBe("UNCHANGED");
+  await resumed.exit();
+});
+
+it("does not intercept F12 browser DevTools key so boss-key minimize cannot freeze games", async () => {
+  const f = fixture(), player = await f.mount();
+  const down = new KeyboardEvent("keydown", {code: "F12", key: "F12", keyCode: 123, cancelable: true});
+  const up = new KeyboardEvent("keyup", {code: "F12", key: "F12", keyCode: 123, cancelable: true});
+  window.document.dispatchEvent(down);
+  window.document.dispatchEvent(up);
+  expect(down.defaultPrevented).toBe(false);
+  expect(up.defaultPrevented).toBe(false);
+  expect(f.input.keyboard).not.toHaveBeenCalled();
+  await player.exit();
+});
+
+it("exits cleanly mid-frame with an unsettled pacing dispatch without calling suspendFramePacing", async () => {
+  const f = fixture();
+  let pendingDispatch = false;
+  let releaseStep: (() => void) | undefined;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  f.engine.step.mockImplementationOnce(async () => {
+    pendingDispatch = true;
+    await new Promise<void>(resolve => {releaseStep = resolve;});
+  });
+  f.engine.render.mockImplementation(async () => {pendingDispatch = false;});
+  f.engine.suspendFramePacing.mockImplementation(() => {
+    if (pendingDispatch) {throw new Error("Native pacing suspension requires a settled dispatch");}
+  });
+  const player = await f.mount();
+  await f.tick(16);
+  expect(pendingDispatch).toBe(true);
+  const exiting = player.exit();
+  releaseStep?.();
+  await expect(exiting).resolves.toBeUndefined();
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});
+
+it("keeps mounted content readable during engine.dispose() teardown before closing project readers", async () => {
+  const f = fixture();
+  let mountedFile: {read(offset: number, count: number): Promise<Uint8Array>} | undefined;
+  let closed = false;
+  f.session.open.mockResolvedValue({id: "r1", size: 10, read: vi.fn(async () => new Uint8Array(10)), close: vi.fn(async () => {closed = true;})});
+  const OrigRangeFile = f.modules.RangeFile;
+  f.modules.RangeFile = class extends (OrigRangeFile as new (...args: unknown[]) => object) {
+    constructor(size: number, read: (offset: number, count: number) => Promise<Uint8Array>) {
+      super(size, read);
+      mountedFile = {read};
+    }
+  } as unknown as CatSystem2Core["RangeFile"];
+  f.engine.dispose.mockImplementationOnce(async () => {
+    expect(closed).toBe(false);
+    const bytes = await mountedFile!.read(0, 0);
+    expect(bytes.byteLength).toBe(0);
+  });
+  const player = await f.mount();
+  await expect(player.exit()).resolves.toBeUndefined();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+  await expect(mountedFile!.read(0, 0)).rejects.toThrow("CONTENT_IO_ABORTED");
+});
+
+it("does not call suspendFramePacing when exit interrupts an in-flight pause or screenshot", async () => {
+  const f = fixture();
+  let pendingDispatch = false;
+  let releaseStep: (() => void) | undefined;
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  f.engine.step.mockImplementationOnce(async () => {
+    pendingDispatch = true;
+    await new Promise<void>(resolve => {releaseStep = resolve;});
+  });
+  f.engine.render.mockImplementation(async () => {pendingDispatch = false;});
+  f.engine.suspendFramePacing.mockImplementation(() => {
+    if (pendingDispatch) {throw new Error("Native pacing suspension requires a settled dispatch");}
+  });
+  const player = await f.mount();
+  await f.tick(16);
+  const pausing = player.pause?.();
+  const exiting = player.exit();
+  releaseStep?.();
+  await Promise.all([pausing, exiting]);
+  expect(f.engine.suspendFramePacing).not.toHaveBeenCalled();
+  expect(f.engine.dispose).toHaveBeenCalledOnce();
+});
+
+it("keeps the frame loop paused after taking a screenshot while paused", async () => {
+  const f = fixture();
+  f.engine.beginFrameWait.mockImplementation(() => Object.freeze({}));
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(callback => callback(new Blob([Uint8Array.of(1)], {type: "image/png"})));
+  const player = await f.mount();
+  await player.pause?.();
+  const waitsAfterPause = f.engine.beginFrameWait.mock.calls.length;
+  await expect(player.screenshot()).resolves.toBeInstanceOf(Blob);
+  expect(f.engine.beginFrameWait).toHaveBeenCalledTimes(waitsAfterPause);
+  await player.exit();
+});
+
+it("does not export stale local IndexedDB saves or savegen-only boot writes on a fresh launch until a player slot changes", async () => {
+  const f = fixture();
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  // Simulate pre-existing IndexedDB slots loaded by NativeGameSaveProgress.fromLocal() on restore === null.
+  f.engine.initialize.mockImplementationOnce(async () => {
+    Object.assign(f.native, {progress: true, revision: "0", slotRevision: "0"});
+    f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile});
+  });
+  const player = await f.mount(null);
+  expect(f.construct.mock.lastCall?.[0]).toMatchObject({reclaimStorage: expect.any(Function)});
+
+  // At boot (black screen): pre-existing local state must NOT create a new Retrom save.
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "UNCHANGED", save: saveControls});
+  await expect(player.checkpoint({intent: "EXPORT"})).rejects.toThrow("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
+
+  // Boot/transition savegen.dat writes before any slot save in this session must STILL stay UNCHANGED.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "1", slotRevision: "0"});
+  expect(player.getCheckpointAvailability()).toEqual({available: false, blocker: "UNCHANGED", save: saveControls});
+
+  // Once the player writes a slot in this session, export becomes available and captures a fresh screenshot.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 42)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)});
+  Object.assign(f.native, {revision: "2", slotRevision: "1"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "2", save: saveControls});
+  const first = await player.checkpoint({intent: "EXPORT"});
+  expect(first.screenshot).toBeUndefined();
+  await player.acknowledgeCheckpoint?.(first);
+
+  // Subsequent savegen.dat-only writes DO sync to the session save while preserving its screenshot.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 42)}, {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 3)});
+  Object.assign(f.native, {revision: "3", slotRevision: "1"});
+  expect(player.getCheckpointAvailability()).toEqual({available: true, blocker: null, revision: "3", save: saveControls});
+  const indexAfterSave = await player.checkpoint({intent: "EXPORT"});
+  expect(indexAfterSave.screenshot).toBe("UNCHANGED");
+  await player.exit();
+});
+
+it("preserves non-black save screenshots across black fade-out auto/suspend saves and heals blank first captures", async () => {
+  const controller = new AbortController();
+  let blank = true;
+  const indexFile = {path: "savegen.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 1), createdMs: 1, accessedMs: 2, modifiedMs: 3, attributes: 0x80};
+  const state = {progress: false, revision: "0", slotRevision: "0"};
+  const files = [{...slot}, {...indexFile}];
+  const engine = {
+    importedGameSaveRevision: null,
+    gameSaveStatus: () => ({...state}),
+    exportGameSave: async () => state.progress ? {files: files.map(f => ({...f})), revision: state.revision} : null,
+  } as unknown as CatSystem2Engine;
+  const saves = catSystem2NativeSaves(contentDigest, null, controller.signal, {isBlankFrame: () => blank});
+  saves.restored(engine);
+
+  // First auto-save fires on a black transition frame.
+  Object.assign(state, {progress: true, revision: "1", slotRevision: "1"});
+  const firstBlank = await saves.export(engine);
+  expect(firstBlank.screenshot).toBeUndefined();
+  saves.acknowledge(firstBlank);
+
+  // Once gameplay is visible (non-blank), even a savegen.dat update heals the blank first screenshot.
+  blank = false;
+  files[1] = {...indexFile, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 2)};
+  Object.assign(state, {revision: "2", slotRevision: "1"});
+  const healed = await saves.export(engine);
+  expect(healed.screenshot).toBeUndefined();
+  saves.acknowledge(healed);
+
+  // Later fade-to-black suspend/auto-save slot write must NOT overwrite the real screenshot with black.
+  blank = true;
+  files[0] = {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 77)};
+  Object.assign(state, {revision: "3", slotRevision: "2"});
+  const fadeOutSave = await saves.export(engine);
+  expect(fadeOutSave.screenshot).toBe("UNCHANGED");
+  saves.acknowledge(fadeOutSave);
+
+  // A subsequent manual save on a visible screen updates the screenshot normally.
+  blank = false;
+  files[0] = {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 88)};
+  Object.assign(state, {revision: "4", slotRevision: "3"});
+  const visibleSave = await saves.export(engine);
+  expect(visibleSave.screenshot).toBeUndefined();
+});
+
+function stubFrameCaptureCanvas(initialLuma: number) {
+  const state = {luma: initialLuma, nowMs: 1000, getImageDataCalls: 0, lastVisibleSize: null as [number, number] | null, playerCanvas: null as HTMLCanvasElement | null};
+  const drawnSnapshots = new WeakMap<HTMLCanvasElement, number>();
+  vi.spyOn(window.performance, "now").mockImplementation(() => state.nowMs);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== "2d") {return null;}
+    return {
+      clearRect: vi.fn(),
+      drawImage: vi.fn((source: HTMLCanvasElement) => {
+        drawnSnapshots.set(this, source === state.playerCanvas ? state.luma : (drawnSnapshots.get(source) ?? 0));
+        if (this !== state.playerCanvas && this.width > 16) {state.lastVisibleSize = [this.width, this.height];}
+      }),
+      getImageData: vi.fn(() => {
+        state.getImageDataCalls++;
+        const v = drawnSnapshots.get(this) ?? 0;
+        const data = new Uint8ClampedArray(16 * 9 * 4);
+        for (let i = 0; i < data.length; i += 4) {data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;}
+        return {data} as ImageData;
+      }),
+    } as unknown as CanvasRenderingContext2D;
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+    const tag = this === state.playerCanvas ? state.luma : (drawnSnapshots.get(this) ?? 0);
+    callback(new Blob([Uint8Array.of(137, 80, 78, 71, tag)], {type: "image/png"}));
+  });
+  return state;
+}
+
+it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to the last visible frame on black fade-out saves and exit", async () => {
+  const f = fixture();
+  const cap = stubFrameCaptureCanvas(200);
+  f.engine.render.mockImplementation(async () => {
+    if (cap.playerCanvas && cap.playerCanvas.width === 0) {cap.playerCanvas.width = 1280; cap.playerCanvas.height = 720;}
+  });
+  const player = await f.mount(null);
+  cap.playerCanvas = player.getCanvas();
+  expect(cap.playerCanvas).not.toBeNull();
+  cap.playerCanvas!.width = 1280; cap.playerCanvas!.height = 720;
+
+  // Render a bright gameplay frame (luma 180) so lastVisibleCanvas records it.
+  cap.luma = 180; cap.nowMs = 2000;
+  await f.tick(16);
+
+  // Fade through near-black (peak 12) to pitch-black (peak 0): near-black must NOT overwrite the bright cached frame.
+  cap.luma = 12; cap.nowMs = 2500;
+  await f.tick(32);
+  cap.luma = 0; cap.nowMs = 3000;
+  await f.tick(48);
+
+  // First auto-save fires on a pitch-black frame -> must attach the cached bright frame (tag 180), NOT black!
+  Object.assign(f.native, {progress: true, revision: "1", slotRevision: "1"});
+  const firstOnBlack = await player.checkpoint({intent: "EXPORT"});
+  expect(firstOnBlack.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (firstOnBlack.screenshot as Blob).arrayBuffer())[4]).toBe(180);
+  await player.acknowledgeCheckpoint?.(firstOnBlack);
+
+  // Manual save on a live visible frame (tag 210) -> attaches live canvas atomically even if canvas turns black later.
+  cap.luma = 210;
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 21)});
+  Object.assign(f.native, {revision: "2", slotRevision: "2"});
+  const manual = await player.checkpoint({intent: "EXPORT"});
+  cap.luma = 0;
+  expect(manual.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (manual.screenshot as Blob).arrayBuffer())[4]).toBe(210);
+  await player.acknowledgeCheckpoint?.(manual);
+
+  // Later fade-out save with valid existing thumbnail keeps UNCHANGED.
+  f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 22)});
+  Object.assign(f.native, {revision: "3", slotRevision: "3"});
+  const fadeOut = await player.checkpoint({intent: "EXPORT"});
+  expect(fadeOut.screenshot).toBe("UNCHANGED");
+  await player.exit();
+
+  // Separate fresh launch where the ONLY save happens during in-game EXIT on a black fade-out frame:
+  // reportExit must forward the cached non-blank frame as finalSnapshot.screenshot.
+  const f2 = fixture();
+  cap.luma = 165; cap.nowMs = 5000;
+  const player2 = await f2.mount(null);
+  cap.playerCanvas = player2.getCanvas();
+  cap.playerCanvas!.width = 1280; cap.playerCanvas!.height = 720;
+  cap.nowMs = 5500;
+  await f2.tick(16);
+  cap.luma = 0;
+  Object.assign(f2.native, {progress: true, revision: "exit-1", slotRevision: "1"});
+  f2.construct.mock.lastCall?.[0].onClosed();
+  await vi.waitFor(() => expect(f2.reportExit).toHaveBeenCalledOnce());
+  const finalSnap = f2.reportExit.mock.lastCall?.[0];
+  expect(finalSnap.screenshot).toBeInstanceOf(Blob);
+  expect(new Uint8Array(await (finalSnap.screenshot as Blob).arrayBuffer())[4]).toBe(165);
+  await player2.exit();
+});
+
+it("throttles steady-state visible-frame readbacks to 4s and bounds fallback canvas width to 640px", async () => {
+  const f = fixture();
+  const cap = stubFrameCaptureCanvas(200);
+  const player = await f.mount(null);
+  cap.playerCanvas = player.getCanvas();
+  cap.playerCanvas!.width = 1920; cap.playerCanvas!.height = 1080;
+  cap.getImageDataCalls = 0;
+
+  // First bright frame captured at 400ms+ cadence, scaled to 640x360.
+  cap.nowMs = 1500;
+  await f.tick(16);
+  expect(cap.getImageDataCalls).toBe(1);
+  expect(cap.lastVisibleSize).toEqual([640, 360]);
+
+  // Subsequent frames within 4000ms must NOT trigger GPU readbacks.
+  for (const t of [2000, 3000, 4500, 5400]) {cap.nowMs = t; await f.tick(16);}
+  expect(cap.getImageDataCalls).toBe(1);
+
+  // Once 4000ms elapses, refresh runs once.
+  cap.nowMs = 5600;
+  await f.tick(16);
+  expect(cap.getImageDataCalls).toBe(2);
   await player.exit();
 });

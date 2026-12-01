@@ -8,6 +8,8 @@ import {ContentIOError} from "./errors.js";
 import {ManagementJobs} from "./management-jobs.js";
 import {base} from "./bridge/protocol.js";
 import {ContentMaterializer} from "./materializer.js";
+import {MAX_FETCH_BYTES} from "./fetch-policy.js";
+import {BLOCK_BYTES} from "./source.js";
 import type {ContentMessageV1, MaterializeSinkV1} from "../../contracts/content-io/v1/content-io.js";
 function deferred() {let resolve!: () => void; const promise = new Promise<void>((done) => {resolve = done;}); return {promise, resolve};}
 const owners: {pool: BlockPool; store: ContentStoreManager; materializer: ContentMaterializer}[] = [];
@@ -133,4 +135,42 @@ it("[X-22] UNIT/stream-credit-failure disposes the acknowledgement deadline when
     await done; expect(jobs.stats.jobs).toBe(0); expect(vi.getTimerCount()).toBe(0);
     expect(send.mock.calls.some(([message]) => message.type === "JOB_CHUNK" || message.type === "PREPARE_OK")).toBe(false);
   } finally {jobs.close(); vi.useRealTimers();}
+});
+
+it("materializes ranged BLOB movies in 2 MiB windows and reuses fetched window blocks from ByteLRU without redundant local reads", async () => {
+  const size = 2 * MAX_FETCH_BYTES;
+  const bytes = new Uint8Array(size);
+  for (let i = 0; i < size; i += 4096) {bytes[i] = (i >>> 12) & 255;}
+  const expectedSha256 = createHash("sha256").update(bytes).digest("hex");
+  const object: BlockObject = {
+    key: "b".repeat(64),
+    state: {generation: crypto.randomUUID(), revoked: false, pinnedEtag: null},
+    source: {
+      identity: {kind: "INDEX_ENTRY", projectDigest: "c".repeat(64), logicalPath: "movie/op.webm"},
+      sizeBytes: size, url: "https://example.test/movie/op.webm", purpose: "GAME",
+      transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const windowLengths: number[] = [];
+  const pool = new BlockPool(0, undefined, undefined, async () => {}, {
+    policy: {smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES},
+    local: async () => null,
+    load: async (_object, window) => {
+      windowLengths.push(window.length);
+      return bytes.slice(window.start, window.start + window.length);
+    },
+  });
+  const store = new ContentStoreManager("https://example.test", pool.credits);
+  vi.spyOn(store, "prepare").mockResolvedValue();
+  const localSpy = vi.spyOn(store, "local").mockResolvedValue(null);
+  const materializer = new ContentMaterializer(pool, store);
+  owners.push({pool, store, materializer});
+  const result = await materializer.prepare(object, {kind: "BLOB", maxBytes: size});
+  expect(result.kind).toBe("BLOB");
+  if (result.kind !== "BLOB") {throw new Error("wrong kind");}
+  expect(result.blob.size).toBe(size);
+  expect(result.receipt.localSha256).toBe(expectedSha256);
+  expect(windowLengths).toEqual([MAX_FETCH_BYTES, MAX_FETCH_BYTES]);
+  expect(localSpy).toHaveBeenCalledTimes(2);
+  await result.release();
 });

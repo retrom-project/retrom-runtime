@@ -534,52 +534,53 @@ it("preserves non-black save screenshots across black fade-out auto/suspend save
   expect(visibleSave.screenshot).toBeUndefined();
 });
 
-it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to the last visible frame on black fade-out saves and exit", async () => {
-  const f = fixture();
-  const framePixels = {value: 200};
+function stubFrameCaptureCanvas(initialLuma: number) {
+  const state = {luma: initialLuma, nowMs: 1000, getImageDataCalls: 0, lastVisibleSize: null as [number, number] | null, playerCanvas: null as HTMLCanvasElement | null};
   const drawnSnapshots = new WeakMap<HTMLCanvasElement, number>();
-  let nowMs = 1000;
-  vi.spyOn(window.performance, "now").mockImplementation(() => nowMs);
+  vi.spyOn(window.performance, "now").mockImplementation(() => state.nowMs);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
     if (kind !== "2d") {return null;}
     return {
       clearRect: vi.fn(),
       drawImage: vi.fn((source: HTMLCanvasElement) => {
-        drawnSnapshots.set(this, source === playerCanvas ? framePixels.value : (drawnSnapshots.get(source) ?? 0));
+        drawnSnapshots.set(this, source === state.playerCanvas ? state.luma : (drawnSnapshots.get(source) ?? 0));
+        if (this !== state.playerCanvas && this.width > 16) {state.lastVisibleSize = [this.width, this.height];}
       }),
       getImageData: vi.fn(() => {
+        state.getImageDataCalls++;
         const v = drawnSnapshots.get(this) ?? 0;
         const data = new Uint8ClampedArray(16 * 9 * 4);
         for (let i = 0; i < data.length; i += 4) {data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;}
-        return {data};
+        return {data} as ImageData;
       }),
     } as unknown as CanvasRenderingContext2D;
   });
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
-    const tag = this === playerCanvas ? framePixels.value : (drawnSnapshots.get(this) ?? 0);
+    const tag = this === state.playerCanvas ? state.luma : (drawnSnapshots.get(this) ?? 0);
     callback(new Blob([Uint8Array.of(137, 80, 78, 71, tag)], {type: "image/png"}));
   });
+  return state;
+}
 
-  let playerCanvas: HTMLCanvasElement | null = null;
+it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to the last visible frame on black fade-out saves and exit", async () => {
+  const f = fixture();
+  const cap = stubFrameCaptureCanvas(200);
   f.engine.render.mockImplementation(async () => {
-    if (playerCanvas && playerCanvas.width === 0) {playerCanvas.width = 1280; playerCanvas.height = 720;}
+    if (cap.playerCanvas && cap.playerCanvas.width === 0) {cap.playerCanvas.width = 1280; cap.playerCanvas.height = 720;}
   });
   const player = await f.mount(null);
-  playerCanvas = player.getCanvas();
-  expect(playerCanvas).not.toBeNull();
-  playerCanvas!.width = 1280; playerCanvas!.height = 720;
+  cap.playerCanvas = player.getCanvas();
+  expect(cap.playerCanvas).not.toBeNull();
+  cap.playerCanvas!.width = 1280; cap.playerCanvas!.height = 720;
 
   // Render a bright gameplay frame (luma 180) so lastVisibleCanvas records it.
-  framePixels.value = 180;
-  nowMs = 2000;
+  cap.luma = 180; cap.nowMs = 2000;
   await f.tick(16);
 
   // Fade through near-black (peak 12) to pitch-black (peak 0): near-black must NOT overwrite the bright cached frame.
-  framePixels.value = 12;
-  nowMs = 2500;
+  cap.luma = 12; cap.nowMs = 2500;
   await f.tick(32);
-  framePixels.value = 0;
-  nowMs = 3000;
+  cap.luma = 0; cap.nowMs = 3000;
   await f.tick(48);
 
   // First auto-save fires on a pitch-black frame -> must attach the cached bright frame (tag 180), NOT black!
@@ -590,11 +591,11 @@ it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to 
   await player.acknowledgeCheckpoint?.(firstOnBlack);
 
   // Manual save on a live visible frame (tag 210) -> attaches live canvas atomically even if canvas turns black later.
-  framePixels.value = 210;
+  cap.luma = 210;
   f.nativeFiles.splice(0, f.nativeFiles.length, {...slot, bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 21)});
   Object.assign(f.native, {revision: "2", slotRevision: "2"});
   const manual = await player.checkpoint({intent: "EXPORT"});
-  framePixels.value = 0;
+  cap.luma = 0;
   expect(manual.screenshot).toBeInstanceOf(Blob);
   expect(new Uint8Array(await (manual.screenshot as Blob).arrayBuffer())[4]).toBe(210);
   await player.acknowledgeCheckpoint?.(manual);
@@ -609,14 +610,13 @@ it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to 
   // Separate fresh launch where the ONLY save happens during in-game EXIT on a black fade-out frame:
   // reportExit must forward the cached non-blank frame as finalSnapshot.screenshot.
   const f2 = fixture();
-  framePixels.value = 165;
-  nowMs = 5000;
+  cap.luma = 165; cap.nowMs = 5000;
   const player2 = await f2.mount(null);
-  playerCanvas = player2.getCanvas();
-  playerCanvas!.width = 1280; playerCanvas!.height = 720;
-  nowMs = 5500;
+  cap.playerCanvas = player2.getCanvas();
+  cap.playerCanvas!.width = 1280; cap.playerCanvas!.height = 720;
+  cap.nowMs = 5500;
   await f2.tick(16);
-  framePixels.value = 0;
+  cap.luma = 0;
   Object.assign(f2.native, {progress: true, revision: "exit-1", slotRevision: "1"});
   f2.construct.mock.lastCall?.[0].onClosed();
   await vi.waitFor(() => expect(f2.reportExit).toHaveBeenCalledOnce());
@@ -624,4 +624,29 @@ it("attaches an atomic non-blank PNG screenshot on checkpoint and falls back to 
   expect(finalSnap.screenshot).toBeInstanceOf(Blob);
   expect(new Uint8Array(await (finalSnap.screenshot as Blob).arrayBuffer())[4]).toBe(165);
   await player2.exit();
+});
+
+it("throttles steady-state visible-frame readbacks to 4s and bounds fallback canvas width to 640px", async () => {
+  const f = fixture();
+  const cap = stubFrameCaptureCanvas(200);
+  const player = await f.mount(null);
+  cap.playerCanvas = player.getCanvas();
+  cap.playerCanvas!.width = 1920; cap.playerCanvas!.height = 1080;
+  cap.getImageDataCalls = 0;
+
+  // First bright frame captured at 400ms+ cadence, scaled to 640x360.
+  cap.nowMs = 1500;
+  await f.tick(16);
+  expect(cap.getImageDataCalls).toBe(1);
+  expect(cap.lastVisibleSize).toEqual([640, 360]);
+
+  // Subsequent frames within 4000ms must NOT trigger GPU readbacks.
+  for (const t of [2000, 3000, 4500, 5400]) {cap.nowMs = t; await f.tick(16);}
+  expect(cap.getImageDataCalls).toBe(1);
+
+  // Once 4000ms elapses, refresh runs once.
+  cap.nowMs = 5600;
+  await f.tick(16);
+  expect(cap.getImageDataCalls).toBe(2);
+  await player.exit();
 });

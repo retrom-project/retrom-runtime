@@ -182,7 +182,9 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
 
 const MAX_SCREENSHOT_BYTES = 16 * 1024 * 1024;
-const LAST_VISIBLE_INTERVAL_MS = 400;
+const INITIAL_VISIBLE_INTERVAL_MS = 400;
+const REFRESH_VISIBLE_INTERVAL_MS = 4000;
+const MAX_LAST_VISIBLE_WIDTH = 640;
 
 function validPngBlob(blob: Blob | null): blob is Blob {
   return Object.prototype.toString.call(blob) === "[object Blob]" &&
@@ -234,7 +236,8 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
   const observe = (force = false) => {
     if (canvas.width <= 0 || canvas.height <= 0) {return;}
     const timestamp = now();
-    if (!force && timestamp - lastSampleAt < LAST_VISIBLE_INTERVAL_MS) {return;}
+    const interval = hasLastVisible ? REFRESH_VISIBLE_INTERVAL_MS : INITIAL_VISIBLE_INTERVAL_MS;
+    if (!force && timestamp - lastSampleAt < interval) {return;}
     lastSampleAt = timestamp;
     const peak = maxChannel();
     if (peak === null || peak <= 4 || (hasLastVisible && peak <= 24)) {return;}
@@ -244,12 +247,15 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
         lastVisibleContext = lastVisibleCanvas.getContext("2d");
       }
       if (!lastVisibleCanvas || !lastVisibleContext) {return;}
-      if (lastVisibleCanvas.width !== canvas.width || lastVisibleCanvas.height !== canvas.height) {
-        lastVisibleCanvas.width = canvas.width;
-        lastVisibleCanvas.height = canvas.height;
+      const scale = canvas.width > MAX_LAST_VISIBLE_WIDTH ? MAX_LAST_VISIBLE_WIDTH / canvas.width : 1;
+      const targetWidth = Math.max(1, Math.round(canvas.width * scale));
+      const targetHeight = Math.max(1, Math.round(canvas.height * scale));
+      if (lastVisibleCanvas.width !== targetWidth || lastVisibleCanvas.height !== targetHeight) {
+        lastVisibleCanvas.width = targetWidth;
+        lastVisibleCanvas.height = targetHeight;
       }
-      lastVisibleContext.clearRect(0, 0, lastVisibleCanvas.width, lastVisibleCanvas.height);
-      lastVisibleContext.drawImage(canvas, 0, 0);
+      lastVisibleContext.clearRect(0, 0, targetWidth, targetHeight);
+      lastVisibleContext.drawImage(canvas, 0, 0, targetWidth, targetHeight);
       hasLastVisible = true;
     } catch {
       // Ignore transient canvas readback failures.

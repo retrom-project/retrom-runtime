@@ -16,6 +16,7 @@ import {playAdapter, playTarget} from "./play-declaration.js";
 import {siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
+import {renpyAdapter, renpyTarget} from "./renpy-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -111,6 +112,7 @@ const adapters = [
     "tyranoscript-snapshot-v1", isolatedCapabilities),
   adapter("wasm4-web", "WASM4_WEB", "wasm4-state-v1", "wasm4-state-v1", wasm4Capabilities),
   yurisAdapter,
+  renpyAdapter,
 ] as const;
 
 const targets = [
@@ -181,6 +183,7 @@ const targets = [
   playTarget,
   pspTarget,
   px68kTarget,
+  renpyTarget,
   easyRpgTarget("rpgmaker-2000", "RPG Maker 2000", "rpg2k"),
   easyRpgTarget("rpgmaker-2003", "RPG Maker 2003", "rpg2k3"),
   nativeRpgTarget("rpgmaker-mv", "RPG Maker MV", "RPGMV"),

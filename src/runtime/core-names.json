@@ -430,5 +430,9 @@
   {
     "id": "yuris",
     "displayName": "YU-RIS (yuris-kernel)"
+  },
+  {
+    "id": "renpy_web",
+    "displayName": "Ren'Py Web"
   }
 ]

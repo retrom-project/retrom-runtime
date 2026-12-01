@@ -3545,6 +3545,40 @@
           "url": "https://github.com/retrom-project/yuris-kernel/releases/download/retrom-core-g21c5d1c24c4e-r2/yuris-source.tar.gz"
         }
       ]
+    },
+    {
+      "id": "renpy_web",
+      "sourceKind": "original",
+      "repository": "https://github.com/retrom-project/renpy-web",
+      "tag": "v0.1.0",
+      "commit": "8330277a43ec4e57cd8a273648dc6c1f8ebf04d5",
+      "adapterAbi": "renpy-web-v1",
+      "metadataFilename": "renpy-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/renpy-web/releases/download/v0.1.0/renpy-web-release.json",
+      "assets": [
+        {
+          "filename": "renpy-web-LICENSE.txt",
+          "sha256": "10506fa460fb73c931f495588a8880fede48280157d4d7b95097c903fae86af8",
+          "sizeBytes": 1936,
+          "output": "licenses/renpy_web/renpy-web-LICENSE.txt",
+          "maxSizeBytes": 65536,
+          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.1.0/renpy-web-LICENSE.txt"
+        },
+        {
+          "filename": "renpy-web.tar.gz",
+          "sha256": "588d895ea506353cf83f0e971a1e20ce25b5a4ea57281437ca95b961e1d9df43",
+          "sizeBytes": 24476771,
+          "output": "runtime/renpy_web/renpy-web.tar.gz",
+          "maxSizeBytes": 67108864,
+          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.1.0/renpy-web.tar.gz"
+        }
+      ],
+      "distribution": {
+        "filename": "renpy-web.tar.gz",
+        "layout": "src/renpy/distribution.json",
+        "manifest": "build.json",
+        "maxExpandedBytes": 134217728
+      }
     }
   ],
   "developmentInputs": [],

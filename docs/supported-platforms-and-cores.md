@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 98 |
-| Bound cores (`coreId`) | 106 |
-| Product bindings | 113 |
-| Bound Provider Targets | 113 |
-| Declared Provider Targets | 114 |
+| Platforms (`platformId`) | 100 |
+| Bound cores (`coreId`) | 108 |
+| Product bindings | 115 |
+| Bound Provider Targets | 115 |
+| Declared Provider Targets | 116 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 38 | 38 |
+| `retrom-runtime` | 40 | 40 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -36,6 +36,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Apple II (`apple2`) | Apple2JS (`apple2js`); MAME Apple II+ (`mame_apple2`); MAME Apple IIe (`mame_apple2e`) |
 | Arcade (`arcade`) | FBAlpha 0.2.97.44 (`fbalpha`); FB Alpha 2012 CPS-1 (`fbalpha2012_cps1`); FB Alpha 2012 CPS-2 (`fbalpha2012_cps2`); FinalBurn Neo (`fbneo`); MAME 2003 (`mame2003`); MAME 2003 Plus (`mame2003_plus`); MAME Current Arcade (`mame_arcade`) |
 | Arduboy (`arduboy`) | Ardens (`ardens`) |
+| Artemis Engine (`artemis`) | Artemis Engine (art3m1s-core) (`artemis`) |
 | Atari 2600 (`atari2600`) | Stella 2014 (`stella2014`) |
 | Atari 5200 (`atari5200`) | Atari800 5200 (`a5200`) |
 | Atari 7800 (`atari7800`) | ProSystem (`prosystem`) |
@@ -125,6 +126,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | WonderSwan / Color (`wonderswan`) | Beetle WonderSwan (`mednafen_wswan`) |
 | Sharp X68000 (`x68000`) | PX68K (`px68k`) |
 | Atari XEGS (`xegs`) | Atari800 XEGS (`atari800-xegs`) |
+| YU-RIS (`yuris`) | YU-RIS (yuris-kernel) (`yuris`) |
 | Sinclair ZX81 (`zx81`) | EightyOne (`81`) |
 | ZX Spectrum (`zxspectrum`) | Fuse (`fuse`) |
 
@@ -219,6 +221,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Core (`coreId`) | Target (`targetId`) | Platforms | Content | Save type |
 | --- | --- | --- | --- | --- |
 | Apple2JS (`apple2js`) | Apple IIe (Apple2JS) (`apple2-apple2js`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
+| Artemis Engine (art3m1s-core) (`artemis`) | Artemis Engine (`artemis`) | `artemis` | `ARTEMIS_PROJECT` | `GAME_SAVE` |
 | jsbeeb (`jsbeeb`) | BBC Micro (jsbeeb) (`bbc-jsbeeb`) | `bbc` | `SINGLE_FILE` | `INSTANT` |
 | Ethornell (ethornell-rs) (`ethornell`) | BGI / Ethornell (`bgi`) | `bgi` | `BGI_PROJECT` | `GAME_SAVE` |
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
@@ -256,6 +259,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) | `wasm4` | `SINGLE_FILE` | `INSTANT` |
+| YU-RIS (yuris-kernel) (`yuris`) | YU-RIS (`yuris`) | `yuris` | `YURIS_PROJECT` | `GAME_SAVE` |
 
 ## Targets without a product binding
 

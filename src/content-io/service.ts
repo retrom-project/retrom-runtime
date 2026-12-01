@@ -39,6 +39,8 @@ export class ContentSessionService {
       if (backend === "OPFS" || backend === "CACHE_BLOCKS" || backend === "MEMORY") {this.send({...base(this.address, 0), type: "BACKEND_READY", backend});}
     }, (error, operation) => this.report(operation, error.codeNumber));
     this.store.reachability = (objectKey, reachable) => this.reachability(objectKey, reachable);
+    this.store.isForegroundBusy = () => this.pool.hasForegroundDemand;
+    this.pool.onForegroundActivity = () => this.store.notifyForegroundActivity();
     this.windowLoader = new WindowLoader(this.store, this.pool.cache, (object, index) => this.pool.key(object, index));
     this.jobs = new ManagementJobs(this.pool, this.store, this.address, (message, transfer) => this.send(message, transfer), (object, error) => this.revoke(object, error));
     boot.managementPort.onmessage = ({data}: MessageEvent<unknown>) => {
@@ -74,6 +76,7 @@ export class ContentSessionService {
     this.stopping = true; clearInterval(this.diagnosticTimer);
     for (const channel of this.channels.values()) {channel.close();}
     for (const file of this.files.values()) {void file.reader.close();}
+    await this.store.drainOptionalWrites(2000);
     this.jobs.close(); this.pool.close(); this.store.close(); this.files.clear(); this.objects.clear();
     const deadline = performance.now() + 4000;
     while (this.pool.stats.active || this.pool.stats.temporaryBytes || this.jobs.stats.jobs || this.store.stats.optionalWrites) {

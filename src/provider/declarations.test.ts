@@ -5,6 +5,7 @@ import { retromRuntimeProviderDefinition } from "../providers/retrom-runtime/cat
 
 const targetIds = [
   "apple2-apple2js",
+  "artemis",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
@@ -28,9 +29,11 @@ const targetIds = [
   "tic80",
   "tyranoscript",
   "wasm4",
+  "yuris",
 ];
 const sameOriginFrameTargetIds = [
   "apple2-apple2js",
+  "artemis",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
@@ -50,13 +53,14 @@ const sameOriginFrameTargetIds = [
   "siglus",
   "tic80",
   "wasm4",
+  "yuris",
 ];
 
 describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(28);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(30);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

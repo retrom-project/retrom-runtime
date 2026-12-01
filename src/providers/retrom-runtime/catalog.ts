@@ -1,3 +1,4 @@
+import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
@@ -14,6 +15,7 @@ import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
+import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -55,6 +57,7 @@ const isolatedCapabilities = capabilities(true, true, true);
 const wasm4Capabilities = capabilities(true, true, false);
 
 const adapters = [
+  artemisAdapter,
   bgiAdapter,
   catsystem2Adapter,
   siglusAdapter,
@@ -107,6 +110,7 @@ const adapters = [
   adapter("tyranoscript-web", "TYRANOSCRIPT_WEB", "tyranoscript-snapshot-v1",
     "tyranoscript-snapshot-v1", isolatedCapabilities),
   adapter("wasm4-web", "WASM4_WEB", "wasm4-state-v1", "wasm4-state-v1", wasm4Capabilities),
+  yurisAdapter,
 ] as const;
 
 const targets = [
@@ -121,6 +125,7 @@ const targets = [
     ],
     contentIO: {game: runtimeGamePolicy("apple2-apple2js"), external: eagerPolicy(16 * 1024)},
   }),
+  artemisTarget,
   defineTarget({
     ...target("bbc-jsbeeb", "BBC Micro (jsbeeb)", "jsbeeb-web", noOptionsSchema, false,
       "SAME_ORIGIN_BLANK", "ROM_BLOB", 32 * 1024 * 1024,
@@ -208,6 +213,7 @@ const targets = [
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],
   ),
+  yurisTarget,
 ] as const;
 
 export const retromRuntimeProviderDefinition = defineProvider({

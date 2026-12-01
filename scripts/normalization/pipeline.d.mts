@@ -6,7 +6,7 @@ export interface NormalizationContext extends NormalizationSources {
   platformId: string; original: NormalizationSources;
   sourceContentHash: string; signal?: AbortSignal; cache: Map<string, unknown>;
 }
-export interface NormalizationPlan {format: string; claims: string[]; outputs: string[]; overrides?: string[]; launchDomain?: string}
+export interface NormalizationPlan {format: string; claims: string[]; outputs: string[]; overrides?: string[]; launchDomain?: string; preserveClaims?: boolean}
 export interface Normalizer {
   id: string; phase: "container" | "resource"; version: number; priority: number; platforms: string[]; formats: string[];
   probe(context: NormalizationContext): Promise<NormalizationPlan[]>;

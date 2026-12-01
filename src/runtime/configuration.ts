@@ -40,7 +40,7 @@ function validateRpgContent(value: Record<string, unknown>): void {
 
 function parseContent(value: unknown): RuntimeContent {
   if (!object(value) || typeof value.kind !== "string") {configurationFailure();}
-  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT") {
+  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT" || value.kind === "ARTEMIS_PROJECT" || value.kind === "YURIS_PROJECT") {
     if (!exact(value, ["kind"])) {configurationFailure();}
   } else if (value.kind === "DOS_BUNDLE") {
     if (!exact(value, ["kind", "entryFile"], ["entryPath"]) || !logicalPath(value.entryFile) ||
@@ -53,6 +53,8 @@ function parseContent(value: unknown): RuntimeContent {
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
   if (config.content.kind === "CATSYSTEM2_PROJECT") {validateCatSystem2Files(files);}
+  if (config.content.kind === "ARTEMIS_PROJECT") {validateArtemisFiles(files);}
+  if (config.content.kind === "YURIS_PROJECT") {validateYurisFiles(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -71,5 +73,23 @@ export function validateCatSystem2Files(files: readonly RuntimeContentFile[]): v
   const keys = files.map(file => file.logicalKey.toLowerCase());
   if (new Set(keys).size !== keys.length || !files.some(file => file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))) {
     configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");
+  }
+}
+
+export function validateYurisFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasContent = files.some(file =>
+    file.sizeBytes > 0 && (/\.ypf$/iu.test(file.logicalKey) || /(?:^|\/)ysbin\/ysc\.ybn$/iu.test(file.logicalKey)),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasContent) {
+    configurationFailure("RUNTIME_YURIS_PROJECT_INVALID");
+  }
+}
+
+export function validateArtemisFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasProjectData = files.some(file => file.sizeBytes > 0 && (/^[^/]+\.pfs$/iu.test(file.logicalKey) || file.logicalKey.toLowerCase() === "system.ini"));
+  if (new Set(keys).size !== keys.length || !hasProjectData) {
+    configurationFailure("RUNTIME_ARTEMIS_PROJECT_INVALID");
   }
 }

@@ -12,9 +12,9 @@ const file = (logicalKey: string, digest = sha): RuntimeContentFile => ({logical
 const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: ["fceumm", "nestopia"]};
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
-  it("retains the existing Targets and bindings and adds BGI and CatSystem2", () => {
-    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 38]);
-    expect(runtimeBindings).toHaveLength(113);
+  it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis and YU-RIS", () => {
+    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 40]);
+    expect(runtimeBindings).toHaveLength(115);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {

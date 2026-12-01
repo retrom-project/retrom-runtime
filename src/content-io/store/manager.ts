@@ -3,18 +3,29 @@ import type {BlockObject} from "../block-pool.js";
 import {BufferCredits} from "../credits.js";
 import {ContentIOError} from "../errors.js";
 import {fetchRangeBlock, type HttpDependencies} from "../http.js";
-import {PersistentBacking} from "./backing.js";
+import {PersistentBacking, type BatchBlockSource} from "./backing.js";
 import type {BlockReceipt} from "./types.js";
 import {ContentGC} from "./gc.js";
 import {StoreSelector, type PersistentResources} from "./selector.js";
 type CacheOperation = "CACHE_PROBE" | "CACHE_READ" | "CACHE_WRITE";
 type Binding = {backing: PersistentBacking; release: () => void};
+type PendingOptionalBatch = {
+  object: BlockObject;
+  items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>;
+};
+const OPTIONAL_WRITE_QUEUE_MAX = 8;
+const OPTIONAL_WRITE_IDLE_MS = 1500;
 export class ContentStoreManager {
   private readonly selector: StoreSelector;
   private readonly controller = new AbortController();
   private readonly preparing = new Map<string, Promise<Binding | null>>();
   private readonly bindings = new Map<string, Binding>();
   private readonly writes = new Set<Promise<void>>();
+  private readonly pendingOptionalWrites: PendingOptionalBatch[] = [];
+  private optionalFlushTimer: ReturnType<typeof setTimeout> | undefined;
+  private optionalDraining: Promise<void> | undefined;
+  private optionalForceDrain = false;
+  private lastForegroundActivityMs = 0;
   private readonly useLeases = new Set<() => void>();
   private peakLeases = 0;
   private degraded = false;
@@ -31,8 +42,11 @@ export class ContentStoreManager {
   private wholeRequests = 0;
   private retries = 0;
   private materializations = 0;
+  readonly requirement: "OPTIONAL" | "REQUIRED";
   private readonly baseTimeoutMs: number;
   get operationTimeoutMs() {return this.materializations ? Math.max(5000, this.baseTimeoutMs) : this.baseTimeoutMs;}
+  /** Whether a materialization job is active and expects synchronous block persistence. */
+  get isMaterializing(): boolean {return this.materializations > 0;}
   /** Slow disk preparation must not discard completed files; ordinary reads retain fast fallback. */
   materializing(): () => void {
     this.materializations++; let released = false;
@@ -47,16 +61,19 @@ export class ContentStoreManager {
   };
   /** Receives each object's network reachability from its range and window requests. */
   reachability: (objectKey: string, reachable: boolean) => void = () => {};
+  /** Optional hook reporting whether foreground demand reads are active so optional writes defer to idle windows. */
+  isForegroundBusy: () => boolean = () => false;
   telemetry(object: BlockObject): Pick<HttpDependencies, "consumed" | "dispatched" | "reachable"> {
     return {...this.httpTelemetry, reachable: reachable => this.reachability(object.key, reachable)};
   }
   constructor(origin: string, private readonly credits: BufferCredits, backendReady: (backend: string) => void = () => {},
     private readonly diagnostic: (error: ContentIOError, operation: CacheOperation) => void = () => {},
     requirement: "OPTIONAL" | "REQUIRED" = "OPTIONAL") {
+    this.requirement = requirement;
     this.baseTimeoutMs = requirement === "REQUIRED" ? 5000 : 500;
     this.selector = new StoreSelector(origin, backendReady, () => this.operationTimeoutMs);
   }
-  get stats() {return {leases: this.useLeases.size, peakLeases: this.peakLeases, optionalWrites: this.writes.size, degraded: this.degraded, networkBytes: this.networkBytes, cacheBytes: this.cacheBytes, rangeRequests: this.rangeRequests, wholeRequests: this.wholeRequests, headRequests: 0, retries: this.retries, cacheDegrades: this.failedBackends.size, corruptBlocks: this.corruptBlocks};}
+  get stats() {return {leases: this.useLeases.size, peakLeases: this.peakLeases, optionalWrites: this.writes.size + this.pendingOptionalWrites.length, degraded: this.degraded, networkBytes: this.networkBytes, cacheBytes: this.cacheBytes, rangeRequests: this.rangeRequests, wholeRequests: this.wholeRequests, headRequests: 0, retries: this.retries, cacheDegrades: this.failedBackends.size, corruptBlocks: this.corruptBlocks};}
   async prepare(object: BlockObject, signal?: AbortSignal): Promise<void> {
     checkSignal(this.controller.signal); checkSignal(signal);
     let pending = this.preparing.get(object.key);
@@ -91,6 +108,89 @@ export class ContentStoreManager {
     const binding = this.bindings.get(object.key);
     if (binding && !this.degraded) {await this.save(object, binding, index, bytes, signal, "RANGE_VALIDATED");}
   }
+  async saveBlocks(object: BlockObject, items: ReadonlyArray<{index: number; bytes: Uint8Array<ArrayBuffer>}>, signal: AbortSignal): Promise<void> {
+    if (items.length === 0) {return;}
+    await this.prepare(object, signal);
+    const binding = this.bindings.get(object.key);
+    if (!binding || this.degraded) {return;}
+    const sources = items.map(item => ({index: item.index, length: item.bytes.length, read: () => item.bytes}));
+    await this.saveBatch(object, binding, sources, signal, "RANGE_VALIDATED");
+  }
+  scheduleOptionalSave(object: BlockObject, items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>): void {
+    if (items.length === 0 || this.degraded || this.controller.signal.aborted) {return;}
+    if (!this.bindings.has(object.key)) {return;}
+    if (this.pendingOptionalWrites.length >= OPTIONAL_WRITE_QUEUE_MAX) {
+      this.pendingOptionalWrites.shift();
+    }
+    this.pendingOptionalWrites.push({object, items});
+    this.armOptionalFlush();
+  }
+  /** Resets the optional-persistence idle timer when foreground demand reads occur. */
+  notifyForegroundActivity(): void {
+    this.lastForegroundActivityMs = performance.now();
+    if (!this.optionalForceDrain && this.pendingOptionalWrites.length > 0 && !this.optionalDraining) {
+      this.armOptionalFlush();
+    }
+  }
+  async drainOptionalWrites(timeoutMs = 2000): Promise<void> {
+    this.clearOptionalFlushTimer();
+    this.optionalForceDrain = true;
+    const deadlineAt = performance.now() + timeoutMs;
+    try {
+      while (this.pendingOptionalWrites.length > 0 || this.writes.size > 0) {
+        if (this.pendingOptionalWrites.length > 0) {this.startOptionalDrain();}
+        const pending = [...this.writes];
+        if (pending.length === 0) {break;}
+        const remaining = deadlineAt - performance.now();
+        if (remaining <= 0) {break;}
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<void>(resolve => {timer = setTimeout(resolve, remaining);});
+        try {await Promise.race([Promise.allSettled(pending), deadline]);}
+        finally {if (timer !== undefined) {clearTimeout(timer);}}
+        if (performance.now() >= deadlineAt) {break;}
+      }
+    } finally {this.optionalForceDrain = false;}
+  }
+  private armOptionalFlush(): void {
+    this.clearOptionalFlushTimer();
+    if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.length === 0) {return;}
+    this.optionalFlushTimer = setTimeout(() => {
+      this.optionalFlushTimer = undefined;
+      if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.length === 0) {return;}
+      if (!this.optionalForceDrain && (this.isForegroundBusy() || performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS)) {
+        this.armOptionalFlush(); return;
+      }
+      this.startOptionalDrain();
+    }, OPTIONAL_WRITE_IDLE_MS);
+  }
+  private clearOptionalFlushTimer(): void {
+    if (this.optionalFlushTimer !== undefined) {clearTimeout(this.optionalFlushTimer); this.optionalFlushTimer = undefined;}
+  }
+  private startOptionalDrain(): void {
+    if (this.optionalDraining) {return;}
+    const task = this.drainOptionalQueue().catch(() => {}).finally(() => {
+      this.optionalDraining = undefined;
+      this.writes.delete(task);
+      if (this.pendingOptionalWrites.length > 0 && !this.controller.signal.aborted && !this.degraded) {
+        if (this.optionalForceDrain) {this.startOptionalDrain();} else {this.armOptionalFlush();}
+      }
+    });
+    this.optionalDraining = task;
+    this.writes.add(task);
+  }
+  private async drainOptionalQueue(): Promise<void> {
+    while (this.pendingOptionalWrites.length > 0 && !this.controller.signal.aborted && !this.degraded) {
+      if (!this.optionalForceDrain && (this.isForegroundBusy() || performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS)) {return;}
+      const next = this.pendingOptionalWrites.shift()!;
+      if (next.object.state.revoked) {continue;}
+      const current = this.bindings.get(next.object.key);
+      if (!current) {continue;}
+      await this.saveBatch(next.object, current, next.items, this.controller.signal, "RANGE_VALIDATED");
+      if (!this.optionalForceDrain && this.pendingOptionalWrites.length > 0) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+      }
+    }
+  }
   countNetwork(bytes: number): void {this.networkBytes += bytes;}
   persistent(object: BlockObject): PersistentBacking | undefined {return this.degraded ? undefined : this.bindings.get(object.key)?.backing;}
   async local(object: BlockObject, index: number, signal: AbortSignal, allowStaged = false): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -98,6 +198,29 @@ export class ContentStoreManager {
     const bytes = backing ? await this.optional((active) => backing.read(index, active, allowStaged), signal,backing.resources.data.backend,"CACHE_READ") : null;
     if (bytes) {this.cacheBytes += bytes.length;}
     return bytes ?? await this.previous(object,index,signal,allowStaged);
+  }
+  async localMany(object: BlockObject, indices: readonly number[], signal: AbortSignal, allowStaged = false): Promise<Map<number, Uint8Array<ArrayBuffer>>> {
+    const result = new Map<number, Uint8Array<ArrayBuffer>>();
+    if (indices.length === 0) {return result;}
+    const backing = this.persistent(object);
+    if (backing) {
+      const found = await this.optional(active => backing.readMany(indices, active, allowStaged), signal, backing.resources.data.backend, "CACHE_READ");
+      if (found) {
+        for (const [index, bytes] of found) {
+          this.cacheBytes += bytes.length;
+          result.set(index, bytes);
+        }
+      }
+    }
+    const retired = this.retired.get(object.key);
+    if (retired && retired.length > 0 && result.size < indices.length) {
+      for (const index of indices) {
+        if (result.has(index)) {continue;}
+        const prev = await this.previous(object, index, signal, allowStaged);
+        if (prev) {result.set(index, prev);}
+      }
+    }
+    return result;
   }
   async stage(object: BlockObject, index: number, bytes: Uint8Array<ArrayBuffer>, signal: AbortSignal): Promise<void> {
     const binding = this.bindings.get(object.key);
@@ -124,6 +247,8 @@ export class ContentStoreManager {
     for(const old of this.retired.get(key)??[]){old.release();}this.retired.delete(key);
   }
   close(): void {
+    this.clearOptionalFlushTimer();
+    this.pendingOptionalWrites.length = 0;
     this.controller.abort(); this.selector.close();
     for (const release of [...this.useLeases]) {release();}
     for (const binding of this.bindings.values()) {binding.release();}
@@ -150,6 +275,9 @@ export class ContentStoreManager {
       const backing = await resources.locks.data(object.key, signal, () => resources.metadata.attach(object.key, object.source, resources.data.backend,this.switched));
       checkSignal(signal);if(epoch!==this.epoch){throw new ContentIOError("CACHE_UNAVAILABLE");}
       const binding = {backing: new PersistentBacking(resources, backing, object, () => {this.corruptBlocks++;}, () => this.operationTimeoutMs), release};
+      if (backing.generation.state === "PARTIAL" && typeof resources.metadata.canBatch === "function" && resources.metadata.canBatch()) {
+        binding.backing.initKnownBlocks(await resources.metadata.blockIndices(object.key, binding.backing.generation));
+      }
       if (object.state.pinnedEtag !== null) {await binding.backing.pin(object.state.pinnedEtag);}
       await this.history(object, binding, signal);
       checkSignal(signal);
@@ -196,9 +324,45 @@ export class ContentStoreManager {
       } finally {release(); if (pending) {this.writes.delete(pending);}}
     }, signal,binding.backing.resources.data.backend,"CACHE_WRITE") ?? false;
   }
-  private async optional<Value>(operation: (signal: AbortSignal) => Promise<Value>, signal?: AbortSignal,backend?:string, operationName: CacheOperation = "CACHE_PROBE"): Promise<Value | undefined> {
+  private async saveBatch(object: BlockObject, binding: Binding,
+    items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>,
+    signal: AbortSignal, provenance: BlockReceipt["provenance"] = "RANGE_VALIDATED"): Promise<void> {
+    if (await this.writeBatch(binding, items, signal, provenance)) {return;}
+    await this.prepare(object, signal);
+    const next = this.bindings.get(object.key);
+    if (next && next !== binding && !this.degraded) {await this.writeBatch(next, items, signal, provenance);}
+  }
+  private async writeBatch(binding: Binding,
+    items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>,
+    signal: AbortSignal, provenance: BlockReceipt["provenance"] = "RANGE_VALIDATED"): Promise<boolean> {
+    return await this.optional(async (active) => {
+      checkSignal(active);
+      const sources: BatchBlockSource[] = items.map(item => ({
+        index: item.index,
+        length: item.length,
+        read: async () => {
+          checkSignal(active);
+          const release = await this.credits.reserve(item.length, "CACHE_WRITE", active);
+          try {
+            checkSignal(active);
+            const raw = item.read();
+            if (!raw) {release(); return null;}
+            return {bytes: raw.slice(), release};
+          } catch (error) {release(); throw error;}
+        },
+      }));
+      const added = await binding.backing.writeMany(sources, active, provenance, true);
+      this.addedBytes += added;
+      if (this.addedBytes >= 64 * 1024 * 1024) {
+        this.addedBytes = 0;
+        void this.collectors.get(binding.backing.resources)?.collect().catch(() => {});
+      }
+      return true;
+    }, signal, binding.backing.resources.data.backend, "CACHE_WRITE") ?? false;
+  }
+  private async optional<Value>(operation: (signal: AbortSignal) => Promise<Value>, signal?: AbortSignal,backend?:string, operationName: CacheOperation = "CACHE_PROBE", timeoutMs = this.operationTimeoutMs): Promise<Value | undefined> {
     const combined = combineSignals([this.controller.signal, ...(signal ? [signal] : [])]);
-    const scope = requestScope(combined.signal, this.operationTimeoutMs);
+    const scope = requestScope(combined.signal, timeoutMs);
     try {return await abortable(operation(scope.signal), scope.signal);}
     catch (error) {
       checkSignal(combined.signal);

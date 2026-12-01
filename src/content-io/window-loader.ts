@@ -19,13 +19,24 @@ export class WindowLoader {
   async load(object: BlockObject, window: FetchWindow, signal: AbortSignal, origins: ReadOrigin[] = [],
     progress?: ReadProgress): Promise<Uint8Array<ArrayBuffer>> {
     const bytes = new Uint8Array(window.length), present = new Set<number>(), backing = this.store.persistent(object);
+    const missingLocal: Array<{n: number; index: number; output: Uint8Array<ArrayBuffer>}> = [];
     for (let n = 0; n < window.blockCount; n++) {
       checkSignal(signal);
       origins[n] = "NETWORK";
       const index = window.firstBlock + n, output = bytes.subarray(n * BLOCK_BYTES, Math.min((n + 1) * BLOCK_BYTES, bytes.length));
       if (this.cache.copyInto(this.key(object, index), 0, output)) {origins[n] = "MEMORY"; present.add(index); continue;}
-      const stored = await this.store.local(object, index, signal);
-      if (stored) {origins[n] = "PERSISTENT"; output.set(stored); present.add(index);}
+      missingLocal.push({n, index, output});
+    }
+    if (missingLocal.length === 1) {
+      const only = missingLocal[0]!;
+      const stored = await this.store.local(object, only.index, signal);
+      if (stored) {origins[only.n] = "PERSISTENT"; only.output.set(stored); present.add(only.index);}
+    } else if (missingLocal.length > 1) {
+      const storedMap = await this.store.localMany(object, missingLocal.map(item => item.index), signal);
+      for (const item of missingLocal) {
+        const stored = storedMap.get(item.index);
+        if (stored) {origins[item.n] = "PERSISTENT"; item.output.set(stored); present.add(item.index);}
+      }
     }
     if (window.wholeFile && present.size === 0) {
       let offset = 0;
@@ -40,11 +51,16 @@ export class WindowLoader {
     }
     checkSignal(signal);
     await this.verifyWholeFile(object, window, bytes, present.size, backing, signal);
+    const toSave: Array<{index: number; length: number; bytes: Uint8Array<ArrayBuffer>}> = [];
     for (let n = 0; n < window.blockCount; n++) {
       const index = window.firstBlock + n;
       if (!present.has(index)) {
-        await this.store.saveBlock(object, index, bytes.subarray(n * BLOCK_BYTES, Math.min((n + 1) * BLOCK_BYTES, bytes.length)), signal);
+        const slice = bytes.subarray(n * BLOCK_BYTES, Math.min((n + 1) * BLOCK_BYTES, bytes.length));
+        toSave.push({index, length: slice.length, bytes: slice});
       }
+    }
+    if (toSave.length > 0) {
+      await this.store.saveBlocks(object, toSave, signal);
     }
     return bytes;
   }

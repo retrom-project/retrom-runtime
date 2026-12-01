@@ -390,5 +390,13 @@
   {
     "id": "catsystem2",
     "displayName": "CatSystem2"
+  },
+  {
+    "id": "artemis",
+    "displayName": "Artemis Engine"
+  },
+  {
+    "id": "yuris",
+    "displayName": "YU-RIS"
   }
 ]

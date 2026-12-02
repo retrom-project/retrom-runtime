@@ -49,6 +49,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [FAVORITE FVP](fvp.md) | `fvp` |
 | [Ren'Py](renpy.md) | `renpy` development candidate |
 | [SystemNNN](systemnnn.md) | `systemnnn` development candidate |
+| [elf AI5WIN](ai5.md) | `ai5` |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |
 | [JavaScript computer emulators](computer-runtimes.md) | `apple2-apple2js`, `bbc-jsbeeb`, `samcoupe` |
 | [MAME machine families](mame-apple2.md) | `mame-apple2`, `mame-apple2e`, `mame-atom`, `mame-pv1000`, `mame-sg1000`, `mame-coleco` |

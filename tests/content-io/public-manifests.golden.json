@@ -8479,6 +8479,70 @@
     "targets": [
       {
         "assetPaths": [
+          "assets/ai5/ai5-bridge.mjs",
+          "assets/ai5/ai5.js",
+          "assets/ai5/ai5.wasm",
+          "assets/ai5/font.ttf",
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "ai5-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "ai5-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "AI5WIN (AI5-SDL2)",
+        "id": "ai5",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "sjis"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/apple2js/site/dist/audio_worker.bundle.js",
           "assets/apple2js/site/dist/retrom.bundle.js",
           "assets/apple2js/site/index.html",

@@ -1,0 +1,141 @@
+import {afterEach, expect, it, vi} from "vitest";
+import {mountAi5} from "./adapter.js";
+import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadCoreModule} from "../provider/core-module.js";
+import {ai5SaveFormat, encodeAi5Save, type Ai5Snapshot} from "./checkpoint.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+
+vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
+vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
+afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.replaceChildren();});
+
+const parameters = {
+  contentDigest: "a".repeat(64),
+  projectIndexURL: "http://localhost/index.json",
+  textEncoding: "auto" as const,
+  runtimeBaseURL: "http://localhost/core/",
+};
+
+const snapshot = (): Ai5Snapshot => ({
+  format: "ai5-save-files",
+  version: 1,
+  scope: parameters.contentDigest,
+  files: [{path: "flag01", data: btoa("p".repeat(128))}],
+});
+
+function fixture() {
+  let revision = "1", acknowledged = "0", progress = true;
+  const game = {
+    frames: () => 60,
+    status: () => ({progress, revision, changed: revision !== acknowledged}),
+    acknowledge: vi.fn((captured: string) => {if (revision === captured) {acknowledged = captured;}}),
+    export: vi.fn(async () => ({snapshot: snapshot(), revision})),
+    pause: vi.fn(async () => {}),
+    resume: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
+    volume: vi.fn(),
+  };
+  const create = vi.fn(async (_options: unknown) => game);
+  const closeModule = vi.fn();
+  const closeContent = vi.fn(async () => {});
+  vi.mocked(IndexedProjectContent).mockImplementation(function () {
+    return {project: vi.fn(async () => []), read: vi.fn(), close: closeContent} as unknown as IndexedProjectContent;
+  });
+  vi.mocked(loadCoreModule).mockResolvedValue({
+    module: {abi: "ai5-host-v1", create},
+    assets: {
+      "ai5.js": "blob:verified-js",
+      "ai5.wasm": "blob:verified-wasm",
+      "font.ttf": "blob:verified-font",
+    },
+    close: closeModule,
+  });
+  vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  const content = {
+    assetIndex: {},
+    contentSession: {},
+    onFailure: vi.fn(),
+    signal: new AbortController().signal,
+  } as unknown as AdapterContentOptions;
+  const reportExit = vi.fn();
+  const mount = (restore: Uint8Array | null = null) =>
+    mountAi5(parameters, document.body, window, restore, content, reportExit);
+  return {
+    game, create, closeContent, closeModule, reportExit, mount,
+    setRevision: (value: string) => {revision = value;},
+    noSave: () => {progress = false;},
+  };
+}
+
+it("imports authorized native progress before initialization and exposes explicit in-game capture/load semantics", async () => {
+  const f = fixture(), adapter = await f.mount(encodeAi5Save(snapshot(), snapshot().scope));
+  try {
+    expect(f.create.mock.calls[0]?.[0]).toMatchObject({
+      restore: snapshot(),
+      emscriptenJsURL: "blob:verified-js",
+      wasmURL: "blob:verified-wasm",
+      fontURL: "blob:verified-font",
+      textEncoding: "auto",
+    });
+    expect(adapter.getCheckpointAvailability()).toMatchObject({
+      available: true,
+      save: {capture: "IN_GAME", restore: "IN_GAME"},
+    });
+    await adapter.pause();
+    await adapter.resume();
+    expect(f.game.pause).toHaveBeenCalledOnce();
+    expect(f.game.resume).toHaveBeenCalledOnce();
+  } finally {await adapter.exit();}
+  expect(f.game.close).toHaveBeenCalledOnce();
+  expect(f.closeModule).toHaveBeenCalledOnce();
+  expect(f.closeContent).toHaveBeenCalledOnce();
+  expect(document.querySelector("[data-gamepad-cursor]")).toBeNull();
+});
+
+it("acknowledges only persisted matching bytes after public gzip makes a copy, preserving subsequent changes", async () => {
+  const f = fixture(), adapter = await f.mount();
+  try {
+    const checkpoint = await adapter.checkpoint();
+    expect(checkpoint.format).toBe(ai5SaveFormat);
+    expect(f.game.acknowledge).not.toHaveBeenCalled();
+    f.setRevision("2");
+    await adapter.acknowledgeCheckpoint?.({...checkpoint, bytes: checkpoint.bytes.slice()});
+    expect(f.game.acknowledge).toHaveBeenLastCalledWith("1");
+    expect(adapter.getCheckpointAvailability()).toMatchObject({available: true, revision: "2"});
+    const latest = await adapter.checkpoint();
+    await adapter.acknowledgeCheckpoint?.({...latest, bytes: latest.bytes.slice()});
+    expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+  } finally {await adapter.exit();}
+});
+
+it("reports EXIT_REQUESTED once with final native snapshot and cleans up on initialization failure", async () => {
+  const f = fixture();
+  f.noSave();
+  const adapter = await f.mount();
+  expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "NO_SAVE"});
+  const createOpts = f.create.mock.calls[0]?.[0] as {onExit: () => void};
+  createOpts.onExit();
+  createOpts.onExit();
+  await vi.waitFor(() => expect(f.reportExit).toHaveBeenCalledOnce());
+  await adapter.exit();
+  await adapter.exit();
+  expect(f.closeContent).toHaveBeenCalledOnce();
+  f.create.mockRejectedValueOnce(new Error("AI5_INI_MISSING"));
+  await expect(f.mount()).rejects.toThrow("AI5_INI_MISSING");
+  expect(f.closeModule).toHaveBeenCalledTimes(2);
+  expect(document.querySelector("canvas")).toBeNull();
+});
+
+it("cancels Content I/O before awaiting a core suspended inside a read", async () => {
+  const f = fixture(), adapter = await f.mount();
+  let resume!: () => void;
+  const reading = new Promise<void>(resolve => {resume = resolve;});
+  f.game.close.mockImplementation(async () => {await reading;});
+  f.closeContent.mockImplementation(async () => {resume();});
+  const exit = adapter.exit();
+  try {expect(f.closeContent).toHaveBeenCalledOnce();}
+  finally {resume(); await exit;}
+  expect(f.game.close).toHaveBeenCalledOnce();
+  expect(f.closeModule).toHaveBeenCalledOnce();
+});

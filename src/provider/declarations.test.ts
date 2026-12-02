@@ -4,6 +4,7 @@ import { projectProviderManifest } from "./manifest.js";
 import { retromRuntimeProviderDefinition } from "../providers/retrom-runtime/catalog.js";
 
 const targetIds = [
+  "ai5",
   "apple2-apple2js",
   "artemis",
   "avg32",
@@ -41,6 +42,7 @@ const targetIds = [
   "yuris",
 ];
 const sameOriginFrameTargetIds = [
+  "ai5",
   "apple2-apple2js",
   "artemis",
   "avg32",
@@ -78,7 +80,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(39);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(40);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

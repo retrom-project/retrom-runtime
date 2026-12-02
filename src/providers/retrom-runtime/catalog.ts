@@ -1,3 +1,4 @@
+import {ai5Adapter, ai5Target} from "./ai5-declaration.js";
 import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
@@ -64,6 +65,7 @@ const isolatedCapabilities = capabilities(true, true, true);
 const wasm4Capabilities = capabilities(true, true, false);
 
 const adapters = [
+  ai5Adapter,
   artemisAdapter,
   avg32Adapter,
   bgiAdapter,
@@ -130,6 +132,7 @@ const adapters = [
 ] as const;
 
 const targets = [
+  ai5Target,
   defineTarget({
     ...target("apple2-apple2js", "Apple IIe (Apple2JS)", "apple2js-web", noOptionsSchema, false,
       "SAME_ORIGIN_BLANK", "ROM_BLOB", 32 * 1024 * 1024,

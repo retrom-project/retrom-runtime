@@ -8920,6 +8920,7 @@
           "assets/catsystem2_web/src/native/abi/semantics/slot-defaults.mjs",
           "assets/catsystem2_web/src/native/abi/signature.mjs",
           "assets/catsystem2_web/src/native/abi/tables.mjs",
+          "assets/catsystem2_web/src/native/abi/wrapper-evidence.mjs",
           "assets/catsystem2_web/src/native/accelerator-rows.mjs",
           "assets/catsystem2_web/src/native/application-services-message.mjs",
           "assets/catsystem2_web/src/native/area-effect-commands.mjs",

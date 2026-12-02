@@ -138,6 +138,7 @@
     "src/native/abi/semantics/slot-defaults.mjs",
     "src/native/abi/signature.mjs",
     "src/native/abi/tables.mjs",
+    "src/native/abi/wrapper-evidence.mjs",
     "src/native/accelerator-rows.mjs",
     "src/native/application-services-message.mjs",
     "src/native/area-effect-commands.mjs",

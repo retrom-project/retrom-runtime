@@ -434,5 +434,9 @@
   {
     "id": "renpy_web",
     "displayName": "Ren'Py Web"
+  },
+  {
+    "id": "cmvs",
+    "displayName": "CMVS / CVNS (cmvs-rs)"
   }
 ]

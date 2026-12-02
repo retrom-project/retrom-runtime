@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 101 |
-| Bound cores (`coreId`) | 109 |
-| Product bindings | 116 |
-| Bound Provider Targets | 116 |
-| Declared Provider Targets | 117 |
+| Platforms (`platformId`) | 102 |
+| Bound cores (`coreId`) | 110 |
+| Product bindings | 117 |
+| Bound Provider Targets | 117 |
+| Declared Provider Targets | 118 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 41 | 41 |
+| `retrom-runtime` | 42 | 42 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -55,6 +55,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Cave Story (`cavestory`) | NXEngine (`nxengine`) |
 | Philips CD-i (`cdi`) | SAME CD-i (`same_cdi`) |
 | Fairchild Channel F (`channelf`) | FreeChaF (`freechaf`) |
+| CMVS / CVNS (`cmvs`) | CMVS / CVNS (cmvs-rs) (`cmvs`) |
 | ColecoVision (`colecovision`) | Gearcoleco (`gearcoleco`); MAME ColecoVision (`mame_coleco`) |
 | Daphne (`daphne`) | Daphne (`daphne`) |
 | Doom (`doom`) | PrBoom (`prboom`) |
@@ -227,6 +228,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Ethornell (ethornell-rs) (`ethornell`) | BGI / Ethornell (`bgi`) | `bgi` | `BGI_PROJECT` | `GAME_SAVE` |
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
+| CMVS / CVNS (cmvs-rs) (`cmvs`) | CMVS / CVNS (`cmvs`) | `cmvs` | `CMVS_PROJECT` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |
 | GBE+ (Pokémon Mini) (`gbe_plus`) | Pokémon Mini (GBE+) (`gbe-pokemini`) | `pokemini` | `SINGLE_FILE` | `INSTANT` |

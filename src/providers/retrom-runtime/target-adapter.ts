@@ -32,6 +32,7 @@ import {mountTyranoScript} from "../../tyranoscript/adapter.js";
 import {mountWasm4} from "../../wasm4/adapter.js";
 import {mountSiglus} from "../../siglus/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
+import {mountCmvs} from "../../cmvs/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
 import {mountRenpy} from "../../renpy/adapter.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../../internal-adapter.js";
@@ -67,7 +68,7 @@ export function mountTargetAdapter(
   return withStartupTask(input.startup, "CORE_INITIALIZATION", () => mountAdapter(envelope, target, input), {summary: true});
 }
 
-const vnAdapterKinds = new Set(["ARTEMIS_WEB", "CATSYSTEM2_WEB", "BGI_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB"]);
+const vnAdapterKinds = new Set(["ARTEMIS_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB"]);
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
@@ -142,6 +143,8 @@ function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, targe
     return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "CATSYSTEM2_WEB":
     return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "CMVS_WEB":
+    return mountCmvs(parameters.cmvs(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "BGI_WEB":
     return mountBgi(parameters.bgi(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "YURIS_WEB":

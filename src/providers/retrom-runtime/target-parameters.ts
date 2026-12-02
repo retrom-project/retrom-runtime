@@ -344,6 +344,13 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
     deviceBios: external?.files ?? [], runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
 }
 
+import {
+  cmvsEngineProfiles,
+  cmvsTextEncodings,
+  type CmvsEngineProfile,
+  type CmvsParameters,
+  type CmvsTextEncoding,
+} from "../../cmvs/adapter.js";
 import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
 import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
 import type {RenpyParameters} from "../../renpy/adapter.js";
@@ -353,6 +360,21 @@ export function bgi(envelope: LaunchEnvelopeV1): import("../../bgi/adapter.js").
   if (textEncoding !== "cp932" && textEncoding !== "gbk") {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "ethornell"), textEncoding};
+}
+
+export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
+  const game = resource(envelope, "game", "FILE_TREE");
+  const textEncoding = envelope.targetOptions.textEncoding ?? "auto";
+  const engineProfile = envelope.targetOptions.engineProfile ?? "auto";
+  if (typeof textEncoding !== "string" || !(cmvsTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  if (typeof engineProfile !== "string" || !(cmvsEngineProfiles as readonly string[]).includes(engineProfile)) {invalidRequest();}
+  return {
+    projectIndexURL: game.indexUrl,
+    contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "cmvs"),
+    textEncoding: textEncoding as CmvsTextEncoding,
+    engineProfile: engineProfile as CmvsEngineProfile,
+  };
 }
 
 export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {

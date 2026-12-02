@@ -5,6 +5,7 @@ import {rpgEntryFiles} from "./rpg-entry-files.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
+const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT"];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
 /** Accept only game-specific rules; declarations and installed BIOS are resolved at launch. */
@@ -40,7 +41,7 @@ function validateRpgContent(value: Record<string, unknown>): void {
 
 function parseContent(value: unknown): RuntimeContent {
   if (!object(value) || typeof value.kind !== "string") {configurationFailure();}
-  if (value.kind === "SCUMMVM_PROJECT" || value.kind === "CATSYSTEM2_PROJECT" || value.kind === "ARTEMIS_PROJECT" || value.kind === "YURIS_PROJECT" || value.kind === "RENPY_PROJECT") {
+  if (entrylessKinds.includes(value.kind)) {
     if (!exact(value, ["kind"])) {configurationFailure();}
   } else if (value.kind === "DOS_BUNDLE") {
     if (!exact(value, ["kind", "entryFile"], ["entryPath"]) || !logicalPath(value.entryFile) ||
@@ -56,6 +57,7 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
   if (config.content.kind === "ARTEMIS_PROJECT") {validateArtemisFiles(files);}
   if (config.content.kind === "YURIS_PROJECT") {validateYurisFiles(files);}
   if (config.content.kind === "RENPY_PROJECT") {validateRenpyFiles(files);}
+  if (config.content.kind === "CMVS_PROJECT") {validateCmvsFiles(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -102,5 +104,18 @@ export function validateArtemisFiles(files: readonly RuntimeContentFile[]): void
   const hasProjectData = files.some(file => file.sizeBytes > 0 && (/^[^/]+\.pfs$/iu.test(file.logicalKey) || file.logicalKey.toLowerCase() === "system.ini"));
   if (new Set(keys).size !== keys.length || !hasProjectData) {
     configurationFailure("RUNTIME_ARTEMIS_PROJECT_INVALID");
+  }
+}
+
+export function validateCmvsFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const startScripts = files.filter(file =>
+    file.sizeBytes > 0 && /^data\/pack\/start\.(?:ps3|ps2|pss)$/iu.test(file.logicalKey),
+  );
+  const hasScriptArchive = files.some(file =>
+    file.sizeBytes > 0 && /^data\/pack\/script\.cpz$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || startScripts.length !== 1 || !hasScriptArchive) {
+    configurationFailure("RUNTIME_CMVS_PROJECT_INVALID");
   }
 }

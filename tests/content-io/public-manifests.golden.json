@@ -9287,6 +9287,103 @@
       },
       {
         "assetPaths": [
+          "assets/cmvs/audio-worklet.mjs",
+          "assets/cmvs/cmvs-worker.mjs",
+          "assets/cmvs/cmvs.mjs",
+          "assets/cmvs/cmvs_bg.wasm",
+          "assets/cmvs/font.ttf",
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "cmvs-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "cmvs-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "CMVS / CVNS",
+        "id": "cmvs",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "engineProfile",
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "shift-jis",
+                "utf-8"
+              ]
+            },
+            "engineProfile": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "cmvs-20070119",
+                "cmvs-20071117",
+                "cmvs-20080719",
+                "cmvs-20080903",
+                "cmvs-20090815",
+                "cmvs-20100314",
+                "cmvs-20101211",
+                "cmvs-20110525",
+                "cmvs-20120309",
+                "cmvs-20130131",
+                "cmvs-20140217",
+                "cmvs-20150405",
+                "cmvs-20160201",
+                "cmvs-20171114",
+                "cmvs-20171129",
+                "cmvs-20190305",
+                "cmvs-20190405",
+                "cmvs-20211006",
+                "cmvs-20221105",
+                "cvns-20040515",
+                "cvns-20040730",
+                "cvns-20050216",
+                "cvns-20050727",
+                "cvns-20090203"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/fake08/fake08-retrom.mjs",
           "assets/fake08/fake08-retrom.wasm"

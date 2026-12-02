@@ -119,7 +119,7 @@ it.each(["ABI_MISMATCH", "CHECKSUM_MISMATCH"] as const)("[BR-12] UNIT/provider-b
   expect(mountTargetAdapter).not.toHaveBeenCalled(); expect(player.getState()).toBe("FAILED"); await player.exit();
 });
 
-it.each(["artemis", "bgi", "catsystem2", "kirikiri2-kag", "onscripter-yuri", "renpy", "siglus", "yuris"] as const)(
+it.each(["artemis", "bgi", "catsystem2", "cmvs", "kirikiri2-kag", "onscripter-yuri", "renpy", "siglus", "yuris"] as const)(
   "declares and forwards the bounded 256 KiB fetchPolicy when bootstrapping %s",
   async targetId => {
     sessionFixture();

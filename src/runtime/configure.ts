@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateRenpyFiles, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateCmvsFiles, validateRenpyFiles, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -36,19 +36,31 @@ export function configureRuntime(input: ConfigureRequest): RuntimeConfiguration 
   }
   validateEvidence(input);
   const content = constructContent(input);
-  const cores = input.platformId === "arcade" && content.kind === "ARCADE" ? arcadeParents(input, content.entryFile)
-    : input.flycastCatalogs && "entryFile" in content ? flycastParents(input, content.entryFile)
-    : input.platformId === "scummvm" ? {scummvm: {options: scummvmOptions(input)}}
-    : input.platformId === "ons" && "entryFile" in content
-      ? {onscripter_yuri: {options: {scriptEncoding: onsScriptEncoding(input.files, content.entryFile, input.evidence)}}}
-    : input.platformId === "bgi" ? {ethornell: {options: {textEncoding: "cp932"}}}
-    : input.platformId === "yuris" ? {yuris: {options: {textEncoding: "auto"}}}
-    : input.platformId === "renpy" ? {renpy_web: {options: {engineVersion: "auto"}}}
-    : input.platformId === "siglus" && "entryFile" in content ? {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}}
-    : content.kind === "KIRIKIRI_PROJECT" ? kirikiriPatchCore(input, content.entryFile) : undefined;
+  const cores = constructCores(input, content);
   const config = parseRuntimeConfiguration({content, ...(cores ? {cores} : {})});
   validateConfiguredOptions(input.platformId, config, input.files);
   return config;
+}
+
+const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>> = {
+  bgi: {ethornell: {options: {textEncoding: "cp932"}}},
+  yuris: {yuris: {options: {textEncoding: "auto"}}},
+  renpy: {renpy_web: {options: {engineVersion: "auto"}}},
+  cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
+};
+
+function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {
+  if (input.platformId === "arcade" && content.kind === "ARCADE") {return arcadeParents(input, content.entryFile);}
+  if (input.flycastCatalogs && "entryFile" in content) {return flycastParents(input, content.entryFile);}
+  if (input.platformId === "scummvm") {return {scummvm: {options: scummvmOptions(input)}};}
+  if (input.platformId === "ons" && "entryFile" in content) {
+    return {onscripter_yuri: {options: {scriptEncoding: onsScriptEncoding(input.files, content.entryFile, input.evidence)}}};
+  }
+  if (input.platformId === "siglus" && "entryFile" in content) {
+    return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
+  }
+  if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
+  return staticCoreDefaults[input.platformId];
 }
 
 function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
@@ -73,6 +85,9 @@ function constructContent(input: ConfigureRequest): RuntimeContent {
   case "renpy":
     validateRenpyFiles(input.files);
     return {kind: "RENPY_PROJECT"};
+  case "cmvs":
+    validateCmvsFiles(input.files);
+    return {kind: "CMVS_PROJECT"};
   case "dos": return dosContent(input);
   case "arcade": return {kind: "ARCADE", entryFile: arcadeEntry(input).logicalKey};
   case "ons": return {kind: "ONS_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)nscript\.dat$/u, /(?:^|\/)nscr_sec\.dat$/u, /(?:^|\/)0\.txt$/u, /(?:^|\/)00\.txt$/u]).logicalKey};

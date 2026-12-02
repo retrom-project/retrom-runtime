@@ -9,6 +9,7 @@ const targetIds = [
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
+  "cmvs",
   "fake08",
   "flash-ruffle",
   "gbe-pokemini",
@@ -38,6 +39,7 @@ const sameOriginFrameTargetIds = [
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
+  "cmvs",
   "fake08",
   "flash-ruffle",
   "gbe-pokemini",
@@ -62,7 +64,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(31);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(32);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

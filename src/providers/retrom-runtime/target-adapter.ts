@@ -31,6 +31,7 @@ import {mountOnsYuri} from "../../ons/adapter.js";
 import {mountTyranoScript} from "../../tyranoscript/adapter.js";
 import {mountWasm4} from "../../wasm4/adapter.js";
 import {mountSiglus} from "../../siglus/adapter.js";
+import {mountSystemNnn} from "../../systemnnn/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import {mountCmvs} from "../../cmvs/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
@@ -68,7 +69,7 @@ export function mountTargetAdapter(
   return withStartupTask(input.startup, "CORE_INITIALIZATION", () => mountAdapter(envelope, target, input), {summary: true});
 }
 
-const vnAdapterKinds = new Set(["ARTEMIS_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB"]);
+const vnAdapterKinds = new Set(["ARTEMIS_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEMNNN_WEB"]);
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
@@ -153,6 +154,8 @@ function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, targe
     return mountRenpy(parameters.renpy(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SIGLUS_WEB":
     return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "SYSTEMNNN_WEB":
+    return mountSystemNnn(parameters.systemnnn(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
   }
 }

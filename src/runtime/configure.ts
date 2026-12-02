@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateCmvsFiles, validateRenpyFiles, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateCmvsFiles, validateRenpyFiles, validateSystemNnnFiles, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -47,6 +47,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   yuris: {yuris: {options: {textEncoding: "auto"}}},
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
+  systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {
@@ -68,26 +69,25 @@ function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeC
   return options ? {kirikiri2: {options}} : undefined;
 }
 
+const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {
+  scummvm: {kind: "SCUMMVM_PROJECT"},
+  catsystem2: {kind: "CATSYSTEM2_PROJECT", validate: validateCatSystem2Files},
+  artemis: {kind: "ARTEMIS_PROJECT", validate: validateArtemisFiles},
+  yuris: {kind: "YURIS_PROJECT", validate: validateYurisFiles},
+  renpy: {kind: "RENPY_PROJECT", validate: validateRenpyFiles},
+  cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
+  systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
+};
+
 function constructContent(input: ConfigureRequest): RuntimeContent {
+  const entryless = entrylessProjects[input.platformId];
+  if (entryless) {
+    entryless.validate?.(input.files);
+    return {kind: entryless.kind};
+  }
   const choose = (test: (name: string) => boolean) => chooseFile(input, test);
   switch (input.platformId) {
   case "rpgmaker": return rpgContent(input);
-  case "scummvm": return {kind: "SCUMMVM_PROJECT"};
-  case "catsystem2":
-    validateCatSystem2Files(input.files);
-    return {kind: "CATSYSTEM2_PROJECT"};
-  case "artemis":
-    validateArtemisFiles(input.files);
-    return {kind: "ARTEMIS_PROJECT"};
-  case "yuris":
-    validateYurisFiles(input.files);
-    return {kind: "YURIS_PROJECT"};
-  case "renpy":
-    validateRenpyFiles(input.files);
-    return {kind: "RENPY_PROJECT"};
-  case "cmvs":
-    validateCmvsFiles(input.files);
-    return {kind: "CMVS_PROJECT"};
   case "dos": return dosContent(input);
   case "arcade": return {kind: "ARCADE", entryFile: arcadeEntry(input).logicalKey};
   case "ons": return {kind: "ONS_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)nscript\.dat$/u, /(?:^|\/)nscr_sec\.dat$/u, /(?:^|\/)0\.txt$/u, /(?:^|\/)00\.txt$/u]).logicalKey};

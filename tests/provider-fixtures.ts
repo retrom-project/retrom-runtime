@@ -207,6 +207,7 @@ function fixtureTargetOptions(targetId: string): LaunchEnvelopeV1["targetOptions
   if (targetId === "bgi") {return {textEncoding: "cp932"};}
   if (targetId === "cmvs") {return {textEncoding: "auto", engineProfile: "auto"};}
   if (targetId === "yuris") {return {textEncoding: "auto"};}
+  if (targetId === "systemnnn") {return {textEncoding: "auto"};}
   if (targetId === "renpy") {return {engineVersion: "auto"};}
   if (targetId === "siglus") {return {language: "chs"};}
   if (targetId === "onscripter-yuri") {return {scriptEncoding: "utf8"};}

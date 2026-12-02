@@ -136,6 +136,22 @@ it.each(["artemis", "bgi", "catsystem2", "cmvs", "kirikiri2-kag", "onscripter-yu
   },
 );
 
+it.each(["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"] as const)(
+  "declares and forwards the bounded 512 KiB fetchPolicy when bootstrapping %s",
+  async targetId => {
+    sessionFixture();
+    const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === targetId)!;
+    const expected = {smallFileThresholdBytes: 2 * BLOCK_BYTES, networkWindowBytes: 2 * BLOCK_BYTES};
+    expect(target.fetchPolicy).toEqual(expected);
+    const owner = new ProviderContentOwner(vi.fn());
+    const envelope = wasmEnvelope();
+    await owner.start(target, {...envelope, resources: [{role: "game", ordinal: 0, kind: "SEEKABLE_BLOB",
+      url: "https://example.test/game.zip", sizeBytes: 4 * 1024 * 1024, sha256: "a".repeat(64), rangeRequired: true}]}, {});
+    expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: expected}));
+    await owner.close();
+  },
+);
+
 it.each(["play-ps2", "ppsspp"] as const)(
   "keeps default 2 MiB / 5 MiB fetchPolicy for sequential disc target %s",
   targetId => {

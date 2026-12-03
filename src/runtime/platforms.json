@@ -418,5 +418,17 @@
   {
     "id": "systemnnn",
     "displayName": "SystemNNN"
+  },
+  {
+    "id": "xsystem4",
+    "displayName": "AliceSoft System 4"
+  },
+  {
+    "id": "xsystem35",
+    "displayName": "AliceSoft System 3.x"
+  },
+  {
+    "id": "system3",
+    "displayName": "AliceSoft System 1-3"
   }
 ]

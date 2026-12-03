@@ -16,6 +16,7 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   identity: string; project: IndexedProjectContent; abi: string; prefix: string; displayName: string;
   assetDirectory: string; assets: string[]; entry: string; registration: string;
   assetArguments: Record<string, string>; coreOptions: Record<string, unknown>;
+  gamepadProtocol?: "mouse" | "pointer";
   codec: {format: string; encode(snapshot: S, identity: string): Uint8Array; decode(bytes: Uint8Array, identity: string): S}};
 /** One lifecycle for cores exposing native-file progress and host-owned persistence. */
 export async function mountFileSaveCore<S>(options: Options<S>): Promise<MountedRuntimeAdapter> {
@@ -78,7 +79,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
         content.onFailure?.(error instanceof Error ? error : new Error(String(error))); abort();
       }});
     content.signal?.throwIfAborted();
-    cursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: "pointer"});
+    cursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: options.gamepadProtocol ?? "pointer"});
     content.signal?.addEventListener("abort", abort, {once: true}); canvas.focus();
   } catch (error) {await exit(); throw error;}
   return {

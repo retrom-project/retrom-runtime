@@ -442,5 +442,17 @@
   {
     "id": "systemnnn",
     "displayName": "SystemNNN (SystemNNN-Emberfall)"
+  },
+  {
+    "id": "xsystem4",
+    "displayName": "AliceSoft System 4 (xsystem4)"
+  },
+  {
+    "id": "xsystem35",
+    "displayName": "AliceSoft System 3.x (xsystem35-sdl2)"
+  },
+  {
+    "id": "system3",
+    "displayName": "AliceSoft System 1-3 (system3-sdl2)"
   }
 ]

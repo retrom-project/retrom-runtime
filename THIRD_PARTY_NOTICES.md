@@ -161,3 +161,25 @@ rebuild/relink instructions accompany the fixed core release:
 <https://github.com/retrom-project/siglus_rs/releases/tag/retrom-core-g88f9cee3c650-r2>.
 No game data, recovered keys, patch DLLs or upstream proprietary default font
 is included in the Provider.
+
+## AliceSoft browser cores (xsystem4, xsystem35-sdl2, system3-sdl2)
+
+The AliceSoft System 4, System 3.x and System 1-3 browser cores are maintained in:
+
+- <https://github.com/retrom-project/xsystem4> (fork of `nunuhara/xsystem4` at
+  `4caecfd7a524e3edc6412b962b4c28ebdaabf929`, `libsys4` at
+  `e2bf438d0156a2ca70fc6018fddf7c870794a2ca`, GPL-2.0-or-later; release
+  <https://github.com/retrom-project/xsystem4/releases/tag/retrom-core-g4caecfd7a524-r1>)
+- <https://github.com/retrom-project/xsystem35-sdl2> (fork of `kichikuou/xsystem35-sdl2`
+  at `4cabebfdfe97a0aaeffc16acb2c3db112465f5a6`, GPL-2.0-or-later; includes TinySoundFont
+  MIT and GPL-2.0 `TimGM6mb.sf2`; release
+  <https://github.com/retrom-project/xsystem35-sdl2/releases/tag/retrom-core-g4cabebfdfe97-r1>)
+- <https://github.com/retrom-project/system3-sdl2> (fork of `kichikuou/system3-sdl2` at
+  `f29b13658a2bcd4ba5b85f890a575bd36b1a5b72`, `ymfm` at
+  `10c72f79bea3e0ab66af32d4295519aa17e6ea0f`, GPL-2.0-or-later; release
+  <https://github.com/retrom-project/system3-sdl2/releases/tag/retrom-core-gf29b13658a2b-r1>)
+
+Each core bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full license text
+(`COPYING`), `THIRD-PARTY-NOTICES.md` and deterministic GPL-2.0 corresponding source
+archive (`licenses/{xsystem4,xsystem35,system3}/*-source.tar.gz`). Retrom's adapter
+license does not relicense these engines; no game assets or proprietary fonts are included.

@@ -43,6 +43,9 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [CatSystem2 Web](catsystem2.md) | `catsystem2` development candidate |
 | [CMVS / CVNS](cmvs.md) | `cmvs` development candidate |
 | [YU-RIS](yuris.md) | `yuris` development candidate |
+| [AliceSoft System 1-3](system3.md) | `system3` |
+| [AliceSoft System 3.x](xsystem35.md) | `xsystem35` |
+| [AliceSoft System 4](xsystem4.md) | `xsystem4` |
 | [Ren'Py](renpy.md) | `renpy` development candidate |
 | [SystemNNN](systemnnn.md) | `systemnnn` development candidate |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |

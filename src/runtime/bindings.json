@@ -1338,5 +1338,38 @@
     "contentKinds": [
       "SYSTEMNNN_PROJECT"
     ]
+  },
+  {
+    "coreId": "xsystem4",
+    "providerId": "retrom-runtime",
+    "targetId": "xsystem4",
+    "platformIds": [
+      "xsystem4"
+    ],
+    "contentKinds": [
+      "XSYSTEM4_PROJECT"
+    ]
+  },
+  {
+    "coreId": "xsystem35",
+    "providerId": "retrom-runtime",
+    "targetId": "xsystem35",
+    "platformIds": [
+      "xsystem35"
+    ],
+    "contentKinds": [
+      "XSYSTEM35_PROJECT"
+    ]
+  },
+  {
+    "coreId": "system3",
+    "providerId": "retrom-runtime",
+    "targetId": "system3",
+    "platformIds": [
+      "system3"
+    ],
+    "contentKinds": [
+      "SYSTEM3_PROJECT"
+    ]
   }
 ]

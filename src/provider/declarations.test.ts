@@ -30,10 +30,13 @@ const targetIds = [
   "samcoupe",
   "scummvm",
   "siglus",
+  "system3",
   "systemnnn",
   "tic80",
   "tyranoscript",
   "wasm4",
+  "xsystem35",
+  "xsystem4",
   "yuris",
 ];
 const sameOriginFrameTargetIds = [
@@ -60,9 +63,12 @@ const sameOriginFrameTargetIds = [
   "rpgmaker-xp",
   "samcoupe",
   "siglus",
+  "system3",
   "systemnnn",
   "tic80",
   "wasm4",
+  "xsystem35",
+  "xsystem4",
   "yuris",
 ];
 
@@ -70,7 +76,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(35);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(38);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

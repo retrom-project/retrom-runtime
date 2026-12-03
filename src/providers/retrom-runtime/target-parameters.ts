@@ -370,6 +370,7 @@ import {
 } from "../../cmvs/adapter.js";
 import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
 import {systemnnnTextEncodings, type SystemNnnParameters, type SystemNnnTextEncoding} from "../../systemnnn/adapter.js";
+import {xsystem4TextEncodings, type Xsystem4Parameters} from "../../xsystem4/adapter.js";
 import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
 import type {RenpyParameters} from "../../renpy/adapter.js";
 
@@ -422,7 +423,32 @@ export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
 }
 
 export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {
+  return archiveProjectParameters(envelope, "artemis");
+}
+
+export function system3(envelope: LaunchEnvelopeV1): import("../../system3/adapter.js").System3Parameters {
+  return archiveProjectParameters(envelope, "system3");
+}
+
+export function xsystem35(envelope: LaunchEnvelopeV1): import("../../xsystem35/adapter.js").Xsystem35Parameters {
+  return textEncodedArchiveParameters(envelope, "xsystem35", xsystem4TextEncodings);
+}
+
+export function xsystem4(envelope: LaunchEnvelopeV1): Xsystem4Parameters {
+  return textEncodedArchiveParameters(envelope, "xsystem4", xsystem4TextEncodings);
+}
+
+function textEncodedArchiveParameters<T extends string>(
+  envelope: LaunchEnvelopeV1,
+  assetDir: string,
+  allowed: readonly T[],
+) {
+  const textEncoding = envelope.targetOptions.textEncoding;
+  if (typeof textEncoding !== "string" || !(allowed as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  return {...archiveProjectParameters(envelope, assetDir), textEncoding: textEncoding as T};
+}
+
+function archiveProjectParameters(envelope: LaunchEnvelopeV1, assetDir: string) {
   const game = resource(envelope, "game", "FILE_TREE");
-  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "artemis")};
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, assetDir)};
 }

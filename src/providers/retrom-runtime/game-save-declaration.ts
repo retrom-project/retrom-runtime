@@ -1,0 +1,75 @@
+import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provider/declarations.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {contentLimits} from "../../content-io/limits.js";
+
+type GameSaveArchiveCoreSpec = Readonly<{
+  id: string;
+  displayName: string;
+  adapterId: string;
+  adapterKind: string;
+  abi: string;
+  saveFormat: string;
+  assetPrefix: string;
+  files: readonly string[];
+  textEncodings?: readonly string[];
+}>;
+
+const emptyOptionsSchema: TargetOptionsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [],
+  properties: {},
+};
+
+/** Shared declaration factory for threaded archive-backed GAME_SAVE cores. */
+export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCoreSpec>(spec: Spec) {
+  const assetPaths = spec.files.map(file => `assets/${spec.assetPrefix}/${file}`);
+  const adapter = defineAdapter({
+    id: spec.adapterId,
+    kind: spec.adapterKind,
+    abi: spec.abi,
+    capabilities: {
+      checkpoint: true,
+      frameCounter: true,
+      pause: true,
+      screenshot: true,
+      standardGamepad: true,
+      volume: true,
+    },
+    checkpoint: {
+      semantics: "GAME_SAVE",
+      writeFormat: spec.saveFormat,
+      readFormats: [spec.saveFormat],
+    },
+  });
+  const targetOptionsSchema: TargetOptionsSchema = spec.textEncodings
+    ? {
+      type: "object",
+      additionalProperties: false,
+      required: ["textEncoding"],
+      properties: {textEncoding: {type: "string", enum: spec.textEncodings}},
+    }
+    : emptyOptionsSchema;
+  const target = defineTarget({
+    id: spec.id,
+    displayName: spec.displayName,
+    adapterId: adapter.id,
+    assetPaths,
+    coreAssetPaths: assetPaths,
+    checkpointMaxBytes: 128 * 1024 * 1024,
+    frameMode: "SAME_ORIGIN_BLANK",
+    implementation: {},
+    inputFilter: true,
+    hostKeyboardShortcuts: ["PAUSE", "MENU"],
+    nativeSettings: false,
+    requiresThreads: true,
+    inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
+    contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+    fetchPolicy: archiveFetchPolicy,
+    targetOptionsSchema,
+    videoModes: ["original", "pixel", "smooth"],
+  });
+  return {adapter, target};
+}
+
+export const defineTextEncodedArchiveCore = defineGameSaveArchiveCore;

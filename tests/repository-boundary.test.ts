@@ -174,12 +174,12 @@ describe("independent package boundary", () => {
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
     expect(yuris).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/yuris-kernel",
-      tag: "retrom-core-g21c5d1c24c4e-r2",
-      commit: "d91d72a53d40059b129aecb4f36c054c42b30dd9",
+      tag: "retrom-core-v0.5.9-r1",
+      commit: "6d68696337310fab9a69ce5ad2bfb88290197989",
       adapterAbi: "yuris-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "yuris_bg.wasm",
-        sha256: "45704bc382894925538c88b58bab853113caed2330de013e1342acb0f027216f",
+        sha256: "2e5acb125ed538d348ef2b33eb5f6f51b354390aca3f00198c012d98a31b3cdd",
       })]),
     }));
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");

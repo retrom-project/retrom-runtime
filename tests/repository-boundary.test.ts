@@ -99,12 +99,22 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["apple2js", "artemis", "butterscotch", "catsystem2_web", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "renpy_web", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx", "yuris"]);
+    expect(releaseIds).toEqual(["apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "renpy_web", "ruffle", "samcoupeweb", "scummvm", "siglus", "tic80", "tyranoscript", "wasm4", "webmsx", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect((sources.developmentInputs ?? []).map((entry: {id: string}) => entry.id)).toEqual(["cmvs"]);
-    expect(validCoreDevelopmentInput(sources.developmentInputs[0])).toBe(true);
+    expect(sources.developmentInputs ?? []).toEqual([]);
+    const cmvs = sources.upstreamReleases.find((release: {id: string}) => release.id === "cmvs");
+    expect(cmvs).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/cmvs-rs",
+      tag: "retrom-core-gdae2df5a4538-r1",
+      commit: "4e879036e7b4c889f070b94d330d67631bfa6892",
+      adapterAbi: "cmvs-host-v1",
+      assets: expect.arrayContaining([expect.objectContaining({
+        filename: "cmvs_bg.wasm",
+        sha256: "865660f2004754f2ebad4a30b2c4dae279869aacd0d9a86b16091af453a0895e",
+      })]),
+    }));
     const renpyWeb = sources.upstreamReleases.find((release: {id: string}) => release.id === "renpy_web");
     expect(renpyWeb).toEqual(expect.objectContaining({
       sourceKind: "original",

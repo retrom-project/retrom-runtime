@@ -6,6 +6,7 @@ import {RuntimeFailureError} from "../provider/failure.js";
 import { Nostalgist } from "nostalgist";
 import type { MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter } from "../internal-adapter.js";
 import {mkxpStatus, waitForMkxpExit, waitForMkxpFrame} from "./status.js";
+import {createMkxpGameEditor} from "./editor.js";
 import {decodeRpgCheckpoint} from "../checkpoint.js";
 import {RpgGameSaves} from "../rpgmaker/game-saves.js";
 import {readRpgSaveFiles, installRpgSaveFiles, type RpgSaveFileSystem} from "../rpgmaker/native-files.js";
@@ -155,6 +156,7 @@ async function mountMkxpUnchecked(
   let nativeExited = false;
   let exitPromise: Promise<void> | undefined;
   let status: ReturnType<typeof mkxpStatus> | undefined;
+  let gameEditor: ReturnType<typeof createMkxpGameEditor> | undefined;
   let resolveNativeExit!: () => void;
   let saves: RpgGameSaves | null = null;
   const nativeExit = new Promise<void>((resolve) => {resolveNativeExit = resolve;});
@@ -236,8 +238,14 @@ async function mountMkxpUnchecked(
   const stopGamepadForwarding = forwardSyntheticGamepadEvents(inputWindow, window);
   const fileSystem = nostalgist.getEmscriptenFS() as MkxpFileSystem;
   try {
-    status = mkxpStatus(nostalgist.getEmscriptenModule(),
+    const module = nostalgist.getEmscriptenModule();
+    status = mkxpStatus(module,
       () => new RuntimeFailureError("RPG_RUNTIME_GAME_FAILED", "CORE", gameException === null ? [] : [gameException]));
+    gameEditor = createMkxpGameEditor(module, {
+      assertHealthy: status.assertHealthy,
+      isExited: () => nativeExited || hostCleanup,
+      isReading: () => bridge.reading,
+    });
     installRuntimeFiles(fileSystem, remoteContent.manifest);
     installRpgSaveFiles(fileSystem, saveRoot, restored?.entries ?? []);
     saves = new RpgGameSaves(engine, () => readRpgSaveFiles(fileSystem, saveRoot), restored,
@@ -282,6 +290,7 @@ async function mountMkxpUnchecked(
     touchGamepad: true,
     getCheckpointAvailability: () => {status.assertHealthy(); return saves!.availability();},
     getFrameCount: () => status.frames(),
+    gameEditor: gameEditor!,
     pause: async () => {await pressPrivateHotkey(canvas, pauseToggleHotkey);},
     resume: async () => {await pressPrivateHotkey(canvas, pauseToggleHotkey);},
     // Nostalgist's screenshot command calls RetroArch's exported GL function

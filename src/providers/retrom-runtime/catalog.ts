@@ -3,7 +3,7 @@ import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
-import {archiveFetchPolicy, eagerPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
 import {pspAdapter, pspTarget} from "./psp-declaration.js";
@@ -314,6 +314,7 @@ function mkxpTarget(id: string, displayName: string, rgssVersion: 1 | 2 | 3) {
   return defineTarget({
     ...result,
     contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
+    fetchPolicy: mkxpFetchPolicy,
     inputs: [
       result.inputs[0],
       {cardinality: "MANY", kind: "SEEKABLE_BLOB", optional: true, role: "rtp"},

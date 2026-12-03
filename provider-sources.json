@@ -3399,11 +3399,11 @@
     {
       "id": "artemis",
       "repository": "https://github.com/retrom-project/art3m1s-core",
-      "upstreamCommit": "2c222784776e407b518581a932c0b8164e42f690",
+      "upstreamCommit": "9c5670d45e993f4633a33132adb633cc5e1e4d3e",
       "adapterAbi": "artemis-host-v1",
-      "tag": "retrom-core-g2c222784776e-r2",
-      "commit": "408b575fdaeb8633724744bcb2cc7df1015b8973",
-      "metadataUrl": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/rpg-runtime-release.json",
+      "tag": "retrom-core-g9c5670d45e99-r1",
+      "commit": "49696650b26f8132dc3e9f6e199dc781ccf3e1ce",
+      "metadataUrl": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "artemis.mjs",
@@ -3411,15 +3411,15 @@
           "sizeBytes": 105131,
           "output": "runtime/artemis/artemis.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/artemis.mjs"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/artemis.mjs"
         },
         {
           "filename": "artemis.wasm",
-          "sha256": "57321439bb3b17710aabb1dc96ae52a41bfbfcd936e7e5c8c0b4f51c598e62b1",
-          "sizeBytes": 4128901,
+          "sha256": "465fc3320a8aebec91b7a78a153452aa5cd41c9ed33ebf4dd3428b0fbd57f6e8",
+          "sizeBytes": 4112856,
           "output": "runtime/artemis/artemis.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/artemis.wasm"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/artemis.wasm"
         },
         {
           "filename": "font.ttf",
@@ -3427,7 +3427,7 @@
           "sizeBytes": 17772300,
           "output": "runtime/artemis/font.ttf",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/font.ttf"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/font.ttf"
         },
         {
           "filename": "LICENSE-MPL-2.0",
@@ -3435,7 +3435,7 @@
           "sizeBytes": 16726,
           "output": "licenses/artemis/LICENSE-MPL-2.0",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/LICENSE-MPL-2.0"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/LICENSE-MPL-2.0"
         },
         {
           "filename": "FONT-OFL.txt",
@@ -3443,7 +3443,7 @@
           "sizeBytes": 4388,
           "output": "licenses/artemis/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
@@ -3451,15 +3451,15 @@
           "sizeBytes": 194617,
           "output": "licenses/artemis/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/THIRD-PARTY-NOTICES.md"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "artemis-source.tar.gz",
-          "sha256": "108fb62a9e05bf65b5fa6e578fc09efa4664abe60d73f526ddb056e696e12af0",
-          "sizeBytes": 8350076,
+          "sha256": "c90a8960000e361fc18390b04caae6d7df7b84970d20d64a430edb3131ade13d",
+          "sizeBytes": 8376766,
           "output": "licenses/artemis/artemis-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g2c222784776e-r2/artemis-source.tar.gz"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r1/artemis-source.tar.gz"
         }
       ]
     },

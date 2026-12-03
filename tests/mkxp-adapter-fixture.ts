@@ -72,17 +72,47 @@ function runtimeFixture(fileSystem: RpgSaveFileSystem, onStart: () => void) {
   const requestState = vi.fn((_operation: number) => 1);
   const forceExit = vi.fn(() => undefined);
   const emscripten = {Module: {ENV: environment}, exit: forceExit};
+  const allocations = new Map<number, string>();
+  let nextPointer = 100;
+  let editorPoll = 0;
+  let editorResponse = "";
+  let editorHandler: (request: {type: string; body: Record<string, unknown>}) => {
+    state?: number; response: unknown;
+  } = () => ({response: {type: "EDITOR_CATEGORIES_RESULT", body: {categories: []}}});
   return {
     observation,
     requestExit,
     requestState,
     forceExit,
+    setEditorHandler(handler: typeof editorHandler) {editorHandler = handler;},
     getEmscriptenModule: () => ({
       _runtime_get_frame_count: () => observation.frames,
       _runtime_get_state_result: () => observation.restore,
       _runtime_get_game_result: () => observation.failure,
       _runtime_request_state: requestState,
       _runtime_request_exit: requestExit,
+      stringToNewUTF8: (text: string) => {
+        const ptr = nextPointer++;
+        allocations.set(ptr, text);
+        return ptr;
+      },
+      _free: (ptr: number) => {allocations.delete(ptr);},
+      _runtime_editor_submit: (ptr: number) => {
+        const raw = allocations.get(ptr);
+        if (!raw) {return 0;}
+        const reply = editorHandler(JSON.parse(raw) as {type: string; body: Record<string, unknown>});
+        editorResponse = typeof reply.response === "string" ? reply.response : JSON.stringify(reply.response);
+        editorPoll = reply.state ?? 1;
+        return 1;
+      },
+      _runtime_editor_poll: () => editorPoll,
+      _runtime_editor_response_buffer: () => 1,
+      _runtime_editor_response_length: () => new TextEncoder().encode(editorResponse).byteLength,
+      _runtime_editor_reset: () => {editorPoll = 0; editorResponse = "";},
+      UTF8ToString: (_ptr: number, length?: number) => {
+        const bytes = new TextEncoder().encode(editorResponse);
+        return new TextDecoder().decode(length === undefined ? bytes : bytes.subarray(0, length));
+      },
     }),
     exit: vi.fn(async () => {emscripten.exit();}),
     getEmscripten: () => emscripten,

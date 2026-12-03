@@ -64,7 +64,7 @@ export function isProgressPath(path: string) {
 
 function validPath(path: string) {
   return canonicalPath(path) && path.toLowerCase() === path && !path.includes(":") &&
-    (isProgressPath(path) || /(?:^|\/)savegen\.dat$/u.test(path));
+    (path === "setup.xml" || isProgressPath(path) || /(?:^|\/)savegen\.dat$/u.test(path));
 }
 
 function metadataValid(file: Pick<CatSystem2SaveFile, "createdMs" | "accessedMs" | "modifiedMs" | "attributes">) {

@@ -7,7 +7,7 @@ const slot: CatSystem2SaveFile = {path: "save/user/save5000.dat", bytes: Uint8Ar
 const global = {...slot, path: "save/user/savegen.dat", bytes: Uint8Array.of(1, 2, 3)};
 
 it("round-trips original slot and companion bytes and Windows-visible file metadata", () => {
-  const files = [slot, global];
+  const files = [slot, global, {...global, path: "setup.xml", bytes: Uint8Array.from(new TextEncoder().encode("preferences"))}];
   const raw = encodeCatSystem2GameSave(identity, files);
   expect(decodeCatSystem2GameSave(raw, identity)).toEqual(files);
   expect(encodeCatSystem2GameSave(identity, [...files].reverse())).toEqual(raw);
@@ -18,7 +18,9 @@ it("round-trips original slot and companion bytes and Windows-visible file metad
 it.each([
   [global],
   [slot, slot],
-  [slot, {...global, path: "setup.xml"}],
+  [{...global, path: "setup.xml"}],
+  [slot, {...global, path: "save/user/setup.xml"}],
+  [slot, {...global, path: "other.xml"}],
   [slot, {...global, path: "../save0001.dat"}],
   [{...slot, bytes: new Uint8Array()}],
   [{...slot, modifiedMs: Number.MAX_SAFE_INTEGER + 1}],

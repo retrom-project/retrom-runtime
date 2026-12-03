@@ -5,7 +5,7 @@ import {rpgEntryFiles} from "./rpg-entry-files.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
-const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT", "SYSTEMNNN_PROJECT"];
+const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT"];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
 /** Accept only game-specific rules; declarations and installed BIOS are resolved at launch. */
@@ -59,6 +59,8 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
   if (config.content.kind === "RENPY_PROJECT") {validateRenpyFiles(files);}
   if (config.content.kind === "CMVS_PROJECT") {validateCmvsFiles(files);}
   if (config.content.kind === "SYSTEMNNN_PROJECT") {validateSystemNnnFiles(files);}
+  if (config.content.kind === "REALLIVE_PROJECT") {validateRealLiveFiles(files);}
+  if (config.content.kind === "AVG32_PROJECT") {validateAvg32Files(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -129,5 +131,32 @@ export function validateSystemNnnFiles(files: readonly RuntimeContentFile[]): vo
   );
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasEntryScript || !hasProjectData) {
     configurationFailure("RUNTIME_SYSTEMNNN_PROJECT_INVALID");
+  }
+}
+
+function hasRootGameIni(files: readonly RuntimeContentFile[]): boolean {
+  return files.some(file => {
+    const lower = file.logicalKey.toLowerCase();
+    return file.sizeBytes > 0 && /^[^/]+\.ini$/u.test(lower) && lower !== "setup.ini" && lower !== "save.ini";
+  });
+}
+
+export function validateRealLiveFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasScenario = files.some(file =>
+    file.sizeBytes > 0 && /(?:^|\/)seen(?:\d{4})?\.(?:txt|chs)$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasRootGameIni(files) || !hasScenario) {
+    configurationFailure("RUNTIME_REALLIVE_PROJECT_INVALID");
+  }
+}
+
+export function validateAvg32Files(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasScenario = files.some(file =>
+    file.sizeBytes > 0 && /(?:^|\/)seen(?:\d{3})?\.txt$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasRootGameIni(files) || !hasScenario) {
+    configurationFailure("RUNTIME_AVG32_PROJECT_INVALID");
   }
 }

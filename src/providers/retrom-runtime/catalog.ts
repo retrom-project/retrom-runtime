@@ -13,7 +13,7 @@ import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
-import {siglusAdapter, siglusTarget} from "./siglus-declaration.js";
+import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
@@ -61,9 +61,11 @@ const wasm4Capabilities = capabilities(true, true, false);
 
 const adapters = [
   artemisAdapter,
+  avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
   cmvsAdapter,
+  realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
   mameAdapter,
@@ -132,6 +134,7 @@ const targets = [
     contentIO: {game: runtimeGamePolicy("apple2-apple2js"), external: eagerPolicy(16 * 1024)},
   }),
   artemisTarget,
+  avg32Target,
   defineTarget({
     ...target("bbc-jsbeeb", "BBC Micro (jsbeeb)", "jsbeeb-web", noOptionsSchema, false,
       "SAME_ORIGIN_BLANK", "ROM_BLOB", 32 * 1024 * 1024,
@@ -188,6 +191,7 @@ const targets = [
   playTarget,
   pspTarget,
   px68kTarget,
+  realliveTarget,
   renpyTarget,
   easyRpgTarget("rpgmaker-2000", "RPG Maker 2000", "rpg2k"),
   easyRpgTarget("rpgmaker-2003", "RPG Maker 2003", "rpg2k3"),

@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateArtemisFiles, validateCatSystem2Files, validateCmvsFiles, validateRenpyFiles, validateSystemNnnFiles, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateRealLiveFiles, validateRenpyFiles, validateSystemNnnFiles, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -48,6 +48,8 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
+  reallive: {siglus: {options: {nls: "auto"}}},
+  avg32: {siglus: {options: {nls: "auto"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {
@@ -77,6 +79,8 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   renpy: {kind: "RENPY_PROJECT", validate: validateRenpyFiles},
   cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
+  reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
+  avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},
 };
 
 function constructContent(input: ConfigureRequest): RuntimeContent {

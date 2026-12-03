@@ -38,6 +38,8 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [Artemis Engine](artemis.md) | `artemis` development candidate |
 | [BGI / Ethornell](bgi.md) | `bgi` |
 | [SiglusEngine](siglus.md) | `siglus` |
+| [RealLive](reallive.md) | `reallive` |
+| [AVG32](avg32.md) | `avg32` |
 | [CatSystem2 Web](catsystem2.md) | `catsystem2` development candidate |
 | [CMVS / CVNS](cmvs.md) | `cmvs` development candidate |
 | [YU-RIS](yuris.md) | `yuris` development candidate |

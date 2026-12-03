@@ -384,6 +384,14 @@
     "displayName": "SiglusEngine"
   },
   {
+    "id": "reallive",
+    "displayName": "RealLive"
+  },
+  {
+    "id": "avg32",
+    "displayName": "AVG32"
+  },
+  {
     "id": "bgi",
     "displayName": "BGI / Ethornell"
   },

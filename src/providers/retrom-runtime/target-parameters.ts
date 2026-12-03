@@ -317,11 +317,28 @@ export function mame(envelope: LaunchEnvelopeV1): import("../../mame/core.js").M
   return {machine, game, bios, runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
 }
 
+import {realliveNlsOptions, type RealLiveNls, type RealLiveParameters} from "../../siglus/reallive-adapter.js";
+import {avg32NlsOptions, type Avg32Nls, type Avg32Parameters} from "../../siglus/avg32-adapter.js";
+
 export function siglus(envelope: LaunchEnvelopeV1): import("../../siglus/adapter.js").SiglusParameters {
   const game = resource(envelope, "game", "FILE_TREE"), language = envelope.targetOptions.language;
   if (language !== "original" && language !== "chs") {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "siglus"), language};
+}
+
+export function reallive(envelope: LaunchEnvelopeV1): RealLiveParameters {
+  const game = resource(envelope, "game", "FILE_TREE"), nls = envelope.targetOptions.nls;
+  if (typeof nls !== "string" || !(realliveNlsOptions as readonly string[]).includes(nls)) {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls};
+}
+
+export function avg32(envelope: LaunchEnvelopeV1): Avg32Parameters {
+  const game = resource(envelope, "game", "FILE_TREE"), nls = envelope.targetOptions.nls;
+  if (typeof nls !== "string" || !(avg32NlsOptions as readonly string[]).includes(nls)) {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as Avg32Nls};
 }
 
 export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): import("../../catsystem2/adapter.js").CatSystem2Parameters {

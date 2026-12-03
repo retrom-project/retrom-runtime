@@ -1382,5 +1382,16 @@
     "contentKinds": [
       "FVP_PROJECT"
     ]
+  },
+  {
+    "coreId": "ai5",
+    "providerId": "retrom-runtime",
+    "targetId": "ai5",
+    "platformIds": [
+      "ai5win"
+    ],
+    "contentKinds": [
+      "AI5WIN_PROJECT"
+    ]
   }
 ]

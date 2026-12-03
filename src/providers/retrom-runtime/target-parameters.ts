@@ -361,6 +361,7 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
     deviceBios: external?.files ?? [], runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
 }
 
+import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {
   cmvsEngineProfiles,
   cmvsTextEncodings,
@@ -459,4 +460,15 @@ function textEncodedArchiveParameters<T extends string>(
 function archiveProjectParameters(envelope: LaunchEnvelopeV1, assetDir: string) {
   const game = resource(envelope, "game", "FILE_TREE");
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, assetDir)};
+}
+
+export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
+  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  if (typeof textEncoding !== "string" || !(ai5TextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  return {
+    projectIndexURL: game.indexUrl,
+    contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "ai5"),
+    textEncoding: textEncoding as Ai5TextEncoding,
+  };
 }

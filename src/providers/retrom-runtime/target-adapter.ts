@@ -1,3 +1,4 @@
+import {mountAi5} from "../../ai5/adapter.js";
 import {mountArtemis} from "../../artemis/adapter.js";
 import {mountBgi} from "../../bgi/adapter.js";
 import {withStartupTask} from "../../provider/startup.js";
@@ -76,7 +77,7 @@ export function mountTargetAdapter(
 }
 
 const vnAdapterKinds = new Set([
-  "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
+  "AI5_WEB", "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
   "RFVP_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
 ]);
 
@@ -149,6 +150,8 @@ function resolveAdapter(targetId: string) {
 function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {
   const {frameWindow, restorePayload, reportExitRequested} = context;
   switch (kind) {
+  case "AI5_WEB":
+    return mountAi5(parameters.ai5(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "ARTEMIS_WEB":
     return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "CATSYSTEM2_WEB":

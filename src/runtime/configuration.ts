@@ -8,7 +8,7 @@ const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", 
 const entrylessKinds = [
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
-  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT",
+  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
@@ -69,6 +69,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   XSYSTEM35_PROJECT: validateXsystem35Files,
   SYSTEM3_PROJECT: validateSystem3Files,
   FVP_PROJECT: validateFvpFiles,
+  AI5WIN_PROJECT: validateAi5winFiles,
 };
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
@@ -216,4 +217,13 @@ export function validateSystem3Files(files: readonly RuntimeContentFile[]): void
     file => /(?:^|\/)(?:adisk\.dat|diska\.dat|gdisk\.dat|agame\.dat|adisk\.pat|system3\.ini)$/iu.test(file.logicalKey),
     "RUNTIME_SYSTEM3_PROJECT_INVALID",
   );
+}
+
+export function validateAi5winFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasIni = files.some(file => file.sizeBytes > 0 && /(?:^|\/)[^/]+\.ini$/iu.test(file.logicalKey));
+  const hasData = files.some(file => file.sizeBytes > 0 && /\.(?:arc|mes)$/iu.test(file.logicalKey));
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasIni || !hasData) {
+    configurationFailure("RUNTIME_AI5WIN_PROJECT_INVALID");
+  }
 }

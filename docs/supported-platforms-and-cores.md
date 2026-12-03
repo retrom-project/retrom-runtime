@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 109 |
-| Bound cores (`coreId`) | 115 |
-| Product bindings | 124 |
-| Bound Provider Targets | 124 |
-| Declared Provider Targets | 125 |
+| Platforms (`platformId`) | 110 |
+| Bound cores (`coreId`) | 116 |
+| Product bindings | 125 |
+| Bound Provider Targets | 125 |
+| Declared Provider Targets | 126 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 49 | 49 |
+| `retrom-runtime` | 50 | 50 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -30,6 +30,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Platform | Available cores (`coreId`) |
 | --- | --- |
 | 3DO (`3do`) | Opera (`opera`) |
+| elf AI5WIN (`ai5win`) | AI5-SDL2 (`ai5`) |
 | Commodore Amiga (`amiga`) | PUAE (`puae`) |
 | Amiga CD32 (`amigacd32`) | PUAE (`puae`) |
 | Amstrad CPC (`amstradcpc`) | Caprice32 (`cap32`); CrocoDS (`crocods`) |
@@ -229,6 +230,7 @@ The Content column lists the accepted content kind and, where present, the requi
 
 | Core (`coreId`) | Target (`targetId`) | Platforms | Content | Save type |
 | --- | --- | --- | --- | --- |
+| AI5-SDL2 (`ai5`) | AI5WIN (AI5-SDL2) (`ai5`) | `ai5win` | `AI5WIN_PROJECT` | `GAME_SAVE` |
 | Apple2JS (`apple2js`) | Apple IIe (Apple2JS) (`apple2-apple2js`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | Artemis Engine (art3m1s-core) (`artemis`) | Artemis Engine (`artemis`) | `artemis` | `ARTEMIS_PROJECT` | `GAME_SAVE` |
 | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | AVG32 (`avg32`) | `avg32` | `AVG32_PROJECT` | `GAME_SAVE` |

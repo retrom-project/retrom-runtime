@@ -194,3 +194,16 @@ It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), `LICENSE-MPL-2.0`,
 `THIRD-PARTY-NOTICES.md` and its deterministic corresponding source archive
 (`licenses/rfvp/rfvp-source.tar.gz`). Retrom's adapter license does not relicense
 the engine; no game assets or upstream proprietary fonts are included.
+
+## elf AI5WIN browser core (ai5-sdl2)
+
+The elf AI5WIN browser core is maintained in
+<https://github.com/retrom-project/ai5-sdl2> (fork of `nunuhara/ai5-sdl2` at
+`ad7a703f1c9f56e127d23c10d54fec0dcd4eaef3`, `libai5` at
+`9b490c3d311ff9f8c61a9ccca9a5fd419bfd926a`, `nulib` at
+`e007d00c8ca8cca402c64e99e8deb1259fadb1a3`, GPL-2.0-or-later; release
+<https://github.com/retrom-project/ai5-sdl2/releases/tag/retrom-core-gad7a703f1c9f-r1>).
+It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full GPL-2.0 license text
+(`LICENSE`), `THIRD-PARTY-NOTICES.md` and its deterministic GPL-2.0 corresponding
+source archive (`licenses/ai5/ai5-source.tar.gz`). Retrom's adapter license does
+not relicense the engine; no game assets or proprietary fonts are included.

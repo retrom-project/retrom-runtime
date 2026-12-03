@@ -27,6 +27,7 @@ it.each([
   ["system3", "ON_DEMAND_AND_PRELOAD"],
   ["xsystem35", "ON_DEMAND_AND_PRELOAD"],
   ["xsystem4", "ON_DEMAND_AND_PRELOAD"],
+  ["ai5", "ON_DEMAND_AND_PRELOAD"],
   ["j2me", undefined],
 ])("publishes the actual game loading capability for %s", (id, capability) => {
   const target = projectProviderManifest(retromRuntimeProviderDefinition).targets.find(target => target.id === id);

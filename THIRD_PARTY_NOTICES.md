@@ -147,9 +147,9 @@ No Apple firmware or game content is distributed. The candidate descriptor recor
 the exact source tree, ABI and generated asset hashes; stable release inputs must
 replace the development input with an immutable fork release.
 
-## Siglus browser core
+## Siglus, RealLive and AVG32 browser core
 
-Siglus source is derived from xmoezzz/siglus_rs at
+Siglus, RealLive and AVG32 share one browser core derived from xmoezzz/siglus_rs at
 88f9cee3c65061c90e42f3d39bbc4e804644903f. Engine modifications retain MPL-2.0;
 FFmpeg-derived WMV/WMA portions retain LGPL-2.1-or-later and the Theora port
 retains Xiph's BSD notices. Noto Sans SC uses OFL-1.1, embedded Epaint fonts
@@ -158,6 +158,6 @@ patched CPAL uses Apache-2.0. `licenses/siglus/THIRD-PARTY-NOTICES.md` contains
 the locked normal/build dependency inventory and full license texts.
 Exact corresponding source, locked dependency sources, licensed font and
 rebuild/relink instructions accompany the fixed core release:
-<https://github.com/retrom-project/siglus_rs/releases/tag/retrom-core-g88f9cee3c650-r1>.
+<https://github.com/retrom-project/siglus_rs/releases/tag/retrom-core-g88f9cee3c650-r2>.
 No game data, recovered keys, patch DLLs or upstream proprietary default font
 is included in the Provider.

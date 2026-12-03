@@ -1241,6 +1241,28 @@
     ]
   },
   {
+    "coreId": "siglus",
+    "providerId": "retrom-runtime",
+    "targetId": "reallive",
+    "platformIds": [
+      "reallive"
+    ],
+    "contentKinds": [
+      "REALLIVE_PROJECT"
+    ]
+  },
+  {
+    "coreId": "siglus",
+    "providerId": "retrom-runtime",
+    "targetId": "avg32",
+    "platformIds": [
+      "avg32"
+    ],
+    "contentKinds": [
+      "AVG32_PROJECT"
+    ]
+  },
+  {
     "coreId": "ethornell",
     "providerId": "retrom-runtime",
     "targetId": "bgi",

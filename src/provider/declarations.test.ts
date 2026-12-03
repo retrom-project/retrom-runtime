@@ -6,6 +6,7 @@ import { retromRuntimeProviderDefinition } from "../providers/retrom-runtime/cat
 const targetIds = [
   "apple2-apple2js",
   "artemis",
+  "avg32",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
@@ -17,6 +18,7 @@ const targetIds = [
   "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
   "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
+  "reallive",
   "renpy",
   "rpgmaker-2000",
   "rpgmaker-2003",
@@ -37,6 +39,7 @@ const targetIds = [
 const sameOriginFrameTargetIds = [
   "apple2-apple2js",
   "artemis",
+  "avg32",
   "bbc-jsbeeb", "bgi",
   "butterscotch-gamemaker",
   "catsystem2",
@@ -48,6 +51,7 @@ const sameOriginFrameTargetIds = [
   "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
   "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
+  "reallive",
   "renpy",
   "rpgmaker-2000",
   "rpgmaker-2003",
@@ -66,7 +70,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(33);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(35);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

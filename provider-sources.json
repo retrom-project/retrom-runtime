@@ -3209,31 +3209,31 @@
       "repository": "https://github.com/retrom-project/siglus_rs",
       "upstreamCommit": "88f9cee3c65061c90e42f3d39bbc4e804644903f",
       "adapterAbi": "siglus-host-v1",
-      "tag": "retrom-core-g88f9cee3c650-r1",
-      "commit": "724bd6f821bdfb477b456e3b24fa82708fb061b3",
-      "metadataUrl": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/rpg-runtime-release.json",
+      "tag": "retrom-core-g88f9cee3c650-r2",
+      "commit": "0416191c25b4c9621967fa4cce302b4ed364c70b",
+      "metadataUrl": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "siglus.mjs",
           "output": "runtime/siglus/siglus.mjs",
           "maxSizeBytes": 8388608,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/siglus.mjs",
-          "sizeBytes": 97811,
-          "sha256": "bc2c383a990ffd74448fa7f5b05447a6890ba2873fe5b20eba082fa60fbd00a4"
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/siglus.mjs",
+          "sizeBytes": 107206,
+          "sha256": "f10c0661148c72c4d7450f0dae69abfe87b22457f2873699c3ea9c7ec3e31d20"
         },
         {
           "filename": "siglus_bg.wasm",
           "output": "runtime/siglus/siglus_bg.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/siglus_bg.wasm",
-          "sizeBytes": 28542878,
-          "sha256": "20ed3820eea3005f0de4c483e139a74090d367faddcda55ecf67865aec994764"
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/siglus_bg.wasm",
+          "sizeBytes": 32026100,
+          "sha256": "063332a57f3e864af54933ce9cc17ac211a8ddb6147cc1223bc34d092376d12b"
         },
         {
           "filename": "LICENSE-MPL-2.0",
           "output": "licenses/siglus/LICENSE-MPL-2.0",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/LICENSE-MPL-2.0",
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/LICENSE-MPL-2.0",
           "sizeBytes": 16726,
           "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
         },
@@ -3241,7 +3241,7 @@
           "filename": "FONT-OFL.txt",
           "output": "licenses/siglus/FONT-OFL.txt",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/FONT-OFL.txt",
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/FONT-OFL.txt",
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
         },
@@ -3249,15 +3249,15 @@
           "filename": "THIRD-PARTY-NOTICES.md",
           "output": "licenses/siglus/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/THIRD-PARTY-NOTICES.md",
-          "sizeBytes": 757272,
-          "sha256": "9bb5bccd6a32e17beb484f02ae88d7f08858e4d37f9af1b623a907a20657e409"
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 757473,
+          "sha256": "aa20f4e518129363af4a89630e51977f287c306fff4370abc290e51f4c43f67f"
         },
         {
           "filename": "WGPU-LICENSE-MIT",
           "output": "licenses/siglus/WGPU-LICENSE-MIT",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/WGPU-LICENSE-MIT",
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/WGPU-LICENSE-MIT",
           "sizeBytes": 1078,
           "sha256": "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
         },
@@ -3265,7 +3265,7 @@
           "filename": "WGPU-LICENSE-APACHE",
           "output": "licenses/siglus/WGPU-LICENSE-APACHE",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/WGPU-LICENSE-APACHE",
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/WGPU-LICENSE-APACHE",
           "sizeBytes": 10173,
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
         },
@@ -3273,7 +3273,7 @@
           "filename": "CPAL-LICENSE",
           "output": "licenses/siglus/CPAL-LICENSE",
           "maxSizeBytes": 1048576,
-          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r1/CPAL-LICENSE",
+          "url": "https://github.com/retrom-project/siglus_rs/releases/download/retrom-core-g88f9cee3c650-r2/CPAL-LICENSE",
           "sizeBytes": 11357,
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }

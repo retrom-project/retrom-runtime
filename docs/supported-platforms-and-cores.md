@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 103 |
+| Platforms (`platformId`) | 105 |
 | Bound cores (`coreId`) | 111 |
-| Product bindings | 118 |
-| Bound Provider Targets | 118 |
-| Declared Provider Targets | 119 |
+| Product bindings | 120 |
+| Bound Provider Targets | 120 |
+| Declared Provider Targets | 121 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 43 | 43 |
+| `retrom-runtime` | 45 | 45 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -45,6 +45,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Atari ST (`atarist`) | HatariB (`hatarib`) |
 | Acorn Atom (`atom`) | MAME Acorn Atom (`mame_atom`) |
 | Sammy Atomiswave (`atomiswave`) | Flycast Atomiswave (`flycast-atomiswave`) |
+| AVG32 (`avg32`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
 | BBC Micro (`bbc`) | jsbeeb (`jsbeeb`) |
 | 步步高 RPG (`bbkrpg`) | GAM4980 (`gam4980`) |
 | BGI / Ethornell (`bgi`) | Ethornell (ethornell-rs) (`ethornell`) |
@@ -103,6 +104,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | PlayStation Portable (`psp`) | PPSSPP (`ppsspp`) |
 | PlayStation (`psx`) | Beetle PSX HW (`mednafen_psx_hw`); PCSX-ReARMed (`pcsx_rearmed`) |
 | Casio PV-1000 (`pv1000`) | MAME Casio PV-1000 (`mame_pv1000`) |
+| RealLive (`reallive`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
 | Ren'Py (`renpy`) | Ren'Py Web (`renpy_web`) |
 | RPG Maker (`rpgmaker`) | RPG Maker (`rpgmaker`) |
 | SAM Coupé (`samcoupe`) | SamCoupeWeb (`samcoupeweb`) |
@@ -113,7 +115,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Sega CD / Mega-CD (`segacd`) | Genesis Plus GX (`genesis_plus_gx`) |
 | SG-1000 (`sg1000`) | Genesis Plus GX (`genesis_plus_gx`); MAME SG-1000 (`mame_sg1000`) |
 | Super Game Boy (`sgb`) | Gearboy (Super Game Boy) (`gearboy`) |
-| SiglusEngine (`siglus`) | SiglusEngine (siglus_rs) (`siglus`) |
+| SiglusEngine (`siglus`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
 | SNES (`snes`) | bsnes (`bsnes`); Snes9x (`snes9x`) |
 | SuperGrafx (`supergrafx`) | Beetle PCE (`mednafen_pce`) |
 | Watara Supervision (`supervision`) | Potator (`potator`) |
@@ -225,6 +227,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | --- | --- | --- | --- | --- |
 | Apple2JS (`apple2js`) | Apple IIe (Apple2JS) (`apple2-apple2js`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | Artemis Engine (art3m1s-core) (`artemis`) | Artemis Engine (`artemis`) | `artemis` | `ARTEMIS_PROJECT` | `GAME_SAVE` |
+| SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | AVG32 (`avg32`) | `avg32` | `AVG32_PROJECT` | `GAME_SAVE` |
 | jsbeeb (`jsbeeb`) | BBC Micro (jsbeeb) (`bbc-jsbeeb`) | `bbc` | `SINGLE_FILE` | `INSTANT` |
 | Ethornell (ethornell-rs) (`ethornell`) | BGI / Ethornell (`bgi`) | `bgi` | `BGI_PROJECT` | `GAME_SAVE` |
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
@@ -250,6 +253,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Play! (`play`) | Play! (PlayStation 2) (`play-ps2`) | `ps2` | `SINGLE_FILE` | `INSTANT` |
 | PPSSPP (`ppsspp`) | PPSSPP (PSP) (`ppsspp`) | `psp` | `SINGLE_FILE` | `GAME_SAVE` |
 | PX68K (`px68k`) | Sharp X68000 (PX68K) (`px68k`) | `x68000` | `SINGLE_FILE` | `INSTANT` |
+| SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | RealLive (`reallive`) | `reallive` | `REALLIVE_PROJECT` | `GAME_SAVE` |
 | Ren'Py Web (`renpy_web`) | Ren'Py (`renpy`) | `renpy` | `RENPY_PROJECT` | `GAME_SAVE` |
 | RPG Maker (`rpgmaker`) | RPG Maker 2000 (`rpgmaker-2000`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2000` | `GAME_SAVE` |
 | RPG Maker (`rpgmaker`) | RPG Maker 2003 (`rpgmaker-2003`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPG2003` | `GAME_SAVE` |
@@ -260,7 +264,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | RPG Maker (`rpgmaker`) | RPG Maker XP (`rpgmaker-xp`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGXP` | `GAME_SAVE` |
 | SamCoupeWeb (`samcoupeweb`) | SAM Coupé (SamCoupeWeb) (`samcoupe`) | `samcoupe` | `SINGLE_FILE` | `GAME_SAVE` |
 | ScummVM (`scummvm`) | ScummVM (`scummvm`) | `scummvm` | `SCUMMVM_PROJECT` | `GAME_SAVE` |
-| SiglusEngine (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |
+| SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |

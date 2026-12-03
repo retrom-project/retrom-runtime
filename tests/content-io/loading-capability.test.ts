@@ -9,6 +9,8 @@ it.each([
   ["rpgmaker-mv", "ON_DEMAND_AND_PRELOAD"],
   ["rpgmaker-mz", "ON_DEMAND_AND_PRELOAD"],
   ["siglus", "ON_DEMAND_AND_PRELOAD"],
+  ["reallive", "ON_DEMAND_AND_PRELOAD"],
+  ["avg32", "ON_DEMAND_AND_PRELOAD"],
   ["tyranoscript", "ON_DEMAND_AND_PRELOAD"],
   ["onscripter-yuri", "ON_DEMAND_AND_PRELOAD"],
   ["fake08", "PRELOAD_ONLY"],

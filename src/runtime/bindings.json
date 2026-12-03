@@ -1305,5 +1305,16 @@
     "contentKinds": [
       "CMVS_PROJECT"
     ]
+  },
+  {
+    "coreId": "systemnnn",
+    "providerId": "retrom-runtime",
+    "targetId": "systemnnn",
+    "platformIds": [
+      "systemnnn"
+    ],
+    "contentKinds": [
+      "SYSTEMNNN_PROJECT"
+    ]
   }
 ]

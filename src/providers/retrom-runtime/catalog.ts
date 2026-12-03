@@ -14,6 +14,7 @@ import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {siglusAdapter, siglusTarget} from "./siglus-declaration.js";
+import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
@@ -64,6 +65,7 @@ const adapters = [
   catsystem2Adapter,
   cmvsAdapter,
   siglusAdapter,
+  systemnnnAdapter,
   mameAdapter,
   defineAdapter({id: "nxengine-web", kind: "NXENGINE_WEB", abi: "nxengine-host-v1",
     capabilities: capabilities(true, true, true),
@@ -208,6 +210,7 @@ const targets = [
   }),
   scummvmTarget,
   siglusTarget,
+  systemnnnTarget,
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     1100, ["assets/tic80/tic80-retrom.mjs", "assets/tic80/tic80-retrom.wasm"]),
   defineTarget({...target(

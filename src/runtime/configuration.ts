@@ -5,7 +5,7 @@ import {rpgEntryFiles} from "./rpg-entry-files.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
-const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT"];
+const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT", "SYSTEMNNN_PROJECT"];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
 /** Accept only game-specific rules; declarations and installed BIOS are resolved at launch. */
@@ -58,6 +58,7 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
   if (config.content.kind === "YURIS_PROJECT") {validateYurisFiles(files);}
   if (config.content.kind === "RENPY_PROJECT") {validateRenpyFiles(files);}
   if (config.content.kind === "CMVS_PROJECT") {validateCmvsFiles(files);}
+  if (config.content.kind === "SYSTEMNNN_PROJECT") {validateSystemNnnFiles(files);}
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -117,5 +118,16 @@ export function validateCmvsFiles(files: readonly RuntimeContentFile[]): void {
   );
   if (files.length === 0 || new Set(keys).size !== keys.length || startScripts.length !== 1 || !hasScriptArchive) {
     configurationFailure("RUNTIME_CMVS_PROJECT_INVALID");
+  }
+}
+
+export function validateSystemNnnFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasEntryScript = files.some(file => file.sizeBytes > 0 && /(?:^|\/)spt\/sys\.spt$/iu.test(file.logicalKey));
+  const hasProjectData = files.some(file =>
+    file.sizeBytes > 0 && /(?:^|\/)(?:init2?\/[^/]+\.(?:xtx|fxf|cfg)|dwq\/[^/]+\.(?:gpk|dwq))$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasEntryScript || !hasProjectData) {
+    configurationFailure("RUNTIME_SYSTEMNNN_PROJECT_INVALID");
   }
 }

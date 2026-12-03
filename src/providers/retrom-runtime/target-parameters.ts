@@ -352,6 +352,7 @@ import {
   type CmvsTextEncoding,
 } from "../../cmvs/adapter.js";
 import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
+import {systemnnnTextEncodings, type SystemNnnParameters, type SystemNnnTextEncoding} from "../../systemnnn/adapter.js";
 import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
 import type {RenpyParameters} from "../../renpy/adapter.js";
 
@@ -382,6 +383,13 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding};
+}
+
+export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
+  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  if (typeof textEncoding !== "string" || !(systemnnnTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding};
 }
 
 export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {

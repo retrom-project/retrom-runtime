@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 108 |
-| Bound cores (`coreId`) | 114 |
-| Product bindings | 123 |
-| Bound Provider Targets | 123 |
-| Declared Provider Targets | 124 |
+| Platforms (`platformId`) | 109 |
+| Bound cores (`coreId`) | 115 |
+| Product bindings | 124 |
+| Bound Provider Targets | 124 |
+| Declared Provider Targets | 125 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 48 | 48 |
+| `retrom-runtime` | 49 | 49 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -64,6 +64,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Sega Dreamcast (`dreamcast`) | Flycast (`flycast`) |
 | Famicom Disk System (`fds`) | FCEUmm (`fceumm`); Nestopia UE (`nestopia`) |
 | Flash (`flash`) | Ruffle (`ruffle`) |
+| FAVORITE FVP (`fvp`) | FAVORITE FVP (rfvp) (`rfvp`) |
 | Game Gear (`gamegear`) | Genesis Plus GX (`genesis_plus_gx`) |
 | Game Boy Advance (`gba`) | mGBA (`mgba`) |
 | Game Boy / Color (`gbc`) | Gambatte (`gambatte`); mGBA (`mgba`) |
@@ -238,6 +239,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | CMVS / CVNS (cmvs-rs) (`cmvs`) | CMVS / CVNS (`cmvs`) | `cmvs` | `CMVS_PROJECT` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |
+| FAVORITE FVP (rfvp) (`rfvp`) | FAVORITE FVP (`fvp`) | `fvp` | `FVP_PROJECT` | `GAME_SAVE` |
 | GBE+ (Pokémon Mini) (`gbe_plus`) | Pokémon Mini (GBE+) (`gbe-pokemini`) | `pokemini` | `SINGLE_FILE` | `INSTANT` |
 | J2ME miniJVM (`j2me`) | Java ME (`j2me`) | `j2me` | `SINGLE_FILE` | `GAME_SAVE` |
 | KiriKiri2 (`kirikiri2`) | KiriKiri2 KAG (`kirikiri2-kag`) | `kirikiri` | `KIRIKIRI_PROJECT` | `GAME_SAVE` |

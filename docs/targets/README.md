@@ -39,6 +39,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [BGI / Ethornell](bgi.md) | `bgi` |
 | [SiglusEngine](siglus.md) | `siglus` |
 | [CatSystem2 Web](catsystem2.md) | `catsystem2` development candidate |
+| [CMVS / CVNS](cmvs.md) | `cmvs` development candidate |
 | [YU-RIS](yuris.md) | `yuris` development candidate |
 | [Ren'Py](renpy.md) | `renpy` development candidate |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |

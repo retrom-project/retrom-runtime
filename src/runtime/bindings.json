@@ -1294,5 +1294,16 @@
     "contentKinds": [
       "RENPY_PROJECT"
     ]
+  },
+  {
+    "coreId": "cmvs",
+    "providerId": "retrom-runtime",
+    "targetId": "cmvs",
+    "platformIds": [
+      "cmvs"
+    ],
+    "contentKinds": [
+      "CMVS_PROJECT"
+    ]
   }
 ]

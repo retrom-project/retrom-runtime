@@ -1371,5 +1371,16 @@
     "contentKinds": [
       "SYSTEM3_PROJECT"
     ]
+  },
+  {
+    "coreId": "rfvp",
+    "providerId": "retrom-runtime",
+    "targetId": "fvp",
+    "platformIds": [
+      "fvp"
+    ],
+    "contentKinds": [
+      "FVP_PROJECT"
+    ]
   }
 ]

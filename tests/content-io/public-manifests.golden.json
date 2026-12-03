@@ -9548,6 +9548,72 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/rfvp/audio-worklet.mjs",
+          "assets/rfvp/font.ttf",
+          "assets/rfvp/rfvp-worker.mjs",
+          "assets/rfvp/rfvp.mjs",
+          "assets/rfvp/rfvp_bg.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "rfvp-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "rfvp-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "FAVORITE FVP",
+        "id": "fvp",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "cp932",
+                "gbk",
+                "utf8"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/gbe_plus/gbe-pokemini-register.mjs",
           "assets/gbe_plus/gbe-pokemini.mjs",

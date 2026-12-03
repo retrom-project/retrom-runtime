@@ -18,6 +18,7 @@ import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
+import {rfvpAdapter, fvpTarget} from "./fvp-declaration.js";
 import {renpyAdapter, renpyTarget} from "./renpy-declaration.js";
 import {system3Adapter, system3Target} from "./system3-declaration.js";
 import {xsystem35Adapter, xsystem35Target} from "./xsystem35-declaration.js";
@@ -121,6 +122,7 @@ const adapters = [
     "tyranoscript-snapshot-v1", isolatedCapabilities),
   adapter("wasm4-web", "WASM4_WEB", "wasm4-state-v1", "wasm4-state-v1", wasm4Capabilities),
   yurisAdapter,
+  rfvpAdapter,
   renpyAdapter,
   system3Adapter,
   xsystem35Adapter,
@@ -166,6 +168,7 @@ const targets = [
     4194380, ["assets/fake08/fake08-retrom.mjs", "assets/fake08/fake08-retrom.wasm"]),
   target("flash-ruffle", "Flash (Ruffle)", "ruffle-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     8 * 1024 * 1024, ["assets/ruffle/ruffle.js", "assets/ruffle/core.ruffle.js", "assets/ruffle/ruffle.wasm"]),
+  fvpTarget,
   gbeTarget,
   target(
     "j2me", "Java ME", "j2me-minijvm-web", noOptionsSchema,

@@ -5,7 +5,11 @@ import {rpgEntryFiles} from "./rpg-entry-files.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
-const entrylessKinds = ["SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT", "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT"];
+const entrylessKinds = [
+  "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
+  "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
+  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT",
+];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
 /** Accept only game-specific rules; declarations and installed BIOS are resolved at launch. */
@@ -52,15 +56,22 @@ function parseContent(value: unknown): RuntimeContent {
   return value as RuntimeContent;
 }
 
+const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (files: readonly RuntimeContentFile[]) => void>>> = {
+  CATSYSTEM2_PROJECT: validateCatSystem2Files,
+  ARTEMIS_PROJECT: validateArtemisFiles,
+  YURIS_PROJECT: validateYurisFiles,
+  RENPY_PROJECT: validateRenpyFiles,
+  CMVS_PROJECT: validateCmvsFiles,
+  SYSTEMNNN_PROJECT: validateSystemNnnFiles,
+  REALLIVE_PROJECT: validateRealLiveFiles,
+  AVG32_PROJECT: validateAvg32Files,
+  XSYSTEM4_PROJECT: validateXsystem4Files,
+  XSYSTEM35_PROJECT: validateXsystem35Files,
+  SYSTEM3_PROJECT: validateSystem3Files,
+};
+
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
-  if (config.content.kind === "CATSYSTEM2_PROJECT") {validateCatSystem2Files(files);}
-  if (config.content.kind === "ARTEMIS_PROJECT") {validateArtemisFiles(files);}
-  if (config.content.kind === "YURIS_PROJECT") {validateYurisFiles(files);}
-  if (config.content.kind === "RENPY_PROJECT") {validateRenpyFiles(files);}
-  if (config.content.kind === "CMVS_PROJECT") {validateCmvsFiles(files);}
-  if (config.content.kind === "SYSTEMNNN_PROJECT") {validateSystemNnnFiles(files);}
-  if (config.content.kind === "REALLIVE_PROJECT") {validateRealLiveFiles(files);}
-  if (config.content.kind === "AVG32_PROJECT") {validateAvg32Files(files);}
+  projectFileValidators[config.content.kind]?.(files);
   const paths = new Set(files.map(file => file.logicalKey));
   if ("entryFile" in config.content && !paths.has(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_MISSING", {logicalKey: config.content.entryFile});
@@ -159,4 +170,39 @@ export function validateAvg32Files(files: readonly RuntimeContentFile[]): void {
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasRootGameIni(files) || !hasScenario) {
     configurationFailure("RUNTIME_AVG32_PROJECT_INVALID");
   }
+}
+
+function validateProjectFiles(
+  files: readonly RuntimeContentFile[],
+  hasRequiredContent: (file: RuntimeContentFile) => boolean,
+  code: string,
+): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  if (files.length === 0 || new Set(keys).size !== keys.length || !files.some(file => file.sizeBytes > 0 && hasRequiredContent(file))) {
+    configurationFailure(code);
+  }
+}
+
+export function validateXsystem4Files(files: readonly RuntimeContentFile[]): void {
+  validateProjectFiles(
+    files,
+    file => /(?:^|\/)(?:system40|alicestart)\.ini$/iu.test(file.logicalKey) || /\.ain$/iu.test(file.logicalKey),
+    "RUNTIME_XSYSTEM4_PROJECT_INVALID",
+  );
+}
+
+export function validateXsystem35Files(files: readonly RuntimeContentFile[]): void {
+  validateProjectFiles(
+    files,
+    file => /(?:^|\/)(?:[^/]+sa\.ald|adisk\.ald|xsystem35\.gr|system39\.ain|system39\.ini)$/iu.test(file.logicalKey),
+    "RUNTIME_XSYSTEM35_PROJECT_INVALID",
+  );
+}
+
+export function validateSystem3Files(files: readonly RuntimeContentFile[]): void {
+  validateProjectFiles(
+    files,
+    file => /(?:^|\/)(?:adisk\.dat|diska\.dat|gdisk\.dat|agame\.dat|adisk\.pat|system3\.ini)$/iu.test(file.logicalKey),
+    "RUNTIME_SYSTEM3_PROJECT_INVALID",
+  );
 }

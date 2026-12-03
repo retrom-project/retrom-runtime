@@ -38,6 +38,9 @@ import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import {mountCmvs} from "../../cmvs/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
 import {mountRenpy} from "../../renpy/adapter.js";
+import {mountSystem3} from "../../system3/adapter.js";
+import {mountXsystem35} from "../../xsystem35/adapter.js";
+import {mountXsystem4} from "../../xsystem4/adapter.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../../internal-adapter.js";
 import type {AssetIndexV1, LaunchEnvelopeV1} from "../../provider/module-api.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
@@ -71,7 +74,10 @@ export function mountTargetAdapter(
   return withStartupTask(input.startup, "CORE_INITIALIZATION", () => mountAdapter(envelope, target, input), {summary: true});
 }
 
-const vnAdapterKinds = new Set(["ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEMNNN_WEB"]);
+const vnAdapterKinds = new Set([
+  "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
+  "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
+]);
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
@@ -156,12 +162,18 @@ function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, targe
     return mountRenpy(parameters.renpy(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SIGLUS_WEB":
     return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "SYSTEM3_WEB":
+    return mountSystem3(parameters.system3(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SYSTEMNNN_WEB":
     return mountSystemNnn(parameters.systemnnn(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "REALLIVE_WEB":
     return mountRealLive(parameters.reallive(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "AVG32_WEB":
     return mountAvg32(parameters.avg32(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "XSYSTEM35_WEB":
+    return mountXsystem35(parameters.xsystem35(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "XSYSTEM4_WEB":
+    return mountXsystem4(parameters.xsystem4(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
   }
 }

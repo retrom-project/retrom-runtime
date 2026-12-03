@@ -19,6 +19,9 @@ import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {renpyAdapter, renpyTarget} from "./renpy-declaration.js";
+import {system3Adapter, system3Target} from "./system3-declaration.js";
+import {xsystem35Adapter, xsystem35Target} from "./xsystem35-declaration.js";
+import {xsystem4Adapter, xsystem4Target} from "./xsystem4-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -119,6 +122,9 @@ const adapters = [
   adapter("wasm4-web", "WASM4_WEB", "wasm4-state-v1", "wasm4-state-v1", wasm4Capabilities),
   yurisAdapter,
   renpyAdapter,
+  system3Adapter,
+  xsystem35Adapter,
+  xsystem4Adapter,
 ] as const;
 
 const targets = [
@@ -214,6 +220,7 @@ const targets = [
   }),
   scummvmTarget,
   siglusTarget,
+  system3Target,
   systemnnnTarget,
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     1100, ["assets/tic80/tic80-retrom.mjs", "assets/tic80/tic80-retrom.wasm"]),
@@ -226,6 +233,8 @@ const targets = [
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],
   ),
+  xsystem35Target,
+  xsystem4Target,
   yurisTarget,
 ] as const;
 

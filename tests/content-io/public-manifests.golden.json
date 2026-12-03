@@ -9579,7 +9579,7 @@
           "writeFormat": "gbe-pokemini-state-v1-storage-v1",
           "semantics": "INSTANT"
         },
-        "displayName": "Pokémon Mini (GBE+)",
+        "displayName": "Pok\u00e9mon Mini (GBE+)",
         "id": "gbe-pokemini",
         "inputs": [
           {
@@ -11253,7 +11253,7 @@
           "writeFormat": "samcoupe-disk-save-v1-storage-v1",
           "semantics": "GAME_SAVE"
         },
-        "displayName": "SAM Coupé (SamCoupeWeb)",
+        "displayName": "SAM Coup\u00e9 (SamCoupeWeb)",
         "id": "samcoupe",
         "inputs": [
           {
@@ -11741,6 +11741,59 @@
         "assetPaths": [
           "assets/content-io/sync-client.mjs",
           "assets/content-io/worker.mjs",
+          "assets/system3/font.ttf",
+          "assets/system3/system3-bridge.mjs",
+          "assets/system3/system3.js",
+          "assets/system3/system3.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "system3-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "system3-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "AliceSoft System 1-3",
+        "id": "system3",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
           "assets/systemnnn/audio-worklet.mjs",
           "assets/systemnnn/font.ttf",
           "assets/systemnnn/systemnnn-worker.mjs",
@@ -11950,6 +12003,135 @@
           "properties": {},
           "required": [],
           "type": "object"
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/xsystem35/font.ttf",
+          "assets/xsystem35/soundfont.sf2",
+          "assets/xsystem35/xsystem35-bridge.mjs",
+          "assets/xsystem35/xsystem35.js",
+          "assets/xsystem35/xsystem35.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "xsystem35-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "xsystem35-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "AliceSoft System 3.x",
+        "id": "xsystem35",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "sjis"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/xsystem4/font.ttf",
+          "assets/xsystem4/xsystem4-bridge.mjs",
+          "assets/xsystem4/xsystem4.js",
+          "assets/xsystem4/xsystem4.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "xsystem4-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "xsystem4-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "AliceSoft System 4",
+        "id": "xsystem4",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "sjis"
+              ]
+            }
+          }
         }
       },
       {

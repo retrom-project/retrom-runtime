@@ -430,5 +430,9 @@
   {
     "id": "system3",
     "displayName": "AliceSoft System 1-3"
+  },
+  {
+    "id": "fvp",
+    "displayName": "FAVORITE FVP"
   }
 ]

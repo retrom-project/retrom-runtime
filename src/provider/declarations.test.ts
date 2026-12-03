@@ -13,6 +13,7 @@ const targetIds = [
   "cmvs",
   "fake08",
   "flash-ruffle",
+  "fvp",
   "gbe-pokemini",
   "j2me",
   "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
@@ -49,6 +50,7 @@ const sameOriginFrameTargetIds = [
   "cmvs",
   "fake08",
   "flash-ruffle",
+  "fvp",
   "gbe-pokemini",
   "j2me",
   "kirikiri2-kag", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
@@ -76,7 +78,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(38);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(39);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

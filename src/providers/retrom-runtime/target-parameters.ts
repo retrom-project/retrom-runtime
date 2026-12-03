@@ -371,6 +371,7 @@ import {
 import {yurisTextEncodings, type YurisParameters, type YurisTextEncoding} from "../../yuris/adapter.js";
 import {systemnnnTextEncodings, type SystemNnnParameters, type SystemNnnTextEncoding} from "../../systemnnn/adapter.js";
 import {xsystem4TextEncodings, type Xsystem4Parameters} from "../../xsystem4/adapter.js";
+import {fvpTextEncodings, type FvpParameters, type FvpTextEncoding} from "../../fvp/adapter.js";
 import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
 import type {RenpyParameters} from "../../renpy/adapter.js";
 
@@ -408,6 +409,13 @@ export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
   if (typeof textEncoding !== "string" || !(systemnnnTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding};
+}
+
+export function fvp(envelope: LaunchEnvelopeV1): FvpParameters {
+  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  if (typeof textEncoding !== "string" || !(fvpTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
+    runtimeBaseURL: assetBase(envelope, "rfvp"), textEncoding: textEncoding as FvpTextEncoding};
 }
 
 export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {

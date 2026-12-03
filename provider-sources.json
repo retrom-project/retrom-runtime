@@ -3986,6 +3986,89 @@
           "url": "https://github.com/retrom-project/system3-sdl2/releases/download/retrom-core-gf29b13658a2b-r1/system3-source.tar.gz"
         }
       ]
+    },
+    {
+      "id": "rfvp",
+      "repository": "https://github.com/retrom-project/rfvp",
+      "upstreamCommit": "1f0c2795f26e3a7d705980f7de2a8891a513281c",
+      "adapterAbi": "rfvp-host-v1",
+      "tag": "retrom-core-g1f0c2795f26e-r1",
+      "commit": "fdf64e02e2d7ba2dc298b490c58664eaccd73ffd",
+      "metadataUrl": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/rpg-runtime-release.json",
+      "assets": [
+        {
+          "filename": "rfvp.mjs",
+          "sha256": "32de54fc7ca387255a99b54488ebc28c3f1107e574538f5da114c6c83ead898c",
+          "sizeBytes": 7445,
+          "output": "runtime/rfvp/rfvp.mjs",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/rfvp.mjs"
+        },
+        {
+          "filename": "rfvp-worker.mjs",
+          "sha256": "35a1e3da31265d02d3b1fd0aa835ba89be028e9134b33cddf63594ee911dc4ca",
+          "sizeBytes": 59782,
+          "output": "runtime/rfvp/rfvp-worker.mjs",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/rfvp-worker.mjs"
+        },
+        {
+          "filename": "rfvp_bg.wasm",
+          "sha256": "fa7ccf0eddbd13cafd1ac97b8fe0a72573c3770299c4522c02cc4b6e7229deda",
+          "sizeBytes": 5818066,
+          "output": "runtime/rfvp/rfvp_bg.wasm",
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/rfvp_bg.wasm"
+        },
+        {
+          "filename": "audio-worklet.mjs",
+          "sha256": "4f189a039afb2c2550c2aecf941ee20e5a85874779b134a742dc0454f2010e94",
+          "sizeBytes": 1294,
+          "output": "runtime/rfvp/audio-worklet.mjs",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/audio-worklet.mjs"
+        },
+        {
+          "filename": "font.ttf",
+          "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "sizeBytes": 17772300,
+          "output": "runtime/rfvp/font.ttf",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/font.ttf"
+        },
+        {
+          "filename": "LICENSE-MPL-2.0",
+          "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+          "sizeBytes": 16725,
+          "output": "licenses/rfvp/LICENSE-MPL-2.0",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/LICENSE-MPL-2.0"
+        },
+        {
+          "filename": "FONT-OFL.txt",
+          "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+          "sizeBytes": 4388,
+          "output": "licenses/rfvp/FONT-OFL.txt",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/FONT-OFL.txt"
+        },
+        {
+          "filename": "THIRD-PARTY-NOTICES.md",
+          "sha256": "d0c4a3d019beec227d21726fb9c68b1c2ecf5459dc1536f6842213bc37ee4e95",
+          "sizeBytes": 20505,
+          "output": "licenses/rfvp/THIRD-PARTY-NOTICES.md",
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/THIRD-PARTY-NOTICES.md"
+        },
+        {
+          "filename": "rfvp-source.tar.gz",
+          "sha256": "2db950e760124b47cc995ec67673150c5903282d1e1313fd8108a08b65e58d61",
+          "sizeBytes": 1635480,
+          "output": "licenses/rfvp/rfvp-source.tar.gz",
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/rfvp/releases/download/retrom-core-g1f0c2795f26e-r1/rfvp-source.tar.gz"
+        }
+      ]
     }
   ],
   "developmentInputs": [],

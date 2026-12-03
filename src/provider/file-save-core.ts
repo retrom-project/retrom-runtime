@@ -58,7 +58,8 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   const onExit = () => {
     if (exiting || stopped) {return;} exiting = true;
     void (async () => {
-      const saved = game?.status().progress ? await checkpoint() : null;
+      const status = game?.status();
+      const saved = status?.progress && status?.changed ? await checkpoint() : null;
       const image = !saved || saved.screenshot === "UNCHANGED"
         ? null
         : saved.screenshot ?? await screenshot();

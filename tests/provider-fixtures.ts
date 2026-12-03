@@ -210,6 +210,7 @@ function fixtureTargetOptions(targetId: string): LaunchEnvelopeV1["targetOptions
   if (targetId === "systemnnn") {return {textEncoding: "auto"};}
   if (targetId === "xsystem4") {return {textEncoding: "auto"};}
   if (targetId === "xsystem35") {return {textEncoding: "auto"};}
+  if (targetId === "fvp") {return {textEncoding: "auto"};}
   if (targetId === "renpy") {return {engineVersion: "auto"};}
   if (targetId === "siglus") {return {language: "chs"};}
   if (targetId === "reallive" || targetId === "avg32") {return {nls: "auto"};}

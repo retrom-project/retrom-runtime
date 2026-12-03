@@ -56,8 +56,8 @@ describe("EmulatorJS Provider declarations", () => {
     expect(emulatorJsProviderDefinition.targets.find((target) => target.id === "ppsspp")?.implementation)
       .toMatchObject({outputSizeLimit: {width: 960, height: 544}});
     const pspAssets = emulatorJsProviderDefinition.targets.find((target) => target.id === "ppsspp")!.assetPaths;
-    expect(pspAssets).toContain("assets/4.3.0-pre/data/cores/ppsspp-assets.zip");
-    expect(pspAssets).toContain("assets/4.3.0-pre/data/compression/extractzip.js");
+    expect(pspAssets).toContain("assets/4.2.3/data/cores/ppsspp-assets.zip");
+    expect(pspAssets).toContain("assets/4.2.3/data/compression/extractzip.js");
     for (const target of manifest.targets.filter((target) =>
       !target.id.startsWith("flycast") && !["ppsspp", "bsnes", "gam4980", "lutro", "daphne"].includes(target.id))) {
       expect(target.checkpoint?.writeFormat).toBe("emulatorjs-state-v1-storage-v1");
@@ -77,7 +77,7 @@ describe("EmulatorJS Provider declarations", () => {
     expect(new Set(manifest.targets.map((target) => target.id)).size).toBe(76);
     for (const targetId of ["dosbox-pure", "genesis-plus-gx-wide", "azahar", "freeintv"]) {
       const target = emulatorJsProviderDefinition.targets.find((entry) => entry.id === targetId);
-      expect(target?.implementation.release).toBe("4.3.0-pre");
+      expect(target?.implementation.release).toBe("4.2.3");
     }
     expect(emulatorJsProviderDefinition.targets.find((entry) => entry.id === "dosbox-pure")?.implementation)
       .toMatchObject({artifactFlavor: "THREAD_WASM", runtimeCore: "dosbox_pure"});

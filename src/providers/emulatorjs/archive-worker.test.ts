@@ -9,7 +9,7 @@ describe("EmulatorJS archive worker compatibility", () => {
   it("loads FreeIntv's pinned report without its hourly cache buster", async () => {
     const original = vi.fn<typeof fetch>(async () => new Response("{}"));
     window.fetch = original;
-    const base = "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/";
+    const base = "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/";
     const report = new URL(base + "cores/reports/freeintv.json", location.href).href;
     const cleanup = installArchiveWorkerCompatibility(window, "4.3.0-pre", base, "freeintv");
     try {
@@ -35,7 +35,7 @@ describe("EmulatorJS archive worker compatibility", () => {
   it("keeps Model 3's report and version check inside the pinned provider", async () => {
     const original = vi.fn<typeof fetch>(async () => new Response("{}"));
     window.fetch = original;
-    const base = "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/";
+    const base = "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/";
     const report = new URL(base + "cores/reports/supermodel.json", location.href).href;
     const cleanup = installArchiveWorkerCompatibility(window, "4.3.0-pre", base, "supermodel");
     try {
@@ -57,10 +57,10 @@ describe("EmulatorJS archive worker compatibility", () => {
     const cleanup = installArchiveWorkerCompatibility(
       runtimeWindow,
       "4.3.0-pre",
-      "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/",
+      "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/",
     );
     const response = await runtimeWindow.fetch(
-      "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/compression/extract7z.js",
+      "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/compression/extract7z.js",
     );
     expect(await response.text()).not.toContain("eval(");
     cleanup();
@@ -73,10 +73,10 @@ describe("EmulatorJS archive worker compatibility", () => {
     const cleanup = installArchiveWorkerCompatibility(
       runtimeWindow,
       "4.3.0-pre",
-      "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/",
+      "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/",
     );
     await expect(runtimeWindow.fetch(
-      "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/compression/extract7z.js",
+      "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/compression/extract7z.js",
     )).rejects.toThrow("PLAYER_ARCHIVE_COMPATIBILITY_UNAVAILABLE");
     cleanup();
   });

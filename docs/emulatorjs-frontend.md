@@ -1,0 +1,40 @@
+# EmulatorJS frontend fork
+
+Every EmulatorJS Target uses the `retrom-project/EmulatorJS` frontend based on upstream
+`v4.2.3`. `src/providers/emulatorjs/source-catalog.ts` pins its repository, tag,
+commit and `emulatorjs.7z` archive size/digest. Provider assets use one `assets/4.2.3/`
+root. The runtime never downloads upstream `4.2.3.7z` or `4.3.0-pre.7z` during packaging.
+
+The six product cores migrated from the pre frontend are bsnes, Genesis Plus GX Wide,
+freeintv, Azahar, DOSBox Pure and Supermodel. Their core bytes, Target IDs,
+`coreFingerprint` values and checkpoint formats stay unchanged. The declared EJS PPSSPP
+component also shares this frontend; the product PSP binding remains the independent PPSSPP.
+
+The frontend fork owns registration, native callback state export, optional controller
+port settings, whole-archive loading and Asyncify startup waiting. retrom-runtime owns
+Provider lifecycle, bounded checkpoint storage/restore, input policy and Content I/O.
+Do not patch downloaded third-party JavaScript during Provider assembly.
+
+The fork's `retrom-imports.json` freezes core members that do not have separate maintained
+fork artifacts. It records their former published Provider, original provenance, size
+and SHA-256. These provenance fields do not trigger downloads. The fork builds against its
+own fixed import seed, without fetching the former upstream pre archive. Cores with their
+own repositories continue to use the existing fixed fork releases from this catalog.
+
+Use the fork's `RETROM.md` for its reproducible build and first seed publication procedure.
+Verify local candidates in the same named Retrom PFB before publishing. A candidate
+frontend archive can populate the normal verified Provider input; it must pass the same
+member and core digest checks as a published archive. Do not put local paths, candidate
+identities or unpublished descriptors into Retrom's production runtime lock.
+
+For frontend-only updates, compare all Target fingerprints with the currently released
+Provider and retain checkpoint formats. Acceptance covers Review Preview, Product Launch,
+real gameplay, standard gamepad directions/start/confirmation/actions, UI checkpoint creation,
+a different Launch restoring an old checkpoint and continuing input. Title screens and
+increasing diagnostic frame counters alone do not pass. Also exercise empty packaging input
+and download caches with the former pre source unavailable, then verify first Provider
+installation and a second startup through the unchanged synchronization implementation.
+
+This is a frontend consolidation. Runtime Release aggregation, chunk publication and Retrom's
+Provider download/install flow remain in their current form. Per-core artifact distribution
+and a new first-start manifest are separate work.

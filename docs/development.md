@@ -69,7 +69,7 @@ Provider bundles are published only as chunks; there is no whole Provider archiv
 
 Formal builds require a validated annotated tag at the released commit and `RETROM_PROVIDER_BUILD_MODE=release`. Untagged candidate builds use `0.0.0-dev`; their descriptor has `release: null`. Tagged releases include the actual tag and commit. A PFB client receives the installed base's verified Provider manifest version.
 
-Before downloading core assets, formal `release:build` validates both Provider source catalogs: stable runtime tags reject core tags ending in `-rc.N`; RC runtime tags may pin them. All formal builds reject development core inputs. Upstream resource versions such as EmulatorJS `4.3.0-pre` remain valid. The release builder also enforces this policy when called directly.
+Before downloading core assets, formal `release:build` validates both Provider source catalogs: stable runtime tags reject core tags ending in `-rc.N`; RC runtime tags may pin them. All formal builds reject development core inputs. The release builder also enforces this policy when called directly.
 
 Every build records the actual source-tree digest and both verified Provider bundle, chunk-manifest and module hashes alongside the host-tool archive. Consumers must use the matched set rather than combining artifacts based only on a version string.
 
@@ -80,3 +80,5 @@ Transport the host-tool archive, both chunk manifests and every chunk archive as
 Local core candidates are explicit development inputs. They do not replace stable release pins or add Target declarations. Candidate assets must match the declared source, metadata and adapter ABI before entering a Provider; core-specific asset closure rules are described in [Maintaining upstream forks](maintaining-forks.md#candidate-asset-closures).
 
 An ESM distribution can retain its relative paths through candidate aggregation. Declare its archive, per-file manifest and checked-in distribution layout in `provider-sources.json`. Candidate staging verifies the descriptor, archive and every member before mapping runtime files into `assets/` and retaining the corresponding license and source material under `licenses/`. For a new Target declared in the runtime catalog, `node scripts/rebuild-provider-base.mjs <verified-base> <empty-output> <core-input-root>` assembles the two Providers from the verified base and selected build outputs in `<core-input-root>/core-inputs.json`. Its paired input descriptor records `release: null`. Import the prepared result into the isolated PFB with its ordinary Provider base import command.
+
+EmulatorJS frontend changes follow the [4.2.3 fork maintenance guide](emulatorjs-frontend.md).

@@ -18,7 +18,7 @@ it("keeps the Model 3 ZIP intact and reads its native state through the 4.3 fron
     mountFrame: vi.fn(async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin})),
     reportDiagnostic: vi.fn(), signal: new AbortController().signal,
   }, {
-    "assets/4.3.0-pre/data/cores/supermodel-wasm.data": {
+    "assets/4.2.3/data/cores/supermodel-wasm.data": {
       sha256: "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577", sizeBytes: 1365789,
     },
   });

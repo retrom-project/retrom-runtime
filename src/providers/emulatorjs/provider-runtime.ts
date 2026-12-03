@@ -275,7 +275,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.supermodelRestore = installSupermodelRestore(runtimeWindow);
       this.cleanupStateRestore = this.supermodelRestore.cleanup;
     }
-    if (this.implementation.release === "4.3.0-pre" && this.implementation.runtimeCore === "dosbox_pure") {
+    if (this.implementation.runtimeCore === "dosbox_pure") {
       this.dosboxCompatibility = installDOSBoxPureStateCompatibility(runtimeWindow, () => this.discRange?.quietFor?.(1500) === true);
     }
   }
@@ -372,10 +372,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const seekable = hasSeekableGame(this.envelope);
     const gameURL = this.daphneProject ? `/roms/${this.daphneProject.romName}` : gameResourceURL(this.envelope, this.implementation.runtimeCore, seekable);
     const releaseBase = runtimeBase(this.envelope, this.implementation.release);
-    const deferredDOSStart = this.implementation.release === "4.3.0-pre" &&
-      this.implementation.runtimeCore === "dosbox_pure";
-    const deferredArchiveStart = this.implementation.release === "4.3.0-pre" &&
-      this.implementation.runtimeCore === "supermodel";
+    const deferredDOSStart = this.implementation.runtimeCore === "dosbox_pure";
+    const deferredArchiveStart = this.implementation.runtimeCore === "supermodel";
     const deferredStart = deferredDOSStart || deferredArchiveStart;
     runtimeWindow.EJS_player = "#retrom-emulator";
     runtimeWindow.EJS_core = this.implementation.runtimeCore;

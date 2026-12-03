@@ -23,14 +23,14 @@ describe("Provider chunk partition", () => {
       "assets/mame/mame-common.wasm", "assets/scummvm/plugins/libscumm.so",
       "assets/4.2.3/data/cores/fbneo-wasm.data", "assets/4.2.3/data/cores/fbneo-arcade.dat",
       "assets/4.2.3/data/cores/mame2003_plus-wasm.data", "assets/4.2.3/data/emulator.min.js",
-      "assets/4.3.0-pre/data/src/GameManager.js", "assets/content-io/worker.mjs",
+      "assets/4.2.3/data/src/GameManager.js", "assets/content-io/worker.mjs",
       "licenses/emulatorjs/4.2.3/licenses/forks/ardens/source.tar.gz", "licenses/retrom-runtime/LICENSE",
       "client.mjs", "integrity.json",
     ].map(chunkGroup)).toEqual([
       "assets/mame", "assets/scummvm",
       "assets/4.2.3/data/cores/fbneo", "assets/4.2.3/data/cores/fbneo",
       "assets/4.2.3/data/cores/mame2003_plus", "assets/4.2.3",
-      "assets/4.3.0-pre", "",
+      "assets/4.2.3", "",
       "licenses/emulatorjs/4.2.3/licenses/forks/ardens", "licenses",
       "", "",
     ]);

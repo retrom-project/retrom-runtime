@@ -22,16 +22,11 @@ it.each(["fbalpha", "fceumm", "bsnes", "mame2003", "mame2003-plus", "azahar"])("
   try {
     await vi.waitFor(() => expect(win.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
     const resolved = (win.EJS_paths as Record<string, string>)[coreAssetPath.split("/").at(-1)!];
-    if (target.implementation.release === "4.3.0-pre") {
-      // This loader treats a Blob as an already extracted file. It needs its HTTP
-      // archive name so the ordinary decompression path still runs.
-      expect(resolved).toBe(new URL(coreAssetPath, new URL(envelope.runtime.runtimeBaseUrl, location.href)).href);
-      expect((await (await win.fetch(resolved)).arrayBuffer()).byteLength).toBe(coreSizeBytes);
-    } else {expect(resolved).toBe("blob:verified-core");}
+    expect(resolved).toBe("blob:verified-core");
     const session = await contentBootstrap.mock.results.at(-1)!.value;
     expect(session.open).toHaveBeenCalledWith(expect.objectContaining({purpose: "CORE_ASSET",
       identity: {kind: "FILE_SHA256", sha256: coreSha256}, sizeBytes: coreSizeBytes}), expect.anything(), expect.anything());
-    if (target.implementation.release === "4.2.3") {expect(blob).toHaveBeenCalledWith(expect.objectContaining({size: coreSizeBytes}));}
+    expect(blob).toHaveBeenCalledWith(expect.objectContaining({size: coreSizeBytes}));
   } finally {await player.exit(); await mounting;}
-  if (target.implementation.release === "4.2.3") {expect(revoke).toHaveBeenCalledWith("blob:verified-core");}
+  expect(revoke).toHaveBeenCalledWith("blob:verified-core");
 });

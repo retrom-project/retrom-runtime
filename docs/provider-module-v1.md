@@ -321,7 +321,7 @@ details and reports failures through Module V1.
 
 ### EmulatorJS download cache retirement
 
-Content I/O is the sole persistent owner of original game, BIOS and Parent content. The pinned 4.2.3 loader uses `EJS_disableDatabases=true`; the pinned 4.3.0-pre loader uses `EJS_cacheConfig.enabled=false`. The obsolete `EJS_CacheLimit` is not configured. These are explicit interfaces of two current releases, not fallback behavior.
+Content I/O is the sole persistent owner of original game, BIOS and Parent content. The pinned Retrom 4.2.3 frontend uses `EJS_disableDatabases=true`. The obsolete `EJS_CacheLimit` is not configured. All EmulatorJS Targets share this frontend.
 
 Before loading EmulatorJS, its Provider retires only existing `EmulatorJS-Cache`, `EmulatorJS-roms`, `EmulatorJS-bios` and `EmulatorJS-core` download databases. It never deletes native saves, `EmulatorJS-states`, or Content I/O databases. A blocked or unavailable deletion is bounded and reported diagnostically; disabled download caching still prevents old cache contents from being read or duplicated. The Host does not access EmulatorJS storage internals.
 

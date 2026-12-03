@@ -14,7 +14,7 @@ describe("Intellivision", () => {
     const target = emulatorJsProviderDefinition.targets.find((entry) => entry.id === targetId);
     expect(target).toBeDefined();
     if (!target) {throw new Error("missing target");}
-    expect(target.implementation.release).toBe("4.3.0-pre");
+    expect(target.implementation.release).toBe("4.2.3");
     const frame = document.createElement("iframe"); document.body.append(frame);
     const runtimeWindow = frame.contentWindow as Window & Record<string, unknown>;
     runtimeWindow.Response = Response; runtimeWindow.fetch = fetch;

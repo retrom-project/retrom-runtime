@@ -12,7 +12,7 @@ const assetIndex = {
     sha256: "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
     sizeBytes: 1054015,
   },
-  "assets/4.3.0-pre/data/cores/ppsspp-thread-wasm.data": {
+  "assets/4.2.3/data/cores/ppsspp-thread-wasm.data": {
     sha256: "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f",
     sizeBytes: 4548468,
   },

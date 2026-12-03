@@ -51,11 +51,6 @@ const adapters = [
     id: "emulatorjs-4.2.3", kind: "EMULATORJS_4_2_3",
   }),
   defineAdapter({
-    abi: "emulatorjs-state-v1", capabilities,
-    checkpoint: {semantics: "INSTANT", readFormats: ["emulatorjs-state-v1"], writeFormat: "emulatorjs-state-v1"},
-    id: "emulatorjs-4.3.0-pre", kind: "EMULATORJS_4_3_0_PRE",
-  }),
-  defineAdapter({
     abi: "emulatorjs-state-gzip-v1", capabilities,
     checkpoint: {semantics: "INSTANT", readFormats: ["emulatorjs-state-v1"], writeFormat: "emulatorjs-state-v1"},
     id: "emulatorjs-psp", kind: "EMULATORJS_PSP",
@@ -63,7 +58,7 @@ const adapters = [
   defineAdapter({
     abi: "emulatorjs-state-v1", capabilities,
     checkpoint: {semantics: "INSTANT", readFormats: ["bsnes-state-v1"], writeFormat: "bsnes-state-v1"},
-    id: "emulatorjs-bsnes", kind: "EMULATORJS_4_3_0_PRE",
+    id: "emulatorjs-bsnes", kind: "EMULATORJS_4_2_3",
   }),
   defineAdapter({
     abi: "emulatorjs-lutro-native-v1", capabilities,
@@ -84,7 +79,7 @@ const inputs = [
   {cardinality: "ONE", kind: "EXTERNAL_FILE_SET", optional: true, role: "game-files"},
 ] as const satisfies readonly TargetInputDeclaration[];
 
-type RuntimeRelease = "4.2.3" | "4.3.0-pre";
+type RuntimeRelease = "4.2.3";
 type InputMode = "STANDARD" | "POINTER";
 type StartupAction = {
   event: "GAME_START";
@@ -132,7 +127,7 @@ const cores: readonly CoreSource[] = [
   core("hatarib", "4.2.3", "hatarib-wasm.data", 2530718, "0ceb17f4b4748585e0456fbde3ad23fc91ea5d4bad87e1e8876c5790b72c1e0d", "e07426660c57958568b18addc75034e38bd28cae739148bc7efbcbaf574022ad", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-gcceb40a9c054-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("sameduck", "4.2.3", "sameduck-wasm.data", 859071, "a4e3bc0064e2947119317ce074e4c7b4585e418312e1756705861794e3fc4542", "6c4497a706a8f0d04cdcfbb1d786cded4e9d1d66e21a5664c715f8468fa1771f", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g5619abdb01ce-r1"}),
   core("potator", "4.2.3", "potator-wasm.data", 847829, "30e9c3b6eabe768ae2df0c272463de183bf000f668d1cb3e8c4d207dd3eaa485", "94e8b577640ebb7e86f28682c0f564ce38639b852de68fd35ff2dc8798d4be2e", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g227c5f6f3ce7-r1"}),
-  core("supermodel", "4.3.0-pre", "supermodel-wasm.data", 1365789, "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577", "292a206abdb1a6bf12c5c1f15363aa4412af3c8741ce5934a47cd3a793da4758", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g84bc106b45b2-r1", defaultOptions: {supermodel_emulation_threading: "single", supermodel_resolution: "half", webgl2Enabled: "enabled"}}),
+  core("supermodel", "4.2.3", "supermodel-wasm.data", 1365789, "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577", "292a206abdb1a6bf12c5c1f15363aa4412af3c8741ce5934a47cd3a793da4758", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g84bc106b45b2-r1", defaultOptions: {supermodel_emulation_threading: "single", supermodel_resolution: "half", webgl2Enabled: "enabled"}}),
   core("theodore", "4.2.3", "theodore-wasm.data", 1374537, "82139675dfed5dc13116f3babf3938f814da2e10fcf1bdf32f410289b4e3a474", "facce19b44b59fc3882f2dc50173bfc3ff4eeb997d709b74b7c006b3110809ad", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4d469ce0f71e-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("gam4980", "4.2.3", "gam4980-wasm.data", 852549, "4b05e77e91c28a87fbf3c71880df2d06fa3dd39dacc587147c29ecaec0a9f791", "f2d8aeca9848f86afdec7cd86d06eebeae4194dd30ac725bd1a1a905bce7957c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-geeaa531b55e7-r1", defaultOptions: {gam4980_lcd_color: "grey", gam4980_lcd_ghosting: "0"}}),
   core("neocd", "4.2.3", "neocd-wasm.data", 1080566, "3702540c38faab7d3eadae748791364d61e043b16d937b5bbae05c9c0134ec0c", "ae9dddaebf459deb11ab689c69b4f964efbf560e73a51788d9095cf24f8fec7c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g3118c6901787-r1", defaultOptions: {neocd_region: "Japan", neocd_cdspeedhack: "On", neocd_loadskip: "On"}}),
@@ -145,20 +140,20 @@ const cores: readonly CoreSource[] = [
   {...flycast, targetId: "flycast-naomi2"},
 
   core("a5200", "4.2.3", "a5200-wasm.data", 881560, "c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef", "c402648f858a8a566b39c8d0949470eeeda5f0346b8dfc6228dad312a0af295d"),
-  core("azahar", "4.3.0-pre", "azahar-thread-wasm.data", 4035286, "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69", "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97", {inputMode: "POINTER", defaultOptions: {webgl2Enabled: "enabled"}}),
+  core("azahar", "4.2.3", "azahar-thread-wasm.data", 4035286, "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69", "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97", {inputMode: "POINTER", defaultOptions: {webgl2Enabled: "enabled"}}),
   core("beetle_vb", "4.2.3", "beetle_vb-wasm.data", 858313, "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692", "71604fbf1001fc5d053b08ce5f8396a1da456f176a0b3106eff08f7cac3e5986"),
-  core("bsnes", "4.3.0-pre", "bsnes-wasm.data", 1226327, "c0384975cf12d2227ccf31a03966ebf677c63fef44fc0852ef574efa2673fec1", "91994d91c9d828d8179936ada920d64b7a28cfb274ef75d560a60b46305fe610", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4b344745e387-r1"}),
+  core("bsnes", "4.2.3", "bsnes-wasm.data", 1226327, "c0384975cf12d2227ccf31a03966ebf677c63fef44fc0852ef574efa2673fec1", "91994d91c9d828d8179936ada920d64b7a28cfb274ef75d560a60b46305fe610", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4b344745e387-r1"}),
   core("cap32", "4.2.3", "cap32-wasm.data", 1029996, "534321cbb8f3f62fd2d2c8cc01b34ae50f6315869755218f8f6fa6581aa5083b", "2b1bc24a3fef304aca5a1e2a240b3ecde947fe4f72a3af75624953ccfc4e8faf", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g310cc579b79b-r4", defaultOptions: {keyboardInput: "enabled"}}),
   core("crocods", "4.2.3", "crocods-wasm.data", 976148, "8c70df810436f225c5a2b40f31555636d6e12eacd41968f28b7dc708a9c6db10", "51e5f77fbcd99f13c49efae470290e4d1215ad10bc992e4a3332da72568119c9", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-gbe00fb904da0-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("desmume", "4.2.3", "desmume-wasm.data", 1172604, "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572", "970284459eedf8f7345d2b02d564dc7d32e7029aa8009011a8474df94244d57c", {inputMode: "POINTER"}),
   core("desmume2015", "4.2.3", "desmume2015-wasm.data", 1043573, "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f", "5fc49392b5b73cd59446bf2ff6e01f4a2a9a7c07761cdb724ac1712bcc69ac0f", {inputMode: "POINTER"}),
-  core("dosbox_pure", "4.3.0-pre", "dosbox_pure-thread-wasm.data", 1811506, "ad4368ae51924e23f8a36a2c8fd3dc36d04bd3c1e249e5f4fae782ee78527025", "d7343fb6a79bf35c939f34194dc33ff85d46f198de5a5efe2446cc2ce12048d5", {contentKinds: ["DOS_BUNDLE"]}),
+  core("dosbox_pure", "4.2.3", "dosbox_pure-thread-wasm.data", 1811506, "ad4368ae51924e23f8a36a2c8fd3dc36d04bd3c1e249e5f4fae782ee78527025", "d7343fb6a79bf35c939f34194dc33ff85d46f198de5a5efe2446cc2ce12048d5", {contentKinds: ["DOS_BUNDLE"]}),
   core("fbalpha2012_cps1", "4.2.3", "fbalpha2012_cps1-wasm.data", 1031240, "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e", "8e95c25731ad4868449f5bb6f8b238c8fa6ea2352e117817b124764354465da9"),
   core("fbalpha2012_cps2", "4.2.3", "fbalpha2012_cps2-wasm.data", 982195, "b73afff3f7265900f1d5ba7b1ece3982b1931467bcb87187b53058201cb56561", "49337524b4f659313286e136114730ce5b96342b272cd71259dd984a06fa6416", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g3fb5b89d2ab7-r1"}),
   core("fbalpha", "4.2.3", "fbalpha-wasm.data", 4458494, "18ea6e0b352f757323602b856514a4955d99766c4c0a72df7eb2e457120373a4", "498ac8f941f1a46643e160fec07949e94a010c7335a1cf186f459bcfbdf71a86", {artifactFlavor: "OVERRIDE", coreBundleVersion: "0.2.97.44"}),
   core("fbneo", "4.2.3", "fbneo-wasm.data", 9222008, "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8", "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe"),
   core("fceumm", "4.2.3", "fceumm-wasm.data", 1054015, "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493", "d1a20a10b27908b6f199ed8d10f7ccf4376065b8a733492aee53b4d4a2c2f26d"),
-  core("freeintv", "4.3.0-pre", "freeintv-wasm.data", 1139022, "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e", "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062"),
+  core("freeintv", "4.2.3", "freeintv-wasm.data", 1139022, "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e", "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062"),
   core("fuse", "4.2.3", "fuse-wasm.data", 1218229, "791fe40dfba9ac236c5c14d629d555133c5fe3c36d1dbdc2a48ced487da51373", "0f2dee6ecd4bd57fe793239ec42bd6efa4b4b8696aae4f62a2a469cad2a22f32", {defaultOptions: {keyboardInput: "enabled"}}),
   core("gambatte", "4.2.3", "gambatte-wasm.data", 967156, "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb", "c1d7561f109647715f8795c8fa977318dc78bfc847cd8879bb029d62c55fa605"),
   core("gearboy", "4.2.3", "gearboy-wasm.data", 939366, "d129ca8dc45365915d8f4443d34f4c341acab48adc190237ebafb752cca6fb5b", "5eb6524df57da9107933ac20ad80021c050a4926f9a9070ad25e072a7d4ae2fc", {artifactFlavor: "OVERRIDE", defaultOptions: {gearboy_sgb: "Enabled", gearboy_sgb_border: "Enabled"}}),
@@ -167,7 +162,7 @@ const cores: readonly CoreSource[] = [
   core("gearcoleco", "4.2.3", "gearcoleco-wasm.data", 891907, "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606", "1c377b55d252fc7133bb99b845c1bc1931a3f9989fd1410659c50bd3b2a78a4d"),
   genesisPlusGX,
   {...genesisPlusGX, targetId: "genesis_plus_gx_cd", defaultOptions: {...genesisPlusGX.defaultOptions, genesis_plus_gx_cd_precache: "disabled"}},
-  core("genesis_plus_gx_wide", "4.3.0-pre", "genesis_plus_gx_wide-wasm.data", 1007775, "653b59f5b4c3147c6786313ecd60c6657b1bc0d465814919d363728afa93b2e0", "76fc52778209b88d6e7c22aa921d735c9bb8dbf53fea08e74ec08ce3c26b6d60"),
+  core("genesis_plus_gx_wide", "4.2.3", "genesis_plus_gx_wide-wasm.data", 1007775, "653b59f5b4c3147c6786313ecd60c6657b1bc0d465814919d363728afa93b2e0", "76fc52778209b88d6e7c22aa921d735c9bb8dbf53fea08e74ec08ce3c26b6d60"),
   core("handy", "4.2.3", "handy-wasm.data", 862304, "ab49f61338fcc3b79a945b02005815066c4d9aadb8de6ab59c408dc158aaeeff", "7fdd80119886994285f34905a38b7159d6c807539d0533bbd786ec442023a810"),
   core("mame2003", "4.2.3", "mame2003-wasm.data", 5029085, "55101c1e658b06b07c14734165e1f1d991cb7ca82087ad36985118f5e6473993", "e0111a90ea0a03615b5017f246156bc84d522f4697ee147bafa758f07e87b001", {artifactFlavor: "OVERRIDE", canvasResizePolicy: "ON_GAME_START_TO_CSS_PIXELS", coreBundleVersion: "retrom-core-gb6c6d52d8d63-r1"}),
   core("mame2003_plus", "4.2.3", "mame2003_plus-wasm.data", 5417111, "26e6f5bf72b7225a67ff0c0798d603cc3adf57a5c9463aeb8b8197f6673fef26", "7a54c1af75784bce49c021972018300dde6ccb26ad23e26fc5d251f1250cda2f", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g09e84fe55799-r1"}),
@@ -184,7 +179,7 @@ const cores: readonly CoreSource[] = [
   core("parallel_n64", "4.2.3", "parallel_n64-wasm.data", 1039770, "6cf2e3eecdf91429bbf4d2b29718d1158fe6a4251bfa11263a1e05c786ad07c8", "75bdcd74b1c3739444717c17096c9f0cf9fec50ac2cbdd85100bade701c1c43f", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g56f4daf8ec9b-r1"}),
   core("pcsx_rearmed", "4.2.3", "pcsx_rearmed-wasm.data", 1039627, "fe5515f6c29f093f0e8c01824b213804f1f76eb9cb4c97c72fe2cc17606bfbc2", "14cafda8e2a977fe406ffe7f6b66eebe1b35981cafafefbfa7436f68e79a8520"),
   core("picodrive", "4.2.3", "picodrive-wasm.data", 1034483, "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861", "043ab4ae01f3018243aaf1dce6d5eb1ce098c146154be8f8a50914a4e42edfb0"),
-  core("ppsspp", "4.3.0-pre", "ppsspp-thread-wasm.data", 4548468, "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f", "d3c58abe2b9a375044ea03ceca1cfd4bb035507e8c7eff5c52401a21c3bc130d", {outputSizeLimit: {width: 960, height: 544}, startupActions: [press(2000, 0), press(5000, 0)]}),
+  core("ppsspp", "4.2.3", "ppsspp-thread-wasm.data", 4548468, "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f", "d3c58abe2b9a375044ea03ceca1cfd4bb035507e8c7eff5c52401a21c3bc130d", {outputSizeLimit: {width: 960, height: 544}, startupActions: [press(2000, 0), press(5000, 0)]}),
   core("prboom", "4.2.3", "prboom-wasm.data", 1091036, "830686c3b5176de25de45846f8cad9153803478718e6a487dda938437ecd0c0e", "5468d3146d11438aed17c6e7b93357912cf7638a6352edd9386ef4c2c4b8b38c"),
   core("prosystem", "4.2.3", "prosystem-wasm.data", 852864, "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8", "5ab7fa94d4cc9da68fff24911d76a32d3fba8ffbecd3fec740a1992670df809e"),
   core("puae", "4.2.3", "puae-thread-wasm.data", 4177580, "d06a26d1954db82c9ba9b8e16de9aed4190ef051db2d401982b728167929e006", "19ae54ea4a0ec3ec44e1e29984b8abf41f1d8e876d8ae96642c81f17bf5383f9", {coreBundleVersion: "retrom-core-g2245d3443cc1-r3", inputMode: "POINTER"}),
@@ -314,20 +309,12 @@ function press(delayMs: number, control: number): StartupAction {
 }
 
 function commonAssets(release: RuntimeRelease) {
-  const paths = release === "4.2.3" ? [
+  const paths = [
     "data/loader.js", "data/emulator.min.js", "data/emulator.min.css", "data/emulator.css",
     "data/src/emulator.js", "data/src/nipplejs.js", "data/src/shaders.js", "data/src/storage.js",
     "data/src/gamepad.js", "data/src/GameManager.js", "data/src/socket.io.min.js", "data/src/compression.js",
     "data/compression/extract7z.js", "data/compression/extractzip.js", "data/localization/en-US.json",
     "data/localization/zh-CN.json", "data/localization/retroarch.json", "data/cores/cores.json",
-    "data/cores/ppsspp-assets.zip",
-  ] : [
-    "data/loader.js", "data/emulator.min.js", "data/emulator.min.css", "data/emulator.css",
-    "data/src/cache.js", "data/src/compression.js", "data/src/consts.js", "data/src/emulator.js",
-    "data/src/GameManager.js", "data/src/gamepad.js", "data/src/license.js", "data/src/netplay.js",
-    "data/src/setup.js", "data/src/shaders.js", "data/src/storage.js", "data/src/utils.js",
-    "data/src/vendor/nipplejs.js", "data/src/vendor/socket.io.min.js", "data/compression/extract7z.js",
-    "data/localization/en.json", "data/localization/zh.json", "data/localization/retroarch.json",
   ];
   return paths.map((path) => `assets/${release}/${path}`);
 }

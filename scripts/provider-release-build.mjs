@@ -31,13 +31,7 @@ export async function buildEmulatorJsProviderBundle(input) {
   requireDevelopmentForkMode(input.sourceCatalog, input.allowDevelopmentForks);
   return buildMaterializedProvider(input, input.sourceRoot, async (temporaryRoot) => {
     const assets = await collectProviderAssets(input.manifest, temporaryRoot,
-      path => join(input.sourceRoot, path.replace(/^assets\//u, "")), async (path, source, contents) => {
-        if (path !== "assets/4.2.3/data/src/emulator.js") {return {source, contents};}
-        const patched = join(temporaryRoot, "emulatorjs-seekable-startup.js");
-        const bytes = patchSeekableStartup(contents);
-        await writeFile(patched, bytes);
-        return {source: patched, contents: bytes};
-      });
+      path => join(input.sourceRoot, path.replace(/^assets\//u, "")));
     verifyEmulatorJsImplementationAssets(input.definition, assets.assetIndex);
     const licenseSources = await collectEmulatorJsLicenses(input.sourceRoot, input.sourceCatalog);
     for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.md", "EMULATORJS_THIRD_PARTY_NOTICES.md"]) {
@@ -91,27 +85,6 @@ async function addRuntimeFingerprints(definition, assetIndex, temporaryRoot, sou
   const path = join(temporaryRoot, "runtime-fingerprints.json");
   await writeFile(path, JSON.stringify({schemaVersion: 1, providerId: definition.providerId, targets: fingerprints}));
   sources.set("runtime-fingerprints.json", path);
-}
-
-/** Asyncify may suspend callMain while the shared FS obtains a Content I/O range.
- * EJS must not resume the frame loop until that same call has finished rewinding. */
-export function patchSeekableStartup(contents) {
-  const source = contents.toString("utf8");
-  const oldDeclaration = "    startGame() {";
-  const oldCall = "            this.Module.callMain(args);\n            if (typeof this.config.softLoad";
-  if (source.split(oldDeclaration).length !== 2 || source.split(oldCall).length !== 2) {
-    throw new Error("PROVIDER_RELEASE_BUILD_ASSET_MISMATCH");
-  }
-  return Buffer.from(source.replace(oldDeclaration, "    async startGame() {").replace(oldCall,
-    "            const contentIOAsyncify = this.Module.retromContentIOAsyncify?.();\n" +
-    "            if (contentIOAsyncify) this.Module.retromContentIOStartupPending = true;\n" +
-    "            try {\n" +
-    "                this.Module.callMain(args);\n" +
-    "                if (contentIOAsyncify?.currData) await contentIOAsyncify.whenDone();\n" +
-    "            } finally {\n" +
-    "                this.Module.retromContentIOStartupPending = false;\n" +
-    "            }\n" +
-    "            if (typeof this.config.softLoad"));
 }
 
 function verifyEmulatorJsImplementationAssets(definition, assetIndex) {
@@ -220,12 +193,12 @@ async function collectEmulatorJsLicenses(sourceRoot, sourceCatalog) {
 
 function validateSourceCatalog(value) {
   forkReleaseFiles(value);
-  if (!value || value.schemaVersion !== 1 || !Array.isArray(value.releases) || value.releases.length !== 2 ||
-    value.releases.map((release) => release.id).join("\0") !== `4.2.3${"\0"}4.3.0-pre` ||
+  if (!value || value.schemaVersion !== 1 || !Array.isArray(value.releases) || value.releases.length !== 1 ||
+    value.releases[0].id !== "4.2.3" ||
     !Array.isArray(value.overrides)) {unsafe();}
   for (const release of value.releases) {
-    if (!/^[0-9a-f]{40}$/u.test(release.commit) || !/^v[0-9]+\.[0-9]+\.[0-9]+(?:-pre)?$/u.test(release.tag) ||
-      !release.repository.startsWith("https://") || !/^[0-9a-f]{64}$/u.test(release.archive?.sha256) ||
+    if (!/^[0-9a-f]{40}$/u.test(release.commit) || !/^retrom-core-4\.2\.3-r[1-9][0-9]*(?:-rc\.[1-9][0-9]*)?$/u.test(release.tag) ||
+      release.repository !== "https://github.com/retrom-project/EmulatorJS" || !/^[0-9a-f]{64}$/u.test(release.archive?.sha256) ||
       !Number.isSafeInteger(release.archive?.sizeBytes) || release.archive.sizeBytes < 1 ||
       release.archive.url !== `${release.repository}/releases/download/${release.tag}/${release.archive.name}`) {unsafe();}
   }

@@ -499,29 +499,16 @@ export const emulatorJsSourceCatalog = {
   releases: [
     {
       archive: {
-        name: "4.2.3.7z",
-        sha256: "07d451bc06fa3ad04ab30d9b94eb63ac34ad0babee52d60357b002bde8f3850b",
-        sizeBytes: 303554683,
-        url: "https://github.com/EmulatorJS/EmulatorJS/releases/download/v4.2.3/4.2.3.7z",
+        name: "emulatorjs.7z",
+        sha256: "4efc32df711bc77bf9673b3642595f42975f55ad1cded82ca5e22d943eccf6ea",
+        sizeBytes: 52409565,
+        url: "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs.7z",
       },
-      commit: "e150dc0491ae747028919fb82d6598954976ede6",
+      commit: "2be6ecf0d60cc71e155043064067b5a0d0d3df76",
       id: "4.2.3",
-      licenseRoots: ["LICENSE", "licenses/forks/flycast", "licenses/forks/fbneo", "licenses/forks/fbalpha"],
-      repository: "https://github.com/EmulatorJS/EmulatorJS",
-      tag: "v4.2.3",
-    },
-    {
-      archive: {
-        name: "4.3.0-pre.7z",
-        sha256: "0949d75fa5cff05c47e0431443dad6b65e2ebc5f1517cbb09f3d671236d3effd",
-        sizeBytes: 272494929,
-        url: "https://github.com/EmulatorJS/EmulatorJS/releases/download/v4.3.0-pre/4.3.0-pre.7z",
-      },
-      commit: "5628818822054610a2f06e61a6dc802fd1a3681f",
-      id: "4.3.0-pre",
-      licenseRoots: ["LICENSE", "licenses/forks/azahar"],
-      repository: "https://github.com/EmulatorJS/EmulatorJS",
-      tag: "v4.3.0-pre",
+      licenseRoots: ["LICENSE"],
+      repository: "https://github.com/retrom-project/EmulatorJS",
+      tag: "retrom-core-4.2.3-r1",
     },
   ],
 } as const;

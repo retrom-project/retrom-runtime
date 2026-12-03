@@ -25,17 +25,23 @@ const snapshot = (): FvpSnapshot => ({
 
 function fixture() {
   let revision = "1", acknowledged = "0", progress = true;
+  const reportExit = vi.fn();
   const game = {
     frames: () => 60,
     status: () => ({progress, revision, changed: revision !== acknowledged}),
     acknowledge: vi.fn((captured: string) => {if (revision === captured) {acknowledged = captured;}}),
     export: vi.fn(async () => ({snapshot: snapshot(), revision})),
+    screenshot: vi.fn(async () => new Blob([Uint8Array.of(137, 80, 78, 71)], {type: "image/png"})),
     pause: vi.fn(async () => {}),
     resume: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
     volume: vi.fn(),
   };
-  const create = vi.fn(async (_options: unknown) => game);
+  let triggerExit: (() => void) | undefined;
+  const create = vi.fn(async (options: Record<string, unknown>) => {
+    triggerExit = options.onExit as (() => void) | undefined;
+    return game;
+  });
   const closeModule = vi.fn();
   const closeContent = vi.fn(async () => {});
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
@@ -55,10 +61,12 @@ function fixture() {
     signal: new AbortController().signal,
   } as unknown as AdapterContentOptions;
   const mount = (restore: Uint8Array | null = null) =>
-    mountFvp(parameters, document.body, window, restore, content, vi.fn());
+    mountFvp(parameters, document.body, window, restore, content, reportExit);
   return {
-    game, create, closeContent, closeModule, mount,
+    game, create, closeContent, closeModule, mount, reportExit,
+    triggerExit: () => triggerExit?.(),
     setRevision: (value: string) => {revision = value;},
+    setAcknowledged: (value: string) => {acknowledged = value;},
     noSave: () => {progress = false;},
   };
 }
@@ -114,4 +122,48 @@ it("reports NO_SAVE for global-only state and cleans up verified assets on init 
   await expect(f.mount()).rejects.toThrow("rfvp init failed");
   expect(f.closeModule).toHaveBeenCalledTimes(2);
   expect(document.querySelector("canvas")).toBeNull();
+});
+
+it("skips exit checkpoint and screenshot when no save exists or restored progress is UNCHANGED", async () => {
+  // 1. Fresh launch with no save: exit reports undefined with zero export or screenshot calls.
+  const fresh = fixture();
+  fresh.noSave();
+  fresh.setAcknowledged("1");
+  const freshAdapter = await fresh.mount();
+  try {
+    expect(freshAdapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "NO_SAVE"});
+    fresh.triggerExit();
+    await vi.waitFor(() => expect(fresh.reportExit).toHaveBeenCalledOnce());
+    expect(fresh.reportExit).toHaveBeenCalledWith(undefined);
+    expect(fresh.game.export).not.toHaveBeenCalled();
+    expect(fresh.game.screenshot).not.toHaveBeenCalled();
+  } finally {await freshAdapter.exit();}
+
+  // 2. Restored launch with no new user save (progress=true, changed=false -> UNCHANGED):
+  //    exit still skips export and screenshot so existing save screenshot is never overwritten.
+  const restored = fixture();
+  restored.setAcknowledged("1");
+  const restoredAdapter = await restored.mount(encodeFvpSave(snapshot(), snapshot().scope));
+  try {
+    expect(restoredAdapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+    restored.triggerExit();
+    await vi.waitFor(() => expect(restored.reportExit).toHaveBeenCalledOnce());
+    expect(restored.reportExit).toHaveBeenCalledWith(undefined);
+    expect(restored.game.export).not.toHaveBeenCalled();
+    expect(restored.game.screenshot).not.toHaveBeenCalled();
+  } finally {await restoredAdapter.exit();}
+
+  // 3. Unsynced user save (progress=true, changed=true): exit exports checkpoint + screenshot.
+  const unsynced = fixture();
+  const unsyncedAdapter = await unsynced.mount();
+  try {
+    unsynced.triggerExit();
+    await vi.waitFor(() => expect(unsynced.reportExit).toHaveBeenCalledOnce());
+    expect(unsynced.game.export).toHaveBeenCalledOnce();
+    expect(unsynced.game.screenshot).toHaveBeenCalledOnce();
+    expect(unsynced.reportExit.mock.calls[0]?.[0]).toMatchObject({
+      checkpoint: {format: fvpSaveFormat},
+    });
+    expect(unsynced.reportExit.mock.calls[0]?.[0]?.screenshot).toBeInstanceOf(Blob);
+  } finally {await unsyncedAdapter.exit();}
 });

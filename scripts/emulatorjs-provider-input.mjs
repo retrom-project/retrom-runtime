@@ -22,7 +22,7 @@ export async function materializeEmulatorJsProviderInput(input) {
   const expectedCatalogDigest = sha256(Buffer.from(canonicalJson(input.catalog)));
   const expectedDefinitionDigest = sha256(Buffer.from(canonicalJson(input.definition)));
   if (await verifyExisting(
-    input.outputRoot, expectedCatalogDigest, expectedDefinitionDigest, input.definition, false,
+    input.outputRoot, expectedCatalogDigest, expectedDefinitionDigest, input.definition, false, input.catalog,
   )) {
     return input.outputRoot;
   }
@@ -30,12 +30,12 @@ export async function materializeEmulatorJsProviderInput(input) {
   await mkdir(input.cacheRoot, {recursive: true});
   const staging = await mkdtemp(join(dirname(input.outputRoot), ".emulatorjs-provider-input-"));
   try {
-    for (const release of input.catalog.releases) {
-      const archivePath = join(input.cacheRoot, `${release.id}-${release.archive.name}`);
-      await cachedDownload(archivePath, release.archive, input.fetchBytes);
-      const destination = join(staging, release.id);
+    for (const {source, releaseId, selections} of selectedEmulatorJsArchives(input.catalog, input.definition)) {
+      const archivePath = join(input.cacheRoot, `${source.id}-${source.archive.sha256}-${source.archive.name}`);
+      await cachedDownload(archivePath, source.archive, input.fetchBytes);
+      const destination = join(staging, releaseId);
       await mkdir(destination, {recursive: true});
-      await input.extractArchive(archivePath, destination, releaseSelections(input.definition, release));
+      await input.extractArchive(archivePath, destination, selections);
     }
     for (const override of [...input.catalog.overrides, ...forkReleaseFiles(input.catalog)]) {
       const cachePath = join(input.cacheRoot, `override-${override.sha256}`);
@@ -68,7 +68,7 @@ export async function materializeEmulatorJsProviderInput(input) {
       if (error?.code !== "EEXIST" && error?.code !== "ENOTEMPTY") {throw error;}
       try {
         if (await verifyExisting(
-          input.outputRoot, expectedCatalogDigest, expectedDefinitionDigest, input.definition, true,
+          input.outputRoot, expectedCatalogDigest, expectedDefinitionDigest, input.definition, true, input.catalog,
         )) {return input.outputRoot;}
       } catch { /* A stale materialization is replaced below after the new staging tree is complete. */ }
       const stale = `${input.outputRoot}.stale-${process.pid}-${randomUUID()}`;
@@ -89,13 +89,13 @@ export async function checkEmulatorJsProviderInput(input) {
   await candidateFiles(input);
   const catalogDigest = sha256(Buffer.from(canonicalJson(input.catalog)));
   const definitionDigest = sha256(Buffer.from(canonicalJson(input.definition)));
-  if (!await verifyExisting(input.outputRoot, catalogDigest, definitionDigest, input.definition, true)) {
+  if (!await verifyExisting(input.outputRoot, catalogDigest, definitionDigest, input.definition, true, input.catalog)) {
     throw new Error("EMULATORJS_PROVIDER_INPUT_INVALID");
   }
   return input.outputRoot;
 }
 
-async function verifyExisting(outputRoot, catalogSha256, definitionSha256, definition, strict) {
+async function verifyExisting(outputRoot, catalogSha256, definitionSha256, definition, strict, catalog) {
   try {
     const proof = JSON.parse(await readFile(join(outputRoot, proofName), "utf8"));
     if (!exactKeys(proof, ["catalogSha256", "definitionSha256", "files", "schemaVersion"]) ||
@@ -115,6 +115,7 @@ async function verifyExisting(outputRoot, catalogSha256, definitionSha256, defin
         throw new Error("file proof mismatch");
       }
     }
+    verifyPinnedMembers(actual, catalog, definition);
     await verifyCoreAssets(outputRoot, definition);
     return true;
   } catch (error) {
@@ -143,20 +144,57 @@ async function cachedDownload(path, source, fetchBytes) {
   try {await rename(temporary, path);} finally {await rm(temporary, {force: true});}
 }
 
-function releaseSelections(definition, release) {
-  const prefix = `assets/${release.id}/`;
+function archiveSelections(definition, source, releaseId, component) {
+  const prefix = `assets/${releaseId}/`;
   const assets = definition.targets.flatMap((target) => target.assetPaths ?? [])
     .filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length));
-  return sortedUnique([...release.licenseRoots, ...assets]);
+  const members = source.members && new Set(source.members.map(member => member.path));
+  const selectedAssets = members ? assets.filter(path => members.has(path)) : assets;
+  if (component && !selectedAssets.length) {return [];}
+  return sortedUnique([...source.licenseRoots, ...selectedAssets]);
+}
+
+export function selectedEmulatorJsArchives(catalog, definition) {
+  return [...catalog.releases.map(source => ({source, releaseId: source.id, component: false})),
+    ...(catalog.components ?? []).map(source => ({source, releaseId: source.releaseId, component: true}))]
+    .map(input => ({...input, selections: archiveSelections(definition, input.source, input.releaseId, input.component)}))
+    .filter(input => input.selections.length > 0);
+}
+
+function selectedMember(path, selections) {
+  return selections.some(selection => path === selection || path.startsWith(`${selection}/`));
+}
+
+function verifyPinnedMembers(files, catalog, definition) {
+  const expected = new Map();
+  for (const {source, releaseId, selections} of selectedEmulatorJsArchives(catalog, definition)) {
+    for (const member of source.members ?? []) {
+      if (selectedMember(member.path, selections)) {expected.set(`${releaseId}/${member.path}`, member);}
+    }
+  }
+  for (const file of [...catalog.overrides, ...forkReleaseFiles(catalog), ...developmentForkFiles(catalog)]) {
+    expected.set(file.destination, file);
+  }
+  for (const target of definition.targets) {
+    const core = target.implementation;
+    expected.set(core.coreAssetPath.replace(/^assets\//u, ""), {sha256: core.coreSha256, sizeBytes: core.coreSizeBytes});
+  }
+  for (const [path, member] of expected) {
+    const contents = files.get(path);
+    if (!contents || contents.length !== member.sizeBytes || sha256(contents) !== member.sha256) {
+      throw new Error("EMULATORJS_PROVIDER_MEMBER_INVALID");
+    }
+  }
 }
 
 async function collectSelectedFiles(root, catalog, definition) {
   const files = await collectRegularFiles(root, false);
+  verifyPinnedMembers(files, catalog, definition);
   const allowedAssets = new Set(definition.targets.flatMap((target) => target.assetPaths ?? [])
     .map((path) => path.replace(/^assets\//u, "")));
   for (const file of [...forkReleaseFiles(catalog), ...developmentForkFiles(catalog)]) {allowedAssets.add(file.destination);}
-  const allowedLicenseRoots = catalog.releases.flatMap((release) => release.licenseRoots.map((path) =>
-    `${release.id}/${path}`));
+  const allowedLicenseRoots = selectedEmulatorJsArchives(catalog, definition).flatMap(({source, releaseId}) =>
+    source.licenseRoots.map(path => `${releaseId}/${path}`));
   for (const path of files.keys()) {
     if (!allowedAssets.has(path) && !allowedLicenseRoots.some((rootPath) =>
       path === rootPath || path.startsWith(`${rootPath}/`))) {
@@ -209,7 +247,45 @@ function validateInput(input) {
     !Array.isArray(input.definition?.targets) || !input.definition.targets.length) {
     throw new Error("EMULATORJS_PROVIDER_INPUT_CONFIG_INVALID");
   }
+  validateArchiveCatalog(input.catalog, input.definition);
 }
+
+function validateArchiveCatalog(catalog, definition) {
+  if (catalog.components !== undefined && !Array.isArray(catalog.components)) {invalidCatalog();}
+  const releases = new Set(catalog.releases.map(source => source.id));
+  const owners = new Set(), ids = new Set();
+  const sources = [...catalog.releases.map(source => ({source, releaseId: source.id})),
+    ...(catalog.components ?? []).map(source => ({source, releaseId: source.releaseId}))];
+  for (const {source, releaseId} of sources) {
+    if (!safeRelative(source.id) || source.id.includes("/") || ids.has(source.id) || !releases.has(releaseId) ||
+      !safeRelative(releaseId) || releaseId.includes("/") || !Array.isArray(source.licenseRoots) ||
+      source.licenseRoots.some(path => !safeRelative(path)) ||
+      !/^[0-9a-f]{64}$/u.test(source.archive?.sha256) || !positiveInteger(source.archive?.sizeBytes) ||
+      !safeRelative(source.archive?.name) || source.archive.name.includes("/") || !/^https:\/\//u.test(source.archive.url)) {invalidCatalog();}
+    ids.add(source.id);
+    if (source.members === undefined && !(catalog.components?.length)) {continue;}
+    if (!Array.isArray(source.members) || !source.members.length) {invalidCatalog();}
+    for (const member of source.members) {
+      const key = `${releaseId}/${member.path}`;
+      if (!exactKeys(member, ["path", "sha256", "sizeBytes"]) || !safeRelative(member.path) ||
+        owners.has(key) || !/^[0-9a-f]{64}$/u.test(member.sha256) || !positiveInteger(member.sizeBytes)) {invalidCatalog();}
+      owners.add(key);
+    }
+    if (source.licenseRoots.some(root => !source.members.some(member => selectedMember(member.path, [root])))) {invalidCatalog();}
+  }
+  const overrides = new Set([...catalog.overrides, ...forkReleaseFiles(catalog), ...developmentForkFiles(catalog)]
+    .map(file => file.destination));
+  for (const core of catalog.developmentCores ?? []) {for (const file of core.files) {overrides.add(file.output);}}
+  for (const target of definition.targets) {
+    for (const path of target.assetPaths) {
+      const asset = path.replace(/^assets\//u, "");
+      const releaseId = asset.split("/", 1)[0];
+      if (catalog.releases.some(source => source.id === releaseId && source.members) &&
+        !owners.has(asset) && !overrides.has(asset)) {invalidCatalog();}
+    }
+  }
+}
+function invalidCatalog() {throw new Error("EMULATORJS_PROVIDER_INPUT_CONFIG_INVALID");}
 
 async function fetchPinnedBytes(url, maximum) {
   if (!/^https:\/\//u.test(url) || !positiveInteger(maximum)) {

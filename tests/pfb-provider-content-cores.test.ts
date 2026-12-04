@@ -27,7 +27,7 @@ it("loads the full owned Azahar candidate and rejects a missing public base asse
     }));
     await writeFile(join(root, "core-inputs.json"), JSON.stringify({schemaVersion: 1, cores: [{id: source.id, directory}]}));
     expect((await readPFBProviderCoreFiles(root, "emulatorjs", root, index)).map(file => file.path).sort()).toEqual(Object.keys(index).sort());
-    const missing = {...index}; delete missing["assets/4.3.0-pre/data/cores/reports/azahar.json"];
+    const missing = {...index}; delete missing["assets/4.2.3/data/cores/reports/azahar.json"];
     await expect(readPFBProviderCoreFiles(root, "emulatorjs", root, missing)).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
     await writeFile(join(directory, "azahar-thread-wasm.data"), "tampered");
     await expect(readPFBProviderCoreFiles(root, "emulatorjs", root, index)).rejects.toThrow("EMULATORJS_CORE_CANDIDATE_INVALID");

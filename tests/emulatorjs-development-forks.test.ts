@@ -64,13 +64,13 @@ describe("EmulatorJS local core provenance", () => {
     await writeFile(join(source, `${core}-wasm.data`), "tampered");
     await expect(stageDevelopmentForks(catalog, new Map([[core, source]]), output)).rejects.toThrow();
   });
-  it("stages bsnes only under 4.3.0-pre and forbids unpublished production inputs", async () => {
+  it("stages bsnes only under 4.2.3 and forbids unpublished production inputs", async () => {
     const {catalog, contents, fork, metadata} = fixture("bsnes"), source = await directory(), output = await directory();
     for (const [name, bytes] of contents) {await writeFile(join(source, name), bytes);}
     await stageDevelopmentForks(catalog, new Map([["bsnes", source]]), output);
-    expect(await readFile(join(output, "4.3.0-pre/data/cores/bsnes-wasm.data"))).toEqual(contents.get("bsnes-wasm.data"));
-    expect(await readFile(join(output, "4.3.0-pre/licenses/forks/bsnes/LICENSE.txt"))).toEqual(contents.get("LICENSE.txt"));
-    expect(developmentForkFiles(catalog).every((file) => file.destination.startsWith("4.3.0-pre/"))).toBe(true);
+    expect(await readFile(join(output, "4.2.3/data/cores/bsnes-wasm.data"))).toEqual(contents.get("bsnes-wasm.data"));
+    expect(await readFile(join(output, "4.2.3/licenses/forks/bsnes/LICENSE.txt"))).toEqual(contents.get("LICENSE.txt"));
+    expect(developmentForkFiles(catalog).every((file) => file.destination.startsWith("4.2.3/"))).toBe(true);
     expect(() => requireDevelopmentForkMode(catalog, false)).toThrow("UNPUBLISHED_CORE_INPUT");
     expect(() => verifyDevelopmentForkMetadata(fork, {...metadata, repository: "https://github.com/EmulatorJS/bsnes-libretro"})).toThrow();
     await writeFile(join(source, "bsnes-wasm.data"), "tampered");

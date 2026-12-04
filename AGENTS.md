@@ -8,7 +8,7 @@
 - `assets/` 保存项目自有 bridge、文本资产与 `assets/facts/` 下经过来源摘要校验的声明事实；不得保存第三方核心源码、源码补丁、二进制构建产物或游戏。`src/runtime/` 是配置构造、实际实现选择、BIOS/Parent 要求和内容身份的宿主无关事实源。
 - `src/providers/*/catalog.ts` 生成的 Provider declaration 是 Target、能力、checkpoint contract 与运行文件的唯一机器事实源；`provider-sources.json`（retrom-runtime）和 `src/providers/emulatorjs/source-catalog.ts`（EmulatorJS）只记录第三方上游/本地构建来源，不能声明 Target 或宿主路由。
 - 本仓库不得编译第三方核心。第三方核心的源码修改、构建脚本、质量门禁和 Release 全部由对应 fork 的
-  `retrom/<baseline>` 分支维护（J2ME 原创集成层使用 `main`）；本仓库只聚合固定 fork tag/commit 的 Release 资产并提供统一接口。
+  `retrom/<baseline>` 分支维护（J2ME 原创集成层使用 `main`）；本仓库只引用固定 fork tag/commit 的 Release 资产并提供统一接口。
 - `tests/` 和与源码同目录的 `*.test.ts` 覆盖运行时行为；宿主产品的导入、发布和权限测试留在宿主仓库。
 - 不引用任何宿主应用的源码、生成类型、API 路径、数据库模型或本机绝对路径。
 
@@ -78,12 +78,12 @@ npm run build
 npm run package:check
 ```
 
-发布 tag 前还必须运行 `npm run provider:input:check`、`npm run provider:build`、`npm run provider:check` 与 `npm run release:build`，确认固定 fork Release、Provider Bundle、许可和聚合包可由干净目录确定性验证。
+普通发布前还必须运行 `npm run components:check`、`npm run release:build` 与 `npm run distribution:check`，从已核验索引离线构建完整安装清单和三个自有归档。修改组件来源、文件索引或成员映射时，按 [组件分发](docs/component-distribution.md#构建与依赖更新) 执行完整物化、索引更新及逐文件等值验证；确认所有来源、成员、许可、client、fingerprints 和 Bundle 摘要闭合后才提交索引。
 
 ## 提交与发布
 
 - 完成一个功能或 bug 修复后单独提交；不要混入无关格式化。
-- PR 到 `master` 必须通过 `.github/workflows/quality.yml`；该门禁会聚合并验证固定 fork Release，但不得编译核心。
+- PR 到 `master` 必须通过 `.github/workflows/quality.yml`；普通变更验证索引与自有包，组件变更另跑固定 fork Release 的完整物化，不编译核心。正式 tag 与 RC 均要求同一提交的 quality 已成功。
 - 发布版本只来自 GitHub 的不可移动 `vX.Y.Z`（或 RC）tag；两个 Provider 的 manifest、客户端导出和归档名统一使用去掉 `v` 的版本。不得在 package.json、provider-sources.json 或 catalog 中维护独立发布版本；未打 tag 的构建使用 `0.0.0-dev`，PFB 客户端沿用已校验基座版本。
 - `v*` tag 由 `.github/workflows/release.yml` 构建 GitHub Release；tag 不移动、不覆盖。`vX.Y.Z-rc.N` 可从功能分支发布 GitHub prerelease，稳定 tag 必须已进入 `master`；两者都执行相同代码和聚合门禁。
 - `providerId + targetId` 是长期稳定的 Target 身份。Provider Bundle 是单次部署与 Launch 的不可变产物，不能成为 Game、Review 或 Save 的兼容身份。Provider Module、Launch Envelope 与 checkpoint 行为直接修改现有契约，不因不兼容而升级协议代际，也不保留兼容读取、旧调用识别或旧数据迁移。提交前必须运行协议代际门禁。
@@ -96,7 +96,7 @@ npm run package:check
 - 功能分支完成旧行为必红的回归和聚焦门禁后，先保留在分支，不要为了让 Retrom 取得候选 bytes 而提前合并、打 tag 或创建 Release。
 - 使用 Retrom PFB 流程，在同一 `.worktree/<pfb>/project/` 下放置 Retrom、本仓库和涉及的 core worktree；`RUNTIME_ROOT` 与 `CORE_ROOTS` 只能指向该 PFB 树。源码与持久 workspace bind mount 到轻量开发容器，日常不构建 Provider archive 或 core。
 - 新 PFB 显式导入已验证的 Provider 基座；运行中的 watcher 原子生成当前 loose module，adapter 修改后确认模块 SHA 改变并轻量 restart。工具链、锁文件或 API 生成输入改变时才 down/build/up；不为源码变更创建 revision 目录、切换数据库或反复 checkout 大仓库。
-- 显式 candidate/release 构建仍生成完整 Provider Bundle V1；core candidate 只能覆盖所属 Provider 来源清单已声明的来源（`provider-sources.json` 或 EmulatorJS `source-catalog.ts`），不能新增 Target、改写宿主 binding 或污染 production lock。core 字节变化须按 Retrom 的 `pfb-core-build` 显式构建。
+- 显式 candidate 构建仍生成完整 Provider Bundle V1/chunks；正式发布仅上传完整 Distribution V2 清单、host tool 和两个 Provider 自有包，第三方字节由索引引用。core candidate 只能覆盖所属 Provider 来源清单已声明的来源（`provider-sources.json` 或 EmulatorJS `source-catalog.ts`），不能新增 Target、改写宿主 binding 或污染 production lock。core 字节变化须按 Retrom 的 `pfb-core-build` 显式构建。
 - PFB 必须经真实 Retrom 导入、Review Preview、Product Launch、共享 dispatcher、输入、checkpoint、不同 Launch 恢复，
   并在 Target 实现 `EXIT_REQUESTED` 时验证退出清理。源码/依赖构建与实时浏览器验收分开执行，避免热更新干扰活动
   会话；确认通过且取得用户授权后才合并 PR、发布 core tag，再发布本仓库新的不可移动 `v*` tag。

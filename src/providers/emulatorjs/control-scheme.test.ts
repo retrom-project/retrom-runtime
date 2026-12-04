@@ -9,7 +9,7 @@ import {createEmulatorJsPlayer} from "./provider-runtime.js";
 it.each([
   ["genesis-plus-gx", "segaCD", "game.md"],
   ["picodrive", "segaCD", "game.32x"],
-  ["genesis-plus-gx-wide", "segaMD", "game.smd"],
+  ["genesis-plus-gx-wide", "segaCD", "game.smd"],
   ["fceumm", undefined, "game.nes"],
   ["desmume", "generic", "game.nds"],
   ["desmume2015", "generic", "game.nds"],

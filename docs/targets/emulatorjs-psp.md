@@ -3,7 +3,7 @@
 `emulatorjs/ppsspp` is declared by the Provider but has no product binding. The product `psp` platform uses the independent [PPSSPP Target](ppsspp.md). The details below describe this declared component; they do not add a second selectable PSP core.
 
 The separate `emulatorjs` Provider declares its targets in `src/providers/emulatorjs/catalog.ts`.
-PSP uses the threaded PPSSPP core from the pinned EmulatorJS 4.3.0-pre release, with the CPU
+PSP retains the threaded PPSSPP core imported into the pinned Retrom EmulatorJS 4.2.3 package, with the CPU
 execution mode and optimizations supplied by that core. Its private adapter resolves the upstream
 PSP resource archive and core report to immutable bundle assets without external update requests.
 

@@ -1,3 +1,4 @@
+import {runInNewContext} from "node:vm";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {installEmulatorJs423StateRestoreCompatibility} from "./state-restore.js";
@@ -56,6 +57,34 @@ describe("EmulatorJS 4.2.3 explicit restore", () => {
     await vi.runAllTimersAsync();
     await restored;
     expect(loadedAt).toEqual([1]);
+    cleanup();
+  });
+
+  it("waits for callback serialization from a migrated core without pointer metadata", async () => {
+    vi.useFakeTimers();
+    const cleanup = installEmulatorJs423StateRestoreCompatibility(window);
+    let native: {print?: (message: string) => void; postMainLoop?: () => void} = {};
+    let probes = 0;
+    const load = vi.fn(() => window.setTimeout(() => {
+      native.print?.('[State] Loading state "game.state".');
+      native.postMainLoop?.();
+    }, 0));
+    class Manager {
+      functions = {loadState: load};
+      FS = {unlink: () => undefined, writeFile: () => undefined};
+      getState() {return runInNewContext(++probes < 2 ? "new Uint8Array()" : "Uint8Array.of(4, 2, 3)") as Uint8Array;}
+      toggleMainLoop() {}
+    }
+    Reflect.set(window, "EJS_GameManager", Manager);
+    Reflect.set(window, "EJS_Runtime", (config: typeof native) => {native = config;});
+    Reflect.get(window, "EJS_Runtime")({});
+    const manager = new Manager() as Manager & {loadExplicitStateAndWait: (state: Uint8Array) => Promise<void>};
+    const restore = manager.loadExplicitStateAndWait(Uint8Array.of(1));
+    const result = expect(restore).resolves.toBeUndefined();
+    await vi.runAllTimersAsync();
+    await result;
+    expect(probes).toBe(2);
+    expect(load).toHaveBeenCalledWith("game.state", 0);
     cleanup();
   });
 

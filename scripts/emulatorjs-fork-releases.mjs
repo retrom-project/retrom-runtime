@@ -9,7 +9,7 @@ const identities = {
   hatarib: {repository: "https://github.com/retrom-project/hatariB", baseline: "gcceb40a9c054", license: "LICENSE", source: "source.tar.gz"},
   sameduck: {repository: "https://github.com/retrom-project/SameBoy", baseline: "g5619abdb01ce", license: "LICENSE", source: "source.tar.gz"},
   potator: {repository: "https://github.com/retrom-project/potator", baseline: "g227c5f6f3ce7", license: "LICENSE", source: "source.tar.gz"},
-  supermodel: {repository: "https://github.com/retrom-project/Libretro-Supermodel", baseline: "g84bc106b45b2", license: "LICENSE", source: "source.tar.gz", release: "4.3.0-pre"},
+  supermodel: {repository: "https://github.com/retrom-project/Libretro-Supermodel", baseline: "g84bc106b45b2", license: "LICENSE", source: "source.tar.gz", release: "4.2.3"},
   theodore: {repository: "https://github.com/retrom-project/theodore", baseline: "g4d469ce0f71e", license: "LICENSE", source: "source.tar.gz"},
   gam4980: {repository: "https://github.com/retrom-project/gam4980", baseline: "geeaa531b55e7", license: "LICENSE", source: "source.tar.gz"},
   uzem: {repository: "https://github.com/retrom-project/libretro-uzem", baseline: "gd991ee94547c", license: "LICENSE", source: "source.tar.gz"},
@@ -21,8 +21,8 @@ const identities = {
     source: "source.tar.gz", coreAsset: "daphne-thread-wasm.data", resources: ["daphne-resources.zip"]},
   dosbox_pure: {repository: "https://github.com/retrom-project/dosbox-pure", baseline: "g3a5222c97456",
     license: "LICENSE.md", source: "source.tar.gz", coreAsset: "dosbox_pure-thread-wasm.data",
-    adapterAbi: "emulatorjs-content-io-v1", release: "4.3.0-pre"},
-  bsnes: {repository: "https://github.com/retrom-project/bsnes-libretro", baseline: "g4b344745e387", license: "LICENSE.txt", source: "source.tar.gz", release: "4.3.0-pre"},
+    adapterAbi: "emulatorjs-content-io-v1", release: "4.2.3"},
+  bsnes: {repository: "https://github.com/retrom-project/bsnes-libretro", baseline: "g4b344745e387", license: "LICENSE.txt", source: "source.tar.gz", release: "4.2.3"},
   neocd: {repository: "https://github.com/retrom-project/neocd_libretro", baseline: "g3118c6901787", license: "LICENSE.md", source: "source.tar.gz"},
   puae: {repository: "https://github.com/retrom-project/libretro-uae", baseline: "g2245d3443cc1", license: "COPYING",
     source: "source.tar.gz", coreAsset: "puae-thread-wasm.data"},
@@ -45,7 +45,7 @@ const identities = {
   fbalpha: {repository: "https://github.com/retrom-project/fbalpha", baseline: "gb25b724ba204", license: "LICENSE",
     adapterAbi: "emulatorjs-content-result-v1", resources: ["fbalpha-arcade.dat", "fbalpha-content-pair.json"], report: "fbalpha.json"},
   azahar: {repository: "https://github.com/retrom-project/azahar", baseline: "g62cfcfb5e488", license: "LICENSE",
-    adapterAbi: "emulatorjs-content-result-v1", coreAsset: "azahar-thread-wasm.data", release: "4.3.0-pre", report: "azahar.json"},
+    adapterAbi: "emulatorjs-content-result-v1", coreAsset: "azahar-thread-wasm.data", release: "4.2.3", report: "azahar.json"},
 };
 
 export function forkReleaseFiles(catalog) {

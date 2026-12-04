@@ -12,15 +12,15 @@ import {createEmulatorJsPlayer} from "./provider-runtime.js";
 describe("bsnes alternative SNES core", () => {
   it("declares the pinned 4.3.0-pre single-thread core with an instant checkpoint", () => {
     const target = emulatorJsProviderDefinition.targets.find((entry) => entry.id === "bsnes");
-    expect(target?.implementation).toMatchObject({release: "4.3.0-pre", runtimeCore: "bsnes",
+    expect(target?.implementation).toMatchObject({release: "4.2.3", runtimeCore: "bsnes",
       artifactFlavor: "OVERRIDE", contentKinds: ["SINGLE_FILE"], startupActions: []});
     const declaration = projectProviderManifest(emulatorJsProviderDefinition).targets.find((entry) => entry.id === "bsnes");
     expect(declaration?.capabilities).toMatchObject({standardGamepad: true, checkpoint: true,
       requiresThreads: false,});
     expect(declaration?.checkpoint).toMatchObject({maxBytes: 268435456,
       writeFormat: "bsnes-state-v1-storage-v1"});
-    expect(declaration?.assetPaths).toContain("assets/4.3.0-pre/data/cores/bsnes-wasm.data");
-    expect(declaration?.assetPaths).toContain("assets/4.3.0-pre/data/cores/reports/bsnes.json");
+    expect(declaration?.assetPaths).toContain("assets/4.2.3/data/cores/bsnes-wasm.data");
+    expect(declaration?.assetPaths).toContain("assets/4.2.3/data/cores/reports/bsnes.json");
   });
 
   it("does not declare Snes9x snapshots compatible with bsnes in either direction", () => {

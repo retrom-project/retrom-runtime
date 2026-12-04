@@ -83,7 +83,7 @@ const promotedCores = [
 it.each(promotedCores)("verifies the published %s core, source archive and variant metadata", (core, repo, baseline, license) => {
   const repository = `https://github.com/retrom-project/${repo}`, tag = `retrom-core-${baseline}-r1`;
   const variant = core.startsWith("vice_");
-  const release = core === "bsnes" ? "4.3.0-pre" : "4.2.3";
+  const release = core === "bsnes" ? "4.2.3" : "4.2.3";
   const report = variant ? `${core}-release.json` : "rpg-runtime-release.json";
   const source = variant ? `${core}-source.tar.gz` : "source.tar.gz";
   const coreAsset = ["puae", "daphne"].includes(core) ? `${core}-thread-wasm.data` : `${core}-wasm.data`;

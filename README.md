@@ -31,7 +31,7 @@ The browser and host tool consume the same runtime declarations. Engine-specific
 
 ## Getting started
 
-1. Choose a version from [GitHub Releases](https://github.com/retrom-project/retrom-runtime/releases). Use the Provider bundles and offline host tool from that same release; `runtime-inputs.json` describes the matching artifacts and their checksums.
+1. Choose a version from [GitHub Releases](https://github.com/retrom-project/retrom-runtime/releases). `runtime-inputs.json` fixes the matching Provider files and offline host tool. The [component distribution guide](docs/component-distribution.md) describes the new indexed transport, its original core artifacts and the consumer rollout boundary.
 2. Follow the [runtime configuration guide](docs/runtime-module.md) to inspect the catalog and prepare a game's launch configuration and resources.
 3. Follow the [Provider integration guide](docs/provider-module-v1.md) to create a browser runtime, mount it, handle player events and connect save storage.
 

@@ -10,6 +10,7 @@ type StateManager = {
   clearEJSResetTimer?: () => void;
   functions?: {loadState?: (path: string, slot: number) => unknown; saveStateInfo?: () => unknown};
   getFrameNum?: () => number;
+  getState?: () => Uint8Array | Promise<Uint8Array>;
   loadExplicitStateAndWait?: (state: Uint8Array, timeoutMs?: number) => Promise<void>;
   toggleMainLoop?: (running: boolean) => void;
 };
@@ -39,10 +40,15 @@ async function waitForSerializable(
   while (isActive()) {
     let serializable = false;
     try {
-      const [size, , succeeded] = String(manager.functions?.saveStateInfo?.()).split("|");
-      // The core's successful serialization is the readiness signal. The
-      // diagnostic frame counter can still be zero in a serializable core.
-      serializable = succeeded === "1" && Number.isSafeInteger(Number(size)) && Number(size) > 0;
+      // Migrated cores expose the snapshot callback instead of pointer metadata.
+      // Probe the same serializer that will produce the checkpoint bytes.
+      if (typeof manager.functions?.saveStateInfo === "function") {
+        const [size, , succeeded] = String(manager.functions.saveStateInfo()).split("|");
+        serializable = succeeded === "1" && Number.isSafeInteger(Number(size)) && Number(size) > 0;
+      } else {
+        const bytes = await manager.getState?.();
+        serializable = ArrayBuffer.isView(bytes) && bytes.BYTES_PER_ELEMENT === 1 && bytes.byteLength > 0;
+      }
     } catch { /* Some cores reject serialization until their GPU exists. */ }
     // MAME 2003 Plus can serialize at frame zero, but its native unserialize
     // explicitly rejects automatic loading until a CPU frame has completed.
@@ -69,7 +75,8 @@ function createStateLoader(dependencies: {
     const fileSystem = this.FS;
     const loadState = this.functions?.loadState;
     if (!(state instanceof Uint8Array) || !state.byteLength || !fileSystem || !this.toggleMainLoop ||
-      typeof loadState !== "function" || typeof this.functions?.saveStateInfo !== "function") {
+      typeof loadState !== "function" ||
+      (typeof this.functions?.saveStateInfo !== "function" && typeof this.getState !== "function")) {
       throw new Error("PLAYER_STATE_RESTORE_COMPATIBILITY_UNAVAILABLE");
     }
     const deadline = dependencies.target.performance.now() + timeoutMs;

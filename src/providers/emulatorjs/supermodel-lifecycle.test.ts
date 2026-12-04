@@ -4,7 +4,7 @@ import {expect, it, vi} from "vitest";
 import {launchEnvelope} from "../../../tests/emulatorjs-provider-fixtures.js";
 import {createEmulatorJsPlayer} from "./provider-runtime.js";
 
-it("keeps the Model 3 ZIP intact and reads its native state through the 4.3 frontend", async () => {
+it("keeps the Model 3 ZIP intact and reads its native state through the maintained 4.2.3 frontend", async () => {
   const frame = document.createElement("iframe");
   document.body.append(frame);
   const runtimeWindow = frame.contentWindow as Window & Record<string, unknown>;
@@ -18,8 +18,8 @@ it("keeps the Model 3 ZIP intact and reads its native state through the 4.3 fron
     mountFrame: vi.fn(async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin})),
     reportDiagnostic: vi.fn(), signal: new AbortController().signal,
   }, {
-    "assets/4.3.0-pre/data/cores/supermodel-wasm.data": {
-      sha256: "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577", sizeBytes: 1365789,
+    "assets/4.2.3/data/cores/supermodel-wasm.data": {
+      sha256: "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4", sizeBytes: 1365909,
     },
   });
   try {

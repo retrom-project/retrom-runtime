@@ -1,0 +1,1841 @@
+{
+  "frontend": {
+    "id": "4.2.3",
+    "repository": "https://github.com/retrom-project/EmulatorJS",
+    "tag": "retrom-core-4.2.3-r1",
+    "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+    "archive": {
+      "name": "emulatorjs.7z",
+      "sizeBytes": 493727,
+      "sha256": "063ba73724bcf7a83c0cbc14525428eb47c9dda4f3fc78f139140575fadc3e2e",
+      "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs.7z"
+    },
+    "licenseRoots": [
+      "LICENSE"
+    ],
+    "members": [
+      {
+        "path": "data/compression/extract7z.js",
+        "sha256": "4ac9933b995a516cb6b3ca4027db860278372a20c21c405d93ceb1998498853a",
+        "sizeBytes": 280155
+      },
+      {
+        "path": "data/compression/extractzip.js",
+        "sha256": "3cc825428724213acd43d30552a78008e0869b2326de17dee240dbff9ee2f629",
+        "sizeBytes": 196199
+      },
+      {
+        "path": "data/compression/libunrar.js",
+        "sha256": "bc35b98ec95020ec047f4762de3e66629741eee3826022195498d2a1e0fc102c",
+        "sizeBytes": 66684
+      },
+      {
+        "path": "data/compression/libunrar.wasm",
+        "sha256": "e4ea9bd0b13a9767916b424469e30205f47f267ecd9125ed56fb9ff0b9bc1b58",
+        "sizeBytes": 173799
+      },
+      {
+        "path": "data/compression/README.md",
+        "sha256": "c01bf373463b6eac94ce2db8f6102010c104683bd70203e9b1343865693d1db5",
+        "sizeBytes": 189
+      },
+      {
+        "path": "data/emulator.css",
+        "sha256": "0ba5b1ce183b6ecb95c17e54e89fbae77697ebb94ec23caca5fd19f9b569defe",
+        "sizeBytes": 33532
+      },
+      {
+        "path": "data/emulator.min.css",
+        "sha256": "146b74a96a9c4e5d8c7a7cebbb842dc0e8ed0b7489c3c1b502618a9f2dd45f70",
+        "sizeBytes": 24923
+      },
+      {
+        "path": "data/emulator.min.js",
+        "sha256": "f5174acb31fe2e26bca313359b584f0e99a02c39848ecb369cd91c1c2f0420fa",
+        "sizeBytes": 429335
+      },
+      {
+        "path": "data/loader.js",
+        "sha256": "69e0903bf1e2f62ced78895e7e511fa26e11316f7eb734925c35e919ba1287b2",
+        "sizeBytes": 7594
+      },
+      {
+        "path": "data/localization/af-FR.json",
+        "sha256": "98c0a0748b8a79c4888b756cc032721203bd07ab1e01c82ceb78bf507531bae9",
+        "sizeBytes": 10847
+      },
+      {
+        "path": "data/localization/ar-AR.json",
+        "sha256": "7f08398ad9cf828c1c6d8cdaa65f9352d4873691475e14b76cbb11b802f8dc28",
+        "sizeBytes": 9834
+      },
+      {
+        "path": "data/localization/ben-BEN.json",
+        "sha256": "09a2adec9d6d26cbf1b007f1f39f3787f487fe421cae499048712a261e540545",
+        "sizeBytes": 12548
+      },
+      {
+        "path": "data/localization/de-GER.json",
+        "sha256": "370590727debfb65fbd07c6622bb4ddc8ab25c465aeaa83f9d4ec7ad6552d8dd",
+        "sizeBytes": 8758
+      },
+      {
+        "path": "data/localization/el-GR.json",
+        "sha256": "304ebd42b2275028deab2806022238e80f4c0470f982f86788ad4cafec8b94bd",
+        "sizeBytes": 11271
+      },
+      {
+        "path": "data/localization/en-US.json",
+        "sha256": "b0c9a9bb92ecd2d03614ee2b0eeda160e883ee79ea94d9e8131addb92c5803f9",
+        "sizeBytes": 9825
+      },
+      {
+        "path": "data/localization/es-ES.json",
+        "sha256": "88be7f8de1e1fce480ce8883a975fc7c7985208e5b100a297591cea07bc97e46",
+        "sizeBytes": 9601
+      },
+      {
+        "path": "data/localization/fa-AF.json",
+        "sha256": "e9e21fb390ebcc5c1170ccf4fbc62caece7997f0c14bd4da5da2e3720c864103",
+        "sizeBytes": 10778
+      },
+      {
+        "path": "data/localization/hi-HI.json",
+        "sha256": "63b7e7a676facd3e29e352e92f716f4a1065b606e2bf302e5fdd3dec531b1182",
+        "sizeBytes": 12787
+      },
+      {
+        "path": "data/localization/it-IT.json",
+        "sha256": "90b2febc77fa1c4ed672f5669dfedddc5f40409e2ddbe0d84e43366ea9e957c3",
+        "sizeBytes": 8721
+      },
+      {
+        "path": "data/localization/ja-JA.json",
+        "sha256": "bcde0373941009e441094c2a75736598ca7ed0e6b7c09ab7f7a6bc5a7afa068a",
+        "sizeBytes": 9543
+      },
+      {
+        "path": "data/localization/jv-JV.json",
+        "sha256": "16e5f8d17eae444268a1c7fd7833a955201e7090af54d69ddfb4c075cd53e710",
+        "sizeBytes": 8388
+      },
+      {
+        "path": "data/localization/ko-KO.json",
+        "sha256": "c5822e658e952dc1f20cfee36a1be8b3d6f5ad3026e3b4ad5ab42af6aebdefa9",
+        "sizeBytes": 10925
+      },
+      {
+        "path": "data/localization/pt-BR.json",
+        "sha256": "6aced4ba66a75ffaac8b43db3e4bd1678e9d6a781b508ecf38a21b8bc3047474",
+        "sizeBytes": 13209
+      },
+      {
+        "path": "data/localization/README.md",
+        "sha256": "bb6832a0cbc3feb5ab5cc0ad86606f830bd06d118703e6964476b78f41c5eb55",
+        "sizeBytes": 2684
+      },
+      {
+        "path": "data/localization/retroarch.json",
+        "sha256": "31e0c9c1876402da54219ad6da5294eafe78e94d4663e7d2b02193d1b14925b7",
+        "sizeBytes": 30095
+      },
+      {
+        "path": "data/localization/ro-RO.json",
+        "sha256": "a58ad0f67d49c56db5f4e274e2cd1a03581b593ba4a6321dffc6ef129ecc373a",
+        "sizeBytes": 9350
+      },
+      {
+        "path": "data/localization/ru-RU.json",
+        "sha256": "9ac48f105165af995fe48180f2f9fc84661755a44647cfa571a3f69e33ca1476",
+        "sizeBytes": 10950
+      },
+      {
+        "path": "data/localization/tr-TR.json",
+        "sha256": "37aa1368de761196f439604a1b04b0d11e2858a3bdcc7c392db37e6306d02ecc",
+        "sizeBytes": 8849
+      },
+      {
+        "path": "data/localization/vi-VN.json",
+        "sha256": "60c6d3a730a067f3f8af8cb12cec96d275221b5c6c89cade8285345e38e99605",
+        "sizeBytes": 9014
+      },
+      {
+        "path": "data/localization/zh-CN.json",
+        "sha256": "a20b7d3c3395d3cce4d697b45555e4228c076f07caba1c2bcf76bb66bedb79d2",
+        "sizeBytes": 10521
+      },
+      {
+        "path": "data/src/compression.js",
+        "sha256": "bd6723ec29fee8de81118cfbddfcb53301b8f41f7c6fb22c2de44dedbf111c2c",
+        "sizeBytes": 6409
+      },
+      {
+        "path": "data/src/emulator.js",
+        "sha256": "f6768eac6317b943377423fe8805addd7e788b3853f41d5e36ca5d92ea1d72d1",
+        "sizeBytes": 345230
+      },
+      {
+        "path": "data/src/GameManager.js",
+        "sha256": "f932c026df29c865df9971e14bc963e1e0e13147f59d99e028332f4dfe22a16c",
+        "sizeBytes": 19854
+      },
+      {
+        "path": "data/src/gamepad.js",
+        "sha256": "27707ee9256cf3e1a6f32d1c3c42f2aed991d637773699fff566008229cc09c8",
+        "sizeBytes": 6054
+      },
+      {
+        "path": "data/src/nipplejs.js",
+        "sha256": "cf745190f5dc5db942ad54f5683d56c6d6da445646f4b4fc23c049c9985a04df",
+        "sizeBytes": 20259
+      },
+      {
+        "path": "data/src/shaders.js",
+        "sha256": "79bcd4c35740b2858fc28f2f1894ddb8f483f1aba6f564869a713515726fe902",
+        "sizeBytes": 139565
+      },
+      {
+        "path": "data/src/socket.io.min.js",
+        "sha256": "b0e735814f8dcfecd6cdb8a7ce95a297a7e1e5f2727a29e6f5901801d52fa0c5",
+        "sizeBytes": 46831
+      },
+      {
+        "path": "data/src/storage.js",
+        "sha256": "06759f310bb2d782d2728e1d3417a0d8f613eff935d2959c1a705670041a6f2e",
+        "sizeBytes": 4600
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "a617fab6d251b3302b1cb2c1c94f52d1c584f6fcb2fc218ec1a475bc08053a61",
+        "sizeBytes": 35111
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "emulatorjs-core-a5200",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-a5200.7z",
+        "sizeBytes": 889500,
+        "sha256": "4bec33f3f57b78ebc31c3869ee3ef4e0b7b306b365ca2f7cd7bc8321644b7a33",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-a5200.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/a5200"
+      ],
+      "members": [
+        {
+          "path": "data/cores/a5200-wasm.data",
+          "sha256": "c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef",
+          "sizeBytes": 881560
+        },
+        {
+          "path": "data/cores/reports/a5200.json",
+          "sha256": "956ea9075dd5c54c9bb1d0d819df0a7b867df05d7727a808e66fb5411374aab1",
+          "sizeBytes": 119
+        },
+        {
+          "path": "licenses/cores/a5200/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/a5200/core.json",
+          "sha256": "337e7ac0b10499f6dc4769c34d30e39df56924bb8454f829c6b945406a363b44",
+          "sizeBytes": 210
+        },
+        {
+          "path": "licenses/cores/a5200/license.txt",
+          "sha256": "63755afa640d0ae54e295a7290ebc28aaa3bacb8b3a87ccc15e19d17a5beb896",
+          "sizeBytes": 18008
+        },
+        {
+          "path": "licenses/cores/a5200/PROVENANCE.json",
+          "sha256": "8a49e85bb719ea54b068efc29b976f2b3d6a874acf2533aa5a4598caa685ec15",
+          "sizeBytes": 1190
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-beetle_vb",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-beetle_vb.7z",
+        "sizeBytes": 866667,
+        "sha256": "851e776d19205726d0699bbdefe545784950396ff1e730443a5b00a0e3621cbf",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-beetle_vb.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/beetle_vb"
+      ],
+      "members": [
+        {
+          "path": "data/cores/beetle_vb-wasm.data",
+          "sha256": "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692",
+          "sizeBytes": 858313
+        },
+        {
+          "path": "data/cores/reports/beetle_vb.json",
+          "sha256": "7e7255fc5e211029d533ccec19458fd8a123a7a87319a2ae4d5c554622e50515",
+          "sizeBytes": 123
+        },
+        {
+          "path": "licenses/cores/beetle_vb/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/beetle_vb/core.json",
+          "sha256": "ac3e387127da220c01f2897f2275de4fe71ab9e4ffad18f04cd483ae2ff5d1a4",
+          "sizeBytes": 229
+        },
+        {
+          "path": "licenses/cores/beetle_vb/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/beetle_vb/PROVENANCE.json",
+          "sha256": "97c7236b54a60168fc4888e4074608b3fd5d559f53e1cd2a74de0772399ddec8",
+          "sizeBytes": 1219
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-desmume",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-desmume.7z",
+        "sizeBytes": 1173899,
+        "sha256": "9a892927d57ceb67d0fd179124f3369e8a169b2184369cde165f7c432899c563",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-desmume.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/desmume"
+      ],
+      "members": [
+        {
+          "path": "data/cores/desmume-wasm.data",
+          "sha256": "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572",
+          "sizeBytes": 1172604
+        },
+        {
+          "path": "data/cores/reports/desmume.json",
+          "sha256": "d658e595994c6bf66acf3955d31eefe41e1418d58569c702fac80535262f02c2",
+          "sizeBytes": 167
+        },
+        {
+          "path": "licenses/cores/desmume/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/desmume/core.json",
+          "sha256": "856c57a3ec4cc4624f67b2a41b5bdd6a3408ac83d134e31297b069ffad33afa7",
+          "sizeBytes": 282
+        },
+        {
+          "path": "licenses/cores/desmume/PROVENANCE.json",
+          "sha256": "24c3d6183d25c29dbaa12b4721a48df92c9d4dca42ec0e34794ec6836eb21fe9",
+          "sizeBytes": 1204
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-desmume2015",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-desmume2015.7z",
+        "sizeBytes": 1045125,
+        "sha256": "876bb553bfdd539a86cefcad1ab779426b8ff0bb6c7347e37eb59f5802ce864e",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-desmume2015.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/desmume2015"
+      ],
+      "members": [
+        {
+          "path": "data/cores/desmume2015-wasm.data",
+          "sha256": "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f",
+          "sizeBytes": 1043573
+        },
+        {
+          "path": "data/cores/reports/desmume2015.json",
+          "sha256": "5c4b73d00e8b0962fedf29c5cfa85420e51de42ebd01e0b75d31774a98dfafaa",
+          "sizeBytes": 171
+        },
+        {
+          "path": "licenses/cores/desmume2015/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/desmume2015/core.json",
+          "sha256": "4cb464a2a43da9c1c4c485df3c9ef709b48e6641fc10fd185ee0fc70268f4899",
+          "sizeBytes": 268
+        },
+        {
+          "path": "licenses/cores/desmume2015/PROVENANCE.json",
+          "sha256": "0b7287c9177528a1bd1bea3fbf9d8c70971ff82f23f1cfbfca25ab5c7db77947",
+          "sizeBytes": 1224
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-fbalpha2012_cps1",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-fbalpha2012_cps1.7z",
+        "sizeBytes": 1032569,
+        "sha256": "a37715b8ed0f013abc06030bb86bd370c6450eac7061eae00fad2365000757d8",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-fbalpha2012_cps1.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/fbalpha2012_cps1"
+      ],
+      "members": [
+        {
+          "path": "data/cores/fbalpha2012_cps1-wasm.data",
+          "sha256": "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e",
+          "sizeBytes": 1031240
+        },
+        {
+          "path": "data/cores/reports/fbalpha2012_cps1.json",
+          "sha256": "8b7ed7aef4912969ac80ae73962c8a7fd3503c4bfcce33117087a6ebabf25162",
+          "sizeBytes": 130
+        },
+        {
+          "path": "licenses/cores/fbalpha2012_cps1/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/fbalpha2012_cps1/core.json",
+          "sha256": "1bb1b122a23ba8865576594245ad510a3f624d8d76d793ac82b482482b940be7",
+          "sizeBytes": 224
+        },
+        {
+          "path": "licenses/cores/fbalpha2012_cps1/PROVENANCE.json",
+          "sha256": "b7f3c23129e2e677dba146f035cf197f84d62bd3486e624b8db93264ea7917dd",
+          "sizeBytes": 1249
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-fceumm",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-fceumm.7z",
+        "sizeBytes": 1062415,
+        "sha256": "2256a6caea9615e3a9570e96d85318a44b3ed5b0da6e0af105d0d6d4fa319da5",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-fceumm.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/fceumm"
+      ],
+      "members": [
+        {
+          "path": "data/cores/fceumm-wasm.data",
+          "sha256": "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
+          "sizeBytes": 1054015
+        },
+        {
+          "path": "data/cores/reports/fceumm.json",
+          "sha256": "13dbbfba0ea1bea087c97c38f47dd49c3fb8f16c3f5ed5678dd75d352b737132",
+          "sizeBytes": 120
+        },
+        {
+          "path": "licenses/cores/fceumm/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/fceumm/core.json",
+          "sha256": "5d568c0241a1ffb1e8b0496fd864d8be390b88f4ca5ce031be6e67a2ebfcf17e",
+          "sizeBytes": 239
+        },
+        {
+          "path": "licenses/cores/fceumm/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/fceumm/PROVENANCE.json",
+          "sha256": "b4084b7ae1fb456638f9af8b6b2cada54160b214cc77fe8f80bbd1056dd94dd9",
+          "sizeBytes": 1205
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-freeintv",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-freeintv.7z",
+        "sizeBytes": 1147224,
+        "sha256": "726c7c0188c22e202b67a6b55ae43458c299f09a902ae711a86b811b93c96fc6",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-freeintv.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/freeintv"
+      ],
+      "members": [
+        {
+          "path": "data/cores/freeintv-wasm.data",
+          "sha256": "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e",
+          "sizeBytes": 1139022
+        },
+        {
+          "path": "data/cores/reports/freeintv.json",
+          "sha256": "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062",
+          "sizeBytes": 122
+        },
+        {
+          "path": "licenses/cores/freeintv/build.json",
+          "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/freeintv/core.json",
+          "sha256": "23965fee7f7fafc5b6fe01484a79f1b9f7a93a7a178aed23fc8b7b03870f6372",
+          "sizeBytes": 205
+        },
+        {
+          "path": "licenses/cores/freeintv/license.txt",
+          "sha256": "ca5828f5b4f89df9d828a0b9478ba50fd2e06e60e7a0124fe201c0681988b7e1",
+          "sizeBytes": 18883
+        },
+        {
+          "path": "licenses/cores/freeintv/PROVENANCE.json",
+          "sha256": "325d47018c8f3696dc2e0ea099e8af42f42af4798f389bbeb13764c0e2e72671",
+          "sizeBytes": 1214
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-fuse",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-fuse.7z",
+        "sizeBytes": 1231377,
+        "sha256": "e66d411ec131ed918dcd474b7688b0bcf736d891d1641dad4f4b2a25c2f6ae73",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-fuse.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/fuse"
+      ],
+      "members": [
+        {
+          "path": "data/cores/fuse-wasm.data",
+          "sha256": "791fe40dfba9ac236c5c14d629d555133c5fe3c36d1dbdc2a48ced487da51373",
+          "sizeBytes": 1218229
+        },
+        {
+          "path": "data/cores/reports/fuse.json",
+          "sha256": "591613a30354084741d6b231e31f2e714337a7afe3a720abdd7891df7e92a15e",
+          "sizeBytes": 118
+        },
+        {
+          "path": "licenses/cores/fuse/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/fuse/core.json",
+          "sha256": "5e76c5bacfa885eb07a9e8b97fc573031708c408851d4e4ad89bd6b177d93d6f",
+          "sizeBytes": 246
+        },
+        {
+          "path": "licenses/cores/fuse/license.txt",
+          "sha256": "12ac5047f2af0522f06798b1589ffc4599bc29c91f954d7874e0320634e777c0",
+          "sizeBytes": 35122
+        },
+        {
+          "path": "licenses/cores/fuse/PROVENANCE.json",
+          "sha256": "e01d53e3915bfc1c979725487601548998bbca31a518df3791e197c84fe5bb31",
+          "sizeBytes": 1195
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-gambatte",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-gambatte.7z",
+        "sizeBytes": 975685,
+        "sha256": "d862b5dc54f3f673149bc95a3faf02f22831b4348e9c014f750cbbee53b379dd",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-gambatte.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/gambatte"
+      ],
+      "members": [
+        {
+          "path": "data/cores/gambatte-wasm.data",
+          "sha256": "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb",
+          "sizeBytes": 967156
+        },
+        {
+          "path": "data/cores/reports/gambatte.json",
+          "sha256": "a240a47bd6b2a38a6c46ee63c80bdcd24befbd50474453df4898d49282bd5f57",
+          "sizeBytes": 122
+        },
+        {
+          "path": "licenses/cores/gambatte/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/gambatte/core.json",
+          "sha256": "e5517aa0ad81bac4ed81294f09b98df0e3dc8082be2456f14b7835554b22c932",
+          "sizeBytes": 235
+        },
+        {
+          "path": "licenses/cores/gambatte/license.txt",
+          "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+          "sizeBytes": 17987
+        },
+        {
+          "path": "licenses/cores/gambatte/PROVENANCE.json",
+          "sha256": "911605f8852bd3049996745fc4afb126780d61854f75cd0b0ad331dd71bc30cb",
+          "sizeBytes": 1214
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-gearcoleco",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-gearcoleco.7z",
+        "sizeBytes": 905219,
+        "sha256": "033fb744d513de855d0f0a8e66534e9212dceada6c41d1b16fbbcab535cc69db",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-gearcoleco.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/gearcoleco"
+      ],
+      "members": [
+        {
+          "path": "data/cores/gearcoleco-wasm.data",
+          "sha256": "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606",
+          "sizeBytes": 891907
+        },
+        {
+          "path": "data/cores/reports/gearcoleco.json",
+          "sha256": "6046e0af623369cac4924f521ff74c91c2644fedf4a677f48c9074ea7028e046",
+          "sizeBytes": 124
+        },
+        {
+          "path": "licenses/cores/gearcoleco/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/gearcoleco/core.json",
+          "sha256": "f22f8fc1e3299521063c01d1c6c9812700f51512f228371a06e96e72f63e34d2",
+          "sizeBytes": 246
+        },
+        {
+          "path": "licenses/cores/gearcoleco/license.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "sizeBytes": 35149
+        },
+        {
+          "path": "licenses/cores/gearcoleco/PROVENANCE.json",
+          "sha256": "6bcefa444b14a07d9716358690959341bc8a87fcf532beb57b51008a9266b0c0",
+          "sizeBytes": 1215
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-genesis_plus_gx_wide",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-genesis_plus_gx_wide.7z",
+        "sizeBytes": 1021941,
+        "sha256": "09cc88080a01289fe1e15304f8278d991c1d988e19367f6e50aa094e60aa635d",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-genesis_plus_gx_wide.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/genesis_plus_gx_wide"
+      ],
+      "members": [
+        {
+          "path": "data/cores/genesis_plus_gx_wide-wasm.data",
+          "sha256": "653b59f5b4c3147c6786313ecd60c6657b1bc0d465814919d363728afa93b2e0",
+          "sizeBytes": 1007775
+        },
+        {
+          "path": "data/cores/reports/genesis_plus_gx_wide.json",
+          "sha256": "d575fa5ea067fb55bbe9d8b7bb92328678ec544d367866be183e7b8c959ff184",
+          "sizeBytes": 134
+        },
+        {
+          "path": "licenses/cores/genesis_plus_gx_wide/build.json",
+          "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/genesis_plus_gx_wide/core.json",
+          "sha256": "d43a82ebfd32d2ad8e5bf4c065fce74924c74af7aef1e7f27b411b558050380c",
+          "sizeBytes": 324
+        },
+        {
+          "path": "licenses/cores/genesis_plus_gx_wide/license.txt",
+          "sha256": "c38ff8ea57f501f63a8e4a9e22a67be12eb006345ce2059f0419b69d8f7734cd",
+          "sizeBytes": 44729
+        },
+        {
+          "path": "licenses/cores/genesis_plus_gx_wide/PROVENANCE.json",
+          "sha256": "acb7b9ad84ce87913751ad7ad497cdf81878af94dd5b6a4a8af93ce1eca23410",
+          "sizeBytes": 1274
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-handy",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-handy.7z",
+        "sizeBytes": 863970,
+        "sha256": "91373b8453d4f8e79238f31ade250ff027ab69942a1538d7af055cfafdc02514",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-handy.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/handy"
+      ],
+      "members": [
+        {
+          "path": "data/cores/handy-wasm.data",
+          "sha256": "ab49f61338fcc3b79a945b02005815066c4d9aadb8de6ab59c408dc158aaeeff",
+          "sizeBytes": 862304
+        },
+        {
+          "path": "data/cores/reports/handy.json",
+          "sha256": "995faa51abe88c8d68c1cbf044f2af63f7a0aca315c7c546d65cb63c57c8e60a",
+          "sizeBytes": 119
+        },
+        {
+          "path": "licenses/cores/handy/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/handy/core.json",
+          "sha256": "56c8306d852ca4adc7d349ff324271086b76450a9a94870c0e3b63f122c387a6",
+          "sizeBytes": 202
+        },
+        {
+          "path": "licenses/cores/handy/PROVENANCE.json",
+          "sha256": "fcbab14d49b64ee89801f2e5174e407c47c5661ccb82b63578c8e4d2013e643a",
+          "sizeBytes": 1202
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mednafen_ngp",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mednafen_ngp.7z",
+        "sizeBytes": 879726,
+        "sha256": "9ab1caceb29ee3a7972ff0d3a31ab78c4c32ffc02d9fa1a83981c8d92e5427b3",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mednafen_ngp.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mednafen_ngp"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mednafen_ngp-wasm.data",
+          "sha256": "cdfe377bd380e418507dccda50d8664eecb06ebe1d2e5fbf5f397be859d1c83d",
+          "sizeBytes": 871904
+        },
+        {
+          "path": "data/cores/reports/mednafen_ngp.json",
+          "sha256": "c47ef44f074a6b67f9f328e8c39bb846fce0ceb0ead1053f59c44360fd722162",
+          "sizeBytes": 126
+        },
+        {
+          "path": "licenses/cores/mednafen_ngp/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mednafen_ngp/core.json",
+          "sha256": "29caef765f10201681ed7ad5b2ce11c65e640e21725f3b0bb0893ece7cd46b0b",
+          "sizeBytes": 227
+        },
+        {
+          "path": "licenses/cores/mednafen_ngp/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/mednafen_ngp/PROVENANCE.json",
+          "sha256": "6b069172547927f7582b6e70708a8c42076fd41f012f20357173e6e1c0eecaf8",
+          "sizeBytes": 1232
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mednafen_pce",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mednafen_pce.7z",
+        "sizeBytes": 1003153,
+        "sha256": "207d4cfa56bc757aef74ba8301a11bdb48518547428e7c6d442ec6b6d6a4194c",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mednafen_pce.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mednafen_pce"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mednafen_pce-wasm.data",
+          "sha256": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
+          "sizeBytes": 994844
+        },
+        {
+          "path": "data/cores/reports/mednafen_pce.json",
+          "sha256": "3c82092f1433cc2cf0d9265e137f44c5a80f5a7dfbfcb712ef659797299a67ca",
+          "sizeBytes": 223
+        },
+        {
+          "path": "licenses/cores/mednafen_pce/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mednafen_pce/core.json",
+          "sha256": "4409c0b8f9867158f99f3d482211c92498c79461628ff5df067a49aff9468df4",
+          "sizeBytes": 346
+        },
+        {
+          "path": "licenses/cores/mednafen_pce/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/mednafen_pce/PROVENANCE.json",
+          "sha256": "5b668ef1fb928b937574e88789d2bc3193f10fca778ac22a0561f6092dbd3b79",
+          "sizeBytes": 1232
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mednafen_pcfx",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mednafen_pcfx.7z",
+        "sizeBytes": 961339,
+        "sha256": "2afed66920490afeeba8e6fda48ca5ff57dc671616b37da136ee410a43de61a2",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mednafen_pcfx.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mednafen_pcfx"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mednafen_pcfx-wasm.data",
+          "sha256": "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e",
+          "sizeBytes": 953008
+        },
+        {
+          "path": "data/cores/reports/mednafen_pcfx.json",
+          "sha256": "43404cd63ee017b7a459b1b495af156a6688db74d2285709652c4c8cbdc326d0",
+          "sizeBytes": 127
+        },
+        {
+          "path": "licenses/cores/mednafen_pcfx/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mednafen_pcfx/core.json",
+          "sha256": "e053a94f68cebfb18dd0729cfbff02254e1303ce44101877472f490fd001d58e",
+          "sizeBytes": 241
+        },
+        {
+          "path": "licenses/cores/mednafen_pcfx/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/mednafen_pcfx/PROVENANCE.json",
+          "sha256": "f67ddfbdaefe04e18d36b2890c9445be26e78edb149c98672d3467806ebc0739",
+          "sizeBytes": 1237
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mednafen_psx_hw",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mednafen_psx_hw.7z",
+        "sizeBytes": 1281979,
+        "sha256": "89a9df0517010f9c5346eefb83cdc8d0c8219e43585877e50fc9ecc644c4ba82",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mednafen_psx_hw.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mednafen_psx_hw"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mednafen_psx_hw-thread-wasm.data",
+          "sha256": "6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304",
+          "sizeBytes": 1273844
+        },
+        {
+          "path": "data/cores/reports/mednafen_psx_hw.json",
+          "sha256": "43c384629791f6cbc9c7179fc4ba7fc8de1f944c2d466846a38fbe94aa5d53f5",
+          "sizeBytes": 152
+        },
+        {
+          "path": "licenses/cores/mednafen_psx_hw/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mednafen_psx_hw/core.json",
+          "sha256": "993ab8dbf5774f6489868f3bf749187b855dbc472ebf525af462de39da3857d4",
+          "sizeBytes": 280
+        },
+        {
+          "path": "licenses/cores/mednafen_psx_hw/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/mednafen_psx_hw/PROVENANCE.json",
+          "sha256": "5adfbbef5aa8fc23232d12d6e72aff239b4f3d610d75efea2b95aab8dbfbfd59",
+          "sizeBytes": 1259
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mednafen_wswan",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mednafen_wswan.7z",
+        "sizeBytes": 887247,
+        "sha256": "3aa7d67437d27f663294bbbe9d89dc1e3e0ba62ad031188e5415f1cd17ef6786",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mednafen_wswan.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mednafen_wswan"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mednafen_wswan-wasm.data",
+          "sha256": "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626",
+          "sizeBytes": 879301
+        },
+        {
+          "path": "data/cores/reports/mednafen_wswan.json",
+          "sha256": "47abb197c89d5af5a1cbbf998e902db3f71f065303f7a2af29f78a9af4695b45",
+          "sizeBytes": 128
+        },
+        {
+          "path": "licenses/cores/mednafen_wswan/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mednafen_wswan/core.json",
+          "sha256": "a9396c3e3449a7b2aba9b2e5c0d2526342aed85c71a6b3269758489a83d16cb0",
+          "sizeBytes": 236
+        },
+        {
+          "path": "licenses/cores/mednafen_wswan/license.txt",
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "sizeBytes": 18010
+        },
+        {
+          "path": "licenses/cores/mednafen_wswan/PROVENANCE.json",
+          "sha256": "12d72106e6e5e08d8027ce908d7a5e1d976dbb37081982f4c6e83fc1e28468a7",
+          "sizeBytes": 1242
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-melonds",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-melonds.7z",
+        "sizeBytes": 1208268,
+        "sha256": "b9d8d087d2fb107b140fa25e8bdb3fd4750830b5fe9b94e5a9667b028800d5f8",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-melonds.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/melonds"
+      ],
+      "members": [
+        {
+          "path": "data/cores/melonds-wasm.data",
+          "sha256": "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb",
+          "sizeBytes": 1194723
+        },
+        {
+          "path": "data/cores/reports/melonds.json",
+          "sha256": "568f4ca9e4fb6ca8220d48047ae5ee3a7a1452c820b6718ef8b3888efed05a6a",
+          "sizeBytes": 167
+        },
+        {
+          "path": "licenses/cores/melonds/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/melonds/core.json",
+          "sha256": "3edf29297cf8737afd252e2aa739e766c346bac25815637fab073c856ba78edf",
+          "sizeBytes": 245
+        },
+        {
+          "path": "licenses/cores/melonds/license.txt",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "sizeBytes": 35147
+        },
+        {
+          "path": "licenses/cores/melonds/PROVENANCE.json",
+          "sha256": "c0e45e55b0c6d183cd95e5c53a587c0c3b47919fbc2593fca124d31f147a60bb",
+          "sizeBytes": 1201
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mgba",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mgba.7z",
+        "sizeBytes": 1062585,
+        "sha256": "e96c2750436be1401afe60d77ded1cadcd8046683caab6213dbe769c21892fe5",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mgba.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mgba"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mgba-wasm.data",
+          "sha256": "01fcaf6d4296ef1db6676e0c69400c4474e24572d0b2b99cc097e4ae885e02d7",
+          "sizeBytes": 1055616
+        },
+        {
+          "path": "data/cores/reports/mgba.json",
+          "sha256": "08219f6c855a9d996f04ed21169bb0c5ac64d469a8a536468b9876205b5c268d",
+          "sizeBytes": 118
+        },
+        {
+          "path": "licenses/cores/mgba/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mgba/core.json",
+          "sha256": "11554eace30dd2974c6e583fd8721c1b3239b77369f271a58625240c0e7e4e10",
+          "sizeBytes": 218
+        },
+        {
+          "path": "licenses/cores/mgba/license.txt",
+          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+          "sizeBytes": 16726
+        },
+        {
+          "path": "licenses/cores/mgba/PROVENANCE.json",
+          "sha256": "ca97990e443f8763b14deb0de6825964f452283069a4a4918efa76dc4f6639c7",
+          "sizeBytes": 1186
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-mupen64plus_next",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-mupen64plus_next.7z",
+        "sizeBytes": 1459980,
+        "sha256": "3c4d15539340c4846b7a0e346f347b0af3d9f1ca285676e61ed43d698acb65a4",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-mupen64plus_next.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/mupen64plus_next"
+      ],
+      "members": [
+        {
+          "path": "data/cores/mupen64plus_next-wasm.data",
+          "sha256": "2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc",
+          "sizeBytes": 1451795
+        },
+        {
+          "path": "data/cores/reports/mupen64plus_next.json",
+          "sha256": "270105553cec57fd1058c50e0541b8b89dbd30b2323fd70682036f6919b805cc",
+          "sizeBytes": 153
+        },
+        {
+          "path": "licenses/cores/mupen64plus_next/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/mupen64plus_next/core.json",
+          "sha256": "6e77d863d420458e1940964a93d836cecb5b5fa3639e5c9d68434a2ab8230744",
+          "sizeBytes": 283
+        },
+        {
+          "path": "licenses/cores/mupen64plus_next/license.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "sizeBytes": 18092
+        },
+        {
+          "path": "licenses/cores/mupen64plus_next/PROVENANCE.json",
+          "sha256": "70f16ebde561b510d9e0b288da0932d548255f7a44b0e64c1dcb41f82b7830ed",
+          "sizeBytes": 1253
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-nestopia",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-nestopia.7z",
+        "sizeBytes": 1226486,
+        "sha256": "67670ac82a100fd4462e0a504bb5ba4d758e44b3da65d28b827f352b285ef21d",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-nestopia.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/nestopia"
+      ],
+      "members": [
+        {
+          "path": "data/cores/nestopia-wasm.data",
+          "sha256": "051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375",
+          "sizeBytes": 1219547
+        },
+        {
+          "path": "data/cores/reports/nestopia.json",
+          "sha256": "b85bf8f126f0f0a08ee4fac3e0d358c32da5a5db918b4bee4bd610dd445dc5ef",
+          "sizeBytes": 122
+        },
+        {
+          "path": "licenses/cores/nestopia/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/nestopia/core.json",
+          "sha256": "d81a2ca11de8becac5e4741dd10f276079f88c63eecd5d0a0d0dff2525a26725",
+          "sizeBytes": 233
+        },
+        {
+          "path": "licenses/cores/nestopia/license.txt",
+          "sha256": "df84246204e3c54cd24aebbc23714235f5fc41d754d53b65444a2afbf070130f",
+          "sizeBytes": 15122
+        },
+        {
+          "path": "licenses/cores/nestopia/PROVENANCE.json",
+          "sha256": "4bfd6875437056c6bd13f21c9f5036ed28953b0c2b7230aca1b8d5957fdc9256",
+          "sizeBytes": 1206
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-opera",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-opera.7z",
+        "sizeBytes": 855701,
+        "sha256": "252511ea02c561c187aebd8b4074845c550d14e8d0c8e2b6eb8a067108476366",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-opera.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/opera"
+      ],
+      "members": [
+        {
+          "path": "data/cores/opera-wasm.data",
+          "sha256": "3e737f4f739814c12c017a5f26cb1e43bdfe3ac6f2d3bf6e8972633df49e33d4",
+          "sizeBytes": 854147
+        },
+        {
+          "path": "data/cores/reports/opera.json",
+          "sha256": "0245b492b516ef4b1c0490e3f05dbeb1d74074ea767cd54fc34747e31b2a0203",
+          "sizeBytes": 119
+        },
+        {
+          "path": "licenses/cores/opera/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/opera/core.json",
+          "sha256": "0624e360d298bfc1c7194f53fadf05a37814bd38da2b41e69e74f86e1974a9e7",
+          "sizeBytes": 220
+        },
+        {
+          "path": "licenses/cores/opera/PROVENANCE.json",
+          "sha256": "d9677e676005ba315d80728594ea94fb61cd037c9d1b9c008ee454d48a3da547",
+          "sizeBytes": 1202
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-pcsx_rearmed",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-pcsx_rearmed.7z",
+        "sizeBytes": 1048186,
+        "sha256": "2a43e53008669eb60f9a2fa9cecf110c205a3a79cc1409d09db7e305cb7faf87",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-pcsx_rearmed.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/pcsx_rearmed"
+      ],
+      "members": [
+        {
+          "path": "data/cores/pcsx_rearmed-wasm.data",
+          "sha256": "fe5515f6c29f093f0e8c01824b213804f1f76eb9cb4c97c72fe2cc17606bfbc2",
+          "sizeBytes": 1039627
+        },
+        {
+          "path": "data/cores/reports/pcsx_rearmed.json",
+          "sha256": "93b99266955ab16e9aa0faa0d6338f4a29b50c197764dd48be945573a5b449c1",
+          "sizeBytes": 149
+        },
+        {
+          "path": "licenses/cores/pcsx_rearmed/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/pcsx_rearmed/core.json",
+          "sha256": "e711e5f57f397ccfeac79ade5cf072d3e5cb455f820af7c4cbc46aa32f7fb4da",
+          "sizeBytes": 291
+        },
+        {
+          "path": "licenses/cores/pcsx_rearmed/license.txt",
+          "sha256": "0efb4db8000c609bd2f06e61fcbc59af05519d122f5b3597b7c493224946c61d",
+          "sizeBytes": 18730
+        },
+        {
+          "path": "licenses/cores/pcsx_rearmed/PROVENANCE.json",
+          "sha256": "773229f97a1bef99b3997ef5cab706958b3627008ad99426a7f9793b480a6dfd",
+          "sizeBytes": 1226
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-picodrive",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-picodrive.7z",
+        "sizeBytes": 1036790,
+        "sha256": "b5c66dd7fc397d4255dfb783fe0f5fc914fa8620b87608fed9257bc31fe3be66",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-picodrive.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/picodrive"
+      ],
+      "members": [
+        {
+          "path": "data/cores/picodrive-wasm.data",
+          "sha256": "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861",
+          "sizeBytes": 1034483
+        },
+        {
+          "path": "data/cores/reports/picodrive.json",
+          "sha256": "2b09f29e095a003c15abf8e5bdfb0eaca96d6c6121183b3bd92ed85e860918d3",
+          "sizeBytes": 123
+        },
+        {
+          "path": "licenses/cores/picodrive/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/picodrive/core.json",
+          "sha256": "b333d1de1494772acdb017d28c381f65b08569fc503addb4a2f82534ef3a0ab4",
+          "sizeBytes": 270
+        },
+        {
+          "path": "licenses/cores/picodrive/license.txt",
+          "sha256": "a36c54a119673c1b40233f55ff23c39042f35c3e798ce78aafba5d6bd9c19de4",
+          "sizeBytes": 1702
+        },
+        {
+          "path": "licenses/cores/picodrive/PROVENANCE.json",
+          "sha256": "b35b07911ee62719f954292a89ad30544df3c4e5a6b345a1a4116f5d31fa4289",
+          "sizeBytes": 1211
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-ppsspp",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-ppsspp.7z",
+        "sizeBytes": 16381691,
+        "sha256": "e103d893d3ba1c6076f9d75617e076fd763f9d102b7ad4c123697753f2babf0f",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-ppsspp.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/ppsspp"
+      ],
+      "members": [
+        {
+          "path": "data/cores/ppsspp-assets.zip",
+          "sha256": "360f2a62b4bbb3e1e29f7afbce4d635ad1f225b821b011792dcde32af410d393",
+          "sizeBytes": 11851529
+        },
+        {
+          "path": "data/cores/ppsspp-thread-wasm.data",
+          "sha256": "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f",
+          "sizeBytes": 4548468
+        },
+        {
+          "path": "data/cores/reports/ppsspp.json",
+          "sha256": "5fb06b2ebe0ea33818d1af9b713e60a93b6b8c83eae266316dfc2d6aa5cffca1",
+          "sizeBytes": 167
+        },
+        {
+          "path": "licenses/cores/ppsspp/build.json",
+          "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/ppsspp/core.json",
+          "sha256": "5c8823f2d049fdf883d55fef34e54e230caa1789a739aea5e41f472f96ff35a7",
+          "sizeBytes": 624
+        },
+        {
+          "path": "licenses/cores/ppsspp/license.txt",
+          "sha256": "ff265754cbb2e0d3b674f90a79ef5bbaa1f7f1075aec9f5e241524520e5049fa",
+          "sizeBytes": 19740
+        },
+        {
+          "path": "licenses/cores/ppsspp/PROVENANCE.json",
+          "sha256": "09d228892b3659f3ec2fa4179e9f6ccf320f2440178342a24b5c014ad929faaf",
+          "sizeBytes": 1560
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-prboom",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-prboom.7z",
+        "sizeBytes": 1099337,
+        "sha256": "66c748d5116a8c62419438782fbfa0596e3e446179a7f880a024d7ed6097b267",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-prboom.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/prboom"
+      ],
+      "members": [
+        {
+          "path": "data/cores/prboom-wasm.data",
+          "sha256": "830686c3b5176de25de45846f8cad9153803478718e6a487dda938437ecd0c0e",
+          "sizeBytes": 1091036
+        },
+        {
+          "path": "data/cores/reports/prboom.json",
+          "sha256": "b75adde5e87f231de9d4c5fc2cc03ed99dad3701e635c9c965934a6cf42fe9b2",
+          "sizeBytes": 120
+        },
+        {
+          "path": "licenses/cores/prboom/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/prboom/core.json",
+          "sha256": "7b4f7b103301cf05005029420a06e98608fb198bffdbc3d177685dd5a8692a92",
+          "sizeBytes": 225
+        },
+        {
+          "path": "licenses/cores/prboom/license.txt",
+          "sha256": "1cba07ce0f6d1366d84b7cc62b76966ba79075e5f379c1e230c3ff0635fa789f",
+          "sizeBytes": 18077
+        },
+        {
+          "path": "licenses/cores/prboom/PROVENANCE.json",
+          "sha256": "75d08e3dda29d3579e19cd63b739f65ae4b01de0bbcb56ef40007594a6f893e4",
+          "sizeBytes": 1205
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-prosystem",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-prosystem.7z",
+        "sizeBytes": 861231,
+        "sha256": "96243215705a9849688b7d3c76ec2db4657293f854cb1552d2315ff7696c53a1",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-prosystem.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/prosystem"
+      ],
+      "members": [
+        {
+          "path": "data/cores/prosystem-wasm.data",
+          "sha256": "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8",
+          "sizeBytes": 852864
+        },
+        {
+          "path": "data/cores/reports/prosystem.json",
+          "sha256": "e76f6a0fa395b175f6ddde0b574a3cb358dca0c359c6fd37e68b85a549ba21ee",
+          "sizeBytes": 123
+        },
+        {
+          "path": "licenses/cores/prosystem/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/prosystem/core.json",
+          "sha256": "5fd09112b99a3a92cf7839358e820edf82d893252eabeba38afa8db5ef6702ae",
+          "sizeBytes": 227
+        },
+        {
+          "path": "licenses/cores/prosystem/license.txt",
+          "sha256": "9fae8c2ae211ea4b3515621484bb0a558a0ca62d05c9534265c7e223bdf981b0",
+          "sizeBytes": 18347
+        },
+        {
+          "path": "licenses/cores/prosystem/PROVENANCE.json",
+          "sha256": "bc2972a489d6be5bfd07b2d323573cca20aa93b19bccf9eb9baf07cf8b89ebd0",
+          "sizeBytes": 1219
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-smsplus",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-smsplus.7z",
+        "sizeBytes": 857552,
+        "sha256": "073ada64e2151cb8968b841900ced22f0921a4d84d232ffccc91308241282f1f",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-smsplus.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/smsplus"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/smsplus.json",
+          "sha256": "1a3fc4e4ead90eb7f394b2498e63833ee5c35b7c8fa8e45445057b8bd9b81590",
+          "sizeBytes": 121
+        },
+        {
+          "path": "data/cores/smsplus-wasm.data",
+          "sha256": "0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08",
+          "sizeBytes": 855876
+        },
+        {
+          "path": "licenses/cores/smsplus/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/smsplus/core.json",
+          "sha256": "1b5a9fcc32365e12e5f4f22ddd9538ada3c5404de59cb95b8fdd5ccd883d5d27",
+          "sizeBytes": 290
+        },
+        {
+          "path": "licenses/cores/smsplus/PROVENANCE.json",
+          "sha256": "b2bb321dbfc97b2d4e51f5595c8e6b72e78a3b90e73f9816e885837fc9beab7c",
+          "sizeBytes": 1206
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-snes9x",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-snes9x.7z",
+        "sizeBytes": 1097494,
+        "sha256": "1abab3363639b1a4af9c8f1b415d61a6d69de9f37b5883611d9fb1c19d7e8cc9",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-snes9x.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/snes9x"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/snes9x.json",
+          "sha256": "dc7ac963eb7935a7ac78956235ac0b8912ec785c57026336825aa2ed8031b3ad",
+          "sizeBytes": 120
+        },
+        {
+          "path": "data/cores/snes9x-wasm.data",
+          "sha256": "eaa0bcfce67673809886e50387a80a616b719502175db64c090d04c9d75958ee",
+          "sizeBytes": 1093765
+        },
+        {
+          "path": "licenses/cores/snes9x/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/snes9x/core.json",
+          "sha256": "e8a3844e92d8d7758ade84b76bf42542ef0ff28e90df370f0344a4b15c89c65b",
+          "sizeBytes": 238
+        },
+        {
+          "path": "licenses/cores/snes9x/license.txt",
+          "sha256": "70efeee282d82a6e9d26aeed5466d08c632369858371dc6a4644c8dcedc2be78",
+          "sizeBytes": 7047
+        },
+        {
+          "path": "licenses/cores/snes9x/PROVENANCE.json",
+          "sha256": "85d40b15589150279f27cf99ca3c396b3fec21acde99c708878e533c55c15e57",
+          "sizeBytes": 1196
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-stella2014",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-stella2014.7z",
+        "sizeBytes": 1053356,
+        "sha256": "3f9b097ff35f1778738847b7d5cecfefc59127a14174cebebceb56630a55c4b8",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-stella2014.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/stella2014"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/stella2014.json",
+          "sha256": "c9920b95db48f678294daa72a289c19846e74ba69ca6d6094a76fb9f560fb39a",
+          "sizeBytes": 124
+        },
+        {
+          "path": "data/cores/stella2014-wasm.data",
+          "sha256": "6c96c6b1746f3f05ca599066abe131a36c77ca61fc20a9e2a7560540457c487d",
+          "sizeBytes": 1051659
+        },
+        {
+          "path": "licenses/cores/stella2014/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/stella2014/core.json",
+          "sha256": "1a885ba358009e63def323746550f7ddee774e04f703923e2e6a72cc03f15b40",
+          "sizeBytes": 224
+        },
+        {
+          "path": "licenses/cores/stella2014/PROVENANCE.json",
+          "sha256": "553cfeebfd4802c82d9c1c1f0d0a993503766550fc822ab0801e9aec770e6309",
+          "sizeBytes": 1228
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-vice_x128",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-vice_x128.7z",
+        "sizeBytes": 1604191,
+        "sha256": "5e87e101662baad97062e880a0b55ba6ed953819150e7a01c0deb4905800b1e4",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-vice_x128.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/vice_x128"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/vice_x128.json",
+          "sha256": "bf4d43822a61a423e00e0d2bffd063ca139a77e78b66507aeb90343fcc221af3",
+          "sizeBytes": 146
+        },
+        {
+          "path": "data/cores/vice_x128-wasm.data",
+          "sha256": "dbac85e530b006c2d17e200c445de582c7ea272bacf333e4b4f8c1e391ed8506",
+          "sizeBytes": 1595414
+        },
+        {
+          "path": "licenses/cores/vice_x128/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/vice_x128/core.json",
+          "sha256": "cb0a8891dc46f09b3b061d86ddd91944adabbd24a4a4a1368ea04882ac516a27",
+          "sizeBytes": 462
+        },
+        {
+          "path": "licenses/cores/vice_x128/license.txt",
+          "sha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+          "sizeBytes": 17989
+        },
+        {
+          "path": "licenses/cores/vice_x128/PROVENANCE.json",
+          "sha256": "bac2afd9a69ab24b4e8f6989d4ff31d55a0c5ed236be28a905c8f22a322e5317",
+          "sizeBytes": 1215
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-vice_x64",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-vice_x64.7z",
+        "sizeBytes": 1537156,
+        "sha256": "cbefe076b89b8ca6c5d6791e68772ef90256652f5d4263d77e2a19dec82ed294",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-vice_x64.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/vice_x64"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/vice_x64.json",
+          "sha256": "643787490d9f261abe7a329d6d2daac8b2cdf469f037adcdac0fa8262fb37d50",
+          "sizeBytes": 145
+        },
+        {
+          "path": "data/cores/vice_x64-wasm.data",
+          "sha256": "ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0",
+          "sizeBytes": 1528680
+        },
+        {
+          "path": "licenses/cores/vice_x64/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/vice_x64/core.json",
+          "sha256": "63573384791634838a857246ff5e5e8b437ddcdf75e16c8e198f1dab16bb32ad",
+          "sizeBytes": 460
+        },
+        {
+          "path": "licenses/cores/vice_x64/license.txt",
+          "sha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+          "sizeBytes": 17989
+        },
+        {
+          "path": "licenses/cores/vice_x64/PROVENANCE.json",
+          "sha256": "8591ea0e1ef146085947c44bb60ced98a44c2d44a6fd00c7ae2e688f07f4c95a",
+          "sizeBytes": 1211
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-vice_x64sc",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-vice_x64sc.7z",
+        "sizeBytes": 1531859,
+        "sha256": "c8e4a9d847c6949770f6b2b85fa56185c1c8b57b40b6a2e07bd7a3454504ca8a",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-vice_x64sc.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/vice_x64sc"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/vice_x64sc.json",
+          "sha256": "5c50bc4ff5546a2c6fc4bb7949efd200ea0ac6b4723713e742fb659228e9a3aa",
+          "sizeBytes": 147
+        },
+        {
+          "path": "data/cores/vice_x64sc-wasm.data",
+          "sha256": "77f58884c81b58721cbc4754ffc5574838219258e9390630c352a494a3f335ab",
+          "sizeBytes": 1523457
+        },
+        {
+          "path": "licenses/cores/vice_x64sc/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/vice_x64sc/core.json",
+          "sha256": "3c52e523dc15196dfbedc7c9416e2cd922008299ff3dbe0fa895aa050bc94a35",
+          "sizeBytes": 464
+        },
+        {
+          "path": "licenses/cores/vice_x64sc/license.txt",
+          "sha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+          "sizeBytes": 17989
+        },
+        {
+          "path": "licenses/cores/vice_x64sc/PROVENANCE.json",
+          "sha256": "e29a0310d97da58a6722d623f3860b8b49f657539c6396ba018564d92612b28e",
+          "sizeBytes": 1219
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-core-yabause",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-core-yabause.7z",
+        "sizeBytes": 992693,
+        "sha256": "7ce9d2b612effdd0e079eb568058bedc4e24e78553d54254e299c95d6aad0838",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-core-yabause.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/yabause"
+      ],
+      "members": [
+        {
+          "path": "data/cores/reports/yabause.json",
+          "sha256": "8d32a3a96f0bcb1c6a1e82cfb48fabf11e3d817f9c4a6628a800fe1b0e31844e",
+          "sizeBytes": 121
+        },
+        {
+          "path": "data/cores/yabause-wasm.data",
+          "sha256": "ab253ac263bd98e3124e2ca45ff581e97673426ed06ecec0025333060cd8127c",
+          "sizeBytes": 991166
+        },
+        {
+          "path": "licenses/cores/yabause/build.json",
+          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+          "sizeBytes": 61
+        },
+        {
+          "path": "licenses/cores/yabause/core.json",
+          "sha256": "c8965d918883d3f70fd4d48904620076c62c97a0ae6e0535e0e9d6bc6900fcfb",
+          "sizeBytes": 253
+        },
+        {
+          "path": "licenses/cores/yabause/PROVENANCE.json",
+          "sha256": "3fd6b007a135bc777692b1ca36c1a323948a8ac87f429f89bf77dbc81c15e992",
+          "sizeBytes": 1203
+        }
+      ]
+    },
+    {
+      "id": "emulatorjs-shared-metadata",
+      "repository": "https://github.com/retrom-project/EmulatorJS",
+      "tag": "retrom-core-4.2.3-r1",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+      "archive": {
+        "name": "emulatorjs-shared-metadata.7z",
+        "sizeBytes": 2707,
+        "sha256": "c397732360b68bff4fee36cbc1549df008999e7704f36dca08dee4ca25574150",
+        "url": "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs-shared-metadata.7z"
+      },
+      "releaseId": "4.2.3",
+      "licenseRoots": [
+        "licenses/cores/shared-metadata"
+      ],
+      "members": [
+        {
+          "path": "data/cores/cores.json",
+          "sha256": "ac78770a8f1db3f9bd0c2ace86b3cf6c32e5f56ee670fda47ce22091aae9ec64",
+          "sizeBytes": 21091
+        },
+        {
+          "path": "licenses/cores/shared-metadata/PROVENANCE.json",
+          "sha256": "0b88546970b7c1446283deb287a48560ab5fb9682028601dd79e5c698540b867",
+          "sizeBytes": 735
+        }
+      ]
+    }
+  ]
+}

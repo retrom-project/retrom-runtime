@@ -265,8 +265,8 @@ export const emulatorJsPlatformCoreForks = [
     },
     {
       "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-      "tag": "retrom-core-g84bc106b45b2-r1",
-      "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
+      "tag": "retrom-core-g84bc106b45b2-r2",
+      "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
       "adapterAbi": "emulatorjs-state-v1",
       "runtimeCore": "supermodel",
       "assets": [
@@ -274,25 +274,25 @@ export const emulatorJsPlatformCoreForks = [
           "filename": "LICENSE",
           "sha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7",
           "sizeBytes": 72093,
-          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r1/LICENSE"
+          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r2/LICENSE"
         },
         {
           "filename": "rpg-runtime-release.json",
-          "sha256": "292a206abdb1a6bf12c5c1f15363aa4412af3c8741ce5934a47cd3a793da4758",
+          "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810",
           "sizeBytes": 803,
-          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r1/rpg-runtime-release.json"
+          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r2/rpg-runtime-release.json"
         },
         {
           "filename": "source.tar.gz",
-          "sha256": "380271578c2ca6063ebc64141e7318aa16b9c84e1850bb1c7d21fbb2ab2eaeea",
-          "sizeBytes": 3144975,
-          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r1/source.tar.gz"
+          "sha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6",
+          "sizeBytes": 3146157,
+          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r2/source.tar.gz"
         },
         {
           "filename": "supermodel-wasm.data",
-          "sha256": "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577",
-          "sizeBytes": 1365789,
-          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r1/supermodel-wasm.data"
+          "sha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4",
+          "sizeBytes": 1365909,
+          "url": "https://github.com/retrom-project/Libretro-Supermodel/releases/download/retrom-core-g84bc106b45b2-r2/supermodel-wasm.data"
         }
       ]
     },

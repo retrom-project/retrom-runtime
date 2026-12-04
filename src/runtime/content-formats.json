@@ -847,8 +847,8 @@
       "sourceSha256": "4bc1d9a12f2d8a24b3199201cf45d77a2c424b77f6316223240132761567a926",
       "provenance": {
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
-        "tag": "retrom-core-g84bc106b45b2-r1"
+        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+        "tag": "retrom-core-g84bc106b45b2-r2"
       }
     },
     "theodore": {

@@ -1,6 +1,16 @@
 import type {DevelopmentFork} from "./emulatorjs-development-forks.mjs";
 import type {ForkRelease} from "./emulatorjs-fork-releases.mjs";
 
+export type EmulatorJsArchiveSource = {
+  archive: {name: string; sha256: string; sizeBytes: number; url: string};
+  commit: string;
+  id: string;
+  licenseRoots: readonly string[];
+  repository: string;
+  tag: string;
+  members?: ReadonlyArray<{path: string; sha256: string; sizeBytes: number}>;
+};
+
 export type EmulatorJsProviderInput = {
   allowDevelopmentForks?: boolean;
   developmentRoots?: ReadonlyMap<string, string>;
@@ -12,14 +22,8 @@ export type EmulatorJsProviderInput = {
     schemaVersion: number;
     forks?: readonly ForkRelease[];
     developmentForks?: readonly DevelopmentFork[];
-    releases: ReadonlyArray<{
-      archive: {name: string; sha256: string; sizeBytes: number; url: string};
-      commit: string;
-      id: string;
-      licenseRoots: readonly string[];
-      repository: string;
-      tag: string;
-    }>;
+    releases: readonly EmulatorJsArchiveSource[];
+    components?: ReadonlyArray<EmulatorJsArchiveSource & {releaseId: string}>;
     overrides: ReadonlyArray<{
       destination: string;
       runtimeCore: string;
@@ -48,5 +52,7 @@ export type EmulatorJsProviderInput = {
 
 export function materializeEmulatorJsProviderInput(input: EmulatorJsProviderInput): Promise<string>;
 export function checkEmulatorJsProviderInput(input: EmulatorJsProviderInput): Promise<string>;
+export function selectedEmulatorJsArchives(catalog: EmulatorJsProviderInput["catalog"], definition: EmulatorJsProviderInput["definition"]):
+  Array<{source: EmulatorJsArchiveSource; releaseId: string; component: boolean; selections: string[]}>;
 
 export function currentInput(): Promise<EmulatorJsProviderInput>;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import {createHash} from "node:crypto";
-import {mkdtemp, mkdir, rm, writeFile} from "node:fs/promises";
+import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {afterEach, describe, expect, it, vi} from "vitest";
@@ -14,6 +14,65 @@ afterEach(async () => {
 });
 
 describe("EmulatorJS Provider input materializer", () => {
+  it("downloads a standalone core and its licenses without asking the frontend or an unused core for it", async () => {
+    const root = await temporaryRoot();
+    const frontend = Buffer.from("frontend archive"), core = Buffer.from("core archive"), unused = Buffer.from("unused archive");
+    const loader = Buffer.from("loader\n"), coreData = Buffer.from("core bytes\n"), report = Buffer.from("core report\n");
+    const license = Buffer.from("core license\n"), frontendLicense = Buffer.from("frontend license\n");
+    const member = (path: string, bytes: Buffer) => ({path, sha256: sha256(bytes), sizeBytes: bytes.length});
+    const archive = (name: string, bytes: Buffer) => ({name, url: `https://example.invalid/${name}`,
+      sha256: sha256(bytes), sizeBytes: bytes.length});
+    const component = {id: "core-one", releaseId: "1.0.0", archive: archive("core-one.7z", core),
+      repository: "https://example.invalid/core", tag: "v1.0.0", commit: "b".repeat(40),
+      licenseRoots: ["licenses/core-one"], members: [member("data/core.data", coreData),
+        member("data/report.json", report), member("licenses/core-one/LICENSE", license)]};
+    const fetchBytes = vi.fn(async (url: string) => {
+      if (url.endsWith("frontend.7z")) {return frontend;}
+      if (url.endsWith("core-one.7z")) {return core;}
+      throw new Error(`unexpected download: ${url}`);
+    });
+    const extractArchive = vi.fn(async (path: string, destination: string, selections: string[]) => {
+      if (path.endsWith("frontend.7z")) {
+        expect(selections).toEqual(["LICENSE", "data/loader.js"]);
+        await write(join(destination, "LICENSE"), frontendLicense);
+        await write(join(destination, "data/loader.js"), loader);
+      } else {
+        expect(path).toContain("core-one.7z");
+        expect(selections).toEqual(["data/core.data", "data/report.json", "licenses/core-one"]);
+        await write(join(destination, "data/core.data"), coreData);
+        await write(join(destination, "data/report.json"), report);
+        await write(join(destination, "licenses/core-one/LICENSE"), license);
+      }
+    });
+    const input = {cacheRoot: join(root, "downloads"), outputRoot: join(root, "input"), fetchBytes, extractArchive,
+      catalog: {schemaVersion: 1, overrides: [], releases: [{id: "1.0.0", archive: archive("frontend.7z", frontend),
+        repository: "https://example.invalid/frontend", tag: "v1.0.0", commit: "a".repeat(40), licenseRoots: ["LICENSE"],
+        members: [member("data/loader.js", loader), member("LICENSE", frontendLicense)]}],
+      components: [component, {...component, id: "unused", archive: archive("unused.7z", unused), licenseRoots: [],
+        members: [member("data/unused.data", unused)]}]},
+      definition: {targets: [{assetPaths: ["assets/1.0.0/data/core.data", "assets/1.0.0/data/report.json", "assets/1.0.0/data/loader.js"],
+        implementation: {coreAssetPath: "assets/1.0.0/data/core.data", coreSha256: sha256(coreData), coreSizeBytes: coreData.length,
+          release: "1.0.0", runtimeCore: "core-one"}}]}};
+    await materializeEmulatorJsProviderInput(input);
+    expect(await readFile(join(input.outputRoot, "1.0.0/data/core.data"))).toEqual(coreData);
+    expect(await readFile(join(input.outputRoot, "1.0.0/licenses/core-one/LICENSE"))).toEqual(license);
+    expect(fetchBytes).toHaveBeenCalledTimes(2);
+    expect(extractArchive).toHaveBeenCalledTimes(2);
+    await materializeEmulatorJsProviderInput(input);
+    expect(fetchBytes).toHaveBeenCalledTimes(2);
+    await expect(materializeEmulatorJsProviderInput({...input, outputRoot: join(root, "bad-license"),
+      extractArchive: async (path: string, destination: string, selections: string[]) => {
+        await extractArchive(path, destination, selections);
+        if (path.endsWith("core-one.7z")) {await write(join(destination, "licenses/core-one/LICENSE"), "wrong license\n");}
+      }})).rejects.toThrow("EMULATORJS_PROVIDER_MEMBER_INVALID");
+    await expect(materializeEmulatorJsProviderInput({...input, catalog: {...input.catalog,
+      components: [component, {...component, id: "duplicate"}]}, outputRoot: join(root, "duplicate-member")}))
+      .rejects.toThrow("EMULATORJS_PROVIDER_INPUT_CONFIG_INVALID");
+    await expect(materializeEmulatorJsProviderInput({...input, catalog: {...input.catalog,
+      releases: input.catalog.releases.map(release => ({...release, members: undefined}))},
+    outputRoot: join(root, "unpartitioned-frontend")})).rejects.toThrow("EMULATORJS_PROVIDER_INPUT_CONFIG_INVALID");
+  });
+
   it("verifies pinned downloads, selects only declared files and reuses a verified cache", async () => {
     const root = await temporaryRoot();
     const archive = Buffer.from("pinned archive");
@@ -69,7 +128,7 @@ describe("EmulatorJS Provider input materializer", () => {
   });
 });
 
-async function write(path: string, value: string) {
+async function write(path: string, value: string | Buffer) {
   await mkdir(dirname(path), {recursive: true});
   await writeFile(path, value);
 }

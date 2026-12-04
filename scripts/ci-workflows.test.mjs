@@ -3,18 +3,19 @@ import {test} from "node:test";
 import {readFile} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
 
-test("quality rejects failed, cancelled or skipped checks and browser suites", async () => {
+test("quality rejects failed, cancelled or skipped checks, components and browser suites", async () => {
   const workflow = await readFile(new URL("../.github/workflows/quality.yml", import.meta.url), "utf8");
-  assert.match(workflow, /needs: \[checks, content_io_browser\]/u);
+  assert.match(workflow, /needs: \[checks, component_materialization, content_io_browser\]/u);
   assert.match(workflow, /if: \$\{\{ always\(\) \}\}/u);
   const command = workflow.match(/run: (test "\$CHECKS_RESULT"[^\n]+)/u)?.[1];
   assert.ok(command);
-  const run = (checks, browser) => spawnSync("bash", ["-e", "-c", command],
-    {env: {...process.env, CHECKS_RESULT: checks, BROWSER_RESULT: browser}}).status;
-  assert.equal(run("success", "success"), 0);
+  const run = (checks, browser, components) => spawnSync("bash", ["-e", "-c", command],
+    {env: {...process.env, CHECKS_RESULT: checks, BROWSER_RESULT: browser, COMPONENTS_RESULT: components}}).status;
+  assert.equal(run("success", "success", "success"), 0);
   for (const result of ["failure", "cancelled", "skipped", ""]) {
-    assert.notEqual(run(result, "success"), 0);
-    assert.notEqual(run("success", result), 0);
+    assert.notEqual(run(result, "success", "success"), 0);
+    assert.notEqual(run("success", result, "success"), 0);
+    assert.notEqual(run("success", "success", result), 0);
   }
 });
 
@@ -36,6 +37,8 @@ test("release validates identity and artifacts without repeating PR source check
     assert.ok(!release.includes(`run: ${command}`), command);
   }
   assert.ok(release.includes("name: Validate release identity"));
+  assert.ok(release.includes("actions: read"));
+  assert.ok(release.includes("node scripts/release-quality-policy.mjs .artifacts/release-quality-runs.json"));
   assert.ok(release.includes("RETROM_PROVIDER_BUILD_MODE: release"));
   assert.ok(release.indexOf("run: npm run release:build") >= 0);
   assert.ok(release.indexOf("run: npm run release:build") < release.indexOf("run: npm run package:check"));

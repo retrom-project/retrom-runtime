@@ -5,15 +5,19 @@ import {resolve} from "node:path";
 
 export function assertFormalCoreSources(sources, catalog, tag) {
   const version = versionFromTag(tag);
-  if ((sources.developmentInputs ?? []).length || (catalog.developmentCores ?? []).length ||
-      (catalog.developmentForks ?? []).length) {
-    throw new Error("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
-  }
+  assertNoDevelopmentSources(sources, catalog);
   if (/-rc\.[1-9][0-9]*$/u.test(version)) {return;}
-  for (const release of [...sources.upstreamReleases, ...catalog.forks ?? []]) {
+  for (const release of [...sources.upstreamReleases, ...catalog.forks ?? [], ...catalog.releases ?? [], ...catalog.components ?? []]) {
     if (/-rc\.[1-9][0-9]*$/u.test(release.tag)) {
       throw new Error(`STABLE_RELEASE_RC_CORE_FORBIDDEN:${release.id ?? release.runtimeCore}:${release.tag}`);
     }
+  }
+}
+
+export function assertNoDevelopmentSources(sources, catalog) {
+  if ((sources.developmentInputs ?? []).length || (catalog.developmentCores ?? []).length ||
+      (catalog.developmentForks ?? []).length) {
+    throw new Error("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
   }
 }
 

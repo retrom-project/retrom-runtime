@@ -209,7 +209,7 @@ it("rejects an undeclared core, a missing base asset, a foreign provider and mis
 async function fixture(core: "cap32" | "gam4980" | "dosbox_pure" = "cap32") {
   const dos = core === "dosbox_pure";
   const filename = `${core}${dos ? "-thread" : ""}-wasm.data`;
-  const corePath = `assets/${dos ? "4.3.0-pre" : "4.2.3"}/data/cores/${filename}`;
+  const corePath = `assets/${dos ? "4.2.3" : "4.2.3"}/data/cores/${filename}`;
   const license = dos ? "LICENSE.md" : core === "gam4980" ? "LICENSE" : "COPYING";
   const repository = dos ? "dosbox-pure" : core === "gam4980" ? "gam4980" : "libretro-cap32";
   const root = await mkdtemp(join(tmpdir(), "pfb-core-input-"));

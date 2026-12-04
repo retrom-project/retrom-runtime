@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {installPspAssetCompatibility} from "./psp-assets.js";
-const base = "/runtime/providers/emulatorjs/digest/assets/4.3.0-pre/data/";
+const base = "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/";
 const originalFetch = window.fetch;
 afterEach(() => {window.fetch = originalFetch;});
 describe("pinned PSP resource requests", () => {

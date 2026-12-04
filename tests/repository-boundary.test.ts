@@ -282,10 +282,11 @@ describe("independent package boundary", () => {
     expect(releaseWorkflow).toContain('git cat-file -t "$remote_tag_ref"');
     expect(releaseWorkflow).toContain('git rev-list -n 1 "$remote_tag_ref"');
     expect(releaseWorkflow).toContain("RETROM_PROVIDER_BUILD_MODE: release");
-    expect(releaseWorkflow).toContain("release/runtime-inputs.json");
+    expect(releaseWorkflow).toContain("node scripts/check-distribution.mjs --assets");
+    expect(releaseWorkflow).toContain("${#assets[@]} != 4");
     const instructions = await readFile(join(root, "AGENTS.md"), "utf8");
     expect(instructions).toContain("不得编译第三方核心");
-    expect(instructions).toContain("只聚合");
+    expect(instructions).toContain("只引用固定 fork tag/commit");
   });
 });
 

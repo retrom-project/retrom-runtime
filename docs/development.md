@@ -26,7 +26,7 @@ The [native baseline](https://github.com/kucherenko/jscpd/blob/master/docs/rust.
 
 `test:content-io:ci` runs the public synthetic Content I/O fixtures in headless Chromium: preload, fallback, cancellation, persistence, cross-Session reuse and bounded windows. It needs no PFB or downloaded game core. To reuse a local browser, set `RETROM_CHROME_EXECUTABLE`. Results and failure traces go to `.artifacts/content-io/ci/`; private game and host-product acceptance retain their existing stage runners.
 
-On PRs, the browser job runs alongside the existing checks and Provider candidate build. The `quality` job requires both jobs to succeed, including when a dependency fails, is cancelled or is skipped. Source quality checks, script tests, support-catalog verification and public browser tests belong to this workflow.
+On PRs, source/package checks and browser tests run alongside a conditional component materialization job. Ordinary changes build the distribution offline from the checked component index. Changes to dependency pins, component members or their mapping must also download and verify the real upstream bytes and compare the complete materialized Providers. The `quality` job requires all three jobs to succeed.
 
 Tagged releases validate the tag identity and source constraints, build the formal release and validate the package before publishing. Lint, type checking, unit/script tests, support-catalog verification and browser tests run before tagging through the PR quality gate. Stable tags must already be on master; RC tags may come from a feature branch after that branch passes the PR gate.
 
@@ -39,44 +39,42 @@ Provider builds aggregate the fixed release assets declared in [provider-sources
 Before publishing a release tag, also run:
 
 ```bash
-npm run provider:input:check
-npm run provider:build
-npm run provider:check
+npm run components:check
 npm run release:build
+npm run distribution:check
 ```
 
-These commands verify the pinned upstream assets, Provider bundles, licenses and aggregate release. Code and package checks establish their own scope; real game import, play, input and save/restore acceptance remain separate host-product checks.
+`provider:build` is the explicit, complete third-party materialization gate used by dependency maintenance and local candidates. `release:build` is the metadata-only publisher: it never fetches core releases. `components:verify` derives source/member mappings again from the verified materialization and requires them, every installed file, the client, fingerprints and complete bundle identity to equal the indexed build. See [component distribution](component-distribution.md) for the update procedure. Real game import, play, input and save/restore acceptance remain separate host-product checks.
 
 ## Versioned artifacts
 
-An immutable GitHub tag `vX.Y.Z` is the release version source. Both Provider manifests, client exports and chunk manifest names use `X.Y.Z`. Source files do not maintain an independent package or Provider release version. GitHub release assets are the distribution artifacts; this repository is not published to npm.
+An immutable GitHub tag `vX.Y.Z` is the release version source. Both Provider manifests, client exports and own-package names use `X.Y.Z`. Source files do not maintain an independent package or Provider release version. GitHub release assets are the distribution artifacts; this repository is not published to npm.
 
 Each release contains:
 
 | Artifact | Contents |
 | --- | --- |
-| `<providerId>-chunks-X.Y.Z.json` | Chunk manifest of one Provider bundle (EmulatorJS and the independent Web/Wasm Provider) |
-| `<providerId>-chunk-<chunkId>.tar.gz` | One content-addressed chunk of a Provider bundle |
+| `emulatorjs-own-X.Y.Z.tar.gz` | Runtime-owned EmulatorJS Provider client, declarations, integrity, fingerprints, bridge files and notices |
+| `retrom-runtime-own-X.Y.Z.tar.gz` | Runtime-owned independent Provider files |
 | `retrom-runtime-host-tool-X.Y.Z.tar.gz` | Offline host tool and production dependencies |
-| `runtime-inputs.json` | Source identity, artifact names, byte sizes and checksums for the matched set |
+| `runtime-inputs.json` | Distribution V2: complete snapshot of all installed files and fixed transport sources |
 
-Provider bundles are published only as chunks; there is no whole Provider archive. A bundle is identified by `bundleSha256`, the SHA-256 of its `integrity.json`, which lists every path, size, hash and media type. Chunks follow stable rules so unchanged content keeps the same chunk identity across releases and consumers download only changed chunks:
+These are the only four deploy assets in `release/distribution/`. The upload gate checks exact filenames, whole-archive digests, own member closure, matching host-tool source identity and the complete installed integrity. Third-party core files, licenses and sources remain in their original fixed releases; the manifest references them once by artifact ID and selects their exact archive members. Each manifest is a full snapshot; unchanged components retain their older tag rather than requiring a chain of previous runtime manifests.
 
-- one chunk per `assets/<core>/` directory, per EmulatorJS core (`assets/<version>/data/cores/<core>-*`), per EmulatorJS version's shared files, and per `licenses/**/forks/<fork>/` directory; the remaining small root files, `assets/content-io/` and other licenses form one common chunk;
-- a chunk above 32 MiB keeps each file above 32 MiB as its own chunk and splits the rest by the bits of SHA-256(path), one bit per level, only where a bucket is still above 32 MiB. A file's bucket depends on its path alone, so one changed, added or removed file changes only its own bucket (and at most its sibling) instead of the whole directory.
-
-`chunkId` is the SHA-256 of the chunk's sorted `[path, sizeBytes, sha256]` list, so local deduplication does not depend on compression. Archives are deterministic ustar + gzip. The release gate reads every chunk back, checks its identity and archive digest, and requires the chunks together to reproduce the built bundle exactly once; a release may not exceed 900 assets.
+A bundle is still identified by `bundleSha256`, the SHA-256 of its `integrity.json`, which lists every installed path, size, hash and media type. Its identity and the per-Target core fingerprints are independent of transport grouping. Own packages use deterministic ustar + gzip; changing archive grouping does not change core bytes or checkpoint formats.
 
 Formal builds require a validated annotated tag at the released commit and `RETROM_PROVIDER_BUILD_MODE=release`. Untagged candidate builds use `0.0.0-dev`; their descriptor has `release: null`. Tagged releases include the actual tag and commit. A PFB client receives the installed base's verified Provider manifest version.
 
-Before downloading core assets, formal `release:build` validates both Provider source catalogs: stable runtime tags reject core tags ending in `-rc.N`; RC runtime tags may pin them. All formal builds reject development core inputs. Upstream resource versions such as EmulatorJS `4.3.0-pre` remain valid. The release builder also enforces this policy when called directly.
+Formal `release:build` validates both Provider source catalogs and the locked component input digests: stable runtime tags reject component tags ending in `-rc.N`; RC runtime tags may pin them. All indexed builds reject development core inputs and local core overrides.
 
-Every build records the actual source-tree digest and both verified Provider bundle, chunk-manifest and module hashes alongside the host-tool archive. Consumers must use the matched set rather than combining artifacts based only on a version string.
+Every build records the actual source-tree digest and both verified Provider bundle, manifest and module hashes alongside the host-tool archive. Consumers must use the matched set rather than combining artifacts based only on a version string.
 
 ## Transport and local candidates
 
-Transport the host-tool archive, both chunk manifests and every chunk archive as flat basenames alongside `runtime-inputs.json`. Provider records name their chunk manifest; consumers use the validated basenames for local-directory or HTTPS transport. The descriptor fixes identity, independently of the transport address.
+The current Retrom installer and PFB base preparation still consume their released Distribution V1 descriptor and chunks. This change prepares the V2 publisher; it does not change the production lock or installer. Do not pin V2 in Retrom until its installer phase is complete. Explicit `provider:build`, `candidate:build` and `rebuild-provider-base` retain complete V1 candidate bundles/chunks for the existing PFB workflow; they are never part of the V2 release upload list.
 
 Local core candidates are explicit development inputs. They do not replace stable release pins or add Target declarations. Candidate assets must match the declared source, metadata and adapter ABI before entering a Provider; core-specific asset closure rules are described in [Maintaining upstream forks](maintaining-forks.md#candidate-asset-closures).
 
 An ESM distribution can retain its relative paths through candidate aggregation. Declare its archive, per-file manifest and checked-in distribution layout in `provider-sources.json`. Candidate staging verifies the descriptor, archive and every member before mapping runtime files into `assets/` and retaining the corresponding license and source material under `licenses/`. For a new Target declared in the runtime catalog, `node scripts/rebuild-provider-base.mjs <verified-base> <empty-output> <core-input-root>` assembles the two Providers from the verified base and selected build outputs in `<core-input-root>/core-inputs.json`. Its paired input descriptor records `release: null`. Import the prepared result into the isolated PFB with its ordinary Provider base import command.
+
+EmulatorJS frontend changes follow the [4.2.3 fork maintenance guide](emulatorjs-frontend.md).

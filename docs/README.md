@@ -21,3 +21,5 @@ The [Target guide index](targets/README.md) groups every native runtime and the 
 - [Adding and Integrating a Core](adding-a-core.md)
 - [Maintaining Upstream Forks](maintaining-forks.md)
 - [Original standalone core releases](original-core-releases.md)
+
+- [EmulatorJS frontend fork](emulatorjs-frontend.md): the shared 4.2.3 baseline, migrated cores and fixed package inputs.

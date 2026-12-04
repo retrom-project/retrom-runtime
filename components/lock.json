@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "01e4c4b1da23fe56d98dff3ebf271efdeeda9adea68b2b0dcf5f9cd5ded38191",
+    "providerSourcesSha256": "95d53b2ce086dfb11d3119e4c4d9de4ce4887eba4bafdf4d501c8ba278e10219",
     "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
@@ -3163,6 +3163,84 @@
       "format": "raw",
       "sizeBytes": 51022,
       "sha256": "e52715da7d5084d66ecbfa4f704032ee89806b429cf0b1bd21ffbaa4038dce31"
+    },
+    {
+      "id": "native-love-license-2cfd36666f61",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 74234,
+      "sha256": "fd5525d32560955b8e09541de6ddcda9d8bf9e191d2143ead1866c10b4627e95"
+    },
+    {
+      "id": "native-love-love-bridge-mjs-b7c3ba70cff6",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "love-bridge.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 10632,
+      "sha256": "3687bf46250fb43cbb797c1fc408d5c9c247f0573b8c4af9dbfecb1ec6d01eaf"
+    },
+    {
+      "id": "native-love-love-js-213791b415ec",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "love.js"
+      },
+      "format": "raw",
+      "sizeBytes": 294846,
+      "sha256": "32be12ce6b88d895154fa3ee50674914777fcbcf2b245823d2e512bea09a4b70"
+    },
+    {
+      "id": "native-love-love-source-tar-gz-592adcae89c9",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "love-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 2567759,
+      "sha256": "3b39d9ae5b39a155f3784393ac4da28027fbc30f7aac18e1c0f748d91cfefdcb"
+    },
+    {
+      "id": "native-love-love-wasm-2b4b9e32b132",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "love.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 5314546,
+      "sha256": "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6"
+    },
+    {
+      "id": "native-love-third-party-notices-md-153fd67e6c03",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/love",
+        "tag": "retrom-core-11.5-r1",
+        "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 2175,
+      "sha256": "1974f71cac345ff55b474aacfcff08d9110d9cb16c8a7446a4d24397889c3047"
     },
     {
       "id": "native-mame-mame-current-assets-zip-df872153e433",
@@ -12345,6 +12423,30 @@
           "member": null
         },
         {
+          "path": "assets/love/love-bridge.mjs",
+          "sizeBytes": 10632,
+          "sha256": "3687bf46250fb43cbb797c1fc408d5c9c247f0573b8c4af9dbfecb1ec6d01eaf",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-love-love-bridge-mjs-b7c3ba70cff6",
+          "member": null
+        },
+        {
+          "path": "assets/love/love.js",
+          "sizeBytes": 294846,
+          "sha256": "32be12ce6b88d895154fa3ee50674914777fcbcf2b245823d2e512bea09a4b70",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-love-love-js-213791b415ec",
+          "member": null
+        },
+        {
+          "path": "assets/love/love.wasm",
+          "sizeBytes": 5314546,
+          "sha256": "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6",
+          "mediaType": "application/wasm",
+          "artifactId": "native-love-love-wasm-2b4b9e32b132",
+          "member": null
+        },
+        {
           "path": "assets/mame/mame-acorn.wasm",
           "sizeBytes": 809646,
           "sha256": "f97dee14d39193e65922518b58028565d6cb58950ddb416cd584f269372b5297",
@@ -16566,6 +16668,30 @@
           "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6",
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "native-kirikiri2-license-21646cae91f3",
+          "member": null
+        },
+        {
+          "path": "licenses/love/LICENSE",
+          "sizeBytes": 74234,
+          "sha256": "fd5525d32560955b8e09541de6ddcda9d8bf9e191d2143ead1866c10b4627e95",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-love-license-2cfd36666f61",
+          "member": null
+        },
+        {
+          "path": "licenses/love/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 2175,
+          "sha256": "1974f71cac345ff55b474aacfcff08d9110d9cb16c8a7446a4d24397889c3047",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-love-third-party-notices-md-153fd67e6c03",
+          "member": null
+        },
+        {
+          "path": "licenses/love/love-source.tar.gz",
+          "sizeBytes": 2567759,
+          "sha256": "3b39d9ae5b39a155f3784393ac4da28027fbc30f7aac18e1c0f748d91cfefdcb",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-love-love-source-tar-gz-592adcae89c9",
           "member": null
         },
         {

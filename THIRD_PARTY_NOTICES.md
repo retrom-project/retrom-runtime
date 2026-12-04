@@ -214,9 +214,9 @@ The LÖVE browser core is maintained in <https://github.com/retrom-project/love>
 (fork of `love2d/love` `11.5` at `6eb8d546736d5915a8b5af30b2cf33456dfdcb1a`,
 zlib license; Emscripten WebAssembly port with SDL2, FreeType, zlib, PhysicsFS,
 Ogg/Vorbis/Theora, libmodplug, Emscripten OpenAL, Lua 5.1.5, LuaBitOp, libffi,
-cffi-lua, glslang, SPIRV-Cross, and LGPL-2.1 mpg123; currently integrated as a
-development candidate pending formal release pin). Its candidate and release
-packages include `LICENSE`, `THIRD-PARTY-NOTICES.md`, and its deterministic
-corresponding source archive (`licenses/love/love-source.tar.gz`). Retrom's
-adapter license does not relicense the engine or its dependencies; no game
-assets or proprietary fonts are included.
+cffi-lua, glslang, SPIRV-Cross, and LGPL-2.1 mpg123; release
+<https://github.com/retrom-project/love/releases/tag/retrom-core-11.5-r1>). Its
+release package includes `LICENSE`, `THIRD-PARTY-NOTICES.md`, and its
+deterministic corresponding source archive (`licenses/love/love-source.tar.gz`).
+Retrom's adapter license does not relicense the engine or its dependencies; no
+game assets or proprietary fonts are included.

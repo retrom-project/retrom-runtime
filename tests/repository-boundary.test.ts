@@ -99,19 +99,11 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs).toEqual([expect.objectContaining({
-      id: "love",
-      repository: "https://github.com/retrom-project/love",
-      upstreamCommit: "6eb8d546736d5915a8b5af30b2cf33456dfdcb1a",
-      adapterAbi: "love-host-v1",
-    })]);
-    expect(validCoreDevelopmentInput(sources.developmentInputs[0])).toBe(true);
-    expect(() => assertScummvmCandidateMode(sources.developmentInputs, false, false)).toThrow("UNPUBLISHED_CORE_INPUT");
-    expect(() => assertScummvmCandidateMode(sources.developmentInputs, true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
+    expect(sources.developmentInputs ?? []).toEqual([]);
     const cmvs = sources.upstreamReleases.find((release: {id: string}) => release.id === "cmvs");
     expect(cmvs).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/cmvs-rs",
@@ -164,6 +156,12 @@ describe("independent package boundary", () => {
         tag: "retrom-core-gad7a703f1c9f-r1", commit: "1d17c85c8f48337c1247936522367056485790b3",
         adapterAbi: "ai5-host-v1", wasm: "ai5.wasm",
         wasmSha: "7cdec93bc15858bb8e775a17cac6fe0337e7e5b1bc5ab2ac72d6ff2529d4604d",
+      },
+      {
+        id: "love", repository: "https://github.com/retrom-project/love",
+        tag: "retrom-core-11.5-r1", commit: "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+        adapterAbi: "love-host-v1", wasm: "love.wasm",
+        wasmSha: "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6",
       },
     ]) {
       const release = sources.upstreamReleases.find((entry: {id: string}) => entry.id === expected.id);

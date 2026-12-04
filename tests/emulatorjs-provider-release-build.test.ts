@@ -69,24 +69,10 @@ describe("EmulatorJS Provider release build", () => {
           }};
         }),
       };
-      const sources = JSON.parse(await readFile(join(process.cwd(), "provider-sources.json"), "utf8")) as {
-        developmentInputs?: unknown[];
-      };
-      const candidateProfile = (sources.developmentInputs ?? []).length > 0
-        ? Buffer.from(`${JSON.stringify({
-          schemaVersion: 1,
-          providerId: "emulatorjs",
-          components: [{
-            id: "emulatorjs-frontend",
-            assets: [{asset: "emulatorjs.7z", format: "7z", mounts: [{member: "data/src/emulator.js", path: "assets/4.2.3/data/src/emulator.js"}]}],
-          }],
-        })}\n`)
-        : undefined;
       const result = await buildEmulatorJsProviderBundle({
         allowDevelopmentForks: true, definition,
         entryPoint: join(process.cwd(), "src/providers/emulatorjs/module.ts"), manifest,
         outputRoot: join(root, "output"), sourceCatalog: {...sourceCatalog, overrides: []}, sourceRoot,
-        componentProfileBytes: candidateProfile,
       });
 
       const provider = JSON.parse(await readFile(join(result.bundleRoot, "provider.json"), "utf8")) as {

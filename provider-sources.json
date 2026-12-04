@@ -4144,48 +4144,68 @@
           "url": "https://github.com/retrom-project/ai5-sdl2/releases/download/retrom-core-gad7a703f1c9f-r1/ai5-source.tar.gz"
         }
       ]
-    }
-  ],
-  "developmentInputs": [
+    },
     {
       "id": "love",
       "repository": "https://github.com/retrom-project/love",
       "upstreamCommit": "6eb8d546736d5915a8b5af30b2cf33456dfdcb1a",
       "adapterAbi": "love-host-v1",
+      "tag": "retrom-core-11.5-r1",
+      "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+      "metadataUrl": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "love-bridge.mjs",
+          "sha256": "3687bf46250fb43cbb797c1fc408d5c9c247f0573b8c4af9dbfecb1ec6d01eaf",
+          "sizeBytes": 10632,
           "output": "runtime/love/love-bridge.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/love-bridge.mjs"
         },
         {
           "filename": "love.js",
+          "sha256": "32be12ce6b88d895154fa3ee50674914777fcbcf2b245823d2e512bea09a4b70",
+          "sizeBytes": 294846,
           "output": "runtime/love/love.js",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/love.js"
         },
         {
           "filename": "love.wasm",
+          "sha256": "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6",
+          "sizeBytes": 5314546,
           "output": "runtime/love/love.wasm",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/love.wasm"
         },
         {
           "filename": "LICENSE",
+          "sha256": "fd5525d32560955b8e09541de6ddcda9d8bf9e191d2143ead1866c10b4627e95",
+          "sizeBytes": 74234,
           "output": "licenses/love/LICENSE",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/LICENSE"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
+          "sha256": "1974f71cac345ff55b474aacfcff08d9110d9cb16c8a7446a4d24397889c3047",
+          "sizeBytes": 2175,
           "output": "licenses/love/THIRD-PARTY-NOTICES.md",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "love-source.tar.gz",
+          "sha256": "3b39d9ae5b39a155f3784393ac4da28027fbc30f7aac18e1c0f748d91cfefdcb",
+          "sizeBytes": 2567759,
           "output": "licenses/love/love-source.tar.gz",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "url": "https://github.com/retrom-project/love/releases/download/retrom-core-11.5-r1/love-source.tar.gz"
         }
       ]
     }
   ],
+  "developmentInputs": [],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

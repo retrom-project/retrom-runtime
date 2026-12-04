@@ -1378,6 +1378,22 @@
       }
     },
     {
+      "id": "native-love",
+      "version": "retrom-core-11.5-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/love",
+          "tag": "retrom-core-11.5-r1",
+          "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1431,
+        "sha256": "4606420474d93c4a936c22db86e8339d6f69e3a13eea2defd9c95da7e5e3fd47"
+      }
+    },
+    {
       "id": "native-mame",
       "version": "retrom-core-gf65d5ba9bc42-r6",
       "descriptor": {

@@ -68,3 +68,35 @@ Provider 身份字段为 `providerId`、`providerVersion`、`bundleSha256`、`ma
 ## 验证接口
 
 `scripts/component-index.mjs` 提供 `validateComponentIndex`、`validateDistributionManifest`、`artifactUrl`，以及 `providerIntegrity`、`sha256`、`canonicalJson`、`jsonBytes`、`compareUtf8`。组件索引错误使用 `COMPONENT_INDEX_INVALID`，完整清单错误使用 `RUNTIME_DISTRIBUTION_INVALID`。验证器检查元数据闭包；构建和完整物化门禁还必须检查实际包字节与实际 Provider 文件树。
+
+## 构建与依赖更新
+
+普通发布只运行：
+
+```bash
+npm ci
+npm run release:build
+npm run distribution:check
+```
+
+输出目录是 `release/distribution/`，严格只有 `runtime-inputs.json`、对应版本的 host tool 和两个 `*-own-*.tar.gz`。不读取 Provider 下载缓存或完整 stage，不请求第三方 Release，也不将其字节写入发布包。`components:check` 可独立验证锁文件与当前来源声明。正式 tag 发布还要求同一提交、同一仓库的 `quality` workflow 已成功；RC 也必须通过这道门禁。
+
+首次生成索引或更新依赖时，先在所属 fork 构建并发布需要变化的组件，只更新相应来源声明。完整快照可以同时引用多个 tag；不批量替换未变化组件的 tag。然后运行：
+
+```bash
+npm run provider:build
+npm run components:update
+# lock.json 改变 sourceTreeSha256；从已验证 stage 刷新完整 Provider，无需再次下载。
+node scripts/provider-release.mjs build
+npm run provider:check
+npm run components:verify
+npm run package:check
+```
+
+`components:update` 从完整、已校验的 Provider 与 materialized input 捕获每个第三方文件和其原始资产/成员，复核已有 pin、许可和源码材料，并拒绝未声明文件与本地 core override。不能用一个看似合理的手写 hash 代替完整物化。`components:verify` 重新推导来源映射，与提交的锁逐字段比较；随后要求索引构建和完整构建的所有最终文件、client、fingerprints、integrity 与 Bundle 摘要完全相等。CI 对组件来源、索引、成员映射变更执行此完整验证；普通 runtime 代码变更只运行离线索引构建和现有源码/浏览器门禁。
+
+EmulatorJS 前端、共享元数据与历史核心使用各自独立的归档/成员索引，见 [前端维护说明](emulatorjs-frontend.md)。已有核心 fork 的编译与 Release 仍归各自仓库。历史导入组件的来源证据以 fork 中记录的实际资料为准，不将归档重新打包的 Git commit 冒充原始核心源码 commit。
+
+## 当前交付边界
+
+这里完成清单契约、EmulatorJS 组件拆分和 runtime 发布器。Retrom 的 `data/runtime-inputs.json`、首次启动安装器、缓存激活和 PFB 下载器不在本阶段修改；它们继续使用现有已发布版本。显式 PFB candidate 构建仍可生成完整 Provider/chunks，不受正式发布四资产规则影响。切换生产 pin 之前必须先完成后续消费者实现及首次启动、同版本重复启动、更新版本和故障恢复验收。

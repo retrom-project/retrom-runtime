@@ -10,6 +10,10 @@ test("stable runtime rejects RC cores in either Provider source catalog", () => 
     /STABLE_RELEASE_RC_CORE_FORBIDDEN/u);
   assert.throws(() => assertFormalCoreSources({upstreamReleases: []}, {forks: [candidate]}, "v1.2.3"),
     /STABLE_RELEASE_RC_CORE_FORBIDDEN/u);
+  for (const key of ["releases", "components"]) {
+    assert.throws(() => assertFormalCoreSources({upstreamReleases: []}, {[key]: [candidate]}, "v1.2.3"),
+      /STABLE_RELEASE_RC_CORE_FORBIDDEN/u);
+  }
 });
 
 test("RC runtime accepts RC pins; stable pins and upstream pre resource versions stay valid", () => {

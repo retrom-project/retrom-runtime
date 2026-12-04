@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -35,11 +36,21 @@ jobs:
           else
             git merge-base --is-ancestor "$GITHUB_SHA" origin/master
           fi
-      # Source quality and browser tests run in quality.yml before tagging.
+      - name: Require successful quality checks for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .artifacts
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/quality.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f status=completed -f per_page=100 > .artifacts/release-quality-runs.json
+          node scripts/release-quality-policy.mjs .artifacts/release-quality-runs.json
+      # Source quality, changed-component materialization and browser tests ran at the same commit.
       - run: npm run release:build
         env:
           RETROM_PROVIDER_BUILD_MODE: release
       - run: npm run package:check
+      - run: npm run distribution:check
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,8 +58,7 @@ jobs:
           set -euo pipefail
           flags=()
           if [[ "$GITHUB_REF_NAME" =~ -rc\.[1-9][0-9]*$ ]]; then flags+=(--prerelease); fi
-          assets=(release/runtime-inputs.json release/retrom-runtime-release.json release/retrom-runtime-host-tool-*.tar.gz \
-            release/*-chunks-*.json release/*-chunk-*.tar.gz release/providers/provider-build.json release/providers/provider-release.json)
-          # GitHub allows 1000 assets per release; keep headroom for new cores.
-          if (( ${#assets[@]} > 900 )); then echo "Too many release assets: ${#assets[@]}" >&2; exit 1; fi
+          # Check exact filenames and archive contents before returning the closed upload list.
+          mapfile -t assets < <(node scripts/check-distribution.mjs --assets)
+          if (( ${#assets[@]} != 4 )); then echo "Expected four deploy assets" >&2; exit 1; fi
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" --generate-notes --verify-tag "${flags[@]}"

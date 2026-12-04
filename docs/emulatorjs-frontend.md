@@ -21,7 +21,14 @@ and SHA-256. These provenance fields do not trigger downloads. The fork builds a
 own fixed import seed, without fetching the former upstream pre archive. Cores with their
 own repositories continue to use the existing fixed fork releases from this catalog.
 
-Use the fork's `RETROM.md` for its reproducible build and first seed publication procedure.
+The fork's ordinary `npm run build` packages only the frontend and works without a core
+seed or download cache. Historical cores are explicit independent components, each with its
+original data/report bytes and an indexed provenance/license inventory. `cores.json` is a
+shared metadata component; the PPSSPP resource ZIP belongs to its own core component.
+`source-catalog.ts` pins the frontend and each required component independently. A later
+core release updates only that component pin; other components retain their existing tags.
+
+Use the fork's `RETROM.md` for reproducible builds and selective component publication.
 Verify local candidates in the same named Retrom PFB before publishing. A candidate
 frontend archive can populate the normal verified Provider input; it must pass the same
 member and core digest checks as a published archive. Do not put local paths, candidate
@@ -35,6 +42,8 @@ increasing diagnostic frame counters alone do not pass. Also exercise empty pack
 and download caches with the former pre source unavailable, then verify first Provider
 installation and a second startup through the unchanged synchronization implementation.
 
-This is a frontend consolidation. Runtime Release aggregation, chunk publication and Retrom's
-Provider download/install flow remain in their current form. Per-core artifact distribution
-and a new first-start manifest are separate work.
+Runtime publishes the complete [component distribution manifest](component-distribution.md)
+and its own Provider packages, referring to these original artifacts without republishing
+them. Complete materialization remains an explicit dependency verification/PFB operation.
+Retrom's production lock, first-start installer and PFB download flow remain on their
+released V1 distribution until the consumer phase is implemented.

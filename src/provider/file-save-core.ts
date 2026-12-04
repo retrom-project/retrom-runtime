@@ -5,9 +5,16 @@ import {loadCoreModule} from "./core-module.js";
 import {installGamepadCursor} from "./gamepad-cursor.js";
 import {touchGamepadProfiles} from "./touch-gamepad-layout.js";
 import type {IndexedProjectContent} from "./indexed-project-content.js";
+export type FileSaveExport<S> = {
+  snapshot?: S;
+  files?: S;
+  revision: string;
+  screenshot?: Blob | "UNCHANGED";
+  screenshotUnchanged?: boolean;
+};
 export type FileSaveGame<S> = {frames(): number; status(): {progress: boolean; revision: string; changed: boolean};
   acknowledge(revision: string): void;
-  export(): Promise<{snapshot: S; revision: string; screenshot?: Blob | "UNCHANGED"; screenshotUnchanged?: boolean}>;
+  export(): Promise<FileSaveExport<S>>;
   close(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; volume(value: number): void;
   screenshot?(): Promise<Blob>};
 type FileSaveCore<S> = {abi: string; create(options: Record<string, unknown>): Promise<FileSaveGame<S>>};
@@ -16,7 +23,11 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   identity: string; project: IndexedProjectContent; abi: string; prefix: string; displayName: string;
   assetDirectory: string; assets: string[]; entry: string; registration: string;
   assetArguments: Record<string, string>; coreOptions: Record<string, unknown>;
-  gamepadProtocol?: "mouse" | "pointer";
+  gamepadProtocol?: "mouse" | "pointer" | null;
+  touchGamepad?: MountedRuntimeAdapter["touchGamepad"];
+  saveDataKind?: "PROGRESS" | "STORAGE";
+  snapshotKey?: "snapshot" | "files";
+  initialSize?: {width: number; height: number};
   codec: {format: string; encode(snapshot: S, identity: string): Uint8Array; decode(bytes: Uint8Array, identity: string): S}};
 /** One lifecycle for cores exposing native-file progress and host-owned persistence. */
 export async function mountFileSaveCore<S>(options: Options<S>): Promise<MountedRuntimeAdapter> {
@@ -27,23 +38,33 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   catch (error) {await project.close(); throw error;}
   let module: Awaited<ReturnType<typeof loadCoreModule>> | undefined, game: FileSaveGame<S> | undefined;
   let cursor: ReturnType<typeof installGamepadCursor> | undefined, stopped = false, exiting = false;
+  let aspectRatio: number | null = null;
   const captures = new Map<string, string>();
-  const canvas = frameWindow.document.createElement("canvas");
-  canvas.width = 1280; canvas.height = 720; canvas.tabIndex = 0; canvas.setAttribute("aria-label", options.displayName);
+  const canvas = createCanvas(frameWindow, options.displayName, options.initialSize);
+  const focusCanvas = () => canvas.focus({preventScroll: true});
+  canvas.addEventListener("pointerdown", focusCanvas, true);
   const active = () => {if (stopped || !game) {throw new Error(`${options.prefix}_RUNTIME_STOPPED`);} return game;};
-  const screenshot = () => game?.screenshot ? game.screenshot() : new Promise<Blob>((resolve, reject) => canvas.toBlob(blob =>
-    blob?.size ? resolve(blob) : reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE")), "image/png"));
+  const screenshot = () => game?.screenshot ? game.screenshot() : canvasPng(canvas);
   let closing: Promise<void> | undefined;
   const exit = () => closing ??= (async () => {
-    stopped = true; cursor?.dispose(); content.signal?.removeEventListener("abort", abort);
+    stopped = true; cursor?.dispose();
+    canvas.removeEventListener("pointerdown", focusCanvas, true);
+    content.signal?.removeEventListener("abort", abort);
     const results = await Promise.allSettled([project.close(), game?.close()]);
     module?.close(); canvas.remove();
     for (const result of results) {if (result.status === "rejected") {throw result.reason;}}
   })();
   const abort = () => {void exit().catch(error => content.onFailure?.(error as Error));};
+  const onSize = (width: number, height: number) => {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {return;}
+    aspectRatio = width / height;
+    const EventCtor = (frameWindow as Window & {Event?: typeof Event}).Event ?? Event;
+    frameWindow.dispatchEvent(new EventCtor("resize"));
+  };
   const checkpoint = async (): Promise<RuntimeCheckpoint> => {
     const captured = await active().export();
-    const bytes = options.codec.encode(captured.snapshot, identity);
+    const payload = extractPayload(captured, options.snapshotKey ?? "snapshot", options.prefix);
+    const bytes = options.codec.encode(payload, identity);
     captures.set(await digest(bytes), captured.revision);
     if (captures.size > 32) {captures.delete(captures.keys().next().value!);}
     const screenshotValue = captured.screenshot !== undefined
@@ -76,34 +97,67 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     if (core?.abi !== options.abi || typeof core.create !== "function") {throw new Error(`${options.prefix}_CORE_ABI_MISMATCH`);}
     content.signal?.throwIfAborted(); target.append(canvas);
     game = await core.create({canvas, files, readFile: project.read, identity, ...options.coreOptions, restore: snapshot,
-      ...Object.fromEntries(Object.entries(options.assetArguments).map(([key, name]) => [key, module!.assets[name]])), onExit, onFailure: (error: unknown) => {
+      ...Object.fromEntries(Object.entries(options.assetArguments).map(([key, name]) => [key, module!.assets[name]])),
+      onExit, onSize, onFailure: (error: unknown) => {
         content.onFailure?.(error instanceof Error ? error : new Error(String(error))); abort();
       }});
     content.signal?.throwIfAborted();
-    cursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: options.gamepadProtocol ?? "pointer"});
-    content.signal?.addEventListener("abort", abort, {once: true}); canvas.focus();
+    if (options.gamepadProtocol !== null) {
+      cursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: options.gamepadProtocol ?? "pointer"});
+    }
+    content.signal?.addEventListener("abort", abort, {once: true}); focusCanvas();
   } catch (error) {await exit(); throw error;}
+  const dataKind = options.saveDataKind ?? "PROGRESS";
   return {
-    touchGamepad: touchGamepadProfiles.analogMenu,
-    exit, checkpoint, gamepadCursor: cursor,
+    touchGamepad: options.touchGamepad ?? touchGamepadProfiles.analogMenu,
+    exit, checkpoint, ...(cursor ? {gamepadCursor: cursor} : {}),
     acknowledgeCheckpoint: async captured => {
       const revision = captures.get(await digest(captured.bytes));
       if (revision !== undefined) {active().acknowledge(revision);}
     },
-    getCanvas: () => stopped ? null : canvas, getFrameCount: () => game?.frames() ?? null,
-    getCheckpointAvailability: () => {
-      if (stopped || exiting || !game) {return {available: false, blocker: "NOT_READY"};}
-      const status = game.status();
-      const save = {capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false, dataKind: "PROGRESS"} as const;
-      if (!status.progress) {return {available: false, blocker: "NO_SAVE", save};}
-      if (!status.changed) {return {available: false, blocker: "UNCHANGED", save};}
-      return {available: true, blocker: null, revision: status.revision, save};
-    },
+    getCanvas: () => stopped ? null : canvas,
+    getDisplayAspectRatio: () => aspectRatio ?? (canvas.height > 0 ? canvas.width / canvas.height : 0),
+    getFrameCount: () => game?.frames() ?? null,
+    getCheckpointAvailability: () => checkpointAvailability(stopped, exiting, game, dataKind),
     screenshot,
     pause: async () => {cursor?.setSuspended(true); await active().pause();},
     resume: async () => {await active().resume(); cursor?.setSuspended(false);},
     setVolume: value => active().volume(value),
   };
+}
+
+function createCanvas(frameWindow: Window, displayName: string, initialSize?: {width: number; height: number}) {
+  const canvas = frameWindow.document.createElement("canvas");
+  canvas.width = initialSize?.width ?? 1280;
+  canvas.height = initialSize?.height ?? 720;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", displayName);
+  return canvas;
+}
+
+function canvasPng(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob =>
+    blob?.size ? resolve(blob) : reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE")), "image/png"));
+}
+
+function extractPayload<S>(captured: FileSaveExport<S>, key: "snapshot" | "files", prefix: string): S {
+  const value = captured[key];
+  if (value === undefined) {throw new Error(`${prefix}_CHECKPOINT_INVALID`);}
+  return value;
+}
+
+function checkpointAvailability<S>(
+  stopped: boolean,
+  exiting: boolean,
+  game: FileSaveGame<S> | undefined,
+  dataKind: "PROGRESS" | "STORAGE",
+) {
+  if (stopped || exiting || !game) {return {available: false as const, blocker: "NOT_READY" as const};}
+  const status = game.status();
+  const save = {capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false, dataKind} as const;
+  if (!status.progress) {return {available: false as const, blocker: "NO_SAVE" as const, save};}
+  if (!status.changed) {return {available: false as const, blocker: "UNCHANGED" as const, save};}
+  return {available: true as const, blocker: null, revision: status.revision, save};
 }
 
 async function digest(bytes: Uint8Array) {

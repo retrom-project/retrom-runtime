@@ -121,6 +121,24 @@ it("accepts the declared EasyRPG release pair and still validates every byte", a
     .rejects.toThrow("CORE_CANDIDATE_INVALID");
 });
 
+it("stages the declared LÖVE candidate assets and licenses during a base rebuild and rejects tampered or loose inputs", async () => {
+  const {root, directory, index, descriptor} = await kirikiriFixture("love");
+  const assetPaths = Object.keys(index).filter(path => path.startsWith("assets/"));
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "loose"), {}))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const files = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "rebuild"), {}, new Set(assetPaths));
+  expect(files.map(file => file.path).sort()).toEqual(Object.keys(index).sort());
+  expect(files.find(file => file.path === "assets/love/love-bridge.mjs")?.contents.toString())
+    .toBe("owned love-bridge.mjs fixture");
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify({...descriptor, adapterAbi: "wrong-abi"}));
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "abi"), {}, new Set(assetPaths)))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify(descriptor));
+  await writeFile(join(directory, "love.wasm"), "tampered wasm");
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "tampered"), {}, new Set(assetPaths)))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+});
+
 async function kirikiriFixture(coreId = "kirikiri2") {
   const root = await mkdtemp(join(tmpdir(), "pfb-kirikiri-input-"));
   roots.push(root);

@@ -9,6 +9,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   adapterKind: string;
   abi: string;
   saveFormat: string;
+  checkpointMaxBytes?: number;
   assetPrefix: string;
   files: readonly string[];
   textEncodings?: readonly string[];
@@ -56,7 +57,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     adapterId: adapter.id,
     assetPaths,
     coreAssetPaths: assetPaths,
-    checkpointMaxBytes: 128 * 1024 * 1024,
+    checkpointMaxBytes: spec.checkpointMaxBytes ?? 128 * 1024 * 1024,
     frameMode: "SAME_ORIGIN_BLANK",
     implementation: {},
     inputFilter: true,

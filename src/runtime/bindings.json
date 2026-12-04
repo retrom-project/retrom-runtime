@@ -926,6 +926,17 @@
     ]
   },
   {
+    "coreId": "love",
+    "providerId": "retrom-runtime",
+    "targetId": "love2d",
+    "platformIds": [
+      "love2d"
+    ],
+    "contentKinds": [
+      "LOVE_PROJECT"
+    ]
+  },
+  {
     "coreId": "mame_apple2",
     "providerId": "retrom-runtime",
     "targetId": "mame-apple2",

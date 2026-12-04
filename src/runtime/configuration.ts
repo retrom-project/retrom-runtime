@@ -8,7 +8,7 @@ const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", 
 const entrylessKinds = [
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
-  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT",
+  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
@@ -70,6 +70,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   SYSTEM3_PROJECT: validateSystem3Files,
   FVP_PROJECT: validateFvpFiles,
   AI5WIN_PROJECT: validateAi5winFiles,
+  LOVE_PROJECT: validateLoveFiles,
 };
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
@@ -225,5 +226,15 @@ export function validateAi5winFiles(files: readonly RuntimeContentFile[]): void 
   const hasData = files.some(file => file.sizeBytes > 0 && /\.(?:arc|mes)$/iu.test(file.logicalKey));
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasIni || !hasData) {
     configurationFailure("RUNTIME_AI5WIN_PROJECT_INVALID");
+  }
+}
+
+export function validateLoveFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasRootMain = files.some(file => file.sizeBytes > 0 && file.logicalKey.toLowerCase() === "main.lua");
+  const rootLoveArchives = files.filter(file => /^[^/]+\.love$/iu.test(file.logicalKey));
+  const hasSingleRootLove = rootLoveArchives.length === 1 && rootLoveArchives[0].sizeBytes > 0;
+  if (files.length === 0 || new Set(keys).size !== keys.length || (!hasRootMain && !hasSingleRootLove)) {
+    configurationFailure("RUNTIME_LOVE_PROJECT_INVALID");
   }
 }

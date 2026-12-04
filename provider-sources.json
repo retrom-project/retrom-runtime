@@ -4146,7 +4146,46 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "love",
+      "repository": "https://github.com/retrom-project/love",
+      "upstreamCommit": "6eb8d546736d5915a8b5af30b2cf33456dfdcb1a",
+      "adapterAbi": "love-host-v1",
+      "assets": [
+        {
+          "filename": "love-bridge.mjs",
+          "output": "runtime/love/love-bridge.mjs",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "love.js",
+          "output": "runtime/love/love.js",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "love.wasm",
+          "output": "runtime/love/love.wasm",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "LICENSE",
+          "output": "licenses/love/LICENSE",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "THIRD-PARTY-NOTICES.md",
+          "output": "licenses/love/THIRD-PARTY-NOTICES.md",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "love-source.tar.gz",
+          "output": "licenses/love/love-source.tar.gz",
+          "maxSizeBytes": 134217728
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

@@ -11837,6 +11837,73 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/openshiina/audio-worklet.mjs",
+          "assets/openshiina/font.ttf",
+          "assets/openshiina/openshiina-worker.mjs",
+          "assets/openshiina/openshiina.mjs",
+          "assets/openshiina/openshiina.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "openshiina-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "openshiina-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "ShiinaRio (OpenShiina)",
+        "id": "shiina",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "big5",
+                "cp932",
+                "gbk",
+                "utf8"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/siglus/siglus.mjs",
           "assets/siglus/siglus_bg.wasm"

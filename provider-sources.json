@@ -4205,7 +4205,61 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "openshiina",
+      "repository": "https://github.com/retrom-project/OpenShiina",
+      "upstreamCommit": "ee7eab118eb3eb7822d1e5407c52d2b0ae95619d",
+      "adapterAbi": "openshiina-host-v1",
+      "assets": [
+        {
+          "filename": "openshiina.mjs",
+          "output": "runtime/openshiina/openshiina.mjs",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "openshiina-worker.mjs",
+          "output": "runtime/openshiina/openshiina-worker.mjs",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "openshiina.wasm",
+          "output": "runtime/openshiina/openshiina.wasm",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "audio-worklet.mjs",
+          "output": "runtime/openshiina/audio-worklet.mjs",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "font.ttf",
+          "output": "runtime/openshiina/font.ttf",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "LICENSE",
+          "output": "licenses/openshiina/LICENSE",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "FONT-OFL.txt",
+          "output": "licenses/openshiina/FONT-OFL.txt",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "THIRD-PARTY-NOTICES.md",
+          "output": "licenses/openshiina/THIRD-PARTY-NOTICES.md",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "openshiina-source.tar.gz",
+          "output": "licenses/openshiina/openshiina-source.tar.gz",
+          "maxSizeBytes": 134217728
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

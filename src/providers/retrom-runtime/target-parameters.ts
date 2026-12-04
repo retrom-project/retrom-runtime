@@ -362,6 +362,7 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
 }
 
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
+import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
 import {
   cmvsEngineProfiles,
   cmvsTextEncodings,
@@ -475,4 +476,8 @@ export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
     runtimeBaseURL: assetBase(envelope, "ai5"),
     textEncoding: textEncoding as Ai5TextEncoding,
   };
+}
+
+export function openshiina(envelope: LaunchEnvelopeV1): OpenShiinaParameters {
+  return textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings);
 }

@@ -118,6 +118,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Sega CD / Mega-CD (`segacd`) | Genesis Plus GX (`genesis_plus_gx`) |
 | SG-1000 (`sg1000`) | Genesis Plus GX (`genesis_plus_gx`); MAME SG-1000 (`mame_sg1000`) |
 | Super Game Boy (`sgb`) | Gearboy (Super Game Boy) (`gearboy`) |
+| ShiinaRio (`shiina`) | OpenShiina (`openshiina`) |
 | SiglusEngine (`siglus`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
 | SNES (`snes`) | bsnes (`bsnes`); Snes9x (`snes9x`) |
 | SuperGrafx (`supergrafx`) | Beetle PCE (`mednafen_pce`) |
@@ -273,6 +274,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | RPG Maker (`rpgmaker`) | RPG Maker XP (`rpgmaker-xp`) | `rpgmaker` | `RPG_MAKER_PROJECT` / `RPGXP` | `GAME_SAVE` |
 | SamCoupeWeb (`samcoupeweb`) | SAM Coupé (SamCoupeWeb) (`samcoupe`) | `samcoupe` | `SINGLE_FILE` | `GAME_SAVE` |
 | ScummVM (`scummvm`) | ScummVM (`scummvm`) | `scummvm` | `SCUMMVM_PROJECT` | `GAME_SAVE` |
+| OpenShiina (`openshiina`) | ShiinaRio (OpenShiina) (`shiina`) | `shiina` | `SHIINA_PROJECT` | `GAME_SAVE` |
 | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 1-3 (system3-sdl2) (`system3`) | AliceSoft System 1-3 (`system3`) | `system3` | `SYSTEM3_PROJECT` | `GAME_SAVE` |
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |

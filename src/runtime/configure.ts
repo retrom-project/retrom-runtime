@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateSystem3Files, validateSystemNnnFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -54,6 +54,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   xsystem35: {xsystem35: {options: {textEncoding: "auto"}}},
   fvp: {rfvp: {options: {textEncoding: "auto"}}},
   ai5win: {ai5: {options: {textEncoding: "auto"}}},
+  shiina: {openshiina: {options: {textEncoding: "auto"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {
@@ -91,6 +92,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   fvp: {kind: "FVP_PROJECT", validate: validateFvpFiles},
   ai5win: {kind: "AI5WIN_PROJECT", validate: validateAi5winFiles},
   love2d: {kind: "LOVE_PROJECT", validate: validateLoveFiles},
+  shiina: {kind: "SHIINA_PROJECT", validate: validateShiinaFiles},
 };
 
 function constructContent(input: ConfigureRequest): RuntimeContent {

@@ -139,6 +139,20 @@ it("stages the declared LÖVE candidate assets and licenses during a base rebuil
     .rejects.toThrow("CORE_CANDIDATE_INVALID");
 });
 
+it("stages the declared OpenShiina PFB candidate only with explicit target assets and verifies every file", async () => {
+  const {root, directory, index} = await kirikiriFixture("openshiina");
+  const assetPaths = new Set(Object.keys(index).filter(path => path.startsWith("assets/")));
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "loose"), {}))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const files = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "rebuild"), {}, assetPaths);
+  expect(files.map(file => file.path).sort()).toEqual(Object.keys(index).sort());
+  expect(files.find(file => file.path === "assets/openshiina/openshiina.wasm")?.contents.toString())
+    .toBe("owned openshiina.wasm fixture");
+  await writeFile(join(directory, "openshiina.wasm"), "tampered wasm");
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "tampered"), {}, assetPaths))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+});
+
 async function kirikiriFixture(coreId = "kirikiri2") {
   const root = await mkdtemp(join(tmpdir(), "pfb-kirikiri-input-"));
   roots.push(root);

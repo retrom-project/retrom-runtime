@@ -41,6 +41,7 @@ import {mountCmvs} from "../../cmvs/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
 import {mountFvp} from "../../fvp/adapter.js";
 import {mountRenpy} from "../../renpy/adapter.js";
+import {mountOpenShiina} from "../../openshiina/adapter.js";
 import {mountSystem3} from "../../system3/adapter.js";
 import {mountXsystem35} from "../../xsystem35/adapter.js";
 import {mountXsystem4} from "../../xsystem4/adapter.js";
@@ -79,7 +80,7 @@ export function mountTargetAdapter(
 
 const vnAdapterKinds = new Set([
   "AI5_WEB", "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
-  "RFVP_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
+  "RFVP_WEB", "SHIINA_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
 ]);
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
@@ -171,6 +172,8 @@ function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, targe
     return mountRenpy(parameters.renpy(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SIGLUS_WEB":
     return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "SHIINA_WEB":
+    return mountOpenShiina(parameters.openshiina(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SYSTEM3_WEB":
     return mountSystem3(parameters.system3(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "SYSTEMNNN_WEB":

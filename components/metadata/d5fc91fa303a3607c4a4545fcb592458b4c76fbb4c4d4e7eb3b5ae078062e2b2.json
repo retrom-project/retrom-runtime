@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-fceumm",
+  "archive": {
+    "name": "emulatorjs-core-fceumm.7z",
+    "format": "7z",
+    "sizeBytes": 1062415,
+    "sha256": "2256a6caea9615e3a9570e96d85318a44b3ed5b0da6e0af105d0d6d4fa319da5"
+  },
+  "files": [
+    {
+      "path": "data/cores/fceumm-wasm.data",
+      "sha256": "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
+      "sizeBytes": 1054015
+    },
+    {
+      "path": "data/cores/reports/fceumm.json",
+      "sha256": "13dbbfba0ea1bea087c97c38f47dd49c3fb8f16c3f5ed5678dd75d352b737132",
+      "sizeBytes": 120
+    },
+    {
+      "path": "licenses/cores/fceumm/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/fceumm/core.json",
+      "sha256": "5d568c0241a1ffb1e8b0496fd864d8be390b88f4ca5ce031be6e67a2ebfcf17e",
+      "sizeBytes": 239
+    },
+    {
+      "path": "licenses/cores/fceumm/license.txt",
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "path": "licenses/cores/fceumm/PROVENANCE.json",
+      "sha256": "b4084b7ae1fb456638f9af8b6b2cada54160b214cc77fe8f80bbd1056dd94dd9",
+      "sizeBytes": 1205
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/fceumm-wasm.data",
+        "sizeBytes": 1054015,
+        "sha256": "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/fceumm-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/fceumm.json",
+        "sizeBytes": 120,
+        "sha256": "13dbbfba0ea1bea087c97c38f47dd49c3fb8f16c3f5ed5678dd75d352b737132",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/fceumm.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/libretro-fceumm",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

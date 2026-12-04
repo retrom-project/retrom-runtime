@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-freeintv",
+  "archive": {
+    "name": "emulatorjs-core-freeintv.7z",
+    "format": "7z",
+    "sizeBytes": 1147224,
+    "sha256": "726c7c0188c22e202b67a6b55ae43458c299f09a902ae711a86b811b93c96fc6"
+  },
+  "files": [
+    {
+      "path": "data/cores/freeintv-wasm.data",
+      "sha256": "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e",
+      "sizeBytes": 1139022
+    },
+    {
+      "path": "data/cores/reports/freeintv.json",
+      "sha256": "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062",
+      "sizeBytes": 122
+    },
+    {
+      "path": "licenses/cores/freeintv/build.json",
+      "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/freeintv/core.json",
+      "sha256": "23965fee7f7fafc5b6fe01484a79f1b9f7a93a7a178aed23fc8b7b03870f6372",
+      "sizeBytes": 205
+    },
+    {
+      "path": "licenses/cores/freeintv/license.txt",
+      "sha256": "ca5828f5b4f89df9d828a0b9478ba50fd2e06e60e7a0124fe201c0681988b7e1",
+      "sizeBytes": 18883
+    },
+    {
+      "path": "licenses/cores/freeintv/PROVENANCE.json",
+      "sha256": "325d47018c8f3696dc2e0ea099e8af42f42af4798f389bbeb13764c0e2e72671",
+      "sizeBytes": 1214
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/freeintv-wasm.data",
+        "sizeBytes": 1139022,
+        "sha256": "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/freeintv-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/freeintv.json",
+        "sizeBytes": 122,
+        "sha256": "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/reports/freeintv.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/FreeIntv",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

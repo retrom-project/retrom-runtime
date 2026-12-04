@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/SameBoy",
+  "tag": "retrom-core-g5619abdb01ce-r1",
+  "commit": "da763c972b9f7525c2acdc6be436cb4dfe29a06a",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 36220,
+      "observedSha256": "bc6f9345d6064f5a79f0e51ebc9cef48939feca9d6d4fd1f31f46c3f679cfef6"
+    },
+    {
+      "filename": "sameduck-wasm.data",
+      "sizeBytes": 859071,
+      "observedSha256": "a4e3bc0064e2947119317ce074e4c7b4585e418312e1756705861794e3fc4542"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 1096472,
+      "observedSha256": "03fa846e6107220af805ecf76d0f4ce43d7e7771a6f6ec92ba1dc73e3945db73"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "adapterAbi": "gbe-pokemini-host-v1",
+  "commit": "d528ce24c200cc49f56b5c62af6a3e54fc9784f8",
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sha256": "a45d0bb572ed792ed34627a72621834b3ba92aab6e2cc4e04301dee7a728d753",
+      "sizeBytes": 18027
+    },
+    {
+      "filename": "gbe-pokemini-register.mjs",
+      "sha256": "657e66ce555bee6f552e2b6954291eec4a97047ebf9aff17f12efcb24e6860d0",
+      "sizeBytes": 99
+    },
+    {
+      "filename": "gbe-pokemini.mjs",
+      "sha256": "686fdfe80303abfa4910f097c00fdec6df7c31711cb0f086b0dcf6c8084cc700",
+      "sizeBytes": 186271
+    },
+    {
+      "filename": "gbe-pokemini.wasm",
+      "sha256": "a760b348ce678d775ab590eef074f7c756fa23eb2297a725e94ce94f33428aa8",
+      "sizeBytes": 977806
+    }
+  ],
+  "repository": "https://github.com/retrom-project/gbe-plus",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g05a05e931b39-r1"
+}

@@ -4,12 +4,14 @@ import {dirname, join, resolve} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {buildContentAssets} from "./content-io/build-assets.mjs";
 import {buildDistributionProvider} from "./distribution-provider.mjs";
-import {validateComponentIndex, validateDistributionManifest, canonicalJson, compareUtf8, jsonBytes, sha256} from "./component-index.mjs";
+import {validateComponentIndex, validateDistributionManifest, canonicalJson, jsonBytes, sha256} from "./component-index.mjs";
 import {sourceTreeSha256} from "./provider-release.mjs";
 import {buildRuntimeHostTool} from "./runtime-host-tool.mjs";
 import {buildVersion} from "./release-version.mjs";
 import {assertFormalCoreSources, assertNoDevelopmentSources} from "./release-source-policy.mjs";
 import {checkDistribution} from "./check-distribution.mjs";
+import {loadComponentReferenceBuild} from "./component-references.mjs";
+import {loadComponentProfiles} from "./component-profiles.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/retrom-project/retrom-runtime";
@@ -40,6 +42,8 @@ export async function buildDistribution({root = repositoryRoot, outputRoot = joi
   if (canonicalJson(index.inputs) !== canonicalJson(inputs.digests)) {throw new Error("COMPONENT_INDEX_STALE");}
   assertNoDevelopmentSources(inputs.sources, inputs.catalog);
   if (release) {assertFormalCoreSources(inputs.sources, inputs.catalog, release.tag);}
+  const referenceBuild = await loadComponentReferenceBuild({repositoryRoot: root, index,
+    sources: inputs.sources, catalog: inputs.catalog});
   await mkdir(dirname(outputRoot), {recursive: true});
   const temporaryRoot = await mkdtemp(join(dirname(outputRoot), ".distribution-"));
   try {
@@ -51,6 +55,7 @@ export async function buildDistribution({root = repositoryRoot, outputRoot = joi
       inputs.validateProviderManifest(manifest);
       const externalFiles = index.providers.find(provider => provider.providerId === definition.providerId).files;
       const ownFiles = await collectOwnedFiles(root, definition, inputs.sources, contentRoot, contentAssets);
+      ownFiles.set("component-profiles.json", await loadComponentProfiles({repositoryRoot: root, providerId: definition.providerId}));
       results.push(await buildDistributionProvider({definition: {...definition, providerVersion: version}, manifest,
         externalFiles, ownFiles, entryPoint: join(root, "src/providers", definition.providerId, "module.ts"),
         sourceTreeSha256: capturedSource, ...(definition.providerId === "emulatorjs" ? {sourceCatalog: inputs.catalog} : {})}));
@@ -59,9 +64,14 @@ export async function buildDistribution({root = repositoryRoot, outputRoot = joi
     const tool = await buildRuntimeHostTool({repositoryRoot: root, outputRoot: toolRoot, version, sourceTreeSha256: capturedSource});
     const toolArtifact = {id: "runtime-host-tool", source: {kind: "runtime", asset: tool.archivePath.split("/").at(-1)},
       format: "tar.gz", sizeBytes: tool.sizeBytes, sha256: tool.sha256};
-    const descriptor = validateDistributionManifest({schemaVersion: 2, repository, sourceTreeSha256: capturedSource, release,
-      tool: {artifactId: toolArtifact.id}, artifacts: [...index.artifacts, toolArtifact, ...results.map(result => result.artifact)]
-        .sort((a, b) => compareUtf8(a.id, b.id)), providers: results.map(result => result.provider)});
+    const providers = results.map(result => {
+      const identity = {...result.provider};
+      delete identity.files;
+      return {...identity, package: result.artifact,
+        components: referenceBuild.profilesByProvider[identity.providerId].components.map(component => component.id)};
+    });
+    const descriptor = validateDistributionManifest({schemaVersion: 3, repository, sourceTreeSha256: capturedSource, release,
+      tool: toolArtifact, components: referenceBuild.references, providers});
     const publishRoot = join(temporaryRoot, "publish");
     await mkdir(publishRoot);
     await writeFile(join(publishRoot, toolArtifact.source.asset), await readFile(tool.archivePath));
@@ -108,5 +118,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     release = {repository, tag: `v${version}`, commit};
   }
   const manifest = await buildDistribution({version, release});
-  console.log(`distribution: 4 deploy assets; ${manifest.artifacts.length - 3} external artifacts referenced; no third-party downloads`);
+  console.log(`distribution: 4 deploy assets; ${manifest.components.length} core descriptors referenced; no third-party downloads`);
 }

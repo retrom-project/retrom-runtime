@@ -1,0 +1,20 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "virtualjaguar-wasm.data",
+      "observedSha256": "16b62c38e6921fb5b410ab507ba6bc77edcaccbba532ae4711b9521a4256ba6d",
+      "sizeBytes": 1199923
+    },
+    {
+      "filename": "LICENSE",
+      "observedSha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "sizeBytes": 35147
+    }
+  ],
+  "commit": "b86e2f0887968298695e3ad30cc1b9e83f108d00",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/virtualjaguar-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-3.6.1-r1"
+}

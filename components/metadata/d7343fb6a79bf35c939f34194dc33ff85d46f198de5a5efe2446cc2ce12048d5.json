@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-content-io-v1",
+  "assets": [
+    {
+      "filename": "LICENSE.md",
+      "observedSha256": "ad61238f3cfa92f48483e471e857fa6020299b9032ab8b80e3cd12a8904d5769",
+      "sizeBytes": 53142
+    },
+    {
+      "filename": "dosbox_pure-thread-wasm.data",
+      "observedSha256": "ad4368ae51924e23f8a36a2c8fd3dc36d04bd3c1e249e5f4fae782ee78527025",
+      "sizeBytes": 1811506
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "627ff9bf6efa08fb5c4f6cc2f3e9c2ed9302cc23bb1283f1eb43b4bf505dd069",
+      "sizeBytes": 2260266
+    }
+  ],
+  "commit": "49c837589408822773374a951254aafad35a3026",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/dosbox-pure",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g3a5222c97456-r2"
+}

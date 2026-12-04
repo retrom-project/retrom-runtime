@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE.md",
+      "observedSha256": "b3a631505e25262c3e0ed794195344d226c38c747e96e744b5c69e8d548a812f",
+      "sizeBytes": 7913
+    },
+    {
+      "filename": "mame2003_plus-wasm.data",
+      "observedSha256": "26e6f5bf72b7225a67ff0c0798d603cc3adf57a5c9463aeb8b8197f6673fef26",
+      "sizeBytes": 5417111
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "cb3e374e2a0e97e4143f077759bbb25030c70a115eaf04a146178ac271583b6e",
+      "sizeBytes": 29475393
+    }
+  ],
+  "commit": "19b33fd71d987c5b7a3e473125a639dc2e8322d5",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/mame2003-plus-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g09e84fe55799-r1"
+}

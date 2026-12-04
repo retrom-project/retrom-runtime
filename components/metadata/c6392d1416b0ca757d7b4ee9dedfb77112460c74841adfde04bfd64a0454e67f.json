@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "apple2js-web-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "d3e0d52fb6d3208e98c315694b93400a53e942f7be201300f64877d143ffb808",
+      "sizeBytes": 20294
+    },
+    {
+      "filename": "apple2js-site.tar.gz",
+      "observedSha256": "7b6b2c6445c2859b154e543f6e15535172deb268e0510022609978a3361d0a6e",
+      "sizeBytes": 51867
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "2204465f5566295402cd56cb05fbe40767d7196fb48b36071a1c540db6767ebc",
+      "sizeBytes": 1010082
+    }
+  ],
+  "commit": "bd97253542832d07cfbfbd121359ea85023bd1e6",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/apple2js",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gee0aed25f73c-r1"
+}

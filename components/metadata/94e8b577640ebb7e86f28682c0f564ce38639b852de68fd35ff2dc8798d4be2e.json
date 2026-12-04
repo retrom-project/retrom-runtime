@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/potator",
+  "tag": "retrom-core-g227c5f6f3ce7-r1",
+  "commit": "ebecc16f047afbe703145f1a9b8001e25d3070b3",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 36357,
+      "observedSha256": "a578040a4009b1e915c9c943f903ec5cdfa87951085bd32d6007166a88382cd9"
+    },
+    {
+      "filename": "potator-wasm.data",
+      "sizeBytes": 847829,
+      "observedSha256": "30e9c3b6eabe768ae2df0c272463de183bf000f668d1cb3e8c4d207dd3eaa485"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 80653,
+      "observedSha256": "5ae434bdc29e2ba250c234ab966e663b3c1e957bf26f2954beac7608815336c4"
+    }
+  ]
+}

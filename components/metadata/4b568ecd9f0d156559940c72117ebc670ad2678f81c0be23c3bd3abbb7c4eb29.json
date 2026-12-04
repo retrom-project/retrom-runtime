@@ -1,0 +1,30 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "96830b8b594d928deb82efce6faf42e1df808941f819d96381d26cc618793ea6",
+      "sizeBytes": 35530
+    },
+    {
+      "filename": "daphne-resources.zip",
+      "observedSha256": "3b71e39985ec3e39e8acb12fdbf5604fb52748682fbc205f106fd6a8482dd063",
+      "sizeBytes": 1856321
+    },
+    {
+      "filename": "daphne-thread-wasm.data",
+      "observedSha256": "cc4d1c4b4fbdd8c8a5b3c6e9800a466886fbe62268118a54cc8fa78361edcf1c",
+      "sizeBytes": 1220109
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "8c83c3ea762350ed02a3ba562d88fd4653cece17ac8ed646fdb8f59e957ab7a7",
+      "sizeBytes": 3182668
+    }
+  ],
+  "commit": "b8a9e2da56d8c3e3f169cef15e43a2bc0ef9acbc",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/daphne",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g6f1695dd1f37-r1"
+}

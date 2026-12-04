@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "b28495ecc51ad0417f44a8728bc2addbb01272e0e26c7a5b8cc52b37eec7a46d",
+      "sizeBytes": 43828
+    },
+    {
+      "filename": "o2em-wasm.data",
+      "observedSha256": "051bc1b257966ef15bc255df3ea70aadec8a25a4ddb0b846a3f399db1859479d",
+      "sizeBytes": 905816
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "1e4f1bbc1e0c0d2682fd527047c9e70e3da95711f03974080ef95b4e627a1a4c",
+      "sizeBytes": 501882
+    }
+  ],
+  "commit": "e3583cf23d951a38a48e16a0f05279d85ac07bea",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/libretro-o2em",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g679d6fec0496-r2"
+}

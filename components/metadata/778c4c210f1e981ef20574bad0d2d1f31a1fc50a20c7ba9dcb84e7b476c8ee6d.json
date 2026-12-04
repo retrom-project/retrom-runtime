@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-gambatte",
+  "archive": {
+    "name": "emulatorjs-core-gambatte.7z",
+    "format": "7z",
+    "sizeBytes": 975685,
+    "sha256": "d862b5dc54f3f673149bc95a3faf02f22831b4348e9c014f750cbbee53b379dd"
+  },
+  "files": [
+    {
+      "path": "data/cores/gambatte-wasm.data",
+      "sha256": "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb",
+      "sizeBytes": 967156
+    },
+    {
+      "path": "data/cores/reports/gambatte.json",
+      "sha256": "a240a47bd6b2a38a6c46ee63c80bdcd24befbd50474453df4898d49282bd5f57",
+      "sizeBytes": 122
+    },
+    {
+      "path": "licenses/cores/gambatte/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/gambatte/core.json",
+      "sha256": "e5517aa0ad81bac4ed81294f09b98df0e3dc8082be2456f14b7835554b22c932",
+      "sizeBytes": 235
+    },
+    {
+      "path": "licenses/cores/gambatte/license.txt",
+      "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "sizeBytes": 17987
+    },
+    {
+      "path": "licenses/cores/gambatte/PROVENANCE.json",
+      "sha256": "911605f8852bd3049996745fc4afb126780d61854f75cd0b0ad331dd71bc30cb",
+      "sizeBytes": 1214
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/gambatte-wasm.data",
+        "sizeBytes": 967156,
+        "sha256": "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/gambatte-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/gambatte.json",
+        "sizeBytes": 122,
+        "sha256": "a240a47bd6b2a38a6c46ee63c80bdcd24befbd50474453df4898d49282bd5f57",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/gambatte.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/gambatte-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

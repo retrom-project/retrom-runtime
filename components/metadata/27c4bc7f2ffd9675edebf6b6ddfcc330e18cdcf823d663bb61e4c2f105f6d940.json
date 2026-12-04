@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/SamCoupeWeb",
+  "tag": "retrom-core-g6593bda81983-r1",
+  "commit": "8ff3c5279514a26b747d1ac55718fd2c28c96eea",
+  "adapterAbi": "samcoupe-web-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 17987,
+      "observedSha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6"
+    },
+    {
+      "filename": "samcoupeweb-wasm.data",
+      "sizeBytes": 686910,
+      "observedSha256": "b2df895833783039f6e2f6314cc90e6ead5358c22ed99a0ab390044a548137a2"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 1242106,
+      "observedSha256": "9d2f39a00636f72e146aa3e36b578eeabde04126ba0fd8319911e050991e4869"
+    }
+  ]
+}

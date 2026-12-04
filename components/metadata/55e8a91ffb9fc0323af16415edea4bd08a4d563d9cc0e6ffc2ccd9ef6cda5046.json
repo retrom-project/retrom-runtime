@@ -1,0 +1,23 @@
+{
+  "adapterAbi": "wasm4-state-v1",
+  "assets": [
+    {
+      "filename": "wasm4-retrom.mjs",
+      "observedSha256": "dba11c36c0d8d818e0e7551c31cee19b773942aefffffeae41426ea2db55cce5",
+      "sizeBytes": 60451
+    },
+    {
+      "filename": "LICENSE.txt",
+      "observedSha256": "57dece2bb0324db24532eba37aa2f9103e2f7f96bfbfea535358bf66ba5a1f1b",
+      "sizeBytes": 725
+    }
+  ],
+  "commit": "0d3efc1de526799844458a12bd2f825d9bc6923f",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/wasm4",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "engine": "ca2600db8de49d0d228ed57dd6c6778fb579a013"
+  },
+  "tag": "retrom-core-gca2600db8de4-r1"
+}

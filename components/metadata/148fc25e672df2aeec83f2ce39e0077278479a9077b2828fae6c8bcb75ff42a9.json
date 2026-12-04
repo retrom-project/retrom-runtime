@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-picodrive",
+  "archive": {
+    "name": "emulatorjs-core-picodrive.7z",
+    "format": "7z",
+    "sizeBytes": 1036790,
+    "sha256": "b5c66dd7fc397d4255dfb783fe0f5fc914fa8620b87608fed9257bc31fe3be66"
+  },
+  "files": [
+    {
+      "path": "data/cores/picodrive-wasm.data",
+      "sha256": "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861",
+      "sizeBytes": 1034483
+    },
+    {
+      "path": "data/cores/reports/picodrive.json",
+      "sha256": "2b09f29e095a003c15abf8e5bdfb0eaca96d6c6121183b3bd92ed85e860918d3",
+      "sizeBytes": 123
+    },
+    {
+      "path": "licenses/cores/picodrive/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/picodrive/core.json",
+      "sha256": "b333d1de1494772acdb017d28c381f65b08569fc503addb4a2f82534ef3a0ab4",
+      "sizeBytes": 270
+    },
+    {
+      "path": "licenses/cores/picodrive/license.txt",
+      "sha256": "a36c54a119673c1b40233f55ff23c39042f35c3e798ce78aafba5d6bd9c19de4",
+      "sizeBytes": 1702
+    },
+    {
+      "path": "licenses/cores/picodrive/PROVENANCE.json",
+      "sha256": "b35b07911ee62719f954292a89ad30544df3c4e5a6b345a1a4116f5d31fa4289",
+      "sizeBytes": 1211
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/picodrive-wasm.data",
+        "sizeBytes": 1034483,
+        "sha256": "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/picodrive-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/picodrive.json",
+        "sizeBytes": 123,
+        "sha256": "2b09f29e095a003c15abf8e5bdfb0eaca96d6c6121183b3bd92ed85e860918d3",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/picodrive.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/picodrive",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

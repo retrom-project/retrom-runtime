@@ -1,0 +1,20 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "vice_xvic-wasm.data",
+      "observedSha256": "8d77779568ff9ac2fe46f11ad6f37e39cc6be44dae337e0fb8cda4f29f283a49",
+      "sizeBytes": 1400563
+    },
+    {
+      "filename": "COPYING",
+      "observedSha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+      "sizeBytes": 17989
+    }
+  ],
+  "commit": "515d625643e4b0fbc30f3ab185daab0e43331dd9",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/vice-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g1b4309f4d56d-r1"
+}

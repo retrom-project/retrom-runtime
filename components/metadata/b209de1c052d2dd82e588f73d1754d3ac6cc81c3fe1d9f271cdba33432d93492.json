@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "ethornell-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.100.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "e35ca3073bc378b00947fc9202fe29bcfec3c9d0",
+  "files": [
+    {
+      "filename": "ethornell.mjs",
+      "sha256": "a095009f89255e404eb1b45705d7ba37e84b3912eddeb820f2298bf92c7dc504",
+      "sizeBytes": 6424
+    },
+    {
+      "filename": "ethornell-worker.mjs",
+      "sha256": "7783c2420eda5cae30992b1ee689f02567441d76f6a0f36161c291e65b5030c6",
+      "sizeBytes": 44120
+    },
+    {
+      "filename": "ethornell_bg.wasm",
+      "sha256": "37f6516ae9023543f7fb14d1b0d3d3563b3d3c2c82d14cf847d5a44db7bd745d",
+      "sizeBytes": 14316261
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "fbddeac9b96851a4ab64c47e7e6aaa2a8da843b15fec6897065e125ed708e57c",
+      "sizeBytes": 1545
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE-MPL-2.0",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "4caec6124f359e16b66e81f7545d9975d314df28125e26f28ac1ad52cdca8934",
+      "sizeBytes": 429394
+    }
+  ],
+  "repository": "https://github.com/retrom-project/ethornell-rs",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "ethornell-source.tar.gz",
+    "sha256": "bf711ffecadf5cb05d9d5d76e522697ba9f2ea21cedc34dc2096b767fcddbf48",
+    "sizeBytes": 19795385
+  },
+  "sourceCommits": {
+    "engine": "0b870c3574edf8c1850f90c989b79cd72bb0b38b"
+  },
+  "sourceTreeSha256": "4b09179fac071a874a30f5e2663775f0371fd8173d107466501cc25945cc1312",
+  "tag": "retrom-core-g0b870c3574ed-r1"
+}

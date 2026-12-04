@@ -1,0 +1,599 @@
+{
+  "adapterAbi": "retrom-mame-dylink-v1",
+  "archive": {
+    "filename": "mame-current-assets.zip",
+    "files": [
+      "LICENSES.txt",
+      "mame-acorn.wasm",
+      "mame-apple.wasm",
+      "mame-arcade.xml",
+      "mame-arcade_acorn.wasm",
+      "mame-arcade_alliedleisure.wasm",
+      "mame-arcade_alpha.wasm",
+      "mame-arcade_arcadia.wasm",
+      "mame-arcade_atari.wasm",
+      "mame-arcade_atlus.wasm",
+      "mame-arcade_bally.wasm",
+      "mame-arcade_bmc.wasm",
+      "mame-arcade_capcom.wasm",
+      "mame-arcade_cinematronics.wasm",
+      "mame-arcade_comad.wasm",
+      "mame-arcade_dataeast.wasm",
+      "mame-arcade_ddr.wasm",
+      "mame-arcade_dec.wasm",
+      "mame-arcade_dgrm.wasm",
+      "mame-arcade_dooyong.wasm",
+      "mame-arcade_dynax.wasm",
+      "mame-arcade_edevices.wasm",
+      "mame-arcade_eolith.wasm",
+      "mame-arcade_excellent.wasm",
+      "mame-arcade_exidy.wasm",
+      "mame-arcade_f32.wasm",
+      "mame-arcade_fuuki.wasm",
+      "mame-arcade_gaelco.wasm",
+      "mame-arcade_galaxian.wasm",
+      "mame-arcade_gametron.wasm",
+      "mame-arcade_gottlieb.wasm",
+      "mame-arcade_ice.wasm",
+      "mame-arcade_igs.wasm",
+      "mame-arcade_irem.wasm",
+      "mame-arcade_itech.wasm",
+      "mame-arcade_jaleco.wasm",
+      "mame-arcade_kaneko.wasm",
+      "mame-arcade_konami.wasm",
+      "mame-arcade_meadows.wasm",
+      "mame-arcade_metro.wasm",
+      "mame-arcade_midcoin.wasm",
+      "mame-arcade_midw8080.wasm",
+      "mame-arcade_misc.wasm",
+      "mame-arcade_model2.wasm",
+      "mame-arcade_modelracing.wasm",
+      "mame-arcade_namco.wasm",
+      "mame-arcade_nasco.wasm",
+      "mame-arcade_nichibutsu.wasm",
+      "mame-arcade_nintendo.wasm",
+      "mame-arcade_nix.wasm",
+      "mame-arcade_nmk.wasm",
+      "mame-arcade_novag.wasm",
+      "mame-arcade_olympia.wasm",
+      "mame-arcade_omori.wasm",
+      "mame-arcade_orca.wasm",
+      "mame-arcade_pacific.wasm",
+      "mame-arcade_phoenix.wasm",
+      "mame-arcade_playmark.wasm",
+      "mame-arcade_promat.wasm",
+      "mame-arcade_psikyo.wasm",
+      "mame-arcade_ramtek.wasm",
+      "mame-arcade_rare.wasm",
+      "mame-arcade_sanritsu.wasm",
+      "mame-arcade_sega.wasm",
+      "mame-arcade_seibu.wasm",
+      "mame-arcade_seta.wasm",
+      "mame-arcade_sigma.wasm",
+      "mame-arcade_skeleton.wasm",
+      "mame-arcade_snk.wasm",
+      "mame-arcade_sony.wasm",
+      "mame-arcade_stern.wasm",
+      "mame-arcade_suna.wasm",
+      "mame-arcade_sunelectronics.wasm",
+      "mame-arcade_taito.wasm",
+      "mame-arcade_tatsumi.wasm",
+      "mame-arcade_tch.wasm",
+      "mame-arcade_tecfri.wasm",
+      "mame-arcade_technos.wasm",
+      "mame-arcade_tecmo.wasm",
+      "mame-arcade_toaplan.wasm",
+      "mame-arcade_unico.wasm",
+      "mame-arcade_universal.wasm",
+      "mame-arcade_upl.wasm",
+      "mame-arcade_valadon.wasm",
+      "mame-arcade_videogames.wasm",
+      "mame-arcade_vsystem.wasm",
+      "mame-arcade_williams.wasm",
+      "mame-arcade_yachiyo.wasm",
+      "mame-arcade_yunsung.wasm",
+      "mame-arcade_zaccaria.wasm",
+      "mame-build.json",
+      "mame-coleco.wasm",
+      "mame-common.mjs",
+      "mame-common.wasm",
+      "mame-pacman.wasm",
+      "mame-sg1000.wasm",
+      "mame-vintage.wasm"
+    ],
+    "format": "zip",
+    "sha256": "4d4c8bf45d657b91c033c99c1b507350aa9bd82db81135a1a0a00b1607cde887",
+    "sizeBytes": 34318652
+  },
+  "commit": "1d46caba340f54bb7241e93a6d74033385a7cd83",
+  "files": [
+    {
+      "filename": "LICENSES.txt",
+      "sha256": "31ce5e003aef3eeea725309dcd625b453277a3292732269e9ec63d03667774c3",
+      "sizeBytes": 421554
+    },
+    {
+      "filename": "mame-acorn.wasm",
+      "sha256": "f97dee14d39193e65922518b58028565d6cb58950ddb416cd584f269372b5297",
+      "sizeBytes": 809646
+    },
+    {
+      "filename": "mame-apple.wasm",
+      "sha256": "731fa09e87200b216332e7d5401faea2432a3b8186619918dc0fed67ede050a0",
+      "sizeBytes": 2048159
+    },
+    {
+      "filename": "mame-arcade.xml",
+      "sha256": "0da3eec9b9f761c7c2019ac53c3223af5e4bedaf9923a066be5eb87a099158ef",
+      "sizeBytes": 35705378
+    },
+    {
+      "filename": "mame-arcade_acorn.wasm",
+      "sha256": "b31a2887cf91bdab46a88050f591f0d7ff8409dc4a96dd168d4d87b4c2fa1337",
+      "sizeBytes": 122463
+    },
+    {
+      "filename": "mame-arcade_alliedleisure.wasm",
+      "sha256": "491f7de72437ef3bc59dfde2788ac78f98c1111291ac81678140fe31b13b9449",
+      "sizeBytes": 148147
+    },
+    {
+      "filename": "mame-arcade_alpha.wasm",
+      "sha256": "263f82cdd5906e05cca3f1925b0b3670443aebc30fd1490f29cdb64ff97c549c",
+      "sizeBytes": 610591
+    },
+    {
+      "filename": "mame-arcade_arcadia.wasm",
+      "sha256": "d675a2acc1bccec368596f75c3bfdafad0465dfb721dc0640aae1e8212d77069",
+      "sizeBytes": 83493
+    },
+    {
+      "filename": "mame-arcade_atari.wasm",
+      "sha256": "ed5af3b4587fec8c286737cc03edd17bc4651d5f22360b185f397a1727876c83",
+      "sizeBytes": 4018033
+    },
+    {
+      "filename": "mame-arcade_atlus.wasm",
+      "sha256": "b01e60ae265a6b7941c569af6e393ee4706bab23c99d392a0fc938dd53094289",
+      "sizeBytes": 340308
+    },
+    {
+      "filename": "mame-arcade_bally.wasm",
+      "sha256": "048e3d2d50cae29d54ab5c64a80e3839185ca41cc62da36c2e16f1c9a2026f11",
+      "sizeBytes": 939475
+    },
+    {
+      "filename": "mame-arcade_bmc.wasm",
+      "sha256": "7e41d1512714968ffd1dbe6f020bec8d1469c575b861574af1a21fc30e6a3f34",
+      "sizeBytes": 50089
+    },
+    {
+      "filename": "mame-arcade_capcom.wasm",
+      "sha256": "e4b0b3944557af178f306f00420741b575e6252d2a50949c862317512cfb1e87",
+      "sizeBytes": 2721071
+    },
+    {
+      "filename": "mame-arcade_cinematronics.wasm",
+      "sha256": "12ac876964b3d6003ed761938bfd2552a6230ee4e9a8e4626d6aaf42d3b64bec",
+      "sizeBytes": 2575486
+    },
+    {
+      "filename": "mame-arcade_comad.wasm",
+      "sha256": "05dd4a49dc447573a4a5edb7ed8c6ea914f8a00d12ff2ed6a2eb2114bdcbcda7",
+      "sizeBytes": 74481
+    },
+    {
+      "filename": "mame-arcade_dataeast.wasm",
+      "sha256": "4806d97f3bb78ef22337e8b8a28c64e56f69de36c27ef58a2688c2d4812d9dda",
+      "sizeBytes": 3045820
+    },
+    {
+      "filename": "mame-arcade_ddr.wasm",
+      "sha256": "a999cb86fba24d49cc96a73a3b08c7d8c0e3b797116d28d7bfd216c8ecb8ce6b",
+      "sizeBytes": 44915
+    },
+    {
+      "filename": "mame-arcade_dec.wasm",
+      "sha256": "3ff7a90aff4ca4d1fb98f574070976c4dc37c9afc5c6a900743e6ae1d95bfe2a",
+      "sizeBytes": 211717
+    },
+    {
+      "filename": "mame-arcade_dgrm.wasm",
+      "sha256": "cdb65fe3b955fe6e0c6af9aa6c8b0614720b8eb8f2ea72930773ea292e559a96",
+      "sizeBytes": 39318
+    },
+    {
+      "filename": "mame-arcade_dooyong.wasm",
+      "sha256": "4509acdd3e7efb1390d1e55be20438e6c14b0e09f8057bf4263bd40200027a80",
+      "sizeBytes": 187990
+    },
+    {
+      "filename": "mame-arcade_dynax.wasm",
+      "sha256": "4a2643789ae105333682d8da85a9ddea34f3e62d8b6673f58ae03fe69a811f93",
+      "sizeBytes": 1194223
+    },
+    {
+      "filename": "mame-arcade_edevices.wasm",
+      "sha256": "2d82308190635a7a92e7a17d5d38607525110844685cdfea8f9bad1e45bfbc01",
+      "sizeBytes": 184984
+    },
+    {
+      "filename": "mame-arcade_eolith.wasm",
+      "sha256": "f31699cf8e11adddd97d68a3ba0f039083a9576ce7572d0ec0ef8eb2db8cfb20",
+      "sizeBytes": 202487
+    },
+    {
+      "filename": "mame-arcade_excellent.wasm",
+      "sha256": "cb6d1178baad31655f57f390a3d9fd220f5a6c7a12ad3f04e4d25924ddc1555b",
+      "sizeBytes": 85644
+    },
+    {
+      "filename": "mame-arcade_exidy.wasm",
+      "sha256": "ddbd524a978bc9c24dfa834f7846b7b7e93bb522199109dc8c2689028b6124ba",
+      "sizeBytes": 846691
+    },
+    {
+      "filename": "mame-arcade_f32.wasm",
+      "sha256": "6712e9f97e491f016151aefc724f066973085c578abd4825736e61eef4541d70",
+      "sizeBytes": 65712
+    },
+    {
+      "filename": "mame-arcade_fuuki.wasm",
+      "sha256": "6f195e43aa5afac25424661c39a674c8a3656a47803f5f30ce1a06f29bf02951",
+      "sizeBytes": 113811
+    },
+    {
+      "filename": "mame-arcade_gaelco.wasm",
+      "sha256": "fb2358000165612a857d7b1b046e4f7d7459f51c8243b31b1f03db9562ed68b9",
+      "sizeBytes": 690776
+    },
+    {
+      "filename": "mame-arcade_galaxian.wasm",
+      "sha256": "2e22d26f5c8fbf0702d514b918d5393d9943475a2c0e3a2bd719ca717ae86c42",
+      "sizeBytes": 1387264
+    },
+    {
+      "filename": "mame-arcade_gametron.wasm",
+      "sha256": "8eea51164f627cd18cc396a700fbdadee1c109f04ff0f686cac857fcb4962e73",
+      "sizeBytes": 50658
+    },
+    {
+      "filename": "mame-arcade_gottlieb.wasm",
+      "sha256": "b3cfae3a030de2c951265d532207a0abae019e2071214fe22554ecb40dc26f4b",
+      "sizeBytes": 276906
+    },
+    {
+      "filename": "mame-arcade_ice.wasm",
+      "sha256": "7f209799df60a7bd0f976fabab134a77c63964666c5056efc1005845dd611e97",
+      "sizeBytes": 87658
+    },
+    {
+      "filename": "mame-arcade_igs.wasm",
+      "sha256": "23998cf94568880a4d6a62849e8f7186ef2155891a2d0034a5b96a65852f7faa",
+      "sizeBytes": 1000673
+    },
+    {
+      "filename": "mame-arcade_irem.wasm",
+      "sha256": "76ccb3203102a74977dfd0d15cb047e722ea23850b393d2ba0f8c67f5f806965",
+      "sizeBytes": 1195710
+    },
+    {
+      "filename": "mame-arcade_itech.wasm",
+      "sha256": "1484342af153f4995bd69a761cc7506763d81f77f811a0048263bb10600cda94",
+      "sizeBytes": 546115
+    },
+    {
+      "filename": "mame-arcade_jaleco.wasm",
+      "sha256": "908d5959e36890c35a9be2248137fe890fed6eab91e5a922671d5bd1f8dc9ca0",
+      "sizeBytes": 1372348
+    },
+    {
+      "filename": "mame-arcade_kaneko.wasm",
+      "sha256": "3bdd7e31846c16f61928e93215fd838de24bfd4c4d2932021c6342f50e473ca5",
+      "sizeBytes": 902137
+    },
+    {
+      "filename": "mame-arcade_konami.wasm",
+      "sha256": "a8f367b4b16788225c48fcf400dd78bccd0fef217e97f934013dac7c0240f650",
+      "sizeBytes": 4771610
+    },
+    {
+      "filename": "mame-arcade_meadows.wasm",
+      "sha256": "794731506220aa4c5961c732b436298d25d513a5a7107d0fc650d87c9a9d4459",
+      "sizeBytes": 74016
+    },
+    {
+      "filename": "mame-arcade_metro.wasm",
+      "sha256": "745effcaf00c2d8d852deaeb05b394ebe5679cc306a8afc57f9e1d1657af0e33",
+      "sizeBytes": 451131
+    },
+    {
+      "filename": "mame-arcade_midcoin.wasm",
+      "sha256": "446f30b9c8eb486f25f79ba3c2cc5ef51cbf3d1a7a77f2c5ad85b05bde48ffde",
+      "sizeBytes": 41347
+    },
+    {
+      "filename": "mame-arcade_midw8080.wasm",
+      "sha256": "8c7bec83b4e683aed27c30ffa2f0d52c0902a9a3f9aeb8432800c09d68bd5974",
+      "sizeBytes": 1118632
+    },
+    {
+      "filename": "mame-arcade_misc.wasm",
+      "sha256": "86b4f0b55a9049968d49d22910adaffa1db0e4af2db092d54970bbbc242b0c51",
+      "sizeBytes": 2071310
+    },
+    {
+      "filename": "mame-arcade_model2.wasm",
+      "sha256": "91cbd0e0567933833bccdb83e4687c9b8dbcf30f1829f95d32addee0356b1454",
+      "sizeBytes": 889262
+    },
+    {
+      "filename": "mame-arcade_modelracing.wasm",
+      "sha256": "c852fa90f65d2fad413d820d5f0092b271f5c18a7a8cf2594a42685972fcc75c",
+      "sizeBytes": 190247
+    },
+    {
+      "filename": "mame-arcade_namco.wasm",
+      "sha256": "cd970351fb6ad24da15dcab2d424d5c8c0b986f9744162f013fb684137c8211c",
+      "sizeBytes": 4469224
+    },
+    {
+      "filename": "mame-arcade_nasco.wasm",
+      "sha256": "f861f9668e76b1e1a669c7f1c8a08abe2bcb01cd4ab540344fd10692c09a0aed",
+      "sizeBytes": 61441
+    },
+    {
+      "filename": "mame-arcade_nichibutsu.wasm",
+      "sha256": "7dec96479b7f37a6ee826ae9fb936e87e0846ea2991cc3147c79b511b226b4de",
+      "sizeBytes": 1228642
+    },
+    {
+      "filename": "mame-arcade_nintendo.wasm",
+      "sha256": "cbb281c4b4c48e8951f1db9446d7e7735eaf11da00c82ca73a830151dd944725",
+      "sizeBytes": 1867791
+    },
+    {
+      "filename": "mame-arcade_nix.wasm",
+      "sha256": "5d61104a19691896a15f3ae24496c25c0b7b5cfc69681ccf806dda47abfbf0ef",
+      "sizeBytes": 89074
+    },
+    {
+      "filename": "mame-arcade_nmk.wasm",
+      "sha256": "def78520875c0a21a7f603f197a173bc9924efd7059b73f87b1c726538b2aa9d",
+      "sizeBytes": 584155
+    },
+    {
+      "filename": "mame-arcade_novag.wasm",
+      "sha256": "d6716716a3665edd55ab9be2cd05a350c93b1240f8c00006881a987bfe2f8478",
+      "sizeBytes": 71549
+    },
+    {
+      "filename": "mame-arcade_olympia.wasm",
+      "sha256": "4a6610a146fdc70f5e4983e7bfcb7739f9acf4c39a494720ff1a45a05023f30f",
+      "sizeBytes": 60373
+    },
+    {
+      "filename": "mame-arcade_omori.wasm",
+      "sha256": "586df1d2cd2bfc0d3f3c44901f102e8ae09e3058760480506852e22d794f4a13",
+      "sizeBytes": 68067
+    },
+    {
+      "filename": "mame-arcade_orca.wasm",
+      "sha256": "38c38dfc8eeb65e2803e3ea9cf53e7c189852322a5b42ecda1e731bc5c1599b9",
+      "sizeBytes": 265159
+    },
+    {
+      "filename": "mame-arcade_pacific.wasm",
+      "sha256": "74cef6e83019f96ae65d2accbdd80b099afe8203a036cafb9ba472aca5f05afd",
+      "sizeBytes": 89227
+    },
+    {
+      "filename": "mame-arcade_phoenix.wasm",
+      "sha256": "c99f83449668a79e8ac3436f306c486323a12a83942673d90b6946fef6e6e4c8",
+      "sizeBytes": 245510
+    },
+    {
+      "filename": "mame-arcade_playmark.wasm",
+      "sha256": "5394988d05c9c3a97a15e9b6aa3412df75c31d9112804effb9a24c8c93879013",
+      "sizeBytes": 216341
+    },
+    {
+      "filename": "mame-arcade_promat.wasm",
+      "sha256": "3fac5562ec837a88edfc0b6843eee85f425b604eebf566266d9956dfb123884d",
+      "sizeBytes": 53009
+    },
+    {
+      "filename": "mame-arcade_psikyo.wasm",
+      "sha256": "ea3b78e5e61ba320221e12fbffa72a74610e10a6472c50110cda9dd3c7469d8a",
+      "sizeBytes": 254669
+    },
+    {
+      "filename": "mame-arcade_ramtek.wasm",
+      "sha256": "b337cceffd30f0bda0814c7d831e6b947bbd15b1517f8867981e3d157dd77236",
+      "sizeBytes": 202996
+    },
+    {
+      "filename": "mame-arcade_rare.wasm",
+      "sha256": "281066a98760f0316528c62474655eea10e1255f8b65899cb093cd40c4ffef32",
+      "sizeBytes": 160808
+    },
+    {
+      "filename": "mame-arcade_sanritsu.wasm",
+      "sha256": "d547b6a545de283ad12f61263248e069f2f11553fe4f3c0b5cff2a9e489e0507",
+      "sizeBytes": 236422
+    },
+    {
+      "filename": "mame-arcade_sega.wasm",
+      "sha256": "1150ff67bd564caa51ca03efe9d8e1616f3b4ccc253ffe57f7350390f74721bb",
+      "sizeBytes": 6675096
+    },
+    {
+      "filename": "mame-arcade_seibu.wasm",
+      "sha256": "625a78ebe873df3e6a90b017a4053ebf43a4f715ae02a9341706aed5afb6389b",
+      "sizeBytes": 990026
+    },
+    {
+      "filename": "mame-arcade_seta.wasm",
+      "sha256": "3a2b4c01536bca8a170ef577d9edd4125fdf30314dc63e267fe23a0548976f7d",
+      "sizeBytes": 1266310
+    },
+    {
+      "filename": "mame-arcade_sigma.wasm",
+      "sha256": "97e454a43fa0db9ae4f1d7d35c417cb7e7573e9d9e22a48d6c96c5798541c661",
+      "sizeBytes": 120712
+    },
+    {
+      "filename": "mame-arcade_skeleton.wasm",
+      "sha256": "e86bac7339875663a2e9bb40b83322998b976f2c13cdd51bdedbe5fbeff7996f",
+      "sizeBytes": 78123
+    },
+    {
+      "filename": "mame-arcade_snk.wasm",
+      "sha256": "97df522432112d818d4d39b91a1d5222294d285ad36928388187e06ddda5f93a",
+      "sizeBytes": 2898911
+    },
+    {
+      "filename": "mame-arcade_sony.wasm",
+      "sha256": "3ad72a460de1f6d9572bcf10dfaa9f9d1d12d19cd9322fafe36c17cd9e18e85a",
+      "sizeBytes": 661776
+    },
+    {
+      "filename": "mame-arcade_stern.wasm",
+      "sha256": "1f6e171cfc274dab591055681607c5c5e5c4895c0f615cbe768cc554fb87f25d",
+      "sizeBytes": 234591
+    },
+    {
+      "filename": "mame-arcade_suna.wasm",
+      "sha256": "c2fe4e5091429edf110f2da95c3514723d42e3d75482817bb08a6c0a001c4525",
+      "sizeBytes": 235995
+    },
+    {
+      "filename": "mame-arcade_sunelectronics.wasm",
+      "sha256": "74776d132ae0962c363c1634835bea2c73dda38f060b08d2be0a1068dd0c144c",
+      "sizeBytes": 277503
+    },
+    {
+      "filename": "mame-arcade_taito.wasm",
+      "sha256": "28257a0997828b7e4d1ecfbff64f0a1fe586ffb378a5d4c69301c103404ecabf",
+      "sizeBytes": 4638693
+    },
+    {
+      "filename": "mame-arcade_tatsumi.wasm",
+      "sha256": "cabe4dd9c47da09148f47273c50cfb15a1b99450a58a791af76e1cbf1ad02ad8",
+      "sizeBytes": 178229
+    },
+    {
+      "filename": "mame-arcade_tch.wasm",
+      "sha256": "2e8725a92a049a30f5cfb0868d0e19232869a570ca9ea7f832a3659d1e265517",
+      "sizeBytes": 130302
+    },
+    {
+      "filename": "mame-arcade_tecfri.wasm",
+      "sha256": "a6056d55b5b703ef800b21cab8675fb10dba54b9bfb5147e4869608eefdfadfe",
+      "sizeBytes": 164761
+    },
+    {
+      "filename": "mame-arcade_technos.wasm",
+      "sha256": "7e1345ee6af31c719de4c097d4b085d92f45a8f5f974b28ca2fb722d5b4ccd0a",
+      "sizeBytes": 626513
+    },
+    {
+      "filename": "mame-arcade_tecmo.wasm",
+      "sha256": "7967023bf04ab1c770c724ec9761a278112d12af32e00e09267c8db4d8c3268b",
+      "sizeBytes": 531152
+    },
+    {
+      "filename": "mame-arcade_toaplan.wasm",
+      "sha256": "5131f719387f66940c2fddc2b3fe061f8cd5870072ae6abaf5c97910c7d56e42",
+      "sizeBytes": 884144
+    },
+    {
+      "filename": "mame-arcade_unico.wasm",
+      "sha256": "170439794643a71e7c612e2103ca3fd71924ec45cf76e35084cff6a98b1cc53f",
+      "sizeBytes": 134264
+    },
+    {
+      "filename": "mame-arcade_universal.wasm",
+      "sha256": "7409b0e88e37767e5b13aa4728b7ead8a779751c8e8fa016377fdff17321f956",
+      "sizeBytes": 434165
+    },
+    {
+      "filename": "mame-arcade_upl.wasm",
+      "sha256": "c1e1a9a97d06629144572e86f5635f87912f8d6ade991af4350d04535f3c0e84",
+      "sizeBytes": 195540
+    },
+    {
+      "filename": "mame-arcade_valadon.wasm",
+      "sha256": "2348dd4565ee48a96301306f18afb42d7da6809299c2dfb2a52839b504108bb5",
+      "sizeBytes": 135494
+    },
+    {
+      "filename": "mame-arcade_videogames.wasm",
+      "sha256": "6fceec8ec49c55d6a809654047501aed805167a5c9a754faf899ccd8fa7fa1b1",
+      "sizeBytes": 295677
+    },
+    {
+      "filename": "mame-arcade_vsystem.wasm",
+      "sha256": "ec5357735e58cf6e1d85834b08bc5a548e72927eecb4e9ce9a4c3d55968712e4",
+      "sizeBytes": 748091
+    },
+    {
+      "filename": "mame-arcade_williams.wasm",
+      "sha256": "5bcb04c262a5a9835d10715756ad1b84b881acc64ab566e53e87b77395712860",
+      "sizeBytes": 2014346
+    },
+    {
+      "filename": "mame-arcade_yachiyo.wasm",
+      "sha256": "715d486a0b9425b5f98f6a0f69c649b0f3c38566cef3b4ef5c6cacc83526353a",
+      "sizeBytes": 38276
+    },
+    {
+      "filename": "mame-arcade_yunsung.wasm",
+      "sha256": "847680bca715fad8c1b13817bc79620b762cd8522478068a9e83a62ed30e3ba3",
+      "sizeBytes": 150519
+    },
+    {
+      "filename": "mame-arcade_zaccaria.wasm",
+      "sha256": "ca8e173d94febf7f58bbc7d26fdb34ddc8806ba0987c63ba332898d81be493f0",
+      "sizeBytes": 253662
+    },
+    {
+      "filename": "mame-build.json",
+      "sha256": "e68b1492c7c1ca37e80791735bdc59f2f764180305057f4cf2a2f752294c49f3",
+      "sizeBytes": 236132
+    },
+    {
+      "filename": "mame-coleco.wasm",
+      "sha256": "c21b17ac204c56d7209e4d1e28f9150a614928e4c8951b1fcafbc8da24b24e1b",
+      "sizeBytes": 130828
+    },
+    {
+      "filename": "mame-common.mjs",
+      "sha256": "4930321b164f3feb4d949dc8c59132472897d53a8f27d32fd9289a5e92c4c047",
+      "sizeBytes": 2140208
+    },
+    {
+      "filename": "mame-common.wasm",
+      "sha256": "e78c5825e1fa4084e8fd0c5beb602eef43d80e3ba72309c7902c3d435fbb13b1",
+      "sizeBytes": 132627983
+    },
+    {
+      "filename": "mame-pacman.wasm",
+      "sha256": "8e6b45b9265ea6b816a814ef70eaddb0f82ff85f6c61453d6ac6b0de42b41205",
+      "sizeBytes": 454510
+    },
+    {
+      "filename": "mame-sg1000.wasm",
+      "sha256": "945b82fceb0ea127ac786f26f313253763609d5a9afaa801473ee2ecfe66ae7c",
+      "sizeBytes": 717212
+    },
+    {
+      "filename": "mame-vintage.wasm",
+      "sha256": "2d675dd4ff289b45a2ce20e4318e6aa2bd3beb3baa6a9670ee130be8bc112834",
+      "sizeBytes": 43142
+    }
+  ],
+  "repository": "https://github.com/retrom-project/mame",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gf65d5ba9bc42-r6"
+}

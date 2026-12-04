@@ -52,7 +52,7 @@
     "release:build": "npm run build && node scripts/build-distribution.mjs",
     "distribution:check": "node scripts/check-distribution.mjs",
     "components:check": "node scripts/components.mjs check",
-    "components:update": "node scripts/components.mjs update",
+    "components:update": "npm run build && node scripts/components.mjs update",
     "components:verify": "node scripts/components.mjs verify",
     "content-io:preflight": "node scripts/content-io/preflight.mjs",
     "content-io:inventory": "node scripts/content-io/inventory.mjs",

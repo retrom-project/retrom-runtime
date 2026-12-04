@@ -1,0 +1,69 @@
+{
+  "adapterAbi": "cmvs-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.15.0",
+    "rust": "1.91.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "4e879036e7b4c889f070b94d330d67631bfa6892",
+  "files": [
+    {
+      "filename": "cmvs.mjs",
+      "sha256": "482376e516b996dbc0bef697eab881edc1a6bfac996984fb270f146085b45cd1",
+      "sizeBytes": 9942
+    },
+    {
+      "filename": "cmvs-worker.mjs",
+      "sha256": "da48cdd90d845fbc56aa61c7a1ffde53cb6970355b49f6e10cde63b044aa34e6",
+      "sizeBytes": 82397
+    },
+    {
+      "filename": "cmvs_bg.wasm",
+      "sha256": "865660f2004754f2ebad4a30b2c4dae279869aacd0d9a86b16091af453a0895e",
+      "sizeBytes": 7315619
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "9206a7ea62be3518289fce44e8e512bb78cfe133147afe71e5d5e25cdb3d3dfc",
+      "sizeBytes": 1299
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE-MIT",
+      "sha256": "f0cf21d70e25c1e152b08d0897ca57eff20e84a9f2af62f6064ed46727d2c26a",
+      "sizeBytes": 1063
+    },
+    {
+      "filename": "LICENSE-APACHE",
+      "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+      "sizeBytes": 10860
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "445fd2b6c24b7174c35e6c5307f79ce9826e5cf0ebc707ae10d1478699c97ed1",
+      "sizeBytes": 1540
+    }
+  ],
+  "repository": "https://github.com/retrom-project/cmvs-rs",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "cmvs-source.tar.gz",
+    "sha256": "cfdb08810f5c83ba1030f0178846464e06e5facb74a0cd074eebb0a0f0f6c016",
+    "sizeBytes": 2469998
+  },
+  "sourceCommits": {
+    "engine": "dae2df5a453807eb7127d5af149ab5ede7190159"
+  },
+  "sourceTreeSha256": "25969df5096d45d7c777ee6af38bcf8591922080c106b6a3beff555d0a29e6b0",
+  "tag": "retrom-core-gdae2df5a4538-r1"
+}

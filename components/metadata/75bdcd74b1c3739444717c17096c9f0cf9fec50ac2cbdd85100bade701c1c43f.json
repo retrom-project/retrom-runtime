@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "d3e6751646e0d830d9492a061089bdc1d7fad427f3a2e42dc3a0af2b350d405b",
+      "sizeBytes": 17979
+    },
+    {
+      "filename": "parallel_n64-wasm.data",
+      "observedSha256": "6cf2e3eecdf91429bbf4d2b29718d1158fe6a4251bfa11263a1e05c786ad07c8",
+      "sizeBytes": 1039770
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "b6d055fb7391738b8e301165a30d3e28d7d9b4e363978586db7554d12984c16c",
+      "sizeBytes": 5066880
+    }
+  ],
+  "commit": "e22e9ab6c92a70cf076e9a3735fc184db60bb4f7",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/parallel-n64",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g56f4daf8ec9b-r1"
+}

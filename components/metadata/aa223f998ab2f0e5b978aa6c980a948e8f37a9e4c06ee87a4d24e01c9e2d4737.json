@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/Ardens",
+  "tag": "retrom-core-g661a7dd4febc-r1",
+  "commit": "b5ee943418e1455b8ac96ff17ccacec12fa63bf2",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 36215,
+      "observedSha256": "acd6cffe274f016e4b81a1272f2b7549422ae6593013b9187db82066e583cf71"
+    },
+    {
+      "filename": "ardens-wasm.data",
+      "sizeBytes": 965293,
+      "observedSha256": "1b883e1a62ae706dfaef7ab3156bf9c025ed65d65f9502fecb1a1e1c225899e7"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 25780219,
+      "observedSha256": "e20fc6a9eb405d37ebf675f6562e9a724d591f143addd356839213803b01886a"
+    }
+  ]
+}

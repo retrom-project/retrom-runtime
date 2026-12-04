@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/libretro-atari800",
+  "tag": "retrom-core-g4e7fbc73765c-r1",
+  "commit": "15e9b2da90fec9f7c70eb31928d337d583b94209",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 53158,
+      "observedSha256": "bb406c721ea7fb3974f0a2bcbc88a38123c15ed5abedf91032c0267633fc56a1"
+    },
+    {
+      "filename": "atari800-wasm.data",
+      "sizeBytes": 996285,
+      "observedSha256": "6bb6df1de70f4b71e3b382a0a238522b6d0fe7bb860c7e8e8292f055ed46fda5"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 1990481,
+      "observedSha256": "78aab50492e51184a6fc9321b58be15b5447211bd89620ee4ba79220e921d841"
+    }
+  ]
+}

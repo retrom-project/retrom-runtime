@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "rfvp-host-v1",
+  "build": {
+    "esbuild": "0.25.12",
+    "node": "24.22.1",
+    "rust": "1.91.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "fdf64e02e2d7ba2dc298b490c58664eaccd73ffd",
+  "files": [
+    {
+      "filename": "rfvp.mjs",
+      "sha256": "32de54fc7ca387255a99b54488ebc28c3f1107e574538f5da114c6c83ead898c",
+      "sizeBytes": 7445
+    },
+    {
+      "filename": "rfvp-worker.mjs",
+      "sha256": "35a1e3da31265d02d3b1fd0aa835ba89be028e9134b33cddf63594ee911dc4ca",
+      "sizeBytes": 59782
+    },
+    {
+      "filename": "rfvp_bg.wasm",
+      "sha256": "fa7ccf0eddbd13cafd1ac97b8fe0a72573c3770299c4522c02cc4b6e7229deda",
+      "sizeBytes": 5818066
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "4f189a039afb2c2550c2aecf941ee20e5a85874779b134a742dc0454f2010e94",
+      "sizeBytes": 1294
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE-MPL-2.0",
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "sizeBytes": 16725
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "d0c4a3d019beec227d21726fb9c68b1c2ecf5459dc1536f6842213bc37ee4e95",
+      "sizeBytes": 20505
+    }
+  ],
+  "repository": "https://github.com/retrom-project/rfvp",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "rfvp-source.tar.gz",
+    "sha256": "2db950e760124b47cc995ec67673150c5903282d1e1313fd8108a08b65e58d61",
+    "sizeBytes": 1635480
+  },
+  "sourceCommits": {
+    "engine": "1f0c2795f26e3a7d705980f7de2a8891a513281c"
+  },
+  "sourceTreeSha256": "e2dde28a7eb3cf8daacbdd88132eaf2e7d894185226b56d3fa2dae2d430c4a7c",
+  "tag": "retrom-core-g1f0c2795f26e-r1"
+}

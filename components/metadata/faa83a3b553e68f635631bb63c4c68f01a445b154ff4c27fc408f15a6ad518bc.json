@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-nestopia",
+  "archive": {
+    "name": "emulatorjs-core-nestopia.7z",
+    "format": "7z",
+    "sizeBytes": 1226486,
+    "sha256": "67670ac82a100fd4462e0a504bb5ba4d758e44b3da65d28b827f352b285ef21d"
+  },
+  "files": [
+    {
+      "path": "data/cores/nestopia-wasm.data",
+      "sha256": "051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375",
+      "sizeBytes": 1219547
+    },
+    {
+      "path": "data/cores/reports/nestopia.json",
+      "sha256": "b85bf8f126f0f0a08ee4fac3e0d358c32da5a5db918b4bee4bd610dd445dc5ef",
+      "sizeBytes": 122
+    },
+    {
+      "path": "licenses/cores/nestopia/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/nestopia/core.json",
+      "sha256": "d81a2ca11de8becac5e4741dd10f276079f88c63eecd5d0a0d0dff2525a26725",
+      "sizeBytes": 233
+    },
+    {
+      "path": "licenses/cores/nestopia/license.txt",
+      "sha256": "df84246204e3c54cd24aebbc23714235f5fc41d754d53b65444a2afbf070130f",
+      "sizeBytes": 15122
+    },
+    {
+      "path": "licenses/cores/nestopia/PROVENANCE.json",
+      "sha256": "4bfd6875437056c6bd13f21c9f5036ed28953b0c2b7230aca1b8d5957fdc9256",
+      "sizeBytes": 1206
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/nestopia-wasm.data",
+        "sizeBytes": 1219547,
+        "sha256": "051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/nestopia-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/nestopia.json",
+        "sizeBytes": 122,
+        "sha256": "b85bf8f126f0f0a08ee4fac3e0d358c32da5a5db918b4bee4bd610dd445dc5ef",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/nestopia.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/nestopia",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

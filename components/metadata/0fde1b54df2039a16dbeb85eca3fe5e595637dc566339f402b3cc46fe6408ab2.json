@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-gearcoleco",
+  "archive": {
+    "name": "emulatorjs-core-gearcoleco.7z",
+    "format": "7z",
+    "sizeBytes": 905219,
+    "sha256": "033fb744d513de855d0f0a8e66534e9212dceada6c41d1b16fbbcab535cc69db"
+  },
+  "files": [
+    {
+      "path": "data/cores/gearcoleco-wasm.data",
+      "sha256": "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606",
+      "sizeBytes": 891907
+    },
+    {
+      "path": "data/cores/reports/gearcoleco.json",
+      "sha256": "6046e0af623369cac4924f521ff74c91c2644fedf4a677f48c9074ea7028e046",
+      "sizeBytes": 124
+    },
+    {
+      "path": "licenses/cores/gearcoleco/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/gearcoleco/core.json",
+      "sha256": "f22f8fc1e3299521063c01d1c6c9812700f51512f228371a06e96e72f63e34d2",
+      "sizeBytes": 246
+    },
+    {
+      "path": "licenses/cores/gearcoleco/license.txt",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sizeBytes": 35149
+    },
+    {
+      "path": "licenses/cores/gearcoleco/PROVENANCE.json",
+      "sha256": "6bcefa444b14a07d9716358690959341bc8a87fcf532beb57b51008a9266b0c0",
+      "sizeBytes": 1215
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/gearcoleco-wasm.data",
+        "sizeBytes": 891907,
+        "sha256": "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/gearcoleco-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/gearcoleco.json",
+        "sizeBytes": 124,
+        "sha256": "6046e0af623369cac4924f521ff74c91c2644fedf4a677f48c9074ea7028e046",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/gearcoleco.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/Gearcoleco",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

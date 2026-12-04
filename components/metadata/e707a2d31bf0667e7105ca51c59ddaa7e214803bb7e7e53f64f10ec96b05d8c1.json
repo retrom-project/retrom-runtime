@@ -1,0 +1,38 @@
+{
+  "adapterAbi": "butterscotch-native-save-v1",
+  "assets": [
+    {
+      "filename": "butterscotch.mjs",
+      "observedSha256": "818f8d6677a292c53fc0b8fb45b00bf16af347adc70d4d330f8ebd0e5f8c9692",
+      "sizeBytes": 127960
+    },
+    {
+      "filename": "butterscotch.wasm",
+      "observedSha256": "4461ff346d8d883ef7f4230a21c8f5fbae4c4185fba24e4b2319a34c29d566c9",
+      "sizeBytes": 2178176
+    },
+    {
+      "filename": "butterscotch-meta.mjs",
+      "observedSha256": "c43d3a667fd33c9ededfea179c11987422371888ebebed6d559f2fea159e7a8c",
+      "sizeBytes": 64908
+    },
+    {
+      "filename": "butterscotch-meta.wasm",
+      "observedSha256": "a73344a4e8e875ea22915c3244b6c8f3047d0e7c8081c9621e75b9adac822cd1",
+      "sizeBytes": 71235
+    },
+    {
+      "filename": "LICENSE",
+      "observedSha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "sizeBytes": 34523
+    }
+  ],
+  "commit": "ac5a72297ebb6c681bedf43a03dce3fb8f49a3e8",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/Butterscotch",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "engine": "0c94bfb05e3cb4b8946a38f8085747035dd37f94"
+  },
+  "tag": "retrom-core-g0c94bfb05e3c-r1"
+}

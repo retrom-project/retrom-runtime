@@ -36,6 +36,7 @@ async function fixture(run) {
 test("native inventory pins exact raw assets, permits own local overrides, and omits unused sources", async () => fixture(async f => {
   const bytes = await f.publish("runtime/example/core.wasm", "wasm");
   await f.publish("runtime/tyranoscript/bridge.js", "own bridge");
+  await f.publish("component-profiles.json", JSON.stringify({schemaVersion: 1, providerId: "retrom-runtime", components: []}));
   f.sources.upstreamReleases.push({id: "example", ...identity, assets: [
     {filename: "core.wasm", output: "runtime/example/core.wasm", sha256: digest(bytes), sizeBytes: bytes.length},
     {filename: "unused.wasm", output: "runtime/example/unused.wasm", sha256: "b".repeat(64), sizeBytes: 1},
@@ -48,6 +49,7 @@ test("native inventory pins exact raw assets, permits own local overrides, and o
   assert.equal(inventory.artifacts[0].format, "raw");
   assert.deepEqual(inventory.files.map(file => [file.path, file.member, file.sha256]), [["assets/example/core.wasm", null, digest(bytes)]]);
   assert.ok(inventory.ownPaths.includes("assets/tyranoscript/bridge.js"));
+  assert.ok(inventory.ownPaths.includes("component-profiles.json"));
 }));
 
 test("native inventory rejects a source digest mismatch even when the bundle is internally valid", async () => fixture(async f => {

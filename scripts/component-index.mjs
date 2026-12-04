@@ -9,6 +9,8 @@ const commit = /^[a-f0-9]{40}$/u;
 const version = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/u;
 const fileKeys = ["artifactId", "mediaType", "member", "path", "sha256", "sizeBytes"];
 const providerIds = ["emulatorjs", "retrom-runtime"];
+const descriptorFormats = new Set(["emulatorjs-component-v1", "retrom-release-assets-v1",
+  "retrom-release-assets-v2", "retrom-release-files-v1"]);
 
 /** Checked-in metadata only: every external final file has one immutable transport source. */
 export function validateComponentIndex(value) {
@@ -31,6 +33,7 @@ export function validateComponentIndex(value) {
 /** Distribution V2 changes transport only; Provider Module/manifest/integrity remain V1. */
 export function validateDistributionManifest(value) {
   try {
+    if (value?.schemaVersion === 3) {return validateReferencedDistribution(value);}
     exact(value, ["artifacts", "providers", "release", "repository", "schemaVersion", "sourceTreeSha256", "tool"]);
     if (value.schemaVersion !== 2 || value.repository !== repository || !digest.test(value.sourceTreeSha256)) {invalid();}
     validateRelease(value.release);
@@ -65,6 +68,49 @@ export function validateDistributionManifest(value) {
   }
 }
 
+/** The public dependency list pins core-owned descriptors; installation details stay in own packages. */
+function validateReferencedDistribution(value) {
+  exact(value, ["components", "providers", "release", "repository", "schemaVersion", "sourceTreeSha256", "tool"]);
+  if (value.repository !== repository || !digest.test(value.sourceTreeSha256)) {invalid();}
+  validateRelease(value.release);
+  validateProviderSet(value.providers);
+  const owned = artifactTable([value.tool, ...value.providers.map(provider => provider.package)], true);
+  if ([...owned.values()].some(artifact => artifact.source.kind !== "runtime")) {invalid();}
+  const components = referencedComponents(value.components);
+  const used = new Set(), versions = new Set();
+  for (const provider of value.providers) {
+    exact(provider, ["bundleSha256", "components", "fileCount", "manifestSha256", "moduleSha256", "package",
+      "providerId", "providerVersion", "unpackedSizeBytes"]);
+    validateProviderHeader(provider);
+    if (!Array.isArray(provider.components) || new Set(provider.components).size !== provider.components.length) {invalid();}
+    for (const id of provider.components) {
+      if (!components.has(id)) {invalid();}
+      used.add(id);
+    }
+    versions.add(provider.providerVersion);
+    if (value.release && `v${provider.providerVersion}` !== value.release.tag) {invalid();}
+  }
+  if (versions.size !== 1 || used.size !== components.size) {invalid();}
+  return value;
+}
+
+function referencedComponents(values) {
+  if (!Array.isArray(values)) {invalid();}
+  const components = new Map();
+  for (const component of values) {
+    exact(component, ["descriptor", "id", "version"]);
+    if (!opaqueId(component.id) || components.has(component.id)) {invalid();}
+    const descriptor = component.descriptor;
+    exact(descriptor, ["format", "sha256", "sizeBytes", "source"]);
+    validateSource(descriptor.source);
+    if (descriptor.source.kind !== "github-release" || component.version !== descriptor.source.tag ||
+      !descriptorFormats.has(descriptor.format) || !digest.test(descriptor.sha256) ||
+      !positiveInteger(descriptor.sizeBytes)) {invalid();}
+    components.set(component.id, component);
+  }
+  return components;
+}
+
 /** No caller-supplied URL can diverge from the locked package or tag asset. */
 export function artifactUrl(artifact, release = null) {
   validateSource(artifact.source, true);
@@ -86,6 +132,27 @@ export function providerIntegrity(files) {
   return {schemaVersion: 1, files: files.filter(file => file.path !== "integrity.json")
     .map(({path, sizeBytes, sha256, mediaType}) => ({path, sizeBytes, sha256, mediaType}))
     .sort((left, right) => compareUtf8(left.path, right.path))};
+}
+
+/** Read the authenticated, canonical installed inventory carried by the Provider itself. */
+export function installedProviderFiles(provider, bytes) {
+  try {
+    const inventory = JSON.parse(Buffer.from(bytes).toString("utf8"));
+    exact(inventory, ["files", "schemaVersion"]);
+    if (inventory.schemaVersion !== 1 || !Array.isArray(inventory.files) || !inventory.files.length) {invalid();}
+    const paths = new Set();
+    for (const file of inventory.files) {
+      exact(file, ["mediaType", "path", "sha256", "sizeBytes"]);
+      if (!safeRelative(file.path) || file.path === "integrity.json" || paths.has(file.path) ||
+        !digest.test(file.sha256) || !Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 0 ||
+        file.mediaType !== providerMediaType(file.path)) {invalid();}
+      paths.add(file.path);
+    }
+    const files = [...inventory.files, {path: "integrity.json", sizeBytes: bytes.length, sha256: sha256(bytes),
+      mediaType: providerMediaType("integrity.json")}];
+    validateProviderIdentity({...provider, files});
+    return files;
+  } catch (cause) {throw new Error("RUNTIME_DISTRIBUTION_INVALID", {cause});}
 }
 
 export function sha256(bytes) {return createHash("sha256").update(bytes).digest("hex");}
@@ -165,9 +232,7 @@ function validateFiles(files, artifacts, used, members) {
 }
 
 function validateProviderIdentity(provider) {
-  if (!version.test(provider.providerVersion) || !positiveInteger(provider.fileCount) ||
-    !positiveInteger(provider.unpackedSizeBytes) || !digest.test(provider.bundleSha256) ||
-    !digest.test(provider.manifestSha256) || !digest.test(provider.moduleSha256)) {invalid();}
+  validateProviderHeader(provider);
   const files = new Map(provider.files.map(file => [file.path, file]));
   for (const path of ["client.mjs", "provider.json", "integrity.json", "provenance.json", "runtime-fingerprints.json"]) {
     if (!files.has(path)) {invalid();}
@@ -177,6 +242,12 @@ function validateProviderIdentity(provider) {
     files.get("integrity.json").sizeBytes !== integrity.byteLength ||
     files.get("provider.json").sha256 !== provider.manifestSha256 || files.get("client.mjs").sha256 !== provider.moduleSha256 ||
     provider.fileCount !== files.size || provider.unpackedSizeBytes !== provider.files.reduce((total, file) => total + file.sizeBytes, 0)) {invalid();}
+}
+
+function validateProviderHeader(provider) {
+  if (!version.test(provider.providerVersion) || !positiveInteger(provider.fileCount) ||
+    !positiveInteger(provider.unpackedSizeBytes) || !digest.test(provider.bundleSha256) ||
+    !digest.test(provider.manifestSha256) || !digest.test(provider.moduleSha256)) {invalid();}
 }
 
 function validateProviderSet(providers) {

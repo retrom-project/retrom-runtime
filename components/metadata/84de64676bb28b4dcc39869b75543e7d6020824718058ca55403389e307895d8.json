@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE.md",
+      "observedSha256": "72d6e1a0ffb74e5e95841061200da2f5e14b66bbe043f41e634ef9bc6070132a",
+      "sizeBytes": 35229
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "75a19ffc40366aa3439dbd5f8696f240cbe940d2c35437c7025135f708617bf8",
+      "sizeBytes": 245429
+    },
+    {
+      "filename": "vecx-wasm.data",
+      "observedSha256": "3880ffff1aa380551eb21f4ff0b39392abf0fbe3897cba02e7ae8330ce23aa1f",
+      "sizeBytes": 856452
+    }
+  ],
+  "commit": "f62c58885781114445c3109dd8283ca863b932e4",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/libretro-vecx",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g8f671cc9d737-r2"
+}

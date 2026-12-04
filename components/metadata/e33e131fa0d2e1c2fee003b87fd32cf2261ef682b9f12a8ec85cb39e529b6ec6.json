@@ -1,0 +1,31 @@
+{
+  "adapterAbi": "mkxp-content-io-v1",
+  "assets": [
+    {
+      "filename": "mkxp-z_libretro.js",
+      "observedSha256": "d7892a83282718f6e449d23b3a7829c085891e244b81907f105118bebfb79c26",
+      "sizeBytes": 260447
+    },
+    {
+      "filename": "mkxp-z_libretro.wasm",
+      "observedSha256": "46ba7cae2dcafb5e6268a7c78d351333ce87dae60c041240f2fb4b841c910d19",
+      "sizeBytes": 42821497
+    }
+  ],
+  "commit": "23373ef779a3f8ada34d784405fc30126a9c20c9",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "remoteContent": {
+    "blockSizeBytes": 262144,
+    "contentAbi": "content-io-v1",
+    "contractSha256": "e1f59c8e5e6c1175444a09c0e8c8c4095a3be6d6c3d836a1c594e4f67f026e21",
+    "kind": "WASMFS_CONTENT_IO_V1",
+    "rangeRequired": true
+  },
+  "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "mkxp-z": "f2efc98a344c505a66820e06d6508092719b8dd2",
+    "retroarch": "69a4f0ea1e8aaf442ae4858f2e7f2b31a1776576"
+  },
+  "tag": "retrom-core-f2efc98-r18"
+}

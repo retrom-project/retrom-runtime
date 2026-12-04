@@ -23,7 +23,7 @@ describe("retrom-runtime Provider release build", () => {
       .toBe('{"𐀀":2,"":1}');
   });
 
-  it("builds all thirty-seven targets and their immutable fingerprints without downloading cores", async () => {
+  it("builds all declared targets with stable install profiles and fingerprints without downloading cores", async () => {
     const root = await temporaryRoot();
     const stageRoot = join(root, "stage");
     const manifest = projectProviderManifest(retromRuntimeProviderDefinition);
@@ -39,12 +39,14 @@ describe("retrom-runtime Provider release build", () => {
       outputRoot: join(root, "first"),
       stageRoot,
     });
+    const profileBytes = await readFile(join(first.bundleRoot, "component-profiles.json"));
     const second = await buildRetromRuntimeProviderBundle({
       definition: retromRuntimeProviderDefinition,
       entryPoint: join(process.cwd(), "src/providers/retrom-runtime/module.ts"),
       manifest,
       outputRoot: join(root, "second"),
       stageRoot,
+      componentProfileBytes: profileBytes,
     });
     for(const name of ["worker","sync-client"]){
       const asset=await readFile(join(first.bundleRoot,`assets/content-io/${name}.mjs`),"utf8");
@@ -52,6 +54,10 @@ describe("retrom-runtime Provider release build", () => {
     }
     expect(first.bundleSha256).toBe(second.bundleSha256);
     expect(await readFile(join(first.bundleRoot, "integrity.json"))).toEqual(await readFile(join(second.bundleRoot, "integrity.json")));
+    expect(profileBytes).toEqual(await readFile(join(second.bundleRoot, "component-profiles.json")));
+    const profiles = JSON.parse(profileBytes.toString());
+    expect(profiles).toMatchObject({schemaVersion: 1, providerId: "retrom-runtime"});
+    expect(profiles.components.length).toBeGreaterThan(0);
 
     const provider = JSON.parse(await readFile(join(first.bundleRoot, "provider.json"), "utf8")) as {
       targets: Array<Record<string, unknown>>;
@@ -63,9 +69,29 @@ describe("retrom-runtime Provider release build", () => {
     expect(identity.targets.wasm4.fingerprint).toMatch(/^[a-f0-9]{64}$/u);
     const integrity = JSON.parse(await readFile(join(first.bundleRoot, "integrity.json"), "utf8"));
     expect(integrity.files.some((file: {path: string}) => file.path === "runtime-fingerprints.json")).toBe(true);
+    expect(integrity.files.find((file: {path: string}) => file.path === "component-profiles.json"))
+      .toMatchObject({sizeBytes: profileBytes.length, mediaType: "application/json; charset=utf-8"});
     expect(provider.targets.some((target) => target.id === "wasm4")).toBe(true);
     expect(provider.targets.every((target) => !("adapterId" in target))).toBe(true);
     expect(await readFile(join(first.bundleRoot, "client.mjs"), "utf8")).toContain("retrom-runtime");
+
+    // Local core candidates change bytes and fingerprints, while the stable install layout stays the same.
+    await write(join(stageRoot, "runtime/wasm4/wasm4-retrom.mjs"), "different candidate core\n");
+    const candidate = await buildRetromRuntimeProviderBundle({
+      definition: retromRuntimeProviderDefinition,
+      entryPoint: join(process.cwd(), "src/providers/retrom-runtime/module.ts"),
+      manifest, outputRoot: join(root, "candidate"), stageRoot,
+    });
+    expect(await readFile(join(candidate.bundleRoot, "component-profiles.json"))).toEqual(profileBytes);
+    expect(await readFile(join(candidate.bundleRoot, "runtime-fingerprints.json"), "utf8"))
+      .not.toEqual(await readFile(join(first.bundleRoot, "runtime-fingerprints.json"), "utf8"));
+    const bootstrap = await buildRetromRuntimeProviderBundle({
+      definition: retromRuntimeProviderDefinition,
+      entryPoint: join(process.cwd(), "src/providers/retrom-runtime/module.ts"),
+      manifest, outputRoot: join(root, "bootstrap"), stageRoot, componentProfileBytes: null,
+    });
+    await expect(readFile(join(bootstrap.bundleRoot, "component-profiles.json")))
+      .rejects.toMatchObject({code: "ENOENT"});
   }, 20_000);
 });
 

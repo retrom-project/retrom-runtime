@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-mednafen_wswan",
+  "archive": {
+    "name": "emulatorjs-core-mednafen_wswan.7z",
+    "format": "7z",
+    "sizeBytes": 887247,
+    "sha256": "3aa7d67437d27f663294bbbe9d89dc1e3e0ba62ad031188e5415f1cd17ef6786"
+  },
+  "files": [
+    {
+      "path": "data/cores/mednafen_wswan-wasm.data",
+      "sha256": "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626",
+      "sizeBytes": 879301
+    },
+    {
+      "path": "data/cores/reports/mednafen_wswan.json",
+      "sha256": "47abb197c89d5af5a1cbbf998e902db3f71f065303f7a2af29f78a9af4695b45",
+      "sizeBytes": 128
+    },
+    {
+      "path": "licenses/cores/mednafen_wswan/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/mednafen_wswan/core.json",
+      "sha256": "a9396c3e3449a7b2aba9b2e5c0d2526342aed85c71a6b3269758489a83d16cb0",
+      "sizeBytes": 236
+    },
+    {
+      "path": "licenses/cores/mednafen_wswan/license.txt",
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "path": "licenses/cores/mednafen_wswan/PROVENANCE.json",
+      "sha256": "12d72106e6e5e08d8027ce908d7a5e1d976dbb37081982f4c6e83fc1e28468a7",
+      "sizeBytes": 1242
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/mednafen_wswan-wasm.data",
+        "sizeBytes": 879301,
+        "sha256": "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/mednafen_wswan-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/mednafen_wswan.json",
+        "sizeBytes": 128,
+        "sha256": "47abb197c89d5af5a1cbbf998e902db3f71f065303f7a2af29f78a9af4695b45",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/mednafen_wswan.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/beetle-wswan-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

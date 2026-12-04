@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "e7a80285ce71a64bf9823a4e2b210feb8e4dbc5210a8e4d9b64515a021d1a31a",
+      "sizeBytes": 1063
+    },
+    {
+      "filename": "crocods-wasm.data",
+      "observedSha256": "8c70df810436f225c5a2b40f31555636d6e12eacd41968f28b7dc708a9c6db10",
+      "sizeBytes": 976148
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "8dd97e62b97942153fdaf9b3378fa08f535d86629b725af0c0101fac0a9724fd",
+      "sizeBytes": 405361
+    }
+  ],
+  "commit": "391341c0e99965e9cd1f6e6ebbd43ff40525548d",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/libretro-crocods",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gbe00fb904da0-r1"
+}

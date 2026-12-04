@@ -60,7 +60,10 @@ jobs:
           if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then BASE_SHA=$(git rev-list --max-parents=0 HEAD); fi
           if git diff --quiet "$BASE_SHA" HEAD -- components/ provider-sources.json \
             'src/providers/emulatorjs/*catalog.*' 'src/**/distribution.json' 'src/**/*site-assets.json' \
-            'scripts/*component-index.mjs' scripts/emulatorjs-provider-input.mjs scripts/provider-release-build.mjs; then
+            'scripts/*component-index.mjs' scripts/emulatorjs-provider-input.mjs scripts/provider-release-build.mjs \
+            scripts/component-references.mjs scripts/component-profiles.mjs scripts/component-update.mjs \
+            scripts/provider-download-cache.mjs scripts/provider-download-pins.mjs \
+            scripts/provider-release.mjs scripts/build-release.mjs scripts/build-distribution.mjs scripts/check-distribution.mjs; then
             echo "required=false" >> "$GITHUB_OUTPUT"
           else
             echo "required=true" >> "$GITHUB_OUTPUT"
@@ -72,6 +75,16 @@ jobs:
           cache: npm
       - if: steps.changes.outputs.required == 'true'
         run: npm ci
+      - name: Reuse authenticated component downloads
+        if: steps.changes.outputs.required == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/provider-downloads/native
+            .cache/provider-downloads/emulatorjs
+          key: runtime-component-inputs-${{ runner.os }}-${{ hashFiles('provider-sources.json', 'src/providers/emulatorjs/source-catalog.ts', 'components/refs.json') }}
+          restore-keys: |
+            runtime-component-inputs-${{ runner.os }}-
       - name: Verify every changed component against real upstream bytes
         if: steps.changes.outputs.required == 'true'
         run: npm run provider:build && npm run provider:check && npm run components:verify

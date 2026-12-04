@@ -1,0 +1,59 @@
+{
+  "adapterAbi": "system3-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "23c243a78d129ed18414a1f812775a1f2967ee49",
+  "files": [
+    {
+      "filename": "system3-bridge.mjs",
+      "sha256": "e440f3dac07c011317adb910af2e8818f82f2b9a0f71e861b321fa3c28e80129",
+      "sizeBytes": 14167
+    },
+    {
+      "filename": "system3.js",
+      "sha256": "0e907eb2a4f56e72e45786daf4ee8f857327056163a89d5171354205af6272eb",
+      "sizeBytes": 186623
+    },
+    {
+      "filename": "system3.wasm",
+      "sha256": "62cca6c9b98d7d51a5412d1d5de737255330b80084c080c05fb1a9ab89dddff6",
+      "sizeBytes": 2523652
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "COPYING",
+      "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
+      "sizeBytes": 18007
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "12f386eafd6aafb951c77ad68e394a99d8b912310df25e8ee5de22cb9fa43d6a",
+      "sizeBytes": 1430
+    }
+  ],
+  "repository": "https://github.com/retrom-project/system3-sdl2",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "system3-source.tar.gz",
+    "sha256": "32a0c6d8e1548ee0903466315f95c2667bc9497120b626c40d2693d1ea1ba3b7",
+    "sizeBytes": 499729
+  },
+  "sourceCommits": {
+    "engine": "f29b13658a2bcd4ba5b85f890a575bd36b1a5b72",
+    "library": "10c72f79bea3e0ab66af32d4295519aa17e6ea0f"
+  },
+  "sourceTreeSha256": "ccb9b5aad70d7b7ebeef5ee2d16fbdca120129d66dbb19ed7d11d2beb1e2d083",
+  "tag": "retrom-core-gf29b13658a2b-r1"
+}

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-mednafen_pce",
+  "archive": {
+    "name": "emulatorjs-core-mednafen_pce.7z",
+    "format": "7z",
+    "sizeBytes": 1003153,
+    "sha256": "207d4cfa56bc757aef74ba8301a11bdb48518547428e7c6d442ec6b6d6a4194c"
+  },
+  "files": [
+    {
+      "path": "data/cores/mednafen_pce-wasm.data",
+      "sha256": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
+      "sizeBytes": 994844
+    },
+    {
+      "path": "data/cores/reports/mednafen_pce.json",
+      "sha256": "3c82092f1433cc2cf0d9265e137f44c5a80f5a7dfbfcb712ef659797299a67ca",
+      "sizeBytes": 223
+    },
+    {
+      "path": "licenses/cores/mednafen_pce/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/mednafen_pce/core.json",
+      "sha256": "4409c0b8f9867158f99f3d482211c92498c79461628ff5df067a49aff9468df4",
+      "sizeBytes": 346
+    },
+    {
+      "path": "licenses/cores/mednafen_pce/license.txt",
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "path": "licenses/cores/mednafen_pce/PROVENANCE.json",
+      "sha256": "5b668ef1fb928b937574e88789d2bc3193f10fca778ac22a0561f6092dbd3b79",
+      "sizeBytes": 1232
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/mednafen_pce-wasm.data",
+        "sizeBytes": 994844,
+        "sha256": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/mednafen_pce-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/mednafen_pce.json",
+        "sizeBytes": 223,
+        "sha256": "3c82092f1433cc2cf0d9265e137f44c5a80f5a7dfbfcb712ef659797299a67ca",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/mednafen_pce.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/beetle-pce-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

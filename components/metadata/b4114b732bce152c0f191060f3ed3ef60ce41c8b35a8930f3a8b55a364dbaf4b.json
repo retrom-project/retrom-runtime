@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-mupen64plus_next",
+  "archive": {
+    "name": "emulatorjs-core-mupen64plus_next.7z",
+    "format": "7z",
+    "sizeBytes": 1459980,
+    "sha256": "3c4d15539340c4846b7a0e346f347b0af3d9f1ca285676e61ed43d698acb65a4"
+  },
+  "files": [
+    {
+      "path": "data/cores/mupen64plus_next-wasm.data",
+      "sha256": "2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc",
+      "sizeBytes": 1451795
+    },
+    {
+      "path": "data/cores/reports/mupen64plus_next.json",
+      "sha256": "270105553cec57fd1058c50e0541b8b89dbd30b2323fd70682036f6919b805cc",
+      "sizeBytes": 153
+    },
+    {
+      "path": "licenses/cores/mupen64plus_next/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/mupen64plus_next/core.json",
+      "sha256": "6e77d863d420458e1940964a93d836cecb5b5fa3639e5c9d68434a2ab8230744",
+      "sizeBytes": 283
+    },
+    {
+      "path": "licenses/cores/mupen64plus_next/license.txt",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "sizeBytes": 18092
+    },
+    {
+      "path": "licenses/cores/mupen64plus_next/PROVENANCE.json",
+      "sha256": "70f16ebde561b510d9e0b288da0932d548255f7a44b0e64c1dcb41f82b7830ed",
+      "sizeBytes": 1253
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/mupen64plus_next-wasm.data",
+        "sizeBytes": 1451795,
+        "sha256": "2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/mupen64plus_next-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/mupen64plus_next.json",
+        "sizeBytes": 153,
+        "sha256": "270105553cec57fd1058c50e0541b8b89dbd30b2323fd70682036f6919b805cc",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/mupen64plus_next.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/mupen64plus-libretro-nx",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

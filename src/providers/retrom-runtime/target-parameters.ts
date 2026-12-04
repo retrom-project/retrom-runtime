@@ -435,6 +435,10 @@ export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapt
   return archiveProjectParameters(envelope, "artemis");
 }
 
+export function love(envelope: LaunchEnvelopeV1): import("../../love/adapter.js").LoveParameters {
+  return archiveProjectParameters(envelope, "love");
+}
+
 export function system3(envelope: LaunchEnvelopeV1): import("../../system3/adapter.js").System3Parameters {
   return archiveProjectParameters(envelope, "system3");
 }

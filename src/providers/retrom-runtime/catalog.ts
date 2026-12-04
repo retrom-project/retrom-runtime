@@ -1,6 +1,7 @@
 import {ai5Adapter, ai5Target} from "./ai5-declaration.js";
 import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
+import {loveAdapter, loveTarget} from "./love-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
@@ -74,6 +75,7 @@ const adapters = [
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
+  loveAdapter,
   mameAdapter,
   defineAdapter({id: "nxengine-web", kind: "NXENGINE_WEB", abi: "nxengine-host-v1",
     capabilities: capabilities(true, true, true),
@@ -186,6 +188,7 @@ const targets = [
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
   ), fetchPolicy: archiveFetchPolicy}),
+  loveTarget,
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,
   target("msx-webmsx", "MSX (WebMSX)", "webmsx-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",

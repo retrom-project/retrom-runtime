@@ -148,6 +148,10 @@
     "displayName": "KiriKiri"
   },
   {
+    "id": "love2d",
+    "displayName": "LÖVE"
+  },
+  {
     "id": "lutro",
     "displayName": "Lutro"
   },

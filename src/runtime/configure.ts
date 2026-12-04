@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateRealLiveFiles, validateRenpyFiles, validateSystem3Files, validateSystemNnnFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateSystem3Files, validateSystemNnnFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -90,6 +90,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   system3: {kind: "SYSTEM3_PROJECT", validate: validateSystem3Files},
   fvp: {kind: "FVP_PROJECT", validate: validateFvpFiles},
   ai5win: {kind: "AI5WIN_PROJECT", validate: validateAi5winFiles},
+  love2d: {kind: "LOVE_PROJECT", validate: validateLoveFiles},
 };
 
 function constructContent(input: ConfigureRequest): RuntimeContent {

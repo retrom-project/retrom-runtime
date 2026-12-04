@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 110 |
-| Bound cores (`coreId`) | 116 |
-| Product bindings | 125 |
-| Bound Provider Targets | 125 |
-| Declared Provider Targets | 126 |
+| Platforms (`platformId`) | 111 |
+| Bound cores (`coreId`) | 117 |
+| Product bindings | 126 |
+| Bound Provider Targets | 126 |
+| Declared Provider Targets | 127 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 50 | 50 |
+| `retrom-runtime` | 51 | 51 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -73,6 +73,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Mattel Intellivision (`intellivision`) | FreeIntv (`freeintv`) |
 | Java ME (`j2me`) | J2ME miniJVM (`j2me`) |
 | KiriKiri (`kirikiri`) | KiriKiri2 (`kirikiri2`) |
+| LÖVE (`love2d`) | LÖVE (love.js) (`love`) |
 | Lutro (`lutro`) | Lutro (`lutro`) |
 | Atari Lynx (`lynx`) | Handy (`handy`) |
 | Master System (`mastersystem`) | SMS Plus GX (`smsplus`) |
@@ -245,6 +246,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | GBE+ (Pokémon Mini) (`gbe_plus`) | Pokémon Mini (GBE+) (`gbe-pokemini`) | `pokemini` | `SINGLE_FILE` | `INSTANT` |
 | J2ME miniJVM (`j2me`) | Java ME (`j2me`) | `j2me` | `SINGLE_FILE` | `GAME_SAVE` |
 | KiriKiri2 (`kirikiri2`) | KiriKiri2 KAG (`kirikiri2-kag`) | `kirikiri` | `KIRIKIRI_PROJECT` | `GAME_SAVE` |
+| LÖVE (love.js) (`love`) | LÖVE (`love2d`) | `love2d` | `LOVE_PROJECT` | `GAME_SAVE` |
 | MAME Apple II+ (`mame_apple2`) | Apple II+ (MAME) (`mame-apple2`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | MAME Apple IIe (`mame_apple2e`) | Apple IIe (MAME) (`mame-apple2e`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | MAME Current Arcade (`mame_arcade`) | MAME Current Arcade (`mame-arcade`) | `arcade` | `ARCADE` | `INSTANT` |

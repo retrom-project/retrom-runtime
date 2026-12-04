@@ -207,7 +207,7 @@ test("explicit updates reuse unchanged immutable descriptions and fetch only a c
 
 test("real released descriptors cover every indexed byte and keep all EmulatorJS components independent", async () => {
   const {references, profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot: root});
-  assert.equal(references.length, 110);
+  assert.equal(references.length, 111);
   assert.equal(references.filter(r => r.descriptor.format === "emulatorjs-component-v1").length, 36);
   const index = JSON.parse(await readFile(join(root, "components/lock.json")));
   for (const provider of index.providers) {

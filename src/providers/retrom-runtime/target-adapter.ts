@@ -1,6 +1,7 @@
 import {mountAi5} from "../../ai5/adapter.js";
 import {mountArtemis} from "../../artemis/adapter.js";
 import {mountBgi} from "../../bgi/adapter.js";
+import {mountLove} from "../../love/adapter.js";
 import {withStartupTask} from "../../provider/startup.js";
 import {mountWithNativeContent} from "../../native-web/content-bridge.js";
 import {mountMame} from "../../mame/adapter.js";
@@ -116,6 +117,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   case "BUTTERSCOTCH_WEB":
     return mountButterscotch(parameters.butterscotch(envelope), target, frameWindow, restorePayload,
       reportProgress, reportExitRequested, {...contentOptions(context), signal: context.signal});
+  case "LOVE_WEB":
+    return mountLove(parameters.love(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "TYRANOSCRIPT_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
       () => mountTyranoScript(parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,

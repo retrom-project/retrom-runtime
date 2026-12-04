@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "be80d5b8b6581182b5f5c9afface60efc93dc4a79b033ed146479c802c8e3a26",
-    "emulatorJsSourceCatalogSha256": "ebdcd94c03f2734e69ce32a4d2a12aabe46c484686229af50a577104cd181510"
+    "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
     {
@@ -323,7 +323,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs.7z"
       },
       "format": "7z",
@@ -336,7 +336,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-a5200.7z"
       },
       "format": "7z",
@@ -349,7 +349,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-beetle_vb.7z"
       },
       "format": "7z",
@@ -362,7 +362,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-desmume.7z"
       },
       "format": "7z",
@@ -375,7 +375,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-desmume2015.7z"
       },
       "format": "7z",
@@ -388,7 +388,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-fbalpha2012_cps1.7z"
       },
       "format": "7z",
@@ -401,7 +401,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-fceumm.7z"
       },
       "format": "7z",
@@ -414,7 +414,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-freeintv.7z"
       },
       "format": "7z",
@@ -427,7 +427,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-fuse.7z"
       },
       "format": "7z",
@@ -440,7 +440,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-gambatte.7z"
       },
       "format": "7z",
@@ -453,7 +453,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-gearcoleco.7z"
       },
       "format": "7z",
@@ -466,7 +466,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-genesis_plus_gx_wide.7z"
       },
       "format": "7z",
@@ -479,7 +479,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-handy.7z"
       },
       "format": "7z",
@@ -492,7 +492,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mednafen_ngp.7z"
       },
       "format": "7z",
@@ -505,7 +505,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mednafen_pce.7z"
       },
       "format": "7z",
@@ -518,7 +518,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mednafen_pcfx.7z"
       },
       "format": "7z",
@@ -531,7 +531,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mednafen_psx_hw.7z"
       },
       "format": "7z",
@@ -544,7 +544,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mednafen_wswan.7z"
       },
       "format": "7z",
@@ -557,7 +557,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-melonds.7z"
       },
       "format": "7z",
@@ -570,7 +570,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mgba.7z"
       },
       "format": "7z",
@@ -583,7 +583,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-mupen64plus_next.7z"
       },
       "format": "7z",
@@ -596,7 +596,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-nestopia.7z"
       },
       "format": "7z",
@@ -609,7 +609,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-opera.7z"
       },
       "format": "7z",
@@ -622,7 +622,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-pcsx_rearmed.7z"
       },
       "format": "7z",
@@ -635,7 +635,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-picodrive.7z"
       },
       "format": "7z",
@@ -648,7 +648,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-ppsspp.7z"
       },
       "format": "7z",
@@ -661,7 +661,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-prboom.7z"
       },
       "format": "7z",
@@ -674,7 +674,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-prosystem.7z"
       },
       "format": "7z",
@@ -687,7 +687,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-smsplus.7z"
       },
       "format": "7z",
@@ -700,7 +700,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-snes9x.7z"
       },
       "format": "7z",
@@ -713,7 +713,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-stella2014.7z"
       },
       "format": "7z",
@@ -726,7 +726,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-vice_x128.7z"
       },
       "format": "7z",
@@ -739,7 +739,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-vice_x64.7z"
       },
       "format": "7z",
@@ -752,7 +752,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-vice_x64sc.7z"
       },
       "format": "7z",
@@ -765,7 +765,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-core-yabause.7z"
       },
       "format": "7z",
@@ -778,7 +778,7 @@
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/EmulatorJS",
         "tag": "retrom-core-4.2.3-r1",
-        "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
         "asset": "emulatorjs-shared-metadata.7z"
       },
       "format": "7z",
@@ -1540,12 +1540,12 @@
       "sha256": "1e4f1bbc1e0c0d2682fd527047c9e70e3da95711f03974080ef95b4e627a1a4c"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-license-ca45d65a7630",
+      "id": "emulatorjs-libretro-supermodel-license-a94303348c6f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r1",
-        "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
+        "tag": "retrom-core-g84bc106b45b2-r2",
+        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -1553,43 +1553,43 @@
       "sha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-66774cac8246",
+      "id": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-3632c2fd9bec",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r1",
-        "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
+        "tag": "retrom-core-g84bc106b45b2-r2",
+        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
         "asset": "rpg-runtime-release.json"
       },
       "format": "raw",
       "sizeBytes": 803,
-      "sha256": "292a206abdb1a6bf12c5c1f15363aa4412af3c8741ce5934a47cd3a793da4758"
+      "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-source-tar-gz-e071b93d464d",
+      "id": "emulatorjs-libretro-supermodel-source-tar-gz-1d4aca558fd3",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r1",
-        "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
+        "tag": "retrom-core-g84bc106b45b2-r2",
+        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
         "asset": "source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 3144975,
-      "sha256": "380271578c2ca6063ebc64141e7318aa16b9c84e1850bb1c7d21fbb2ab2eaeea"
+      "sizeBytes": 3146157,
+      "sha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-supermodel-wasm-data-846a1569c9fe",
+      "id": "emulatorjs-libretro-supermodel-supermodel-wasm-data-fda1394e6b8e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r1",
-        "commit": "e2c63b74c35e6a1faf820fe5f977720e48ae3fdc",
+        "tag": "retrom-core-g84bc106b45b2-r2",
+        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
         "asset": "supermodel-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 1365789,
-      "sha256": "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577"
+      "sizeBytes": 1365909,
+      "sha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4"
     },
     {
       "id": "emulatorjs-libretro-uae-copying-e830d540755b",
@@ -5638,9 +5638,9 @@
         {
           "path": "assets/4.2.3/data/cores/reports/supermodel.json",
           "sizeBytes": 803,
-          "sha256": "292a206abdb1a6bf12c5c1f15363aa4412af3c8741ce5934a47cd3a793da4758",
+          "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-66774cac8246",
+          "artifactId": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-3632c2fd9bec",
           "member": null
         },
         {
@@ -5773,10 +5773,10 @@
         },
         {
           "path": "assets/4.2.3/data/cores/supermodel-wasm.data",
-          "sizeBytes": 1365789,
-          "sha256": "16e2f956d579a1eaefc9766d1106d9bc1b9b0ad21bea267d76b07d764a307577",
+          "sizeBytes": 1365909,
+          "sha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-supermodel-supermodel-wasm-data-846a1569c9fe",
+          "artifactId": "emulatorjs-libretro-supermodel-supermodel-wasm-data-fda1394e6b8e",
           "member": null
         },
         {
@@ -7464,15 +7464,15 @@
           "sizeBytes": 72093,
           "sha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-supermodel-license-ca45d65a7630",
+          "artifactId": "emulatorjs-libretro-supermodel-license-a94303348c6f",
           "member": null
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/supermodel/source.tar.gz",
-          "sizeBytes": 3144975,
-          "sha256": "380271578c2ca6063ebc64141e7318aa16b9c84e1850bb1c7d21fbb2ab2eaeea",
+          "sizeBytes": 3146157,
+          "sha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-supermodel-source-tar-gz-e071b93d464d",
+          "artifactId": "emulatorjs-libretro-supermodel-source-tar-gz-1d4aca558fd3",
           "member": null
         },
         {

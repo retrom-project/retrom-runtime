@@ -2,7 +2,7 @@
 
 runtime 的发布只交付完整安装清单、配套 host tool 和两个 Provider 的自有文件包。第三方核心保留在所属仓库的不可移动 Release 中；清单按需引用具体资产和归档成员，不再把这些字节复制到每个 runtime Release。一次只修改一个核心时，新清单可以引用该核心的新 tag，其余核心继续引用原有 tag。
 
-分发清单使用 `runtime-inputs.json` 的 `schemaVersion: 2`。这是对已发布的分块传输描述的调整；Provider Module、Provider manifest、integrity 和 checkpoint 契约仍保持当前 V1。Retrom 首次安装与 PFB 下载器的接入是后续工作；在消费者完成接入前，不能将这种清单写入它们的生产固定版本。
+分发清单使用 `runtime-inputs.json` 的 `schemaVersion: 2`。这是对已发布的分块传输描述的调整；Provider Module、Provider manifest、integrity 和 checkpoint 契约仍保持当前 V1。Retrom 的版本固定工具、首次启动安装器与 PFB 下载器已经支持这种清单；已发布 V1 输入的读取器继续保留，用于现有正式描述文件。
 
 ## 仓库中的组件索引
 
@@ -97,6 +97,10 @@ npm run package:check
 
 EmulatorJS 前端、共享元数据与历史核心使用各自独立的归档/成员索引，见 [前端维护说明](emulatorjs-frontend.md)。已有核心 fork 的编译与 Release 仍归各自仓库。历史导入组件的来源证据以 fork 中记录的实际资料为准，不将归档重新打包的 Git commit 冒充原始核心源码 commit。
 
-## 当前交付边界
+## Retrom 安装与缓存生命周期
 
-这里完成清单契约、EmulatorJS 组件拆分和 runtime 发布器。Retrom 的 `data/runtime-inputs.json`、首次启动安装器、缓存激活和 PFB 下载器不在本阶段修改；它们继续使用现有已发布版本。显式 PFB candidate 构建仍可生成完整 Provider/chunks，不受正式发布四资产规则影响。切换生产 pin 之前必须先完成后续消费者实现及首次启动、同版本重复启动、更新版本和故障恢复验收。
+Retrom 的 `data/runtime-inputs.json` 固定正式分发清单，首次启动安装器与 PFB 下载器使用同一个 V2 下载与安装实现。它验证清单身份、资产大小与摘要、归档成员及完整文件闭包，复用已验证的缓存，并在所有文件准备成功后原子激活完整安装。同一已安装清单的后续启动跳过下载；更新镜像时只下载发生变化的资产，未变的核心继续复用。
+
+激活成功后，安装器清理不再被活动安装引用的受管旧 Bundle 和缓存资产。例如 `a/b/c` 更新为 `a/b/c1` 时保留 `a/b`，下载并激活 `c1` 后删除不再使用的 `c`；共享缓存中仍有其他活动安装引用的资产继续保留。下载或校验失败时保留原活动安装及其所需缓存，不提前清理。消费者验收覆盖空缓存首次启动、同版本重复启动、增量更新、成功后的清理和失败后的原安装保留。
+
+已发布 V1 输入的读取路径继续保留。显式完整 Provider/PFB candidate 构建仍可生成 V1 描述与 chunks；这些顶层候选输出不进入正式上传集合。正式发布只选择 `release/distribution/`，并继续通过四资产闭包检查。

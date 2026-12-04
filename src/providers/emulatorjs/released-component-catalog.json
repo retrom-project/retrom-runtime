@@ -3,7 +3,7 @@
     "id": "4.2.3",
     "repository": "https://github.com/retrom-project/EmulatorJS",
     "tag": "retrom-core-4.2.3-r1",
-    "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+    "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
     "archive": {
       "name": "emulatorjs.7z",
       "sizeBytes": 493727,
@@ -216,7 +216,7 @@
       "id": "emulatorjs-core-a5200",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-a5200.7z",
         "sizeBytes": 889500,
@@ -264,7 +264,7 @@
       "id": "emulatorjs-core-beetle_vb",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-beetle_vb.7z",
         "sizeBytes": 866667,
@@ -312,7 +312,7 @@
       "id": "emulatorjs-core-desmume",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-desmume.7z",
         "sizeBytes": 1173899,
@@ -355,7 +355,7 @@
       "id": "emulatorjs-core-desmume2015",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-desmume2015.7z",
         "sizeBytes": 1045125,
@@ -398,7 +398,7 @@
       "id": "emulatorjs-core-fbalpha2012_cps1",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-fbalpha2012_cps1.7z",
         "sizeBytes": 1032569,
@@ -441,7 +441,7 @@
       "id": "emulatorjs-core-fceumm",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-fceumm.7z",
         "sizeBytes": 1062415,
@@ -489,7 +489,7 @@
       "id": "emulatorjs-core-freeintv",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-freeintv.7z",
         "sizeBytes": 1147224,
@@ -537,7 +537,7 @@
       "id": "emulatorjs-core-fuse",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-fuse.7z",
         "sizeBytes": 1231377,
@@ -585,7 +585,7 @@
       "id": "emulatorjs-core-gambatte",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-gambatte.7z",
         "sizeBytes": 975685,
@@ -633,7 +633,7 @@
       "id": "emulatorjs-core-gearcoleco",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-gearcoleco.7z",
         "sizeBytes": 905219,
@@ -681,7 +681,7 @@
       "id": "emulatorjs-core-genesis_plus_gx_wide",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-genesis_plus_gx_wide.7z",
         "sizeBytes": 1021941,
@@ -729,7 +729,7 @@
       "id": "emulatorjs-core-handy",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-handy.7z",
         "sizeBytes": 863970,
@@ -772,7 +772,7 @@
       "id": "emulatorjs-core-mednafen_ngp",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mednafen_ngp.7z",
         "sizeBytes": 879726,
@@ -820,7 +820,7 @@
       "id": "emulatorjs-core-mednafen_pce",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mednafen_pce.7z",
         "sizeBytes": 1003153,
@@ -868,7 +868,7 @@
       "id": "emulatorjs-core-mednafen_pcfx",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mednafen_pcfx.7z",
         "sizeBytes": 961339,
@@ -916,7 +916,7 @@
       "id": "emulatorjs-core-mednafen_psx_hw",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mednafen_psx_hw.7z",
         "sizeBytes": 1281979,
@@ -964,7 +964,7 @@
       "id": "emulatorjs-core-mednafen_wswan",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mednafen_wswan.7z",
         "sizeBytes": 887247,
@@ -1012,7 +1012,7 @@
       "id": "emulatorjs-core-melonds",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-melonds.7z",
         "sizeBytes": 1208268,
@@ -1060,7 +1060,7 @@
       "id": "emulatorjs-core-mgba",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mgba.7z",
         "sizeBytes": 1062585,
@@ -1108,7 +1108,7 @@
       "id": "emulatorjs-core-mupen64plus_next",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-mupen64plus_next.7z",
         "sizeBytes": 1459980,
@@ -1156,7 +1156,7 @@
       "id": "emulatorjs-core-nestopia",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-nestopia.7z",
         "sizeBytes": 1226486,
@@ -1204,7 +1204,7 @@
       "id": "emulatorjs-core-opera",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-opera.7z",
         "sizeBytes": 855701,
@@ -1247,7 +1247,7 @@
       "id": "emulatorjs-core-pcsx_rearmed",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-pcsx_rearmed.7z",
         "sizeBytes": 1048186,
@@ -1295,7 +1295,7 @@
       "id": "emulatorjs-core-picodrive",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-picodrive.7z",
         "sizeBytes": 1036790,
@@ -1343,7 +1343,7 @@
       "id": "emulatorjs-core-ppsspp",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-ppsspp.7z",
         "sizeBytes": 16381691,
@@ -1396,7 +1396,7 @@
       "id": "emulatorjs-core-prboom",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-prboom.7z",
         "sizeBytes": 1099337,
@@ -1444,7 +1444,7 @@
       "id": "emulatorjs-core-prosystem",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-prosystem.7z",
         "sizeBytes": 861231,
@@ -1492,7 +1492,7 @@
       "id": "emulatorjs-core-smsplus",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-smsplus.7z",
         "sizeBytes": 857552,
@@ -1535,7 +1535,7 @@
       "id": "emulatorjs-core-snes9x",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-snes9x.7z",
         "sizeBytes": 1097494,
@@ -1583,7 +1583,7 @@
       "id": "emulatorjs-core-stella2014",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-stella2014.7z",
         "sizeBytes": 1053356,
@@ -1626,7 +1626,7 @@
       "id": "emulatorjs-core-vice_x128",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-vice_x128.7z",
         "sizeBytes": 1604191,
@@ -1674,7 +1674,7 @@
       "id": "emulatorjs-core-vice_x64",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-vice_x64.7z",
         "sizeBytes": 1537156,
@@ -1722,7 +1722,7 @@
       "id": "emulatorjs-core-vice_x64sc",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-vice_x64sc.7z",
         "sizeBytes": 1531859,
@@ -1770,7 +1770,7 @@
       "id": "emulatorjs-core-yabause",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-core-yabause.7z",
         "sizeBytes": 992693,
@@ -1813,7 +1813,7 @@
       "id": "emulatorjs-shared-metadata",
       "repository": "https://github.com/retrom-project/EmulatorJS",
       "tag": "retrom-core-4.2.3-r1",
-      "commit": "40a840e3e4fae1b3e3ff3587319320e998d2f096",
+      "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
       "archive": {
         "name": "emulatorjs-shared-metadata.7z",
         "sizeBytes": 2707,

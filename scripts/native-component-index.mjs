@@ -69,7 +69,7 @@ async function sourceLocations(repositoryRoot, releases) {
 }
 
 function ownPaths(localAssets) {
-  return new Set(["client.mjs", "provider.json", "provenance.json", "runtime-fingerprints.json",
+  return new Set(["client.mjs", "provider.json", "provenance.json", "runtime-fingerprints.json", "component-profiles.json",
     "licenses/retrom-runtime/LICENSE", "licenses/retrom-runtime/THIRD_PARTY_NOTICES.md",
     "assets/content-io/sync-client.mjs", "assets/content-io/worker.mjs",
     ...localAssets.map(asset => finalPath(asset.output))]);

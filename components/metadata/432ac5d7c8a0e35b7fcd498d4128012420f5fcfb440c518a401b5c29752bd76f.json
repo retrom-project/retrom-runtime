@@ -1,0 +1,42 @@
+{
+  "adapterAbi": "ruffle-host-v1",
+  "commit": "551f2b357783ba855c87b6d5618cdf474a4a217f",
+  "files": [
+    {
+      "filename": "LICENSE.md",
+      "sha256": "e39a2fa3dfd7238f0924f568fabb659ee1a9d95ea6460dbae4bc9b67017a1c71",
+      "sizeBytes": 108294
+    },
+    {
+      "filename": "LICENSE_APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "sizeBytes": 9723
+    },
+    {
+      "filename": "LICENSE_MIT",
+      "sha256": "4de9338a7879c68e911742a7d691f0797ff1ef8d8a6fb978b0c711e258fe959c",
+      "sizeBytes": 1097
+    },
+    {
+      "filename": "core.ruffle.js",
+      "sha256": "647495ed7413b66ea925bb7af5985d46b6666fc09b9785b94747b886e409ebd5",
+      "sizeBytes": 108688
+    },
+    {
+      "filename": "ruffle.js",
+      "sha256": "3b4bf53f02794944c95fd61e72f41571f768f92cfb112127ec30dff9c541a435",
+      "sizeBytes": 465348
+    },
+    {
+      "filename": "ruffle.wasm",
+      "sha256": "84184648f3c1687c5ad34f73c05146da028d4748b47a8f95454d2b1e944a1d8a",
+      "sizeBytes": 15661027
+    }
+  ],
+  "repository": "https://github.com/retrom-project/ruffle",
+  "schemaVersion": 1,
+  "sourceTreeSha256": "21a5f6bb83449088fcd92249bd35c0238f44903c8d21bb7e8012105d646e2f87",
+  "tag": "retrom-core-ge46d1642fb67-r2",
+  "upstreamCommit": "e46d1642fb67a53b56ffa4b1871cb7c57589e36d",
+  "upstreamRepository": "https://github.com/ruffle-rs/ruffle"
+}

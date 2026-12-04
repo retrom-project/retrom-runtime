@@ -1,0 +1,65 @@
+{
+  "adapterAbi": "j2me-rms",
+  "artifact": {
+    "checksumFilename": "j2me-web-v0.4.1-runtime.zip.sha256",
+    "filename": "j2me-web-v0.4.1-runtime.zip",
+    "format": "zip",
+    "observedSha256": "7458d938820e301e1863fb376a40be1fece7f26eb8e02b3296ed528853d92de2",
+    "rootDirectory": "j2me-web-v0.4.1-runtime",
+    "sizeBytes": 19812861
+  },
+  "assets": [
+    {
+      "filename": "j2me-runtime.js",
+      "observedSha256": "caba845acec8f3f03119139fd66c0ae6a047b5da92867b0ecdc0cb3ed180d381",
+      "sizeBytes": 48231
+    },
+    {
+      "filename": "runtime.js",
+      "observedSha256": "2f28b8516cb865570571d5a924129eb10e99638a9e57134b514643e772b61192",
+      "sizeBytes": 315677
+    },
+    {
+      "filename": "runtime-loader.js",
+      "observedSha256": "022894820fff47c4a4fc0986837a0f38ffefefda5904fce456dd6aae93df6c48",
+      "sizeBytes": 534
+    },
+    {
+      "filename": "runtime.wasm",
+      "observedSha256": "9d7b8c2959aebaf1b0b7efd2e2154fafcb89224d028e934f20ac15928295e6fd",
+      "sizeBytes": 1575956
+    },
+    {
+      "filename": "runtime.data",
+      "observedSha256": "74fa8018d6a66806d15aab6d16c0d45fcbb8d75fe4fc463f7acb650a034beb5e",
+      "sizeBytes": 19288004
+    },
+    {
+      "filename": "runtime.worker.js",
+      "observedSha256": "52ee2ab735c05688a6dcb7d3ea43a6eabbbd064539875c418c5e283a8a4fb58c",
+      "sizeBytes": 2104
+    },
+    {
+      "filename": "audio-transcoder.wasm",
+      "observedSha256": "a62a4fcb1fc47c3fe7e9215b17ca09b84671158d8238712f7f6c6d738d18aeca",
+      "sizeBytes": 1147800
+    },
+    {
+      "filename": "audio-transcoder.worker.js",
+      "observedSha256": "b101f21041e0df06d4a4b179bf3cd9bcc53c09a8f202883f8ad1011e85afb248",
+      "sizeBytes": 24341
+    }
+  ],
+  "commit": "c3f8487d0fe29610bd7af03281a1b505bd31343b",
+  "digestPolicy": "RELEASE_ARCHIVE_AND_EXTRACTED_ASSETS_SHA256",
+  "packageVersion": "0.4.1",
+  "repository": "https://github.com/retrom-project/j2me-web",
+  "schemaVersion": 2,
+  "sourceCommits": {
+    "freej2meOnMinijvm": "dbadb72b6ca4afde8b4790c77cfebd855070d20f",
+    "freej2mePlus": "e2b4ddff0476f90b5fe33474b66c5ad681e654e7",
+    "ffmpeg": "db69d06eeeab4f46da15030a80d539efb4503ca8",
+    "miniJVM": "b335244aaa1f918c00af5bd025f7bec25f6b5e60"
+  },
+  "tag": "v0.4.1"
+}

@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE.md",
+      "observedSha256": "91db8ba33e34262247444a5ba0dffb5a69c1ceddb6939b773561abb1747980d7",
+      "sizeBytes": 165739
+    },
+    {
+      "filename": "neocd-wasm.data",
+      "observedSha256": "3702540c38faab7d3eadae748791364d61e043b16d937b5bbae05c9c0134ec0c",
+      "sizeBytes": 1080566
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "15e662de980cde2cb644ca1fa8ac0be56956db94910061062496c0fbd6774ab4",
+      "sizeBytes": 804590
+    }
+  ],
+  "commit": "53334661fcf0d6fd68fcf2fea03c800149588f0c",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/neocd_libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g3118c6901787-r1"
+}

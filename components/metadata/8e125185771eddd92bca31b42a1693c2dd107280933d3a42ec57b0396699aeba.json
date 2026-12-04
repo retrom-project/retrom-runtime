@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/openbor",
+  "tag": "retrom-core-g9d81480f8481-r2",
+  "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+  "adapterAbi": "openbor-host-v1",
+  "upstreams": [
+    {
+      "role": "core",
+      "repository": "https://github.com/DCurrent/openbor",
+      "refType": "COMMIT",
+      "ref": "9d81480f8481fbb9e76b0b5f2a5dfa408376761a",
+      "commit": "9d81480f8481fbb9e76b0b5f2a5dfa408376761a"
+    }
+  ],
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 1537,
+      "sha256": "b8f3916944f0b5aee216ef7a494820d17ae658336a4680992dc244ebedecf3ea"
+    },
+    {
+      "filename": "LICENSES.txt",
+      "sizeBytes": 76271,
+      "sha256": "bbdf8499d26846916b7cc8753917afe5132df91718b8ebb454a7a2793606ddbb"
+    },
+    {
+      "filename": "openbor.mjs",
+      "sizeBytes": 324191,
+      "sha256": "0fc742c044c757df4584dda4ff409e9916645ef96709a5b1667b23eae9e76ae0"
+    },
+    {
+      "filename": "openbor.wasm",
+      "sizeBytes": 3099771,
+      "sha256": "4e3680ba211ab47047dce5926478b2cd1713b1ac09d8dcd2d0ead0517a9afb95"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-desmume2015",
+  "archive": {
+    "name": "emulatorjs-core-desmume2015.7z",
+    "format": "7z",
+    "sizeBytes": 1045125,
+    "sha256": "876bb553bfdd539a86cefcad1ab779426b8ff0bb6c7347e37eb59f5802ce864e"
+  },
+  "files": [
+    {
+      "path": "data/cores/desmume2015-wasm.data",
+      "sha256": "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f",
+      "sizeBytes": 1043573
+    },
+    {
+      "path": "data/cores/reports/desmume2015.json",
+      "sha256": "5c4b73d00e8b0962fedf29c5cfa85420e51de42ebd01e0b75d31774a98dfafaa",
+      "sizeBytes": 171
+    },
+    {
+      "path": "licenses/cores/desmume2015/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/desmume2015/core.json",
+      "sha256": "4cb464a2a43da9c1c4c485df3c9ef709b48e6641fc10fd185ee0fc70268f4899",
+      "sizeBytes": 268
+    },
+    {
+      "path": "licenses/cores/desmume2015/PROVENANCE.json",
+      "sha256": "0b7287c9177528a1bd1bea3fbf9d8c70971ff82f23f1cfbfca25ab5c7db77947",
+      "sizeBytes": 1224
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/desmume2015-wasm.data",
+        "sizeBytes": 1043573,
+        "sha256": "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/desmume2015-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/desmume2015.json",
+        "sizeBytes": 171,
+        "sha256": "5c4b73d00e8b0962fedf29c5cfa85420e51de42ebd01e0b75d31774a98dfafaa",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/desmume2015.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/desmume2015",
+    "licenseStatus": "not-in-historical-core-archive"
+  }
+}

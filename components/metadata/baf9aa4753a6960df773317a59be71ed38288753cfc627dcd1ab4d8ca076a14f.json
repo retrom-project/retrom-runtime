@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE.txt",
+      "observedSha256": "f0554c33999df90b0ee851df286a9de3ae190d0e8bf74283f01f37d2b1d09025",
+      "sizeBytes": 87771
+    },
+    {
+      "filename": "genesis_plus_gx-wasm.data",
+      "observedSha256": "3caf013fe2d778f2f112d07d1aa8c98178e47a76148ff87bee1de0eca06099bc",
+      "sizeBytes": 1278689
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "8a5b10e0f180ebf5d5a3d6239e718f51bec530ecc9b81c1dcf6f11fd3556d2da",
+      "sizeBytes": 16871470
+    }
+  ],
+  "commit": "09bff8874e0043e2bab596db29a3bced4abf65cd",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/Genesis-Plus-GX",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g63f0c6870601-r2"
+}

@@ -40,6 +40,7 @@ test("EmulatorJS inventory maps selected frontend/core members and complete lice
   const core = await f.publish("data/cores/freeintv-wasm.data", "core");
   const coreLicense = await f.publish("licenses/cores/freeintv/license.txt", "core license", "licenses/emulatorjs/4.2.3/licenses/cores/freeintv/license.txt");
   const report = await f.publish("data/cores/reports/freeintv.json", "report", null);
+  await f.publish("component-profiles.json", JSON.stringify({schemaVersion: 1, providerId: "emulatorjs", components: []}), "component-profiles.json");
   f.catalog.releases.push({...identity, id: "4.2.3", archive: archive("emulatorjs.7z"), licenseRoots: ["LICENSE"], members: [loader, frontLicense]});
   f.catalog.components.push({...identity, id: "emulatorjs-core-freeintv", releaseId: "4.2.3",
     archive: archive("emulatorjs-core-freeintv.7z"), licenseRoots: ["licenses/cores/freeintv"], members: [core, coreLicense, report]});
@@ -52,6 +53,7 @@ test("EmulatorJS inventory maps selected frontend/core members and complete lice
   assert.ok(!inventory.files.some(file => file.path.includes("reports")));
   assert.equal(inventory.files.find(file => file.path.endsWith("data/loader.js")).sha256, loader.sha256);
   assert.ok(inventory.ownPaths.includes("client.mjs"));
+  assert.ok(inventory.ownPaths.includes("component-profiles.json"));
 }));
 
 test("EmulatorJS inventory rejects changed archive member bytes in an internally valid bundle", async () => fixture(async f => {

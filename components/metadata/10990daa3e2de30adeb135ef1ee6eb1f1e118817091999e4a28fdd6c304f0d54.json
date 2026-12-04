@@ -1,0 +1,63 @@
+{
+  "adapterAbi": "systemnnn-host-v1",
+  "build": {
+    "emsdk": "3.1.74",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "15cf68e72f682ef0b76d2a20e1b36ca811f187b1",
+  "files": [
+    {
+      "filename": "systemnnn.mjs",
+      "sha256": "0bfaa342c24526cd0b79b931fd60fc8deb570e4715d3c17c30a9199f3bf6977d",
+      "sizeBytes": 8310
+    },
+    {
+      "filename": "systemnnn-worker.mjs",
+      "sha256": "16b34ca86312f105af8b87859e29026adc4d0f469500fe64271b1bbdca3c9933",
+      "sizeBytes": 150753
+    },
+    {
+      "filename": "systemnnn.wasm",
+      "sha256": "f58b23de4c497725b4e38191af1f61ddc170697c709f37b7126a84228ab0802d",
+      "sizeBytes": 1923922
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "04cc28d5e669590c35b9eba672792c548f2c74ad0a0ea0038f1cb28ec31245a1",
+      "sizeBytes": 1329
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "a00cee1a368ac1e3ec40439be4adc4deb66295d2622d8582ef9e6399574c25d3",
+      "sizeBytes": 18016
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "6e27865356a1e03b307e66d5b179ae3f86a954824774dae056e3d49a7e4660d2",
+      "sizeBytes": 1182
+    }
+  ],
+  "repository": "https://github.com/retrom-project/SystemNNN-Emberfall",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "systemnnn-source.tar.gz",
+    "sha256": "3e2561fb1e58368a5ecef9fad1128c946df3115ff8d7d94d39c7795ab86fc68c",
+    "sizeBytes": 4266451
+  },
+  "sourceCommits": {
+    "engine": "546d521b8ba7a3dd3e1d93fa0743dbc11a1143a6"
+  },
+  "sourceTreeSha256": "8dae6dadea6261ee6efac00c07e91c9674c4da7284bae9c3a4805a24c4b87dd6",
+  "tag": "retrom-core-0.8.1-r1"
+}

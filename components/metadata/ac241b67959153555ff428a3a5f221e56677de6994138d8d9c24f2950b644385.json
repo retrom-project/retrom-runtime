@@ -1,0 +1,28 @@
+{
+  "adapterAbi": "tic80-pmem-v1",
+  "assets": [
+    {
+      "filename": "tic80-retrom.mjs",
+      "observedSha256": "0f73d6af005a7e4415c0f2378660ffc70ecfe828834b590c1a3b983d87010329",
+      "sizeBytes": 67101
+    },
+    {
+      "filename": "tic80-retrom.wasm",
+      "observedSha256": "9293b4c418018303bcf7102fdec6e2f9f43b5d9f31deb847c8cc0bf39abe315a",
+      "sizeBytes": 2509940
+    },
+    {
+      "filename": "LICENSES.txt",
+      "observedSha256": "2ef082944b1199c419300d26bb2051ee1b7ea57d2603aab4a552504cba63fa0d",
+      "sizeBytes": 205301
+    }
+  ],
+  "commit": "f5ffc9efd32ccd3a91bcaf1037b542241f79a7d6",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/TIC-80",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "engine": "4aba09c98f1e5028b82765be1647677b08d35942"
+  },
+  "tag": "retrom-core-g4aba09c98f1e-r1"
+}

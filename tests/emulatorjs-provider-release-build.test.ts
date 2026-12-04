@@ -80,6 +80,11 @@ describe("EmulatorJS Provider release build", () => {
       };
       expect(provider.providerId).toBe("emulatorjs");
       expect(provider.targets).toHaveLength(76);
+      const profileBytes = await readFile(join(result.bundleRoot, "component-profiles.json"));
+      expect(JSON.parse(profileBytes.toString())).toMatchObject({schemaVersion: 1, providerId: "emulatorjs"});
+      const integrity = JSON.parse(await readFile(join(result.bundleRoot, "integrity.json"), "utf8"));
+      expect(integrity.files.find((file: {path: string}) => file.path === "component-profiles.json"))
+        .toMatchObject({sha256: createHash("sha256").update(profileBytes).digest("hex"), sizeBytes: profileBytes.length});
       const identity = JSON.parse(await readFile(join(result.bundleRoot, "runtime-fingerprints.json"), "utf8"));
       expect(identity.providerId).toBe("emulatorjs");
       expect(Object.keys(identity.targets)).toHaveLength(76);

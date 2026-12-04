@@ -1,0 +1,60 @@
+{
+  "adapterAbi": "ai5-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "1d17c85c8f48337c1247936522367056485790b3",
+  "files": [
+    {
+      "filename": "ai5-bridge.mjs",
+      "sha256": "703617d4728a5d5bd491dc6d882f53156d085582517b9b7a6edc2d22dc5d23c5",
+      "sizeBytes": 14441
+    },
+    {
+      "filename": "ai5.js",
+      "sha256": "03b3aa91c83535059e1afdb49d838c43d694724530cdcaa4833744433f049984",
+      "sizeBytes": 175055
+    },
+    {
+      "filename": "ai5.wasm",
+      "sha256": "7cdec93bc15858bb8e775a17cac6fe0337e7e5b1bc5ab2ac72d6ff2529d4604d",
+      "sizeBytes": 13822738
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "sizeBytes": 18092
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "1fbd867f14870dad719de58c391426d473a6c9d313d99b72c2bd04ca239ce5a3",
+      "sizeBytes": 2028
+    }
+  ],
+  "repository": "https://github.com/retrom-project/ai5-sdl2",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "ai5-source.tar.gz",
+    "sha256": "da2f4871549dcd39cc047164d1eacf462a75755946ac1d81214354a9c120a7b8",
+    "sizeBytes": 5980979
+  },
+  "sourceCommits": {
+    "engine": "ad7a703f1c9f56e127d23c10d54fec0dcd4eaef3",
+    "libai5": "9b490c3d311ff9f8c61a9ccca9a5fd419bfd926a",
+    "nulib": "e007d00c8ca8cca402c64e99e8deb1259fadb1a3"
+  },
+  "sourceTreeSha256": "7058e95367aa2847cd3f0bd0021e289c60bdcbfcd7cb3ae1ae386d7e1125599d",
+  "tag": "retrom-core-gad7a703f1c9f-r1"
+}

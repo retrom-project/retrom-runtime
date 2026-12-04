@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-genesis_plus_gx_wide",
+  "archive": {
+    "name": "emulatorjs-core-genesis_plus_gx_wide.7z",
+    "format": "7z",
+    "sizeBytes": 1021941,
+    "sha256": "09cc88080a01289fe1e15304f8278d991c1d988e19367f6e50aa094e60aa635d"
+  },
+  "files": [
+    {
+      "path": "data/cores/genesis_plus_gx_wide-wasm.data",
+      "sha256": "653b59f5b4c3147c6786313ecd60c6657b1bc0d465814919d363728afa93b2e0",
+      "sizeBytes": 1007775
+    },
+    {
+      "path": "data/cores/reports/genesis_plus_gx_wide.json",
+      "sha256": "d575fa5ea067fb55bbe9d8b7bb92328678ec544d367866be183e7b8c959ff184",
+      "sizeBytes": 134
+    },
+    {
+      "path": "licenses/cores/genesis_plus_gx_wide/build.json",
+      "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/genesis_plus_gx_wide/core.json",
+      "sha256": "d43a82ebfd32d2ad8e5bf4c065fce74924c74af7aef1e7f27b411b558050380c",
+      "sizeBytes": 324
+    },
+    {
+      "path": "licenses/cores/genesis_plus_gx_wide/license.txt",
+      "sha256": "c38ff8ea57f501f63a8e4a9e22a67be12eb006345ce2059f0419b69d8f7734cd",
+      "sizeBytes": 44729
+    },
+    {
+      "path": "licenses/cores/genesis_plus_gx_wide/PROVENANCE.json",
+      "sha256": "acb7b9ad84ce87913751ad7ad497cdf81878af94dd5b6a4a8af93ce1eca23410",
+      "sizeBytes": 1274
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/genesis_plus_gx_wide-wasm.data",
+        "sizeBytes": 1007775,
+        "sha256": "653b59f5b4c3147c6786313ecd60c6657b1bc0d465814919d363728afa93b2e0",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/genesis_plus_gx_wide-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/genesis_plus_gx_wide.json",
+        "sizeBytes": 134,
+        "sha256": "d575fa5ea067fb55bbe9d8b7bb92328678ec544d367866be183e7b8c959ff184",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/reports/genesis_plus_gx_wide.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/Genesis-Plus-GX-Wide",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

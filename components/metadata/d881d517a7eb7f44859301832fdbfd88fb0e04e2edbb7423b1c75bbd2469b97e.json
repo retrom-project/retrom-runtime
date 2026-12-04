@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/jsbeeb",
+  "tag": "retrom-core-gc4839b888af2-r1",
+  "commit": "dd159f1053473bb0e0b21f2b4bf44684ab2129bb",
+  "adapterAbi": "jsbeeb-web-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 35147,
+      "observedSha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "filename": "jsbeeb-site.tar.gz",
+      "sizeBytes": 1136454,
+      "observedSha256": "3d895fcc9a26f7a2b2a48f39d3acef7cf9dbf8c0c610db2762d51aaa66eed8cb"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 2405245,
+      "observedSha256": "b02dd339b40731d9660838c7240d13c4a4bb4680021ee85983e301d4e3ceaeca"
+    }
+  ]
+}

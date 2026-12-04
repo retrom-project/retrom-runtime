@@ -20,7 +20,7 @@ import { unpackJ2meRelease } from "./j2me-release.mjs";
 import { spawnSync } from "node:child_process";
 import { access, mkdir, readFile, cp, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath, pathToFileURL} from "node:url";
 import { parseDevReleaseOverrides } from "./dev-release-overrides.mjs";
 import { loadProviderSources, sha256 } from "./provider-sources.mjs";
 import { buildCurrentProviderBuild, pinCurrentProviderRelease } from "./provider-release.mjs";
@@ -28,8 +28,16 @@ import {sourceTreeSha256} from "./provider-release.mjs";
 import {buildRuntimeHostTool} from "./runtime-host-tool.mjs";
 import {writeRuntimeInputs} from "./runtime-inputs.mjs";
 import {assertONSCheckpointCore} from "./ons-core-abi.mjs";
+import {readComponentBootstrapMetadata} from "./component-update.mjs";
+import {createCachedProviderDownload} from "./provider-download-cache.mjs";
+import {loadProviderDownloadPins} from "./provider-download-pins.mjs";
 
 const root = new URL("../", import.meta.url);
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== "--components-bootstrap")) {throw new Error("PROVIDER_BUILD_ARGUMENT_INVALID");}
+const componentBootstrapRoot = args.length ? args[1] : null;
+const componentMetadata = componentBootstrapRoot
+  ? await readComponentBootstrapMetadata(componentBootstrapRoot, fileURLToPath(root)) : null;
 const capturedSource = sourceTreeSha256(fileURLToPath(root));
 const requestedBuildMode = process.env.RETROM_PROVIDER_BUILD_MODE ?? "candidate";
 const candidateBuild = process.env.RETROM_PFB_CANDIDATE_BUILD === "1" || requestedBuildMode === "candidate";
@@ -38,6 +46,11 @@ const providerOnly = process.env.RETROM_PROVIDER_BUILD_ONLY === "1";
 if (candidateBuild === formalBuild) {throw new Error("PROVIDER_BUILD_MODE_REQUIRED");}
 await rejectRetiredCandidateDeclaration(root);
 const sources = await loadProviderSources(root);
+const downloadCounts = {hit: 0, download: 0};
+const cachedDownload = createCachedProviderDownload({cacheRoot: join(fileURLToPath(root), ".cache/provider-downloads/native"),
+  readOnlyRoots: process.env.RETROM_PROVIDER_DOWNLOAD_CAS_ROOT ? [process.env.RETROM_PROVIDER_DOWNLOAD_CAS_ROOT] : [],
+  pins: await loadProviderDownloadPins({repositoryRoot: fileURLToPath(root), sources, metadataBySource: componentMetadata ?? undefined}),
+  download: networkDownload, onEvent: event => {downloadCounts[event.kind]++;}});
 const {emulatorJsSourceCatalog} = await import("../dist/providers/emulatorjs/source-catalog.js");
 const developmentInputs = sources.developmentInputs ?? [];
 assertScummvmCandidateMode(developmentInputs, process.env.RETROM_PFB_CANDIDATE_BUILD === "1", formalBuild);
@@ -54,8 +67,8 @@ if (formalBuild) {
   assertFormalReleaseEnvironment(commit, version);
   assertFormalCoreSources(sources, emulatorJsSourceCatalog, process.env.GITHUB_REF_NAME);
 }
-const stage = new URL("../release/stage/", import.meta.url);
-const output = new URL("../release/", import.meta.url);
+const stage = componentBootstrapRoot ? pathToFileURL(`${join(componentBootstrapRoot, "stage")}/`) : new URL("../release/stage/", import.meta.url);
+const output = componentBootstrapRoot ? pathToFileURL(`${componentBootstrapRoot}/`) : new URL("../release/", import.meta.url);
 await rm(stage, { recursive: true, force: true });
 await rm(new URL("retrom-runtime-release.json", output), {force: true});
 await mkdir(stage, { recursive: true });
@@ -162,43 +175,53 @@ if ([...sources.upstreamReleases, ...developmentInputs].some((source) => source.
 if (developmentInputs.some(validEmulatorJsDevelopmentSource)) {await materializeEmulatorJsProviderInput(await currentInput());}
 assertONSCheckpointCore(await readFile(new URL("runtime/ons/onsyuri.js", stage)),
   await readFile(new URL("runtime/ons/onsyuri.wasm", stage)));
-const records = await collectRecords(sources, stage, developmentOutputs, candidateReleaseOutputs);
-const hostTool = await buildRuntimeHostTool({repositoryRoot: fileURLToPath(root), outputRoot: fileURLToPath(output),
-  version, sourceTreeSha256: capturedSource});
-records.push({path: basename(hostTool.archivePath), filename: basename(hostTool.archivePath),
-  sizeBytes: hostTool.sizeBytes, sha256: hostTool.sha256});
-const provider = await buildCurrentProviderBuild({
-  stageRoot: fileURLToPath(stage),
-  sourceTreeSha256: capturedSource,
-});
-await verifyBuiltProvider(provider);
-if (sourceTreeSha256(fileURLToPath(root)) !== capturedSource) {throw new Error("RUNTIME_SOURCE_CHANGED");}
-await writeRuntimeInputs({outputRoot: fileURLToPath(output), sourceTreeSha256: provider.metadata.sourceTreeSha256,
-  release: formalBuild ? {repository: "https://github.com/retrom-project/retrom-runtime", tag: `v${version}`, commit} : null,
-  tool: hostTool, providers: Object.values(provider.providers)});
-if (formalBuild) {
-  assertFormalReleaseEnvironment(commit, version);
-  const metadata = {
-    schemaVersion: 1,
-    repository: "https://github.com/retrom-project/retrom-runtime",
-    tag: `v${version}`,
-    commit,
-    version: version,
-    publicApiVersion: sources.publicApiVersion,
-    files: records,
-  };
-  await writeFile(new URL("retrom-runtime-release.json", output), `${JSON.stringify(metadata, null, 2)}\n`);
-  await pinCurrentProviderRelease({release: {
-    commit, repository: "https://github.com/retrom-project/retrom-runtime", tag: `v${version}`,
-  }});
+if (componentBootstrapRoot) {
+  const provider = await buildCurrentProviderBuild({stageRoot: fileURLToPath(stage),
+    outputRoot: join(componentBootstrapRoot, "providers"), sourceTreeSha256: capturedSource, componentUpdateBootstrap: true});
+  await verifyBuiltProvider(provider);
+  if (sourceTreeSha256(fileURLToPath(root)) !== capturedSource) {throw new Error("RUNTIME_SOURCE_CHANGED");}
+  console.log("component-update-bootstrap: verified temporary Providers; no deploy descriptor emitted");
+} else {
+  const records = await collectRecords(sources, stage, developmentOutputs, candidateReleaseOutputs);
+  const hostTool = await buildRuntimeHostTool({repositoryRoot: fileURLToPath(root), outputRoot: fileURLToPath(output),
+    version, sourceTreeSha256: capturedSource});
+  records.push({path: basename(hostTool.archivePath), filename: basename(hostTool.archivePath),
+    sizeBytes: hostTool.sizeBytes, sha256: hostTool.sha256});
+  const provider = await buildCurrentProviderBuild({
+    stageRoot: fileURLToPath(stage),
+    sourceTreeSha256: capturedSource,
+  });
+  await verifyBuiltProvider(provider);
+  if (sourceTreeSha256(fileURLToPath(root)) !== capturedSource) {throw new Error("RUNTIME_SOURCE_CHANGED");}
+  await writeRuntimeInputs({outputRoot: fileURLToPath(output), sourceTreeSha256: provider.metadata.sourceTreeSha256,
+    release: formalBuild ? {repository: "https://github.com/retrom-project/retrom-runtime", tag: `v${version}`, commit} : null,
+    tool: hostTool, providers: Object.values(provider.providers)});
+  if (formalBuild) {
+    assertFormalReleaseEnvironment(commit, version);
+    const metadata = {
+      schemaVersion: 1,
+      repository: "https://github.com/retrom-project/retrom-runtime",
+      tag: `v${version}`,
+      commit,
+      version: version,
+      publicApiVersion: sources.publicApiVersion,
+      files: records,
+    };
+    await writeFile(new URL("retrom-runtime-release.json", output), `${JSON.stringify(metadata, null, 2)}\n`);
+    await pinCurrentProviderRelease({release: {
+      commit, repository: "https://github.com/retrom-project/retrom-runtime", tag: `v${version}`,
+    }});
+  }
+
+  if (!providerOnly) {
+    console.log("release: provider chunks ready");
+  }
 }
+console.log(`provider-download-cache: ${downloadCounts.hit} hits, ${downloadCounts.download} downloads`);
 
 function assertFormalReleaseEnvironment(commit, version) {
   if (process.env.GITHUB_REF_TYPE !== "tag" || process.env.GITHUB_REF_NAME !== `v${version}` ||
     process.env.GITHUB_SHA !== commit) {throw new Error("PROVIDER_FORMAL_RELEASE_IDENTITY_INVALID");}
-}
-if (!providerOnly) {
-  console.log("release: provider chunks ready");
 }
 
 async function verifyBuiltProvider(provider) {
@@ -220,6 +243,18 @@ function releaseCommit() {
 }
 
 async function download(url, maximum) {
+  if (componentMetadata?.has(url)) {
+    const contents = componentMetadata.get(url);
+    if (!contents.length || contents.length > maximum) {throw new Error(`DOWNLOAD_SIZE_INVALID:${url}`);}
+    return contents;
+  }
+  if (componentMetadata && sources.upstreamReleases.some(release => release.metadataUrl === url)) {
+    throw new Error("COMPONENT_UPDATE_BOOTSTRAP_METADATA_MISSING");
+  }
+  return cachedDownload(url, maximum);
+}
+
+async function networkDownload(url, maximum) {
   const response = await fetch(url, { redirect: "follow", headers: { "User-Agent": "retrom-runtime-release" } });
   if (!response.ok || !response.url.startsWith("https://")) {throw new Error(`DOWNLOAD_FAILED:${url}`);}
   const contents = new Uint8Array(await response.arrayBuffer());

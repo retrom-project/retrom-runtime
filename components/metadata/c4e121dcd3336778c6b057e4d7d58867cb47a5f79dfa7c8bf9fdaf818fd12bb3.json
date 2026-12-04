@@ -1,0 +1,63 @@
+{
+  "adapterAbi": "xsystem35-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "d34f66853fe2c2c7516f4e73e6dfb04d125bdafb",
+  "files": [
+    {
+      "filename": "xsystem35-bridge.mjs",
+      "sha256": "82cd96f47091787310476d96bccd2e7c1531b9aeac0308ac763dcfa0c31e68db",
+      "sizeBytes": 16110
+    },
+    {
+      "filename": "xsystem35.js",
+      "sha256": "98204b0ac3f39adaa46491d23eec04f4f1da5cdf7f552155caac2dfae81597bb",
+      "sizeBytes": 178683
+    },
+    {
+      "filename": "xsystem35.wasm",
+      "sha256": "d052d3ec07157e2f4a697eb79c9b6dd6f46b51cd61e8c6dfb691a1aa67ec877c",
+      "sizeBytes": 1971278
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "soundfont.sf2",
+      "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
+      "sizeBytes": 5969788
+    },
+    {
+      "filename": "COPYING",
+      "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
+      "sizeBytes": 18007
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "e068740d4985e36788b54b9af12e9c5151b28a4b82cbc40dcd195d8ff4b0271a",
+      "sizeBytes": 1300
+    }
+  ],
+  "repository": "https://github.com/retrom-project/xsystem35-sdl2",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "xsystem35-source.tar.gz",
+    "sha256": "719480a3b91d9c7b9aa0028c5254b79a7d4a6f24fb5eb66afc0865028d8ca50a",
+    "sizeBytes": 535369
+  },
+  "sourceCommits": {
+    "engine": "4cabebfdfe97a0aaeffc16acb2c3db112465f5a6"
+  },
+  "sourceTreeSha256": "4b99a69f1b36505166e2ac9cbc459897718696008b025f00d4943ef820e0792b",
+  "tag": "retrom-core-g4cabebfdfe97-r1"
+}

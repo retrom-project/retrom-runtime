@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "d964fc5260c2ed8b3114b4cb451b48bbb2b6df3141e3b8122d2d222fea585eb0",
+      "sizeBytes": 4152
+    },
+    {
+      "filename": "fbalpha2012_cps2-wasm.data",
+      "observedSha256": "b73afff3f7265900f1d5ba7b1ece3982b1931467bcb87187b53058201cb56561",
+      "sizeBytes": 982195
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "20f08be61be895f235312adc107812f53da12ff6b9832bec70f4021a7084299c",
+      "sizeBytes": 750150
+    }
+  ],
+  "commit": "33a8d1f0afb9ac7cba3cde5d9c3b09e40fe7108f",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/fbalpha2012_cps2",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g3fb5b89d2ab7-r1"
+}

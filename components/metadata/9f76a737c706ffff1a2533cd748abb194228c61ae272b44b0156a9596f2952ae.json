@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-ppsspp",
+  "archive": {
+    "name": "emulatorjs-core-ppsspp.7z",
+    "format": "7z",
+    "sizeBytes": 16381691,
+    "sha256": "e103d893d3ba1c6076f9d75617e076fd763f9d102b7ad4c123697753f2babf0f"
+  },
+  "files": [
+    {
+      "path": "data/cores/ppsspp-assets.zip",
+      "sha256": "360f2a62b4bbb3e1e29f7afbce4d635ad1f225b821b011792dcde32af410d393",
+      "sizeBytes": 11851529
+    },
+    {
+      "path": "data/cores/ppsspp-thread-wasm.data",
+      "sha256": "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f",
+      "sizeBytes": 4548468
+    },
+    {
+      "path": "data/cores/reports/ppsspp.json",
+      "sha256": "5fb06b2ebe0ea33818d1af9b713e60a93b6b8c83eae266316dfc2d6aa5cffca1",
+      "sizeBytes": 167
+    },
+    {
+      "path": "licenses/cores/ppsspp/build.json",
+      "sha256": "77e514b67e5b25a1255d28d8f2438b2304eb8d82de8161acf6b3d4f3d62a3f00",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/ppsspp/core.json",
+      "sha256": "5c8823f2d049fdf883d55fef34e54e230caa1789a739aea5e41f472f96ff35a7",
+      "sizeBytes": 624
+    },
+    {
+      "path": "licenses/cores/ppsspp/license.txt",
+      "sha256": "ff265754cbb2e0d3b674f90a79ef5bbaa1f7f1075aec9f5e241524520e5049fa",
+      "sizeBytes": 19740
+    },
+    {
+      "path": "licenses/cores/ppsspp/PROVENANCE.json",
+      "sha256": "09d228892b3659f3ec2fa4179e9f6ccf320f2440178342a24b5c014ad929faaf",
+      "sizeBytes": 1560
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/ppsspp-assets.zip",
+        "sizeBytes": 11851529,
+        "sha256": "360f2a62b4bbb3e1e29f7afbce4d635ad1f225b821b011792dcde32af410d393",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/ppsspp-assets.zip"
+        }
+      },
+      {
+        "path": "data/cores/ppsspp-thread-wasm.data",
+        "sizeBytes": 4548468,
+        "sha256": "b75f51aa9c66bfb20c3b056b0dc5f9246516648786d0f0e73d636f224ff9080f",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/ppsspp-thread-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/ppsspp.json",
+        "sizeBytes": 167,
+        "sha256": "5fb06b2ebe0ea33818d1af9b713e60a93b6b8c83eae266316dfc2d6aa5cffca1",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.3.0-pre",
+          "member": "data/cores/reports/ppsspp.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/ppsspp",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

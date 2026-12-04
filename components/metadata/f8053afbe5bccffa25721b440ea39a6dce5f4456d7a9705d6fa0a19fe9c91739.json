@@ -1,0 +1,59 @@
+{
+  "adapterAbi": "xsystem4-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "69b71b9c1818e63e5926af2e0354a461e999609e",
+  "files": [
+    {
+      "filename": "xsystem4-bridge.mjs",
+      "sha256": "2a5e434fc449e65ca3656bb831bbd368e256afb67e6e02ffd70eeb9b26223c28",
+      "sizeBytes": 13565
+    },
+    {
+      "filename": "xsystem4.js",
+      "sha256": "78e18136d2bfc98533d9edad3ca68e856452cdc1fb2b3419aeacd0cd0ff34616",
+      "sizeBytes": 205714
+    },
+    {
+      "filename": "xsystem4.wasm",
+      "sha256": "ea678e06fa0fdcdc9dc5630ab487f55b6073b3e8e5b84cde87dc341c29884e8a",
+      "sizeBytes": 4028525
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "COPYING",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "sizeBytes": 18092
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "c21ba19f7940addaecd2014f753c6c885b7d6c49a27c9e5f05ca95ced9c29b0e",
+      "sizeBytes": 2115
+    }
+  ],
+  "repository": "https://github.com/retrom-project/xsystem4",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "xsystem4-source.tar.gz",
+    "sha256": "96dc0cddcbbe47e8993d6252ce93c7352d250eeae5d669fa4087c640bb3d60fa",
+    "sizeBytes": 838568
+  },
+  "sourceCommits": {
+    "engine": "4caecfd7a524e3edc6412b962b4c28ebdaabf929",
+    "library": "e2bf438d0156a2ca70fc6018fddf7c870794a2ca"
+  },
+  "sourceTreeSha256": "a2040bc36fd430380a302c7c85b53f70fc71430ef671cef73734721bc3a6ef90",
+  "tag": "retrom-core-g4caecfd7a524-r1"
+}

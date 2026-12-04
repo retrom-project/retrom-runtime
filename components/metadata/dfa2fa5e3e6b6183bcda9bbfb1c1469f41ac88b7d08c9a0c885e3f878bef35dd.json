@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "vice_xpet-wasm.data",
+      "observedSha256": "abc999e5603d327d0ee8329bab6209edb6aa02bfd8296d5913ec54f8ee1d052d",
+      "sizeBytes": 1372018
+    },
+    {
+      "filename": "COPYING",
+      "observedSha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+      "sizeBytes": 17989
+    },
+    {
+      "filename": "vice_xpet-source.tar.gz",
+      "observedSha256": "929629f45797ef4f48ef0ab9a58e474ddbdbc9720d3200622ad1209086ea9d7f",
+      "sizeBytes": 16759407
+    }
+  ],
+  "commit": "c9964f3d5552f66ac3ac8cac3092a1a4580c31a6",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/vice-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g1b4309f4d56d-r2"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/tyranoscript",
+  "tag": "retrom-core-gc8dbfd492afd-r8",
+  "commit": "e1bf773d4c2411a95ae47813becb8e8a7464cf9f",
+  "adapterAbi": "tyranoscript-snapshot-v1",
+  "releaseMode": "HOST_BRIDGE_ONLY",
+  "containsUpstreamEngine": false,
+  "engineBaseline": "c8dbfd492afd3d79b0954fcf4477236f5c6c4830",
+  "files": [
+    {
+      "filename": "RETROM-BRIDGE-LICENSE",
+      "sizeBytes": 1076,
+      "sha256": "79fe3dd28d66eae4b6fc58b278a3ca5e5aa887bd6204adeaaa6505a949c81dbc"
+    },
+    {
+      "filename": "retrom-tyranoscript-bridge.js",
+      "sizeBytes": 46253,
+      "sha256": "0f9ce15bd99eb4cea7aa55e187f377167fc8492988830b702a22d00131a5decc"
+    }
+  ]
+}

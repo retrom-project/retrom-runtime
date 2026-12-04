@@ -8,11 +8,14 @@ import {isAbsolute, join, parse, relative} from "node:path";
 import {buildProviderBundle} from "./provider-bundle.mjs";
 import {buildProviderClient} from "./provider-client-build.mjs";
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
+import {loadComponentProfiles} from "./component-profiles.mjs";
+import {validateComponentProfiles} from "./component-references.mjs";
 
 import {forkMetadataPath, forkReleaseFiles, verifyForkMetadata} from "./emulatorjs-fork-releases.mjs";
 import {selectedEmulatorJsArchives} from "./emulatorjs-provider-input.mjs";
 
 const sourceRepository = "https://github.com/retrom-project/retrom-runtime";
+const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 
 export async function buildRetromRuntimeProviderBundle(input) {
   validateInput(input);
@@ -56,6 +59,7 @@ async function buildMaterializedProvider(input, materializedRoot, prepare) {
   try {
     const {assetSources, assetIndex, licenseSources, provenance: sourceProvenance} = await prepare(temporaryRoot);
     await addRuntimeFingerprints(input.definition, assetIndex, temporaryRoot, licenseSources);
+    await addComponentProfiles(input, temporaryRoot, licenseSources);
     const clientPath = join(temporaryRoot, "client.mjs");
     await buildProviderClient({providerVersion: input.manifest.providerVersion, assetIndex,
       entryPoint: input.entryPoint, outfile: clientPath});
@@ -66,6 +70,20 @@ async function buildMaterializedProvider(input, materializedRoot, prepare) {
   } finally {
     await rm(temporaryRoot, {force: true, recursive: true});
   }
+}
+
+async function addComponentProfiles(input, temporaryRoot, sources) {
+  // Only the controlled components-update bootstrap passes null; normal builds always load checked facts.
+  const bytes = input.componentProfileBytes === undefined
+    ? await loadComponentProfiles({repositoryRoot, providerId: input.manifest.providerId}) : input.componentProfileBytes;
+  if (bytes === null) {return;}
+  try {
+    if (!(bytes instanceof Uint8Array) ||
+      validateComponentProfiles(JSON.parse(Buffer.from(bytes).toString("utf8"))).providerId !== input.manifest.providerId) {unsafe();}
+  } catch {unsafe();}
+  const path = join(temporaryRoot, "component-profiles.json");
+  await writeFile(path, bytes);
+  sources.set("component-profiles.json", path);
 }
 
 async function collectProviderAssets(manifest, temporaryRoot, locate,

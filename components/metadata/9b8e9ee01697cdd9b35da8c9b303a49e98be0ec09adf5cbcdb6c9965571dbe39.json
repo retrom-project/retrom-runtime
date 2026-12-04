@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-prosystem",
+  "archive": {
+    "name": "emulatorjs-core-prosystem.7z",
+    "format": "7z",
+    "sizeBytes": 861231,
+    "sha256": "96243215705a9849688b7d3c76ec2db4657293f854cb1552d2315ff7696c53a1"
+  },
+  "files": [
+    {
+      "path": "data/cores/prosystem-wasm.data",
+      "sha256": "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8",
+      "sizeBytes": 852864
+    },
+    {
+      "path": "data/cores/reports/prosystem.json",
+      "sha256": "e76f6a0fa395b175f6ddde0b574a3cb358dca0c359c6fd37e68b85a549ba21ee",
+      "sizeBytes": 123
+    },
+    {
+      "path": "licenses/cores/prosystem/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/prosystem/core.json",
+      "sha256": "5fd09112b99a3a92cf7839358e820edf82d893252eabeba38afa8db5ef6702ae",
+      "sizeBytes": 227
+    },
+    {
+      "path": "licenses/cores/prosystem/license.txt",
+      "sha256": "9fae8c2ae211ea4b3515621484bb0a558a0ca62d05c9534265c7e223bdf981b0",
+      "sizeBytes": 18347
+    },
+    {
+      "path": "licenses/cores/prosystem/PROVENANCE.json",
+      "sha256": "bc2972a489d6be5bfd07b2d323573cca20aa93b19bccf9eb9baf07cf8b89ebd0",
+      "sizeBytes": 1219
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/prosystem-wasm.data",
+        "sizeBytes": 852864,
+        "sha256": "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/prosystem-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/prosystem.json",
+        "sizeBytes": 123,
+        "sha256": "e76f6a0fa395b175f6ddde0b574a3cb358dca0c359c6fd37e68b85a549ba21ee",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/prosystem.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/prosystem-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

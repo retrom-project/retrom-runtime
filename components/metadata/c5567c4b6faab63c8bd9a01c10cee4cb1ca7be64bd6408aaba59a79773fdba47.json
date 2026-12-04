@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-smsplus",
+  "archive": {
+    "name": "emulatorjs-core-smsplus.7z",
+    "format": "7z",
+    "sizeBytes": 857552,
+    "sha256": "073ada64e2151cb8968b841900ced22f0921a4d84d232ffccc91308241282f1f"
+  },
+  "files": [
+    {
+      "path": "data/cores/reports/smsplus.json",
+      "sha256": "1a3fc4e4ead90eb7f394b2498e63833ee5c35b7c8fa8e45445057b8bd9b81590",
+      "sizeBytes": 121
+    },
+    {
+      "path": "data/cores/smsplus-wasm.data",
+      "sha256": "0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08",
+      "sizeBytes": 855876
+    },
+    {
+      "path": "licenses/cores/smsplus/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/smsplus/core.json",
+      "sha256": "1b5a9fcc32365e12e5f4f22ddd9538ada3c5404de59cb95b8fdd5ccd883d5d27",
+      "sizeBytes": 290
+    },
+    {
+      "path": "licenses/cores/smsplus/PROVENANCE.json",
+      "sha256": "b2bb321dbfc97b2d4e51f5595c8e6b72e78a3b90e73f9816e885837fc9beab7c",
+      "sizeBytes": 1206
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/reports/smsplus.json",
+        "sizeBytes": 121,
+        "sha256": "1a3fc4e4ead90eb7f394b2498e63833ee5c35b7c8fa8e45445057b8bd9b81590",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/smsplus.json"
+        }
+      },
+      {
+        "path": "data/cores/smsplus-wasm.data",
+        "sizeBytes": 855876,
+        "sha256": "0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/smsplus-wasm.data"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/smsplus-gx",
+    "licenseStatus": "not-in-historical-core-archive"
+  }
+}

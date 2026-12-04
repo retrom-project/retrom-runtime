@@ -1,0 +1,20 @@
+{
+  "adapterAbi": "easyrpg-save",
+  "assets": [
+    {
+      "filename": "easyrpg-player.js",
+      "observedSha256": "3cc39d0ac1d4c72b8b32bd4a3447d441a0600406526752f60c30719932074591",
+      "sizeBytes": 243609
+    },
+    {
+      "filename": "easyrpg-player.wasm",
+      "observedSha256": "39e9f4b885026157ae45fa8dbbf0bd16b31bee9a9cbf1ddd5ec3defeeebad4c4",
+      "sizeBytes": 8980409
+    }
+  ],
+  "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/Player",
+  "schemaVersion": 1,
+  "tag": "retrom-core-ge68fff4a13a3-r2"
+}

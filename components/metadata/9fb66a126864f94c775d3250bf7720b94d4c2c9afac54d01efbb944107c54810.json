@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/Libretro-Supermodel",
+  "tag": "retrom-core-g84bc106b45b2-r2",
+  "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7",
+      "sizeBytes": 72093
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6",
+      "sizeBytes": 3146157
+    },
+    {
+      "filename": "supermodel-wasm.data",
+      "observedSha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4",
+      "sizeBytes": 1365909
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-vice_x64",
+  "archive": {
+    "name": "emulatorjs-core-vice_x64.7z",
+    "format": "7z",
+    "sizeBytes": 1537156,
+    "sha256": "cbefe076b89b8ca6c5d6791e68772ef90256652f5d4263d77e2a19dec82ed294"
+  },
+  "files": [
+    {
+      "path": "data/cores/reports/vice_x64.json",
+      "sha256": "643787490d9f261abe7a329d6d2daac8b2cdf469f037adcdac0fa8262fb37d50",
+      "sizeBytes": 145
+    },
+    {
+      "path": "data/cores/vice_x64-wasm.data",
+      "sha256": "ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0",
+      "sizeBytes": 1528680
+    },
+    {
+      "path": "licenses/cores/vice_x64/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/vice_x64/core.json",
+      "sha256": "63573384791634838a857246ff5e5e8b437ddcdf75e16c8e198f1dab16bb32ad",
+      "sizeBytes": 460
+    },
+    {
+      "path": "licenses/cores/vice_x64/license.txt",
+      "sha256": "b8a2f73f743dc1a51aff23f1aacbca4b868564db52496fa3c0caba755bfd1eaf",
+      "sizeBytes": 17989
+    },
+    {
+      "path": "licenses/cores/vice_x64/PROVENANCE.json",
+      "sha256": "8591ea0e1ef146085947c44bb60ced98a44c2d44a6fd00c7ae2e688f07f4c95a",
+      "sizeBytes": 1211
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/reports/vice_x64.json",
+        "sizeBytes": 145,
+        "sha256": "643787490d9f261abe7a329d6d2daac8b2cdf469f037adcdac0fa8262fb37d50",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/vice_x64.json"
+        }
+      },
+      {
+        "path": "data/cores/vice_x64-wasm.data",
+        "sizeBytes": 1528680,
+        "sha256": "ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/vice_x64-wasm.data"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/vice-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

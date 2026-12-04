@@ -1,0 +1,28 @@
+{
+  "adapterAbi": "fake08-state-v1",
+  "assets": [
+    {
+      "filename": "fake08-retrom.mjs",
+      "observedSha256": "d406ea4472ff32d2d2e6384108842dcf5960fd1404bb721cb587a1842532b688",
+      "sizeBytes": 75822
+    },
+    {
+      "filename": "fake08-retrom.wasm",
+      "observedSha256": "de6204c4d88cb461fd921c67cb8527ef846fc16d280259a962596bc83e66677b",
+      "sizeBytes": 757317
+    },
+    {
+      "filename": "LICENSES.txt",
+      "observedSha256": "86271c387746726d6756f6631a91e45b400166f27b3ddae1e2e7a2c4ceb5fd98",
+      "sizeBytes": 8266
+    }
+  ],
+  "commit": "e59b87a737e705f1bb880134bbe74253c90eeb7a",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/fake-08",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "engine": "814991a2571ad3970e386cef48f3b148aa1c27b9"
+  },
+  "tag": "retrom-core-g814991a2571a-r2"
+}

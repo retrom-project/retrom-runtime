@@ -46,6 +46,7 @@ export async function buildCurrentProviderBuild(input = {}) {
     outputRoot: join(outputRoot, "retrom-runtime"),
     stageRoot,
     sourceTreeSha256: capturedSource,
+    componentProfileBytes: input.componentUpdateBootstrap === true ? null : undefined,
   });
   const directories = JSON.parse(process.env.RETROM_RUNTIME_DEV_RELEASE_OVERRIDES ?? "{}");
   const candidate = process.env.RETROM_PFB_CANDIDATE_BUILD === "1";
@@ -62,6 +63,7 @@ export async function buildCurrentProviderBuild(input = {}) {
     allowDevelopmentForks: process.env.RETROM_PFB_CANDIDATE_BUILD === "1",
     sourceRoot: resolve(emulatorJsSourceRoot),
     sourceTreeSha256: capturedSource,
+    componentProfileBytes: input.componentUpdateBootstrap === true ? null : undefined,
   });
   for (const result of [retrom, emulatorjs]) {
     const provider = JSON.parse(await readFile(join(result.bundleRoot, "provider.json"), "utf8"));

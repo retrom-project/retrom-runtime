@@ -1,0 +1,1765 @@
+{
+  "schemaVersion": 1,
+  "components": [
+    {
+      "id": "emulatorjs-core-a5200",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-a5200-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2553,
+        "sha256": "851930a20424b7811ac4d4dfb7f88ffe06f65105fba4a328842fb655bbf561f7"
+      }
+    },
+    {
+      "id": "emulatorjs-core-beetle_vb",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-beetle_vb-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2614,
+        "sha256": "49ad542320c10797dac271ba5de3accdf55bb21322d02e0ac84976c78eb44a0f"
+      }
+    },
+    {
+      "id": "emulatorjs-core-desmume",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-desmume-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2411,
+        "sha256": "3295de51d971a194c98fcbd35306cad67012dd8a24977197001a320f24e1110b"
+      }
+    },
+    {
+      "id": "emulatorjs-core-desmume2015",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-desmume2015-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2459,
+        "sha256": "b1d2ac7b26c8a5028722f8ac695f725b08fc42ad519137ae5b79bf8d927cad56"
+      }
+    },
+    {
+      "id": "emulatorjs-core-fbalpha2012_cps1",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-fbalpha2012_cps1-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2519,
+        "sha256": "bcbd90ce5c181373b75248e4e1d008caaf05e782744947bd1d2769d31f8074e7"
+      }
+    },
+    {
+      "id": "emulatorjs-core-fceumm",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-fceumm-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2578,
+        "sha256": "d5fc91fa303a3607c4a4545fcb592458b4c76fbb4c4d4e7eb3b5ae078062e2b2"
+      }
+    },
+    {
+      "id": "emulatorjs-core-freeintv",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-freeintv-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2603,
+        "sha256": "9b1c80e61c3ce3cc926d0cf6cc3e0bb408031e90a92f86281bddcc2b7edac3a3"
+      }
+    },
+    {
+      "id": "emulatorjs-core-fuse",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-fuse-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2552,
+        "sha256": "49d758da420e76acae5e679d2e7f6898a9b6a57ad4a363390b1bd96a76189ff9"
+      }
+    },
+    {
+      "id": "emulatorjs-core-gambatte",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-gambatte-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2601,
+        "sha256": "778c4c210f1e981ef20574bad0d2d1f31a1fc50a20c7ba9dcb84e7b476c8ee6d"
+      }
+    },
+    {
+      "id": "emulatorjs-core-gearcoleco",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-gearcoleco-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2618,
+        "sha256": "0fde1b54df2039a16dbeb85eca3fe5e595637dc566339f402b3cc46fe6408ab2"
+      }
+    },
+    {
+      "id": "emulatorjs-core-genesis_plus_gx_wide",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-genesis_plus_gx_wide-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2759,
+        "sha256": "76625b1c3a8934345eedeaf184d36e4df4f7b76a323e7cd7f5b0837a66b2a402"
+      }
+    },
+    {
+      "id": "emulatorjs-core-handy",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-handy-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2393,
+        "sha256": "c1ec2e0338514bd8b32c4425292fb408b9164a968bd425c4986fbcfc51f148b6"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mednafen_ngp",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mednafen_ngp-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2651,
+        "sha256": "7f0382b801d0bb0d65731087fb5bd168922171f969c7e18e235c82e006242197"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mednafen_pce",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mednafen_pce-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2652,
+        "sha256": "854642b2e06b8c0a766c3a238feb569d63f14c46c5f74d5bc6f23a2d6d45ff9e"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mednafen_pcfx",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mednafen_pcfx-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2664,
+        "sha256": "2c9e50f1dd8fd1646ed6419f26a5d9c31d30378aafc73d13a6bc9773eb69a458"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mednafen_psx_hw",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mednafen_psx_hw-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2711,
+        "sha256": "9ad6c0603e8a6ce71dd4805f51b1ecf231a89ae5686e2b0e3fefbdc2eb0c07d8"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mednafen_wswan",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mednafen_wswan-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2677,
+        "sha256": "a8c25eb943b6cc8b024df746fc1d3f198040f64f1a30fc1e0093c2b92ee53c9b"
+      }
+    },
+    {
+      "id": "emulatorjs-core-melonds",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-melonds-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2582,
+        "sha256": "28678e99770031e5526e616819c205600a5262fcee900fa4cc523c970320eb89"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mgba",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mgba-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2543,
+        "sha256": "37e6986d371572abcb1f318f73a66d1a61aca66b77edeab400a4bcdba2a52e13"
+      }
+    },
+    {
+      "id": "emulatorjs-core-mupen64plus_next",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-mupen64plus_next-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2706,
+        "sha256": "b4114b732bce152c0f191060f3ed3ef60ce41c8b35a8930f3a8b55a364dbaf4b"
+      }
+    },
+    {
+      "id": "emulatorjs-core-nestopia",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-nestopia-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2595,
+        "sha256": "faa83a3b553e68f635631bb63c4c68f01a445b154ff4c27fc408f15a6ad518bc"
+      }
+    },
+    {
+      "id": "emulatorjs-core-opera",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-opera-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2393,
+        "sha256": "78bb89579196ab9711c96fdb99139668c91e433b0a7fc430cdb47979253582a5"
+      }
+    },
+    {
+      "id": "emulatorjs-core-pcsx_rearmed",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-pcsx_rearmed-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2647,
+        "sha256": "58d4cba89d63e7f8e3de697e95ffcad7f8fe5e5babcdd9f3d625d27ee76b598d"
+      }
+    },
+    {
+      "id": "emulatorjs-core-picodrive",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-picodrive-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2607,
+        "sha256": "148fc25e672df2aeec83f2ce39e0077278479a9077b2828fae6c8bcb75ff42a9"
+      }
+    },
+    {
+      "id": "emulatorjs-core-ppsspp",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-ppsspp-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 3132,
+        "sha256": "9f76a737c706ffff1a2533cd748abb194228c61ae272b44b0156a9596f2952ae"
+      }
+    },
+    {
+      "id": "emulatorjs-core-prboom",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-prboom-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2578,
+        "sha256": "9333272d20d901b7de0a2a8c87e1c5e38ff4c0924af08987ff78e984119717aa"
+      }
+    },
+    {
+      "id": "emulatorjs-core-prosystem",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-prosystem-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2614,
+        "sha256": "9b8e9ee01697cdd9b35da8c9b303a49e98be0ec09adf5cbcdb6c9965571dbe39"
+      }
+    },
+    {
+      "id": "emulatorjs-core-smsplus",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-smsplus-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2411,
+        "sha256": "c5567c4b6faab63c8bd9a01c10cee4cb1ca7be64bd6408aaba59a79773fdba47"
+      }
+    },
+    {
+      "id": "emulatorjs-core-snes9x",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-snes9x-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2568,
+        "sha256": "4ab24d82d2fbeac23883d51dac6e279111bb85a2802bed67882c5481dbd58cb2"
+      }
+    },
+    {
+      "id": "emulatorjs-core-stella2014",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-stella2014-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2456,
+        "sha256": "19c261a078582ae96d8144ff10202d427cb57db8b9215e77601b50905fba5a29"
+      }
+    },
+    {
+      "id": "emulatorjs-core-vice_x128",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-vice_x128-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2612,
+        "sha256": "31c2fa06762b3b63249aff5198f8cd62aaeb96b7f783147ff6ca65752f9aabdd"
+      }
+    },
+    {
+      "id": "emulatorjs-core-vice_x64",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-vice_x64-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2600,
+        "sha256": "99b99c6a80a6f6e2a2e54c463fef3af717491ae249221569147b6d61eb6835ef"
+      }
+    },
+    {
+      "id": "emulatorjs-core-vice_x64sc",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-vice_x64sc-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2624,
+        "sha256": "2f233ea0aa351e3aa66ab6c534ee3ab9f66928082d8357f73cb3d75bfde53a0a"
+      }
+    },
+    {
+      "id": "emulatorjs-core-yabause",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-core-yabause-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 2408,
+        "sha256": "cdd97af1ee23f4dc8a98c4600cd8591a7c9b6a4aef16a1b7037499125e798289"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-81",
+      "version": "retrom-core-g86decf3ee61e-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/81-libretro",
+          "tag": "retrom-core-g86decf3ee61e-r1",
+          "commit": "c003c9bbbde5e16e2ca7b355345b7012dfd7854f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 786,
+        "sha256": "01c76aa09d95022d001e16f80e8ff32c0a62088da9445c6b321be06872943cf2"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-ardens",
+      "version": "retrom-core-g661a7dd4febc-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Ardens",
+          "tag": "retrom-core-g661a7dd4febc-r1",
+          "commit": "b5ee943418e1455b8ac96ff17ccacec12fa63bf2",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 786,
+        "sha256": "aa223f998ab2f0e5b978aa6c980a948e8f37a9e4c06ee87a4d24e01c9e2d4737"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-atari800",
+      "version": "retrom-core-g4e7fbc73765c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-atari800",
+          "tag": "retrom-core-g4e7fbc73765c-r1",
+          "commit": "15e9b2da90fec9f7c70eb31928d337d583b94209",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 798,
+        "sha256": "716cfb25c012e2ce682608f532b543a423514f7e029027b291fb6b48df189c47"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-azahar",
+      "version": "retrom-core-g62cfcfb5e488-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/azahar",
+          "tag": "retrom-core-g62cfcfb5e488-r2",
+          "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 721,
+        "sha256": "00440b44525cd80335d5dc1e16aa25ae2b9541155cbbe478bca8bbd575db1834"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-bsnes",
+      "version": "retrom-core-g4b344745e387-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/bsnes-libretro",
+          "tag": "retrom-core-g4b344745e387-r1",
+          "commit": "81ba085d2bcedce487e1eb9bb39a440cfac9bf1d",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 797,
+        "sha256": "91994d91c9d828d8179936ada920d64b7a28cfb274ef75d560a60b46305fe610"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-cap32",
+      "version": "retrom-core-g310cc579b79b-r4",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-cap32",
+          "tag": "retrom-core-g310cc579b79b-r4",
+          "commit": "1dec673cf192812814529960d4c3c769c563c498",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 793,
+        "sha256": "2b1bc24a3fef304aca5a1e2a240b3ecde947fe4f72a3af75624953ccfc4e8faf"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-crocods",
+      "version": "retrom-core-gbe00fb904da0-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-crocods",
+          "tag": "retrom-core-gbe00fb904da0-r1",
+          "commit": "391341c0e99965e9cd1f6e6ebbd43ff40525548d",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 794,
+        "sha256": "51e5f77fbcd99f13c49efae470290e4d1215ad10bc992e4a3332da72568119c9"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-daphne",
+      "version": "retrom-core-g6f1695dd1f37-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/daphne",
+          "tag": "retrom-core-g6f1695dd1f37-r1",
+          "commit": "b8a9e2da56d8c3e3f169cef15e43a2bc0ef9acbc",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 967,
+        "sha256": "4b568ecd9f0d156559940c72117ebc670ad2678f81c0be23c3bd3abbb7c4eb29"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-dosbox_pure",
+      "version": "retrom-core-g3a5222c97456-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/dosbox-pure",
+          "tag": "retrom-core-g3a5222c97456-r2",
+          "commit": "49c837589408822773374a951254aafad35a3026",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 811,
+        "sha256": "d7343fb6a79bf35c939f34194dc33ff85d46f198de5a5efe2446cc2ce12048d5"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-fbalpha",
+      "version": "retrom-core-gb25b724ba204-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/fbalpha",
+          "tag": "retrom-core-gb25b724ba204-r1",
+          "commit": "4d2e442bda68f9c3574ce0052de352240c99dbd5",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1047,
+        "sha256": "61f80961eab7139935e5a439576f29e8560fd4b0a4068f607da97e03d490172f"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-fbalpha2012_cps2",
+      "version": "retrom-core-g3fb5b89d2ab7-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/fbalpha2012_cps2",
+          "tag": "retrom-core-g3fb5b89d2ab7-r1",
+          "commit": "33a8d1f0afb9ac7cba3cde5d9c3b09e40fe7108f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 803,
+        "sha256": "49337524b4f659313286e136114730ce5b96342b272cd71259dd984a06fa6416"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-fbneo",
+      "version": "retrom-core-g6e7b7ea6c61a-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/FBNeo",
+          "tag": "retrom-core-g6e7b7ea6c61a-r1",
+          "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1038,
+        "sha256": "e573fdb7ff08526894422297ec8b6a03fea67ada3e7c5da5197f72e456340350"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-flycast",
+      "version": "retrom-core-1.0-r6",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/flycast-wasm",
+          "tag": "retrom-core-1.0-r6",
+          "commit": "4cb4ea287cef7f57d1a7720956a1f6cba870cc0d",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 883,
+        "sha256": "dc4ddfedb098d98acf324a1d309b2eec99af0b37e75fd8849ec13e8d058161f1"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-freechaf",
+      "version": "retrom-core-g76c7a84f1f7e-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/FreeChaF",
+          "tag": "retrom-core-g76c7a84f1f7e-r1",
+          "commit": "17807939647ee7f1a99916e1eedab725ffec144d",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 788,
+        "sha256": "17d5d8826d41396878a3a92787078d3463a9436f97d990063997ebddc64e9a5a"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-gam4980",
+      "version": "retrom-core-geeaa531b55e7-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/gam4980",
+          "tag": "retrom-core-geeaa531b55e7-r1",
+          "commit": "33950e4176b82fbd567ad04be635a1f36c3caf66",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 786,
+        "sha256": "f2d8aeca9848f86afdec7cd86d06eebeae4194dd30ac725bd1a1a905bce7957c"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-gearboy",
+      "version": "retrom-core-g340ebe3c2588-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Gearboy",
+          "tag": "retrom-core-g340ebe3c2588-r1",
+          "commit": "1dd754819270216afdfa6783a217fe6301aa9a11",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 787,
+        "sha256": "5eb6524df57da9107933ac20ad80021c050a4926f9a9070ad25e072a7d4ae2fc"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-genesis_plus_gx",
+      "version": "retrom-core-g63f0c6870601-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Genesis-Plus-GX",
+          "tag": "retrom-core-g63f0c6870601-r2",
+          "commit": "09bff8874e0043e2bab596db29a3bced4abf65cd",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 809,
+        "sha256": "baf9aa4753a6960df773317a59be71ed38288753cfc627dcd1ab4d8ca076a14f"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-hatarib",
+      "version": "retrom-core-gcceb40a9c054-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/hatariB",
+          "tag": "retrom-core-gcceb40a9c054-r1",
+          "commit": "c541386c31d5512dd838b10d84882bc16cdd2df0",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 788,
+        "sha256": "e07426660c57958568b18addc75034e38bd28cae739148bc7efbcbaf574022ad"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-lutro",
+      "version": "retrom-core-g6224157a615b-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-lutro",
+          "tag": "retrom-core-g6224157a615b-r1",
+          "commit": "bea6639d7eba4e9f60ff2763d6716eb2d848b34d",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 799,
+        "sha256": "72abaf1fabdd6fbfe562c14c860ad2f6b4af796734df61afbbd6c3a8d418c4dc"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-mame2003",
+      "version": "retrom-core-gb6c6d52d8d63-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/mame2003-libretro",
+          "tag": "retrom-core-gb6c6d52d8d63-r1",
+          "commit": "bcc607ed056f21d018889d2ba4d6d84c759f52ae",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 802,
+        "sha256": "e0111a90ea0a03615b5017f246156bc84d522f4697ee147bafa758f07e87b001"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-mame2003_plus",
+      "version": "retrom-core-g09e84fe55799-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/mame2003-plus-libretro",
+          "tag": "retrom-core-g09e84fe55799-r1",
+          "commit": "19b33fd71d987c5b7a3e473125a639dc2e8322d5",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 812,
+        "sha256": "7a54c1af75784bce49c021972018300dde6ccb26ad23e26fc5d251f1250cda2f"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-neocd",
+      "version": "retrom-core-g3118c6901787-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/neocd_libretro",
+          "tag": "retrom-core-g3118c6901787-r1",
+          "commit": "53334661fcf0d6fd68fcf2fea03c800149588f0c",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 796,
+        "sha256": "ae9dddaebf459deb11ab689c69b4f964efbf560e73a51788d9095cf24f8fec7c"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-o2em",
+      "version": "retrom-core-g679d6fec0496-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-o2em",
+          "tag": "retrom-core-g679d6fec0496-r2",
+          "commit": "e3583cf23d951a38a48e16a0f05279d85ac07bea",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 789,
+        "sha256": "502ca7b9f5ed3fdedf01d98b3b5d8bce85eee79f47b01c46dc8d1f40fb06c42b"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-parallel_n64",
+      "version": "retrom-core-g56f4daf8ec9b-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/parallel-n64",
+          "tag": "retrom-core-g56f4daf8ec9b-r1",
+          "commit": "e22e9ab6c92a70cf076e9a3735fc184db60bb4f7",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 798,
+        "sha256": "75bdcd74b1c3739444717c17096c9f0cf9fec50ac2cbdd85100bade701c1c43f"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-potator",
+      "version": "retrom-core-g227c5f6f3ce7-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/potator",
+          "tag": "retrom-core-g227c5f6f3ce7-r1",
+          "commit": "ebecc16f047afbe703145f1a9b8001e25d3070b3",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 785,
+        "sha256": "94e8b577640ebb7e86f28682c0f564ce38639b852de68fd35ff2dc8798d4be2e"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-puae",
+      "version": "retrom-core-g2245d3443cc1-r3",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-uae",
+          "tag": "retrom-core-g2245d3443cc1-r3",
+          "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 798,
+        "sha256": "19ae54ea4a0ec3ec44e1e29984b8abf41f1d8e876d8ae96642c81f17bf5383f9"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-quasi88",
+      "version": "retrom-core-g459bbc6e90ca-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/quasi88-libretro",
+          "tag": "retrom-core-g459bbc6e90ca-r1",
+          "commit": "6d1eb000465c035eb91ff1a256a977bc3e04f770",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 796,
+        "sha256": "e3f7752189bac0b364e2fc4daf6a3a69176ccddf87c0177a30b7bc99d1621e8a"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-same_cdi",
+      "version": "retrom-core-gcfb05d803f54-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/same_cdi",
+          "tag": "retrom-core-gcfb05d803f54-r1",
+          "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 791,
+        "sha256": "c4450a15fe43d5253ab2593a3f51d249332b92e5921ba0875cc40a9d33fda663"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-sameduck",
+      "version": "retrom-core-g5619abdb01ce-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/SameBoy",
+          "tag": "retrom-core-g5619abdb01ce-r1",
+          "commit": "da763c972b9f7525c2acdc6be436cb4dfe29a06a",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 788,
+        "sha256": "6c4497a706a8f0d04cdcfbb1d786cded4e9d1d66e21a5664c715f8468fa1771f"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-supermodel",
+      "version": "retrom-core-g84bc106b45b2-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Libretro-Supermodel",
+          "tag": "retrom-core-g84bc106b45b2-r2",
+          "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 803,
+        "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-theodore",
+      "version": "retrom-core-g4d469ce0f71e-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/theodore",
+          "tag": "retrom-core-g4d469ce0f71e-r1",
+          "commit": "5ba20e4fd598f6a008689867d20537f397a9783f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 790,
+        "sha256": "facce19b44b59fc3882f2dc50173bfc3ff4eeb997d709b74b7c006b3110809ad"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-uzem",
+      "version": "retrom-core-gd991ee94547c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-uzem",
+          "tag": "retrom-core-gd991ee94547c-r1",
+          "commit": "ae27af7177da4c80159e76ef24b31f0734646973",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 789,
+        "sha256": "6cba9cc2c184cb56033f76af19c911e79d5355aa6a0afa1b25b949ff962af123"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-vecx",
+      "version": "retrom-core-g8f671cc9d737-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/libretro-vecx",
+          "tag": "retrom-core-g8f671cc9d737-r2",
+          "commit": "f62c58885781114445c3109dd8283ca863b932e4",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 792,
+        "sha256": "84de64676bb28b4dcc39869b75543e7d6020824718058ca55403389e307895d8"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-vice_xpet",
+      "version": "retrom-core-g1b4309f4d56d-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/vice-libretro",
+          "tag": "retrom-core-g1b4309f4d56d-r2",
+          "commit": "c9964f3d5552f66ac3ac8cac3092a1a4580c31a6",
+          "asset": "vice_xpet-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 807,
+        "sha256": "dfa2fa5e3e6b6183bcda9bbfb1c1469f41ac88b7d08c9a0c885e3f878bef35dd"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-vice_xplus4",
+      "version": "retrom-core-g1b4309f4d56d-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/vice-libretro",
+          "tag": "retrom-core-g1b4309f4d56d-r2",
+          "commit": "c9964f3d5552f66ac3ac8cac3092a1a4580c31a6",
+          "asset": "vice_xplus4-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 811,
+        "sha256": "230a0b53aa7889dc4746bcb2c8f2b1a28b51c50c9a911d623b52d0426310c3bb"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-vice_xvic",
+      "version": "retrom-core-g1b4309f4d56d-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/vice-libretro",
+          "tag": "retrom-core-g1b4309f4d56d-r1",
+          "commit": "515d625643e4b0fbc30f3ab185daab0e43331dd9",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 629,
+        "sha256": "dc63426f1804edb9ca95a8417c68ec792c0ef52ec860ff1c0e99717415aeb8d9"
+      }
+    },
+    {
+      "id": "emulatorjs-fork-virtualjaguar",
+      "version": "retrom-core-3.6.1-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/virtualjaguar-libretro",
+          "tag": "retrom-core-3.6.1-r1",
+          "commit": "b86e2f0887968298695e3ad30cc1b9e83f108d00",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 634,
+        "sha256": "b9443f7fc635a091b9460773bb0261bd5c4a9b5cb5ed3162286553e173e6c742"
+      }
+    },
+    {
+      "id": "emulatorjs-frontend",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-frontend-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 6913,
+        "sha256": "4b0de41e9173284bfa2dd287ea59bceba43daac0dc8babdc7f772fd5537623ae"
+      }
+    },
+    {
+      "id": "emulatorjs-shared-metadata",
+      "version": "retrom-core-4.2.3-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EmulatorJS",
+          "tag": "retrom-core-4.2.3-r1",
+          "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
+          "asset": "retrom-shared-metadata-release.json"
+        },
+        "format": "emulatorjs-component-v1",
+        "sizeBytes": 1410,
+        "sha256": "9b8f83f7549f541780a84e19ed24a581c406bf3dda337f588303d313cb258e25"
+      }
+    },
+    {
+      "id": "native-ai5",
+      "version": "retrom-core-gad7a703f1c9f-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/ai5-sdl2",
+          "tag": "retrom-core-gad7a703f1c9f-r1",
+          "commit": "1d17c85c8f48337c1247936522367056485790b3",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1867,
+        "sha256": "575be8353e702a7b09b77ec2bae09fe9792b72c9cfff54f14466fe048e208c67"
+      }
+    },
+    {
+      "id": "native-apple2js",
+      "version": "retrom-core-gee0aed25f73c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/apple2js",
+          "tag": "retrom-core-gee0aed25f73c-r1",
+          "commit": "bd97253542832d07cfbfbd121359ea85023bd1e6",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 786,
+        "sha256": "c6392d1416b0ca757d7b4ee9dedfb77112460c74841adfde04bfd64a0454e67f"
+      }
+    },
+    {
+      "id": "native-artemis",
+      "version": "retrom-core-g9c5670d45e99-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/art3m1s-core",
+          "tag": "retrom-core-g9c5670d45e99-r1",
+          "commit": "49696650b26f8132dc3e9f6e199dc781ccf3e1ce",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1652,
+        "sha256": "c0e250ed60f854b71085fb3e0bb68b51614a53236c67437ec9eacbd42f9f53da"
+      }
+    },
+    {
+      "id": "native-butterscotch",
+      "version": "retrom-core-g0c94bfb05e3c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Butterscotch",
+          "tag": "retrom-core-g0c94bfb05e3c-r1",
+          "commit": "ac5a72297ebb6c681bedf43a03dce3fb8f49a3e8",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 1233,
+        "sha256": "e707a2d31bf0667e7105ca51c59ddaa7e214803bb7e7e53f64f10ec96b05d8c1"
+      }
+    },
+    {
+      "id": "native-catsystem2_web",
+      "version": "v0.4.0",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/catsystem2-web",
+          "tag": "v0.4.0",
+          "commit": "5e2c699e6e7370c1d88368cd4668923c87a27f9d",
+          "asset": "catsystem2-web-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1095,
+        "sha256": "fd559ca86123383921f7fab620572ae03652b9fa338f720b6c128bd834efd6ea"
+      }
+    },
+    {
+      "id": "native-cmvs",
+      "version": "retrom-core-gdae2df5a4538-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/cmvs-rs",
+          "tag": "retrom-core-gdae2df5a4538-r1",
+          "commit": "4e879036e7b4c889f070b94d330d67631bfa6892",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 2108,
+        "sha256": "ecea02e02f8560bcd3c07f800b6855030db0a28b168170511a8683be4dbb99c2"
+      }
+    },
+    {
+      "id": "native-easyrpg",
+      "version": "retrom-core-ge68fff4a13a3-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Player",
+          "tag": "retrom-core-ge68fff4a13a3-r2",
+          "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 626,
+        "sha256": "ca45afc48a671406fc5a1792f6f048760ea97c7ed9015afd530f23ceef88a98e"
+      }
+    },
+    {
+      "id": "native-ethornell",
+      "version": "retrom-core-g0b870c3574ed-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/ethornell-rs",
+          "tag": "retrom-core-g0b870c3574ed-r1",
+          "commit": "e35ca3073bc378b00947fc9202fe29bcfec3c9d0",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1990,
+        "sha256": "b209de1c052d2dd82e588f73d1754d3ac6cc81c3fe1d9f271cdba33432d93492"
+      }
+    },
+    {
+      "id": "native-fake08",
+      "version": "retrom-core-g814991a2571a-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/fake-08",
+          "tag": "retrom-core-g814991a2571a-r2",
+          "commit": "e59b87a737e705f1bb880134bbe74253c90eeb7a",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 873,
+        "sha256": "a933e4cfe6d88740564731a2495320bf3630ba2327e99156031733faeb5ad6bd"
+      }
+    },
+    {
+      "id": "native-gbe_plus",
+      "version": "retrom-core-g05a05e931b39-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/gbe-plus",
+          "tag": "retrom-core-g05a05e931b39-r1",
+          "commit": "d528ce24c200cc49f56b5c62af6a3e54fc9784f8",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 881,
+        "sha256": "af08d6f1dbc278fecd37154dfc8332566c16bddf50f5d1e5604ab204b74e0846"
+      }
+    },
+    {
+      "id": "native-j2me",
+      "version": "v0.4.1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/j2me-web",
+          "tag": "v0.4.1",
+          "commit": "c3f8487d0fe29610bd7af03281a1b505bd31343b",
+          "asset": "j2me-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v2",
+        "sizeBytes": 2243,
+        "sha256": "5b7da66a14912eef7ead191382974381d5d11d955995ea4cf91331a866ec8164"
+      }
+    },
+    {
+      "id": "native-jsbeeb",
+      "version": "retrom-core-gc4839b888af2-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/jsbeeb",
+          "tag": "retrom-core-gc4839b888af2-r1",
+          "commit": "dd159f1053473bb0e0b21f2b4bf44684ab2129bb",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 782,
+        "sha256": "d881d517a7eb7f44859301832fdbfd88fb0e04e2edbb7423b1c75bbd2469b97e"
+      }
+    },
+    {
+      "id": "native-kirikiri2",
+      "version": "retrom-core-g13dda190f837-r25",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/kirikiroid2-web",
+          "tag": "retrom-core-g13dda190f837-r25",
+          "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 1195,
+        "sha256": "1bc525262680472c4a90a7def9a2f94bcae7a8f1592b5737f92c1004438856dc"
+      }
+    },
+    {
+      "id": "native-mame",
+      "version": "retrom-core-gf65d5ba9bc42-r6",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/mame",
+          "tag": "retrom-core-gf65d5ba9bc42-r6",
+          "commit": "1d46caba340f54bb7241e93a6d74033385a7cd83",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 19798,
+        "sha256": "1f960ff44389a00b7601dbc0fb44575d07609786f2a143a3ffc4bc5b628542c6"
+      }
+    },
+    {
+      "id": "native-mkxp",
+      "version": "retrom-core-f2efc98-r18",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
+          "tag": "retrom-core-f2efc98-r18",
+          "commit": "23373ef779a3f8ada34d784405fc30126a9c20c9",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 1037,
+        "sha256": "e33e131fa0d2e1c2fee003b87fd32cf2261ef682b9f12a8ec85cb39e529b6ec6"
+      }
+    },
+    {
+      "id": "native-np2kai",
+      "version": "retrom-core-g5939e0c6d598-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/NP2kai",
+          "tag": "retrom-core-g5939e0c6d598-r1",
+          "commit": "44236652583281d7d697ec3add225c32654e871b",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1629,
+        "sha256": "06ca9ed4baa254a7afcb6ba5de77277c89647d1ebbebabe767abd660ace3f0e0"
+      }
+    },
+    {
+      "id": "native-nxengine",
+      "version": "retrom-core-gfd1c0686f8b4-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/nxengine-libretro",
+          "tag": "retrom-core-gfd1c0686f8b4-r1",
+          "commit": "00f85d438636be9fcea4c407ba0c4955aef6889a",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1001,
+        "sha256": "c0c134719ebd9e1345c8d4be1909dd0dd22a6dbc34086103ad1d2eb212801b6c"
+      }
+    },
+    {
+      "id": "native-onsyuri",
+      "version": "retrom-core-0.7.7beta-r10",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/OnscripterYuri",
+          "tag": "retrom-core-0.7.7beta-r10",
+          "commit": "f414c6ff732821b5a9208a1f562effadf377e9e4",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 864,
+        "sha256": "76934a2761c81f027173a8f3d4c9cb36e7bbcca0e3b231f4bdda0fd7d76ffded"
+      }
+    },
+    {
+      "id": "native-openbor",
+      "version": "retrom-core-g9d81480f8481-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/openbor",
+          "tag": "retrom-core-g9d81480f8481-r2",
+          "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1113,
+        "sha256": "8e125185771eddd92bca31b42a1693c2dd107280933d3a42ec57b0396699aeba"
+      }
+    },
+    {
+      "id": "native-play",
+      "version": "retrom-core-g83700b2c31e5-r5",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Play-",
+          "tag": "retrom-core-g83700b2c31e5-r5",
+          "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1314,
+        "sha256": "b43972f0f048772cbe4704f9a4a7378811a7b938aa96aad06d73c7244dd5af31"
+      }
+    },
+    {
+      "id": "native-ppsspp",
+      "version": "retrom-core-g2e6fd06ed6c7-r9",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/ppsspp",
+          "tag": "retrom-core-g2e6fd06ed6c7-r9",
+          "commit": "ec9cd851ab823f4121aa43da08a81781c549b30f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1174,
+        "sha256": "de96d6bca4382d2bb5523e792c9b9e358c78677b9c037714981eafa34ae7df7b"
+      }
+    },
+    {
+      "id": "native-px68k",
+      "version": "retrom-core-g561dcba6b11d-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/px68k-libretro",
+          "tag": "retrom-core-g561dcba6b11d-r1",
+          "commit": "47e16598e85659ab860cc80255ff41b9b6391787",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1234,
+        "sha256": "1e48d6d846340242d4d3ef7b279485b133e1e8cddb9970d47ec365b371b3ce22"
+      }
+    },
+    {
+      "id": "native-renpy_web",
+      "version": "v0.1.0",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/renpy-web",
+          "tag": "v0.1.0",
+          "commit": "8330277a43ec4e57cd8a273648dc6c1f8ebf04d5",
+          "asset": "renpy-web-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1052,
+        "sha256": "860df6649e85a937c2109eddae555eb9c758871a99a049247d4d25d891798ddb"
+      }
+    },
+    {
+      "id": "native-rfvp",
+      "version": "retrom-core-g1f0c2795f26e-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/rfvp",
+          "tag": "retrom-core-g1f0c2795f26e-r1",
+          "commit": "fdf64e02e2d7ba2dc298b490c58664eaccd73ffd",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1954,
+        "sha256": "ed134bd9d1b35e4f7c3027807d274f59097c34210d99c59d7144e8786534a7d2"
+      }
+    },
+    {
+      "id": "native-ruffle",
+      "version": "retrom-core-ge46d1642fb67-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/ruffle",
+          "tag": "retrom-core-ge46d1642fb67-r2",
+          "commit": "551f2b357783ba855c87b6d5618cdf474a4a217f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1387,
+        "sha256": "432ac5d7c8a0e35b7fcd498d4128012420f5fcfb440c518a401b5c29752bd76f"
+      }
+    },
+    {
+      "id": "native-samcoupeweb",
+      "version": "retrom-core-g6593bda81983-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/SamCoupeWeb",
+          "tag": "retrom-core-g6593bda81983-r1",
+          "commit": "8ff3c5279514a26b747d1ac55718fd2c28c96eea",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 791,
+        "sha256": "27c4bc7f2ffd9675edebf6b6ddfcc330e18cdcf823d663bb61e4c2f105f6d940"
+      }
+    },
+    {
+      "id": "native-scummvm",
+      "version": "retrom-core-2026.3.0-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/scummvm",
+          "tag": "retrom-core-2026.3.0-r1",
+          "commit": "a1a9445836e74e086158943f3142962edc9ec886",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 540,
+        "sha256": "8dbcafb905d4dd68b0135bc142e2c2849a811667a73976c18f348a969be93871"
+      }
+    },
+    {
+      "id": "native-siglus",
+      "version": "retrom-core-g88f9cee3c650-r2",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/siglus_rs",
+          "tag": "retrom-core-g88f9cee3c650-r2",
+          "commit": "0416191c25b4c9621967fa4cce302b4ed364c70b",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1977,
+        "sha256": "7388d3f564cc1e878fff5cbf4884cf5a2c2353a579355915cb8cdb44709694b5"
+      }
+    },
+    {
+      "id": "native-system3",
+      "version": "retrom-core-gf29b13658a2b-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/system3-sdl2",
+          "tag": "retrom-core-gf29b13658a2b-r1",
+          "commit": "23c243a78d129ed18414a1f812775a1f2967ee49",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1833,
+        "sha256": "9a83923b1774ebab6caf2be3652d26445e80c1f20b0ebb36eee17e09f4ac43fc"
+      }
+    },
+    {
+      "id": "native-systemnnn",
+      "version": "retrom-core-0.8.1-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/SystemNNN-Emberfall",
+          "tag": "retrom-core-0.8.1-r1",
+          "commit": "15cf68e72f682ef0b76d2a20e1b36ca811f187b1",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1945,
+        "sha256": "10990daa3e2de30adeb135ef1ee6eb1f1e118817091999e4a28fdd6c304f0d54"
+      }
+    },
+    {
+      "id": "native-tic80",
+      "version": "retrom-core-g4aba09c98f1e-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/TIC-80",
+          "tag": "retrom-core-g4aba09c98f1e-r1",
+          "commit": "f5ffc9efd32ccd3a91bcaf1037b542241f79a7d6",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 871,
+        "sha256": "ac241b67959153555ff428a3a5f221e56677de6994138d8d9c24f2950b644385"
+      }
+    },
+    {
+      "id": "native-tyranoscript",
+      "version": "retrom-core-gc8dbfd492afd-r8",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/tyranoscript",
+          "tag": "retrom-core-gc8dbfd492afd-r8",
+          "commit": "e1bf773d4c2411a95ae47813becb8e8a7464cf9f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 722,
+        "sha256": "4c7c47abf00564b7495c19937864354f538cdbdc65a8c776fb4bffca090851cb"
+      }
+    },
+    {
+      "id": "native-wasm4",
+      "version": "retrom-core-gca2600db8de4-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/wasm4",
+          "tag": "retrom-core-gca2600db8de4-r1",
+          "commit": "0d3efc1de526799844458a12bd2f825d9bc6923f",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 696,
+        "sha256": "55e8a91ffb9fc0323af16415edea4bd08a4d563d9cc0e6ffc2ccd9ef6cda5046"
+      }
+    },
+    {
+      "id": "native-webmsx",
+      "version": "retrom-core-6.0.8-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/WebMSX",
+          "tag": "retrom-core-6.0.8-r1",
+          "commit": "5efaceb9fc440b0d49c5bd44597c4c626078aab6",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 836,
+        "sha256": "b32576e2f142dbbdbbecbbff095894734b3000a5a6d6eaf2caf3314e351abed6"
+      }
+    },
+    {
+      "id": "native-xsystem35",
+      "version": "retrom-core-g4cabebfdfe97-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/xsystem35-sdl2",
+          "tag": "retrom-core-g4cabebfdfe97-r1",
+          "commit": "d34f66853fe2c2c7516f4e73e6dfb04d125bdafb",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1945,
+        "sha256": "c4e121dcd3336778c6b057e4d7d58867cb47a5f79dfa7c8bf9fdaf818fd12bb3"
+      }
+    },
+    {
+      "id": "native-xsystem4",
+      "version": "retrom-core-g4caecfd7a524-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/xsystem4",
+          "tag": "retrom-core-g4caecfd7a524-r1",
+          "commit": "69b71b9c1818e63e5926af2e0354a461e999609e",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1834,
+        "sha256": "f8053afbe5bccffa25721b440ea39a6dce5f4456d7a9705d6fa0a19fe9c91739"
+      }
+    },
+    {
+      "id": "native-yuris",
+      "version": "retrom-core-v0.5.9-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/yuris-kernel",
+          "tag": "retrom-core-v0.5.9-r1",
+          "commit": "6d68696337310fab9a69ce5ad2bfb88290197989",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1952,
+        "sha256": "0f575da657744728609eb3aaeec5e9ee0392d2839821c75d625e5e2aa9beb573"
+      }
+    }
+  ]
+}

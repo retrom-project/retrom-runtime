@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/hatariB",
+  "tag": "retrom-core-gcceb40a9c054-r1",
+  "commit": "c541386c31d5512dd838b10d84882bc16cdd2df0",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 53239,
+      "observedSha256": "13caaf1596008178b973d4c0a93387db13f779699c55275dbb0897bc2d982bbb"
+    },
+    {
+      "filename": "hatarib-wasm.data",
+      "sizeBytes": 2530718,
+      "observedSha256": "0ceb17f4b4748585e0456fbde3ad23fc91ea5d4bad87e1e8876c5790b72c1e0d"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 6069879,
+      "observedSha256": "64d49cbea099623b27d6af8b147fc822d61bfabc5108f0117a0c4f494ad3b229"
+    }
+  ]
+}

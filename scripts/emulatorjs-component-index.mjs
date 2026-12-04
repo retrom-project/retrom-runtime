@@ -81,7 +81,7 @@ async function addForkLocations(catalog, inputRoot, locations) {
   return licenses;
 }
 
-const ownFiles = new Set(["client.mjs", "provider.json", "provenance.json", "runtime-fingerprints.json",
+const ownFiles = new Set(["client.mjs", "provider.json", "provenance.json", "runtime-fingerprints.json", "component-profiles.json",
   "assets/content-io/worker.mjs", "assets/content-io/sync-client.mjs",
   "licenses/retrom-runtime/LICENSE", "licenses/retrom-runtime/THIRD_PARTY_NOTICES.md",
   "licenses/retrom-runtime/EMULATORJS_THIRD_PARTY_NOTICES.md"]);

@@ -1,0 +1,18 @@
+{
+  "adapterAbi": "scummvm-host-v1",
+  "assets": [
+    {
+      "filename": "scummvm-runtime.zip",
+      "observedSha256": "74eb2248db6845fb5e8b97819f1e329b11a0ce6117af67086dcd0edd6f7cf99a",
+      "sizeBytes": 217879736
+    }
+  ],
+  "commit": "a1a9445836e74e086158943f3142962edc9ec886",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/scummvm",
+  "schemaVersion": 1,
+  "sourceCommits": {
+    "engine": "fed42f2068dcafc6aafa1c28c77e4c88def74b66"
+  },
+  "tag": "retrom-core-2026.3.0-r1"
+}

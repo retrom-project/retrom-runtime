@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "328d7bdacd7f3aa9f03e9b78036b5a00db53907c8cb7a8676b4ba9016430f2be",
+      "sizeBytes": 20252
+    },
+    {
+      "filename": "cap32-wasm.data",
+      "observedSha256": "534321cbb8f3f62fd2d2c8cc01b34ae50f6315869755218f8f6fa6581aa5083b",
+      "sizeBytes": 1029996
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "0f6d408d7c74da142f151e14edd164040d151b72b00d07f741674a0a58c9bc6d",
+      "sizeBytes": 1362188
+    }
+  ],
+  "commit": "1dec673cf192812814529960d4c3c769c563c498",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/libretro-cap32",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g310cc579b79b-r4"
+}

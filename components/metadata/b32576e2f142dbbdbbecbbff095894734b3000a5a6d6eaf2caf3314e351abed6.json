@@ -1,0 +1,24 @@
+{
+  "adapterAbi": "webmsx-host-v1",
+  "commit": "5efaceb9fc440b0d49c5bd44597c4c626078aab6",
+  "files": [
+    {
+      "filename": "UPSTREAM-NOTICE.txt",
+      "sha256": "2e713b17ffcdbcdd6c092cd34d5fb6554bed02391baa30d4b9fb67ab7ba440f8",
+      "sizeBytes": 534
+    },
+    {
+      "filename": "webmsx.js",
+      "sha256": "b8a8dcd0ae403086c699e0c6bd61ba1f47a4ffe32a8d4af4438d8fb47cc9d68d",
+      "sizeBytes": 6127484
+    }
+  ],
+  "licenseStatus": "UNRESOLVED",
+  "repository": "https://github.com/retrom-project/WebMSX",
+  "schemaVersion": 1,
+  "sourceTreeSha256": "e7d2020d23b8aa3f79d533462e18628c82e6d01f9ee32de8f60ba0f2629fda31",
+  "systemRomDistributionStatus": "UNRESOLVED",
+  "tag": "retrom-core-6.0.8-r1",
+  "upstreamCommit": "4f4009e86d3e0bb9be7dcd7f0a582b0cd411d660",
+  "upstreamRepository": "https://github.com/ppeccin/WebMSX"
+}

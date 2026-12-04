@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/FreeChaF",
+  "tag": "retrom-core-g76c7a84f1f7e-r1",
+  "commit": "17807939647ee7f1a99916e1eedab725ffec144d",
+  "adapterAbi": "emulatorjs-state-v1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 71718,
+      "observedSha256": "5cd054feba082502c68e779ccf475b58a5bb30d8fff051054d93b9fcfdec2970"
+    },
+    {
+      "filename": "freechaf-wasm.data",
+      "sizeBytes": 849285,
+      "observedSha256": "473218ad1fe7ad1f11cc75233c63a559159f5f2963c40ceddd5934ce77d71342"
+    },
+    {
+      "filename": "source.tar.gz",
+      "sizeBytes": 775490,
+      "observedSha256": "5cc252388b8802849e788409a532b56a7dc0b9d0f34bbfce3be4b8177edc1b96"
+    }
+  ]
+}

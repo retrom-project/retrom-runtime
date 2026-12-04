@@ -9,6 +9,8 @@ export type RetromRuntimeProviderBuildInput = {
   outputRoot: string;
   stageRoot: string;
   sourceTreeSha256?: string;
+  /** null is reserved for the transaction's temporary components-update bootstrap. */
+  componentProfileBytes?: Uint8Array | null;
 };
 
 export function buildRetromRuntimeProviderBundle(

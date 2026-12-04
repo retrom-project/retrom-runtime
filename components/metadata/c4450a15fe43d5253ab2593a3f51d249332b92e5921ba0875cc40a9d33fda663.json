@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "5ecf4880f928bda4a5a23b0a8fdcfa471941f8590842570698737b7c3f337f05",
+      "sizeBytes": 11333
+    },
+    {
+      "filename": "same_cdi-wasm.data",
+      "observedSha256": "4a0d2829af998d4066a12294a0ecfd1d23371bdea95906a48ef726298826a03c",
+      "sizeBytes": 3492455
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "773f489b8b826f2311c85fbded7326d8ffd632fb2972256f679997bdaab7a537",
+      "sizeBytes": 16219554
+    }
+  ],
+  "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/same_cdi",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gcfb05d803f54-r1"
+}

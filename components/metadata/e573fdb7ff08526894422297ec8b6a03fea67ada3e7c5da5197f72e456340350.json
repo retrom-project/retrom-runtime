@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/FBNeo",
+  "tag": "retrom-core-g6e7b7ea6c61a-r1",
+  "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+  "adapterAbi": "emulatorjs-content-result-v1",
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sha256": "85fef85fe2c4b8c14ef25ba7e2f251580dcfa01f8be09cd9781b378cf2cd5af7",
+      "sizeBytes": 46417
+    },
+    {
+      "filename": "fbneo-arcade.dat",
+      "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9",
+      "sizeBytes": 11605505
+    },
+    {
+      "filename": "fbneo-content-pair.json",
+      "sha256": "6ec331af711fa37baa78edf9143da0f6bdebb4bc954744383f68bf6d49adb448",
+      "sizeBytes": 732
+    },
+    {
+      "filename": "fbneo-wasm.data",
+      "sha256": "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8",
+      "sizeBytes": 9222008
+    },
+    {
+      "filename": "fbneo.json",
+      "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe",
+      "sizeBytes": 117
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-melonds",
+  "archive": {
+    "name": "emulatorjs-core-melonds.7z",
+    "format": "7z",
+    "sizeBytes": 1208268,
+    "sha256": "b9d8d087d2fb107b140fa25e8bdb3fd4750830b5fe9b94e5a9667b028800d5f8"
+  },
+  "files": [
+    {
+      "path": "data/cores/melonds-wasm.data",
+      "sha256": "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb",
+      "sizeBytes": 1194723
+    },
+    {
+      "path": "data/cores/reports/melonds.json",
+      "sha256": "568f4ca9e4fb6ca8220d48047ae5ee3a7a1452c820b6718ef8b3888efed05a6a",
+      "sizeBytes": 167
+    },
+    {
+      "path": "licenses/cores/melonds/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/melonds/core.json",
+      "sha256": "3edf29297cf8737afd252e2aa739e766c346bac25815637fab073c856ba78edf",
+      "sizeBytes": 245
+    },
+    {
+      "path": "licenses/cores/melonds/license.txt",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "sizeBytes": 35147
+    },
+    {
+      "path": "licenses/cores/melonds/PROVENANCE.json",
+      "sha256": "c0e45e55b0c6d183cd95e5c53a587c0c3b47919fbc2593fca124d31f147a60bb",
+      "sizeBytes": 1201
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/melonds-wasm.data",
+        "sizeBytes": 1194723,
+        "sha256": "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/melonds-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/melonds.json",
+        "sizeBytes": 167,
+        "sha256": "568f4ca9e4fb6ca8220d48047ae5ee3a7a1452c820b6718ef8b3888efed05a6a",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/melonds.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/melonDS",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

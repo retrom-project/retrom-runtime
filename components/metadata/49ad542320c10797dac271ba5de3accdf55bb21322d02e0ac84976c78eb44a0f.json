@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-beetle_vb",
+  "archive": {
+    "name": "emulatorjs-core-beetle_vb.7z",
+    "format": "7z",
+    "sizeBytes": 866667,
+    "sha256": "851e776d19205726d0699bbdefe545784950396ff1e730443a5b00a0e3621cbf"
+  },
+  "files": [
+    {
+      "path": "data/cores/beetle_vb-wasm.data",
+      "sha256": "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692",
+      "sizeBytes": 858313
+    },
+    {
+      "path": "data/cores/reports/beetle_vb.json",
+      "sha256": "7e7255fc5e211029d533ccec19458fd8a123a7a87319a2ae4d5c554622e50515",
+      "sizeBytes": 123
+    },
+    {
+      "path": "licenses/cores/beetle_vb/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/beetle_vb/core.json",
+      "sha256": "ac3e387127da220c01f2897f2275de4fe71ab9e4ffad18f04cd483ae2ff5d1a4",
+      "sizeBytes": 229
+    },
+    {
+      "path": "licenses/cores/beetle_vb/license.txt",
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "path": "licenses/cores/beetle_vb/PROVENANCE.json",
+      "sha256": "97c7236b54a60168fc4888e4074608b3fd5d559f53e1cd2a74de0772399ddec8",
+      "sizeBytes": 1219
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/beetle_vb-wasm.data",
+        "sizeBytes": 858313,
+        "sha256": "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/beetle_vb-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/beetle_vb.json",
+        "sizeBytes": 123,
+        "sha256": "7e7255fc5e211029d533ccec19458fd8a123a7a87319a2ae4d5c554622e50515",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/beetle_vb.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/beetle-vb-libretro",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

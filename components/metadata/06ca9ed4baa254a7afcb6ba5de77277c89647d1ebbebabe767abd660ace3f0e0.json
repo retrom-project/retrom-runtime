@@ -1,0 +1,55 @@
+{
+  "sourceFiles": [
+    {
+      "filename": "np2kai-source.tar.gz",
+      "sizeBytes": 7326011,
+      "sha256": "05b02ec66de1e5ab1c9392dd3691ce728774d869890986eda16b40f9064d5db0"
+    },
+    {
+      "filename": "np2kai-build-inputs.tar.gz",
+      "sizeBytes": 12770078,
+      "sha256": "4610779a8220b13f7768500cab29c3fd0be7cec092f319040e602e927810558e"
+    }
+  ],
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/NP2kai",
+  "tag": "retrom-core-g5939e0c6d598-r1",
+  "commit": "44236652583281d7d697ec3add225c32654e871b",
+  "adapterAbi": "np2kai-host-v1",
+  "upstreams": [
+    {
+      "role": "np2kai",
+      "repository": "https://github.com/AZO234/NP2kai",
+      "refType": "COMMIT",
+      "ref": "5939e0c6d5985c4c08fc70f289a83290e5d3e6f7",
+      "commit": "5939e0c6d5985c4c08fc70f289a83290e5d3e6f7"
+    }
+  ],
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 109565,
+      "sha256": "ff2abb46f9c3311e6238c21a96be0aaf0e8ecc72170d42592ac48d236166d07f"
+    },
+    {
+      "filename": "font.bmp",
+      "sizeBytes": 524350,
+      "sha256": "980076d7f5107fbb4b80fc2d6800026f8d488600fb709df3d8a99a975e861492"
+    },
+    {
+      "filename": "np2kai-register.mjs",
+      "sizeBytes": 97,
+      "sha256": "1cbf0134294402812de509e20fef3818d8c4a064068269f73ef66ca2e76e79e6"
+    },
+    {
+      "filename": "np2kai.mjs",
+      "sizeBytes": 366177,
+      "sha256": "cecfe520456715b2828e84e241e2e5e0323b975c3a9cb22a5a9d47b7974ef044"
+    },
+    {
+      "filename": "np2kai.wasm",
+      "sizeBytes": 3338691,
+      "sha256": "ffeb7804fcc3a0b9bb0487a996bac8893672e575f42bc101d4cee8f8dd33acaf"
+    }
+  ]
+}

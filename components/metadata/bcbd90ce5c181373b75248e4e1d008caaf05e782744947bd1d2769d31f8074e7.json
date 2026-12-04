@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-fbalpha2012_cps1",
+  "archive": {
+    "name": "emulatorjs-core-fbalpha2012_cps1.7z",
+    "format": "7z",
+    "sizeBytes": 1032569,
+    "sha256": "a37715b8ed0f013abc06030bb86bd370c6450eac7061eae00fad2365000757d8"
+  },
+  "files": [
+    {
+      "path": "data/cores/fbalpha2012_cps1-wasm.data",
+      "sha256": "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e",
+      "sizeBytes": 1031240
+    },
+    {
+      "path": "data/cores/reports/fbalpha2012_cps1.json",
+      "sha256": "8b7ed7aef4912969ac80ae73962c8a7fd3503c4bfcce33117087a6ebabf25162",
+      "sizeBytes": 130
+    },
+    {
+      "path": "licenses/cores/fbalpha2012_cps1/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/fbalpha2012_cps1/core.json",
+      "sha256": "1bb1b122a23ba8865576594245ad510a3f624d8d76d793ac82b482482b940be7",
+      "sizeBytes": 224
+    },
+    {
+      "path": "licenses/cores/fbalpha2012_cps1/PROVENANCE.json",
+      "sha256": "b7f3c23129e2e677dba146f035cf197f84d62bd3486e624b8db93264ea7917dd",
+      "sizeBytes": 1249
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/fbalpha2012_cps1-wasm.data",
+        "sizeBytes": 1031240,
+        "sha256": "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/fbalpha2012_cps1-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/fbalpha2012_cps1.json",
+        "sizeBytes": 130,
+        "sha256": "8b7ed7aef4912969ac80ae73962c8a7fd3503c4bfcce33117087a6ebabf25162",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/fbalpha2012_cps1.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/fbalpha2012_cps1",
+    "licenseStatus": "not-in-historical-core-archive"
+  }
+}

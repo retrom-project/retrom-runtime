@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/px68k-libretro",
+  "tag": "retrom-core-g561dcba6b11d-r1",
+  "commit": "47e16598e85659ab860cc80255ff41b9b6391787",
+  "adapterAbi": "px68k-host-v1",
+  "upstreams": [
+    {
+      "role": "engine",
+      "repository": "https://github.com/uraraworks/px68k-libretro",
+      "refType": "COMMIT",
+      "ref": "561dcba6b11d04c9a6d7ca62998d5fb3f544aa49",
+      "commit": "561dcba6b11d04c9a6d7ca62998d5fb3f544aa49"
+    },
+    {
+      "role": "storage",
+      "repository": "https://github.com/libretro/px68k-libretro",
+      "refType": "COMMIT",
+      "ref": "0ad84d7058a12b7db4f7f7a906e87fad4e2f26f6",
+      "commit": "0ad84d7058a12b7db4f7f7a906e87fad4e2f26f6"
+    }
+  ],
+  "files": [
+    {
+      "filename": "LICENSES.txt",
+      "sizeBytes": 28224,
+      "sha256": "a3238ebdd070a3900c53cd278981ab2d0f9ea74111aef4a3c3a3f52b8b2dea71"
+    },
+    {
+      "filename": "px68k-retrom.mjs",
+      "sizeBytes": 66107,
+      "sha256": "a290054b0208858c9306c48a8b5d2d3c3ef83c1d8ed4ad4c7f36f8eed53c4192"
+    },
+    {
+      "filename": "px68k-retrom.wasm",
+      "sizeBytes": 650536,
+      "sha256": "cc6d987b8534b0423e127725b7fb6abdeefbb96e1b7900943bfde26814c150d7"
+    }
+  ]
+}

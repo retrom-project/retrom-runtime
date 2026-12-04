@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-shared-metadata",
+  "archive": {
+    "name": "emulatorjs-shared-metadata.7z",
+    "format": "7z",
+    "sizeBytes": 2707,
+    "sha256": "c397732360b68bff4fee36cbc1549df008999e7704f36dca08dee4ca25574150"
+  },
+  "files": [
+    {
+      "path": "data/cores/cores.json",
+      "sha256": "ac78770a8f1db3f9bd0c2ace86b3cf6c32e5f56ee670fda47ce22091aae9ec64",
+      "sizeBytes": 21091
+    },
+    {
+      "path": "licenses/cores/shared-metadata/PROVENANCE.json",
+      "sha256": "0b88546970b7c1446283deb287a48560ab5fb9682028601dd79e5c698540b867",
+      "sizeBytes": 735
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/cores.json",
+        "sizeBytes": 21091,
+        "sha256": "ac78770a8f1db3f9bd0c2ace86b3cf6c32e5f56ee670fda47ce22091aae9ec64",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/cores.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build"
+  }
+}

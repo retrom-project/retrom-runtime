@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "emulatorjs-core-prboom",
+  "archive": {
+    "name": "emulatorjs-core-prboom.7z",
+    "format": "7z",
+    "sizeBytes": 1099337,
+    "sha256": "66c748d5116a8c62419438782fbfa0596e3e446179a7f880a024d7ed6097b267"
+  },
+  "files": [
+    {
+      "path": "data/cores/prboom-wasm.data",
+      "sha256": "830686c3b5176de25de45846f8cad9153803478718e6a487dda938437ecd0c0e",
+      "sizeBytes": 1091036
+    },
+    {
+      "path": "data/cores/reports/prboom.json",
+      "sha256": "b75adde5e87f231de9d4c5fc2cc03ed99dad3701e635c9c965934a6cf42fe9b2",
+      "sizeBytes": 120
+    },
+    {
+      "path": "licenses/cores/prboom/build.json",
+      "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
+      "sizeBytes": 61
+    },
+    {
+      "path": "licenses/cores/prboom/core.json",
+      "sha256": "7b4f7b103301cf05005029420a06e98608fb198bffdbc3d177685dd5a8692a92",
+      "sizeBytes": 225
+    },
+    {
+      "path": "licenses/cores/prboom/license.txt",
+      "sha256": "1cba07ce0f6d1366d84b7cc62b76966ba79075e5f379c1e230c3ff0635fa789f",
+      "sizeBytes": 18077
+    },
+    {
+      "path": "licenses/cores/prboom/PROVENANCE.json",
+      "sha256": "75d08e3dda29d3579e19cd63b739f65ae4b01de0bbcb56ef40007594a6f893e4",
+      "sizeBytes": 1205
+    }
+  ],
+  "provenance": {
+    "kind": "historical-import",
+    "sourceProvider": {
+      "repository": "https://github.com/retrom-project/retrom-runtime",
+      "tag": "v0.138.0",
+      "providerBundleSha256": "b1548e6bd73afc96275b1c2ae67305aa22047a6c18e1a0a69a65d90804f1ed6d"
+    },
+    "imports": [
+      {
+        "path": "data/cores/prboom-wasm.data",
+        "sizeBytes": 1091036,
+        "sha256": "830686c3b5176de25de45846f8cad9153803478718e6a487dda938437ecd0c0e",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/prboom-wasm.data"
+        }
+      },
+      {
+        "path": "data/cores/reports/prboom.json",
+        "sizeBytes": 120,
+        "sha256": "b75adde5e87f231de9d4c5fc2cc03ed99dad3701e635c9c965934a6cf42fe9b2",
+        "origin": {
+          "repository": "https://github.com/EmulatorJS/EmulatorJS",
+          "tag": "v4.2.3",
+          "member": "data/cores/reports/prboom.json"
+        }
+      }
+    ],
+    "sourceCommit": null,
+    "sourceCommitStatus": "not-recorded-in-historical-release",
+    "buildRepository": "https://github.com/EmulatorJS/build",
+    "coreRepository": "https://github.com/EmulatorJS/libretro-prboom",
+    "licenseStatus": "preserved-from-core-archive"
+  }
+}

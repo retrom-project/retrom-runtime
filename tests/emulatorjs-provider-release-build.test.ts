@@ -44,6 +44,12 @@ describe("EmulatorJS Provider release build", () => {
         await write(join(sourceRoot, release.id, "THIRD_PARTY_NOTICES"), `${release.id} notices\n`);
         await write(join(sourceRoot, release.id, "licenses/core/LICENSE"), `${release.id} core\n`);
       }
+      for (const component of emulatorJsSourceCatalog.components) {
+        for (const member of component.members.filter(member => component.licenseRoots.some(root =>
+          member.path === root || member.path.startsWith(`${root}/`)))) {
+          await write(join(sourceRoot, component.releaseId, member.path), `fixture:${member.path}\n`);
+        }
+      }
 
       await expect(buildEmulatorJsProviderBundle({
         allowDevelopmentForks: true, definition: emulatorJsProviderDefinition,
@@ -80,6 +86,7 @@ describe("EmulatorJS Provider release build", () => {
       expect(identity.targets.fceumm.fingerprint).toMatch(/^[a-f0-9]{64}$/u);
       const provenance = JSON.parse(await readFile(join(result.bundleRoot, "provenance.json"), "utf8"));
       expect(provenance.forks).toEqual(sourceCatalog.forks);
+      expect(provenance.components).toEqual(sourceCatalog.components);
       expect(provenance.overrides).toEqual([]);
       expect(await readFile(join(result.bundleRoot,
         "licenses/emulatorjs/4.2.3/licenses/forks/vice_xvic/COPYING"), "utf8"))
@@ -88,6 +95,8 @@ describe("EmulatorJS Provider release build", () => {
         .update(await readFile(join(result.bundleRoot, "integrity.json"))).digest("hex"));
       expect(await readFile(join(result.bundleRoot, "licenses/emulatorjs/4.2.3/LICENSE"), "utf8"))
         .toBe("4.2.3 license\n");
+      expect(await readFile(join(result.bundleRoot, "licenses/emulatorjs/4.2.3/licenses/cores/freeintv/PROVENANCE.json"), "utf8"))
+        .toBe("fixture:licenses/cores/freeintv/PROVENANCE.json\n");
     } finally {
       await rm(root, {force: true, recursive: true});
     }

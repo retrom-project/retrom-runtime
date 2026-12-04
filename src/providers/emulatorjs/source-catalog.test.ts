@@ -5,6 +5,31 @@ import {emulatorJsProviderDefinition} from "./catalog.js";
 import {emulatorJsSourceCatalog} from "./source-catalog.js";
 
 describe("EmulatorJS Provider source catalog", () => {
+  it("keeps frontend and each historical core in independently pinned archives", () => {
+    const frontend = emulatorJsSourceCatalog.releases[0];
+    expect(frontend.members.some(member => member.path.startsWith("data/cores/"))).toBe(false);
+    const components = emulatorJsSourceCatalog.components;
+    expect(components).toHaveLength(35);
+    expect(components.filter(source => source.id.startsWith("emulatorjs-core-"))).toHaveLength(34);
+    const owners = new Map<string, string>();
+    for (const source of [frontend, ...components]) {
+      expect(source.archive.url).toBe(`${source.repository}/releases/download/${source.tag}/${source.archive.name}`);
+      expect(source.commit).toMatch(/^[a-f0-9]{40}$/u);
+      for (const member of source.members) {
+        expect(owners.has(member.path), `${member.path} claimed by multiple archives`).toBe(false);
+        owners.set(member.path, source.id);
+        expect(member.sha256).toMatch(/^[a-f0-9]{64}$/u);
+      }
+    }
+    for (const core of ["freeintv", "genesis_plus_gx_wide"]) {
+      const source = components.find(source => source.id === `emulatorjs-core-${core}`);
+      expect(source?.members.some(member => member.path === `data/cores/${core}-wasm.data`)).toBe(true);
+      expect(source?.licenseRoots).toEqual([`licenses/cores/${core}`]);
+    }
+    expect(components.some(source => source.id === "emulatorjs-shared-metadata" &&
+      source.members.some(member => member.path === "data/cores/cores.json"))).toBe(true);
+  });
+
   it("pins DOSBox Pure to the published Content I/O core release", () => {
     expect(emulatorJsSourceCatalog.developmentForks.map(fork => fork.runtimeCore)).not.toContain("dosbox_pure");
     const release = emulatorJsSourceCatalog.forks.find(fork => fork.runtimeCore === "dosbox_pure");

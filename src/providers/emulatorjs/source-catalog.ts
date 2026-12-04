@@ -1,3 +1,4 @@
+import emulatorJsReleaseComponents from "./released-component-catalog.json" with {type: "json"};
 import {emulatorJsContentCoreForks} from "./released-content-core-catalog.ts";
 import type {EmulatorJsCoreSource} from "../../../scripts/emulatorjs-core-candidate.mjs";
 import {emulatorJsPlatformCoreForks} from "./released-platform-core-catalog.ts";
@@ -496,19 +497,6 @@ export const emulatorJsSourceCatalog = {
     }
   ],
   overrides: [],
-  releases: [
-    {
-      archive: {
-        name: "emulatorjs.7z",
-        sha256: "4efc32df711bc77bf9673b3642595f42975f55ad1cded82ca5e22d943eccf6ea",
-        sizeBytes: 52409565,
-        url: "https://github.com/retrom-project/EmulatorJS/releases/download/retrom-core-4.2.3-r1/emulatorjs.7z",
-      },
-      commit: "2be6ecf0d60cc71e155043064067b5a0d0d3df76",
-      id: "4.2.3",
-      licenseRoots: ["LICENSE"],
-      repository: "https://github.com/retrom-project/EmulatorJS",
-      tag: "retrom-core-4.2.3-r1",
-    },
-  ],
+  releases: [emulatorJsReleaseComponents.frontend],
+  components: emulatorJsReleaseComponents.components,
 } as const;

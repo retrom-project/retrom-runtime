@@ -10,6 +10,7 @@ import {buildProviderClient} from "./provider-client-build.mjs";
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
 
 import {forkMetadataPath, forkReleaseFiles, verifyForkMetadata} from "./emulatorjs-fork-releases.mjs";
+import {selectedEmulatorJsArchives} from "./emulatorjs-provider-input.mjs";
 
 const sourceRepository = "https://github.com/retrom-project/retrom-runtime";
 
@@ -33,7 +34,7 @@ export async function buildEmulatorJsProviderBundle(input) {
     const assets = await collectProviderAssets(input.manifest, temporaryRoot,
       path => join(input.sourceRoot, path.replace(/^assets\//u, "")));
     verifyEmulatorJsImplementationAssets(input.definition, assets.assetIndex);
-    const licenseSources = await collectEmulatorJsLicenses(input.sourceRoot, input.sourceCatalog);
+    const licenseSources = await collectEmulatorJsLicenses(input.sourceRoot, input.sourceCatalog, input.definition);
     for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.md", "EMULATORJS_THIRD_PARTY_NOTICES.md"]) {
       licenseSources.set(`licenses/retrom-runtime/${name}`, fileURLToPath(new URL(`../${name}`, import.meta.url)));
     }
@@ -41,6 +42,7 @@ export async function buildEmulatorJsProviderBundle(input) {
       ...provenance(input), overrides: input.sourceCatalog.overrides, forks: input.sourceCatalog.forks ?? [],
       ...(input.sourceCatalog.developmentForks?.length ? {developmentForks: input.sourceCatalog.developmentForks} : {}),
       upstreamReleases: input.sourceCatalog.releases,
+      ...(input.sourceCatalog.components?.length ? {components: input.sourceCatalog.components} : {}),
       ...(input.sourceCatalog.developmentCores?.length ? {developmentCores: input.sourceCatalog.developmentCores} : {}),
     }};
   });
@@ -98,7 +100,7 @@ function verifyEmulatorJsImplementationAssets(definition, assetIndex) {
   }
 }
 
-function provenance(input) {
+export function provenance(input) {
   return {
     ...(input.sourceTreeSha256 ? {runtimeSourceTreeSha256: input.sourceTreeSha256} : {}),
     adapters: input.definition.adapters.map((adapter) => ({
@@ -143,7 +145,7 @@ async function collectLicenses(stageRoot) {
   }
 }
 
-async function collectEmulatorJsLicenses(sourceRoot, sourceCatalog) {
+async function collectEmulatorJsLicenses(sourceRoot, sourceCatalog, definition) {
   const result = new Map();
   for (const file of [...forkReleaseFiles(sourceCatalog), ...developmentForkFiles(sourceCatalog)]) {
     const source = join(sourceRoot, file.destination);
@@ -161,15 +163,15 @@ async function collectEmulatorJsLicenses(sourceRoot, sourceCatalog) {
     const metadata = JSON.parse(await readRegularFile(join(sourceRoot, metadataFile.destination)));
     verifyDevelopmentForkMetadata(fork, metadata);
   }
-  for (const release of sourceCatalog.releases) {
-    const releaseRoot = join(sourceRoot, release.id);
+  for (const {source: release, releaseId} of selectedEmulatorJsArchives(sourceCatalog, definition)) {
+    const releaseRoot = join(sourceRoot, releaseId);
     for (const licenseRoot of release.licenseRoots) {
       const source = join(releaseRoot, licenseRoot);
       const info = await lstat(source);
       if (info.isSymbolicLink()) {unsafe();}
       if (info.isFile()) {
         await readRegularFile(source);
-        result.set(`licenses/emulatorjs/${release.id}/${licenseRoot}`, source);
+        result.set(`licenses/emulatorjs/${releaseId}/${licenseRoot}`, source);
       } else if (info.isDirectory()) {await visit(source, licenseRoot);}
       else {unsafe();}
     }
@@ -184,7 +186,7 @@ async function collectEmulatorJsLicenses(sourceRoot, sourceCatalog) {
         if (!child.isFile()) {unsafe();}
         const path = relative(join(releaseRoot, rootName), source).replaceAll("\\", "/");
         if (!safeRelative(path)) {unsafe();}
-        result.set(`licenses/emulatorjs/${release.id}/${rootName}/${path}`, source);
+        result.set(`licenses/emulatorjs/${releaseId}/${rootName}/${path}`, source);
       }
     }
   }
@@ -196,7 +198,8 @@ function validateSourceCatalog(value) {
   if (!value || value.schemaVersion !== 1 || !Array.isArray(value.releases) || value.releases.length !== 1 ||
     value.releases[0].id !== "4.2.3" ||
     !Array.isArray(value.overrides)) {unsafe();}
-  for (const release of value.releases) {
+  for (const release of [...value.releases, ...value.components ?? []]) {
+    if (release.releaseId !== undefined && release.releaseId !== "4.2.3") {unsafe();}
     if (!/^[0-9a-f]{40}$/u.test(release.commit) || !/^retrom-core-4\.2\.3-r[1-9][0-9]*(?:-rc\.[1-9][0-9]*)?$/u.test(release.tag) ||
       release.repository !== "https://github.com/retrom-project/EmulatorJS" || !/^[0-9a-f]{64}$/u.test(release.archive?.sha256) ||
       !Number.isSafeInteger(release.archive?.sizeBytes) || release.archive.sizeBytes < 1 ||

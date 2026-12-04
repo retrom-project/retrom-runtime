@@ -39,7 +39,6 @@ export class ContentSessionService {
       if (backend === "OPFS" || backend === "CACHE_BLOCKS" || backend === "MEMORY") {this.send({...base(this.address, 0), type: "BACKEND_READY", backend});}
     }, (error, operation) => this.report(operation, error.codeNumber));
     this.store.reachability = (objectKey, reachable) => this.reachability(objectKey, reachable);
-    this.store.isForegroundBusy = () => this.pool.hasForegroundDemand;
     this.pool.onForegroundActivity = () => this.store.notifyForegroundActivity();
     this.windowLoader = new WindowLoader(this.store, this.pool.cache, (object, index) => this.pool.key(object, index));
     this.jobs = new ManagementJobs(this.pool, this.store, this.address, (message, transfer) => this.send(message, transfer), (object, error) => this.revoke(object, error));
@@ -76,8 +75,9 @@ export class ContentSessionService {
     this.stopping = true; clearInterval(this.diagnosticTimer);
     for (const channel of this.channels.values()) {channel.close();}
     for (const file of this.files.values()) {void file.reader.close();}
+    this.jobs.close(); this.pool.stopWork();
     await this.store.drainOptionalWrites(2000);
-    this.jobs.close(); this.pool.close(); this.store.close(); this.files.clear(); this.objects.clear();
+    this.pool.close(); this.store.close(); this.files.clear(); this.objects.clear();
     const deadline = performance.now() + 4000;
     while (this.pool.stats.active || this.pool.stats.temporaryBytes || this.jobs.stats.jobs || this.store.stats.optionalWrites) {
       if (performance.now() >= deadline) {
@@ -111,7 +111,7 @@ export class ContentSessionService {
         }
         case "JOB_CANCEL": this.jobs.cancel(message.jobId); this.send({...base(this.address, message.requestId), type: "CANCEL_OK", jobId: message.jobId}); break;
         case "RELEASE_LEASE": void this.jobs.release(message.leaseId).then(() => this.send({...base(this.address, message.requestId), type: "RELEASE_OK", leaseId: message.leaseId})); break;
-        case "CLOSE_FILE": this.closeFile(message); break;
+        case "CLOSE_FILE": void this.closeFile(message); break;
         case "CLOSE_SESSION": void this.shutdown(message.requestId); break;
         default: fail("SOURCE_INVALID");
       }
@@ -120,12 +120,17 @@ export class ContentSessionService {
       this.send({...base(this.address, message.requestId), type: "ERROR", codeNumber: error.codeNumber, scope: error.scope});
     }
   }
-  private closeFile(message: Extract<ContentMessageV1, {type: "CLOSE_FILE"}>): void {
+  private async closeFile(message: Extract<ContentMessageV1, {type: "CLOSE_FILE"}>): Promise<void> {
     this.jobs.cancelFile(message.fileId);
     const file = this.files.get(message.fileId); void file?.reader.close();
     for (const channel of this.channels.values()) {channel.revoke(message.fileId);}
     this.files.delete(message.fileId);
-    if (file && ![...this.files.values()].some(other => other.object.key === file.object.key)) {this.store.release(file.object.key);}
+    if (file && ![...this.files.values()].some(other => other.object.key === file.object.key)) {
+      await this.store.drainOptionalWrites(2000, file.object.key);
+      if (!this.closed && !this.stopping && ![...this.files.values()].some(other => other.object.key === file.object.key)) {
+        this.store.release(file.object.key);
+      }
+    }
     this.send({...base(this.address, message.requestId), type: "FILE_CLOSED", fileId: message.fileId});
   }
   private open(message: Extract<ContentMessageV1, {type: "OPEN"}>) {

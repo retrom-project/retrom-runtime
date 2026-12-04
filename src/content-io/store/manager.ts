@@ -9,11 +9,14 @@ import {ContentGC} from "./gc.js";
 import {StoreSelector, type PersistentResources} from "./selector.js";
 type CacheOperation = "CACHE_PROBE" | "CACHE_READ" | "CACHE_WRITE";
 type Binding = {backing: PersistentBacking; release: () => void};
-type PendingOptionalBatch = {
+type PendingOptionalItem = {index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null};
+type PendingOptionalObject = {
   object: BlockObject;
-  items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>;
+  items: Map<number, PendingOptionalItem>;
 };
-const OPTIONAL_WRITE_QUEUE_MAX = 8;
+const OPTIONAL_WRITE_OBJECTS_MAX = 16;
+const OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX = 64;
+const OPTIONAL_WRITE_BATCH_MAX = 16;
 const OPTIONAL_WRITE_IDLE_MS = 1500;
 export class ContentStoreManager {
   private readonly selector: StoreSelector;
@@ -21,9 +24,10 @@ export class ContentStoreManager {
   private readonly preparing = new Map<string, Promise<Binding | null>>();
   private readonly bindings = new Map<string, Binding>();
   private readonly writes = new Set<Promise<void>>();
-  private readonly pendingOptionalWrites: PendingOptionalBatch[] = [];
+  private readonly pendingOptionalWrites = new Map<string, PendingOptionalObject>();
   private optionalFlushTimer: ReturnType<typeof setTimeout> | undefined;
   private optionalDraining: Promise<void> | undefined;
+  private optionalDrainingKey: string | null = null;
   private optionalForceDrain = false;
   private lastForegroundActivityMs = 0;
   private readonly useLeases = new Set<() => void>();
@@ -61,8 +65,6 @@ export class ContentStoreManager {
   };
   /** Receives each object's network reachability from its range and window requests. */
   reachability: (objectKey: string, reachable: boolean) => void = () => {};
-  /** Optional hook reporting whether foreground demand reads are active so optional writes defer to idle windows. */
-  isForegroundBusy: () => boolean = () => false;
   telemetry(object: BlockObject): Pick<HttpDependencies, "consumed" | "dispatched" | "reachable"> {
     return {...this.httpTelemetry, reachable: reachable => this.reachability(object.key, reachable)};
   }
@@ -73,7 +75,7 @@ export class ContentStoreManager {
     this.baseTimeoutMs = requirement === "REQUIRED" ? 5000 : 500;
     this.selector = new StoreSelector(origin, backendReady, () => this.operationTimeoutMs);
   }
-  get stats() {return {leases: this.useLeases.size, peakLeases: this.peakLeases, optionalWrites: this.writes.size + this.pendingOptionalWrites.length, degraded: this.degraded, networkBytes: this.networkBytes, cacheBytes: this.cacheBytes, rangeRequests: this.rangeRequests, wholeRequests: this.wholeRequests, headRequests: 0, retries: this.retries, cacheDegrades: this.failedBackends.size, corruptBlocks: this.corruptBlocks};}
+  get stats() {return {leases: this.useLeases.size, peakLeases: this.peakLeases, optionalWrites: this.writes.size + this.pendingOptionalWrites.size, degraded: this.degraded, networkBytes: this.networkBytes, cacheBytes: this.cacheBytes, rangeRequests: this.rangeRequests, wholeRequests: this.wholeRequests, headRequests: 0, retries: this.retries, cacheDegrades: this.failedBackends.size, corruptBlocks: this.corruptBlocks};}
   async prepare(object: BlockObject, signal?: AbortSignal): Promise<void> {
     checkSignal(this.controller.signal); checkSignal(signal);
     let pending = this.preparing.get(object.key);
@@ -116,52 +118,128 @@ export class ContentStoreManager {
     const sources = items.map(item => ({index: item.index, length: item.bytes.length, read: () => item.bytes}));
     await this.saveBatch(object, binding, sources, signal, "RANGE_VALIDATED");
   }
-  scheduleOptionalSave(object: BlockObject, items: ReadonlyArray<{index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null}>): void {
+  scheduleOptionalSave(object: BlockObject, items: ReadonlyArray<PendingOptionalItem>): void {
     if (items.length === 0 || this.degraded || this.controller.signal.aborted) {return;}
-    if (!this.bindings.has(object.key)) {return;}
-    if (this.pendingOptionalWrites.length >= OPTIONAL_WRITE_QUEUE_MAX) {
-      this.pendingOptionalWrites.shift();
+    if (!this.bindings.has(object.key) && !this.switched) {return;}
+    let entry = this.pendingOptionalWrites.get(object.key);
+    if (!entry) {
+      if (this.pendingOptionalWrites.size >= OPTIONAL_WRITE_OBJECTS_MAX) {
+        const oldest = this.pendingOptionalWrites.keys().next().value;
+        if (oldest !== undefined) {this.pendingOptionalWrites.delete(oldest);}
+      }
+      entry = {object, items: new Map()};
+      this.pendingOptionalWrites.set(object.key, entry);
+    } else {
+      entry.object = object;
+      this.pendingOptionalWrites.delete(object.key);
+      this.pendingOptionalWrites.set(object.key, entry);
     }
-    this.pendingOptionalWrites.push({object, items});
+    for (const item of items) {
+      if (!entry.items.has(item.index) && entry.items.size >= OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX) {
+        const oldestIndex = entry.items.keys().next().value;
+        if (oldestIndex !== undefined) {entry.items.delete(oldestIndex);}
+      }
+      entry.items.set(item.index, item);
+    }
     this.armOptionalFlush();
   }
   /** Resets the optional-persistence idle timer when foreground demand reads occur. */
   notifyForegroundActivity(): void {
     this.lastForegroundActivityMs = performance.now();
-    if (!this.optionalForceDrain && this.pendingOptionalWrites.length > 0 && !this.optionalDraining) {
+    if (!this.optionalForceDrain && this.pendingOptionalWrites.size > 0 && !this.optionalDraining) {
       this.armOptionalFlush();
     }
   }
-  async drainOptionalWrites(timeoutMs = 2000): Promise<void> {
+  async drainOptionalWrites(timeoutMs = 2000, objectKey?: string): Promise<void> {
+    if (objectKey !== undefined) {
+      await this.drainOptionalObject(objectKey, timeoutMs);
+      return;
+    }
     this.clearOptionalFlushTimer();
     this.optionalForceDrain = true;
     const deadlineAt = performance.now() + timeoutMs;
     try {
-      while (this.pendingOptionalWrites.length > 0 || this.writes.size > 0) {
-        if (this.pendingOptionalWrites.length > 0) {this.startOptionalDrain();}
+      while (this.pendingOptionalWrites.size > 0 || this.writes.size > 0) {
+        if (this.pendingOptionalWrites.size > 0) {this.startOptionalDrain();}
         const pending = [...this.writes];
         if (pending.length === 0) {break;}
-        const remaining = deadlineAt - performance.now();
-        if (remaining <= 0) {break;}
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const deadline = new Promise<void>(resolve => {timer = setTimeout(resolve, remaining);});
-        try {await Promise.race([Promise.allSettled(pending), deadline]);}
-        finally {if (timer !== undefined) {clearTimeout(timer);}}
-        if (performance.now() >= deadlineAt) {break;}
+        if (!await this.waitUntil(Promise.allSettled(pending), deadlineAt)) {break;}
       }
     } finally {this.optionalForceDrain = false;}
   }
+  private async drainOptionalObject(objectKey: string, timeoutMs: number): Promise<void> {
+    const deadlineAt = performance.now() + timeoutMs;
+    while (!this.controller.signal.aborted && !this.degraded) {
+      if (this.optionalDraining && this.optionalDrainingKey === objectKey) {
+        if (!await this.waitUntil(this.optionalDraining, deadlineAt)) {return;}
+        continue;
+      }
+      const entry = this.pendingOptionalWrites.get(objectKey);
+      if (!entry || entry.items.size === 0) {
+        this.pendingOptionalWrites.delete(objectKey);
+        return;
+      }
+      this.pendingOptionalWrites.delete(objectKey);
+      const chunks = this.takeSortedChunks(entry);
+      const task = this.flushObjectChunks(entry.object, chunks).catch(() => {}).finally(() => {this.writes.delete(task);});
+      this.writes.add(task);
+      if (!await this.waitUntil(task, deadlineAt)) {return;}
+    }
+  }
+  private async waitUntil(pending: Promise<unknown>, deadlineAt: number): Promise<boolean> {
+    const remaining = deadlineAt - performance.now();
+    if (remaining <= 0) {return false;}
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<void>(resolve => {timer = setTimeout(resolve, remaining);});
+    try {await Promise.race([pending, deadline]);}
+    finally {if (timer !== undefined) {clearTimeout(timer);}}
+    return performance.now() < deadlineAt;
+  }
+  private takeSortedChunks(entry: PendingOptionalObject): PendingOptionalItem[][] {
+    const sorted = [...entry.items.values()].sort((a, b) => a.index - b.index);
+    entry.items.clear();
+    const chunks: PendingOptionalItem[][] = [];
+    for (let offset = 0; offset < sorted.length; offset += OPTIONAL_WRITE_BATCH_MAX) {
+      chunks.push(sorted.slice(offset, offset + OPTIONAL_WRITE_BATCH_MAX));
+    }
+    return chunks;
+  }
+  private takeNextChunk(entry: PendingOptionalObject): PendingOptionalItem[] {
+    const indices = [...entry.items.keys()].sort((a, b) => a - b).slice(0, OPTIONAL_WRITE_BATCH_MAX);
+    const chunk: PendingOptionalItem[] = [];
+    for (const index of indices) {
+      const item = entry.items.get(index);
+      if (item) {entry.items.delete(index); chunk.push(item);}
+    }
+    return chunk;
+  }
+  private async flushObjectChunks(object: BlockObject, chunks: readonly PendingOptionalItem[][]): Promise<void> {
+    if (object.state.revoked) {return;}
+    for (const chunk of chunks) {
+      if (this.controller.signal.aborted || this.degraded || object.state.revoked) {return;}
+      let current = this.bindings.get(object.key);
+      if (!current) {
+        await this.prepare(object, this.controller.signal).catch(() => {});
+        current = this.bindings.get(object.key);
+        if (!current || this.degraded) {return;}
+      }
+      await this.saveBatch(object, current, chunk, this.controller.signal, "RANGE_VALIDATED");
+    }
+  }
   private armOptionalFlush(): void {
     this.clearOptionalFlushTimer();
-    if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.length === 0) {return;}
+    if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.size === 0) {return;}
+    const waitMs = this.lastForegroundActivityMs > 0
+      ? Math.max(1, OPTIONAL_WRITE_IDLE_MS - (performance.now() - this.lastForegroundActivityMs))
+      : OPTIONAL_WRITE_IDLE_MS;
     this.optionalFlushTimer = setTimeout(() => {
       this.optionalFlushTimer = undefined;
-      if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.length === 0) {return;}
-      if (!this.optionalForceDrain && (this.isForegroundBusy() || performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS)) {
+      if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.size === 0) {return;}
+      if (!this.optionalForceDrain && performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS) {
         this.armOptionalFlush(); return;
       }
       this.startOptionalDrain();
-    }, OPTIONAL_WRITE_IDLE_MS);
+    }, waitMs);
   }
   private clearOptionalFlushTimer(): void {
     if (this.optionalFlushTimer !== undefined) {clearTimeout(this.optionalFlushTimer); this.optionalFlushTimer = undefined;}
@@ -170,8 +248,9 @@ export class ContentStoreManager {
     if (this.optionalDraining) {return;}
     const task = this.drainOptionalQueue().catch(() => {}).finally(() => {
       this.optionalDraining = undefined;
+      this.optionalDrainingKey = null;
       this.writes.delete(task);
-      if (this.pendingOptionalWrites.length > 0 && !this.controller.signal.aborted && !this.degraded) {
+      if (this.pendingOptionalWrites.size > 0 && !this.controller.signal.aborted && !this.degraded) {
         if (this.optionalForceDrain) {this.startOptionalDrain();} else {this.armOptionalFlush();}
       }
     });
@@ -179,14 +258,19 @@ export class ContentStoreManager {
     this.writes.add(task);
   }
   private async drainOptionalQueue(): Promise<void> {
-    while (this.pendingOptionalWrites.length > 0 && !this.controller.signal.aborted && !this.degraded) {
-      if (!this.optionalForceDrain && (this.isForegroundBusy() || performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS)) {return;}
-      const next = this.pendingOptionalWrites.shift()!;
-      if (next.object.state.revoked) {continue;}
-      const current = this.bindings.get(next.object.key);
-      if (!current) {continue;}
-      await this.saveBatch(next.object, current, next.items, this.controller.signal, "RANGE_VALIDATED");
-      if (!this.optionalForceDrain && this.pendingOptionalWrites.length > 0) {
+    while (this.pendingOptionalWrites.size > 0 && !this.controller.signal.aborted && !this.degraded) {
+      if (!this.optionalForceDrain && performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS) {return;}
+      const first = this.pendingOptionalWrites.entries().next().value;
+      if (!first) {return;}
+      const [key, entry] = first;
+      const chunk = this.takeNextChunk(entry);
+      if (entry.items.size === 0) {this.pendingOptionalWrites.delete(key);}
+      if (chunk.length === 0 || entry.object.state.revoked) {continue;}
+      this.optionalDrainingKey = key;
+      try {
+        await this.flushObjectChunks(entry.object, [chunk]);
+      } finally {this.optionalDrainingKey = null;}
+      if (!this.optionalForceDrain && this.pendingOptionalWrites.size > 0) {
         await new Promise<void>(resolve => setTimeout(resolve, 0));
       }
     }
@@ -243,12 +327,14 @@ export class ContentStoreManager {
     }
     this.release(object.key);
   }
-  release(key: string): void {this.bindings.get(key)?.release();this.bindings.delete(key);this.preparing.delete(key);
+  release(key: string): void {
+    this.pendingOptionalWrites.delete(key);
+    this.bindings.get(key)?.release();this.bindings.delete(key);this.preparing.delete(key);
     for(const old of this.retired.get(key)??[]){old.release();}this.retired.delete(key);
   }
   close(): void {
     this.clearOptionalFlushTimer();
-    this.pendingOptionalWrites.length = 0;
+    this.pendingOptionalWrites.clear();
     this.controller.abort(); this.selector.close();
     for (const release of [...this.useLeases]) {release();}
     for (const binding of this.bindings.values()) {binding.release();}

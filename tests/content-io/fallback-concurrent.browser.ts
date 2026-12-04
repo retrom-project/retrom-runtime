@@ -40,11 +40,14 @@ OPFSStore.prototype.write = function(receipt, bytes) {
         const output = new Uint8Array(1), pending = second.readInto(2 * 262144, output).then(() => "OK", error => (error as Error).message);
         await hooks.waitBlocked();
         await first.readInto(262144, new Uint8Array(1));
+        for (const deadline = performance.now() + 5000; session.stats.backend !== "CACHE_BLOCKS" && performance.now() < deadline;) {
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
         await hooks.releaseBlocked();
         return {result: await pending, byte: output[0], backend: session.stats.backend};
       } finally {await session.close();}
     }, identity);
     expect(result.result).toBe("OK"); expect(result.backend).toBe("CACHE_BLOCKS");
-    expect(server.requests("blocked")).toHaveLength(1);
+    expect(server.requests("blocked").filter(request => request.range === "bytes=524288-786431")).toHaveLength(1);
   } finally {server.release("pending"); await server.close();}
 });

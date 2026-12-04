@@ -174,8 +174,11 @@ export class PersistentBacking {
     let current = requireGeneration(await metadata.generation(this.key, this.generation));
     this.matchPin(current);
     const existingByIndex = new Map<number, BlockReceipt>();
-    for (const receipt of await this.loadValidReceipts(items.map(entry => entry.index), current, true)) {
-      existingByIndex.set(receipt.index, receipt);
+    const knownIndices = items.map(entry => entry.index).filter(index => this.hasKnownBlock(index));
+    if (knownIndices.length > 0) {
+      for (const receipt of await this.loadValidReceipts(knownIndices, current, true)) {
+        existingByIndex.set(receipt.index, receipt);
+      }
     }
     const toWrite: BatchBlockSource[] = [];
     const toCommit: BlockReceipt[] = [];

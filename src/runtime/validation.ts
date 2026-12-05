@@ -19,6 +19,9 @@ export function logicalPath(value: unknown, empty = false): value is string {
   return typeof value === "string" && (empty && value === "" || value.length > 0 && value.length <= 4096 &&
     !value.includes("\\") && [...value].every(printableCharacter) && value.split("/").every(segment => segment !== "" && segment !== "." && segment !== ".."));
 }
+export function isRuntimeOverlayPath(path: string): boolean {
+  return path.split("/").includes(".retrom");
+}
 function printableCharacter(character: string): boolean {
   const point = character.codePointAt(0)!;
   return point >= 32 && point !== 127 && (point < 0xd800 || point > 0xdfff);

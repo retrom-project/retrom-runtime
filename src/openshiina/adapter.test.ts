@@ -190,3 +190,73 @@ it("protects existing screenshots on exit when NO_SAVE, UNCHANGED, or trailing f
     });
   } finally {await unsyncedAdapter.exit();}
 });
+
+it("forwards overlayRoots and overlayFontPath, filters IndexedProjectContent, and isolates patched save scope", async () => {
+  const overlayRoot = ".retrom/patches/chs";
+  const overlayFontPath = ".retrom/patches/chs/font.ttf";
+  const patchedScope = `${parameters.contentDigest}:${overlayRoot}`;
+  const otherScope = `${parameters.contentDigest}:.retrom/patches/cht`;
+  const patchedSnapshot: OpenShiinaSnapshot = {
+    ...snapshot(),
+    scope: patchedScope,
+  };
+  const f = fixture();
+  f.game.export.mockResolvedValue({snapshot: patchedSnapshot, revision: "1"});
+  const content = {
+    assetIndex: {},
+    contentSession: {},
+    onFailure: vi.fn(),
+    signal: new AbortController().signal,
+  } as unknown as AdapterContentOptions;
+
+  // Cross-variant restores fail closed in both directions and across different patches.
+  await expect(mountOpenShiina(
+    {...parameters, textEncoding: "gbk", overlayRoot, overlayFontPath},
+    document.body, window, encodeOpenShiinaSave(snapshot(), parameters.contentDigest), content, vi.fn(),
+  )).rejects.toThrow("OPENSHIINA_CHECKPOINT_INVALID");
+
+  await expect(mountOpenShiina(
+    parameters, document.body, window, encodeOpenShiinaSave(patchedSnapshot, patchedScope), content, vi.fn(),
+  )).rejects.toThrow("OPENSHIINA_CHECKPOINT_INVALID");
+
+  await expect(mountOpenShiina(
+    {...parameters, textEncoding: "gbk", overlayRoot, overlayFontPath},
+    document.body, window, encodeOpenShiinaSave({...snapshot(), scope: otherScope}, otherScope), content, vi.fn(),
+  )).rejects.toThrow("OPENSHIINA_CHECKPOINT_INVALID");
+
+  // Patched launch restores matching patched save and forwards active overlay parameters.
+  const patchedAdapter = await mountOpenShiina(
+    {...parameters, textEncoding: "gbk", overlayRoot, overlayFontPath},
+    document.body, window, encodeOpenShiinaSave(patchedSnapshot, patchedScope), content, vi.fn(),
+  );
+  try {
+    expect(vi.mocked(IndexedProjectContent).mock.calls.at(-1)).toEqual([
+      content,
+      "OPENSHIINA_PROJECT_INDEX_INVALID",
+      {overlayRoots: [overlayRoot]},
+    ]);
+    expect(f.create.mock.calls.at(-1)?.[0]).toMatchObject({
+      textEncoding: "gbk",
+      overlayRoots: [overlayRoot],
+      overlayFontPath,
+      identity: patchedScope,
+      restore: patchedSnapshot,
+    });
+  } finally {await patchedAdapter.exit();}
+
+  // Original launch keeps empty overlayRoots, null overlayFontPath, and legacy contentDigest identity.
+  const originalAdapter = await mountOpenShiina(parameters, document.body, window, null, content, vi.fn());
+  try {
+    expect(vi.mocked(IndexedProjectContent).mock.calls.at(-1)).toEqual([
+      content,
+      "OPENSHIINA_PROJECT_INDEX_INVALID",
+      {overlayRoots: []},
+    ]);
+    expect(f.create.mock.calls.at(-1)?.[0]).toMatchObject({
+      textEncoding: "auto",
+      overlayRoots: [],
+      overlayFontPath: null,
+      identity: parameters.contentDigest,
+    });
+  } finally {await originalAdapter.exit();}
+});

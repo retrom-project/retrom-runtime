@@ -3,15 +3,17 @@ import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {decodeOpenShiinaSave, encodeOpenShiinaSave, openshiinaSaveFormat} from "./checkpoint.js";
+import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "./encodings.js";
 
-export const openshiinaTextEncodings = ["auto", "big5", "cp932", "gbk", "utf8"] as const;
-export type OpenShiinaTextEncoding = (typeof openshiinaTextEncodings)[number];
+export {openshiinaTextEncodings, type OpenShiinaTextEncoding};
 
 export type OpenShiinaParameters = {
   projectIndexURL: string;
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: OpenShiinaTextEncoding;
+  overlayRoot?: string | null;
+  overlayFontPath?: string | null;
 };
 
 export const openshiinaBrowserAssets = [
@@ -30,6 +32,9 @@ export function mountOpenShiina(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const overlayRoot = parameters.overlayRoot ?? null;
+  const overlayFontPath = parameters.overlayFontPath ?? null;
+  const overlayRoots = overlayRoot ? [overlayRoot] : [];
   return mountFileSaveCore({
     parameters,
     target,
@@ -37,8 +42,8 @@ export function mountOpenShiina(
     restore,
     content,
     reportExit,
-    identity: parameters.contentDigest,
-    project: new IndexedProjectContent(content, "OPENSHIINA_PROJECT_INDEX_INVALID"),
+    identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+    project: new IndexedProjectContent(content, "OPENSHIINA_PROJECT_INDEX_INVALID", {overlayRoots}),
     abi: "openshiina-host-v1",
     prefix: "OPENSHIINA",
     displayName: "ShiinaRio (OpenShiina)",
@@ -52,7 +57,11 @@ export function mountOpenShiina(
       audioWorkletURL: "audio-worklet.mjs",
       fontURL: "font.ttf",
     },
-    coreOptions: {textEncoding: parameters.textEncoding},
+    coreOptions: {
+      textEncoding: parameters.textEncoding,
+      overlayRoots,
+      overlayFontPath,
+    },
     gamepadProtocol: "pointer",
     codec: {format: openshiinaSaveFormat, encode: encodeOpenShiinaSave, decode: decodeOpenShiinaSave},
   });

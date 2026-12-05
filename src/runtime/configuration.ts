@@ -1,6 +1,6 @@
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {officialRtp, rgssEngine} from "./rpg-rtp.js";
-import {configurationFailure, exact, identifier, logicalPath, object} from "./validation.js";
+import {configurationFailure, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 import {rpgEntryFiles} from "./rpg-entry-files.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
@@ -240,11 +240,29 @@ export function validateLoveFiles(files: readonly RuntimeContentFile[]): void {
   }
 }
 
+export function shiinaProjectRoot(files: readonly RuntimeContentFile[]): string {
+  const rioDirs = [...new Set(files
+    .filter(file => !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 && /(?:^|\/)rio\.ini$/iu.test(file.logicalKey))
+    .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
+  if (rioDirs.includes("")) {return "";}
+  if (rioDirs.length === 1) {return rioDirs[0];}
+  if (rioDirs.length > 1) {
+    const minDepth = Math.min(...rioDirs.map(dir => dir.split("/").length));
+    const shallowest = rioDirs.filter(dir => dir.split("/").length === minDepth);
+    if (shallowest.length === 1) {return shallowest[0];}
+  }
+  configurationFailure("RUNTIME_SHIINA_PROJECT_INVALID");
+}
+
 export function validateShiinaFiles(files: readonly RuntimeContentFile[]): void {
   const keys = files.map(file => file.logicalKey.toLowerCase());
-  const hasRioIni = files.some(file => file.sizeBytes > 0 && /(?:^|\/)rio\.ini$/iu.test(file.logicalKey));
-  const hasWarArchive = files.some(file => file.sizeBytes > 0 && /\.war$/iu.test(file.logicalKey));
-  if (files.length === 0 || new Set(keys).size !== keys.length || !hasRioIni || !hasWarArchive) {
+  if (files.length === 0 || new Set(keys).size !== keys.length) {
+    configurationFailure("RUNTIME_SHIINA_PROJECT_INVALID");
+  }
+  const root = shiinaProjectRoot(files);
+  const hasWarArchive = files.some(file => !isRuntimeOverlayPath(file.logicalKey) &&
+    file.logicalKey.startsWith(root) && file.sizeBytes > 0 && /\.war$/iu.test(file.logicalKey));
+  if (!hasWarArchive) {
     configurationFailure("RUNTIME_SHIINA_PROJECT_INVALID");
   }
 }

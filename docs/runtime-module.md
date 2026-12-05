@@ -1,6 +1,6 @@
 # Runtime configuration and preparation
 
-KiriKiri and BGI resource patches can retain separate standard resources under
+KiriKiri, BGI and ShiinaRio resource patches can retain separate standard resources under
 `.retrom/patches/` with a bounded `.retrom/launches/` manifest. `configure`
 selects one recognized patch through the core's `overlayRoot` option; multiple
 patches require an explicit choice. The read-only host command `launch-options` accepts `platformId`, `config`,

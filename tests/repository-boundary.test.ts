@@ -165,9 +165,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "openshiina", repository: "https://github.com/retrom-project/OpenShiina",
-        tag: "retrom-core-0.9.1.1-r1", commit: "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        tag: "retrom-core-0.9.1.1-r2", commit: "d1fc8fdfcca2ccf639d537b87cea1102a50daf13",
         adapterAbi: "openshiina-host-v1", wasm: "openshiina.wasm",
-        wasmSha: "429d0d06c44c6c4f73008901b3626586a74bb74be552d09d5872f12d4f31a82c",
+        wasmSha: "43fda2e6f08949a051ae22753cbc36160bc2639affc59850fa21c3ed44f689a8",
       },
     ]) {
       const release = sources.upstreamReleases.find((entry: {id: string}) => entry.id === expected.id);

@@ -361,7 +361,7 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
     deviceBios: external?.files ?? [], runtimeBaseUrl: envelope.runtime.runtimeBaseUrl};
 }
 
-import {bgiTextEncodings, type BgiParameters, type BgiTextEncoding} from "../../bgi/adapter.js";
+import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
 import {
@@ -379,16 +379,10 @@ import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-de
 import type {RenpyParameters} from "../../renpy/adapter.js";
 
 export function bgi(envelope: LaunchEnvelopeV1): BgiParameters {
-  const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
-  if (typeof textEncoding !== "string" || !(bgiTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
-  const overlayRoot = envelope.targetOptions.overlayRoot ?? null;
-  if (overlayRoot !== null && typeof overlayRoot !== "string") {invalidRequest();}
-  const overlayFontPath = envelope.targetOptions.overlayFontPath ?? null;
-  if (overlayFontPath !== null && typeof overlayFontPath !== "string") {invalidRequest();}
-  return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "ethornell"), textEncoding: textEncoding as BgiTextEncoding,
-    ...(overlayRoot !== null ? {overlayRoot} : {}),
-    ...(overlayFontPath !== null ? {overlayFontPath} : {})};
+  return {
+    ...textEncodedArchiveParameters(envelope, "ethornell", bgiTextEncodings),
+    ...optionalOverlayParameters(envelope),
+  };
 }
 
 export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
@@ -485,6 +479,20 @@ export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
   };
 }
 
+function optionalOverlayParameters(envelope: LaunchEnvelopeV1): {overlayRoot?: string; overlayFontPath?: string} {
+  const overlayRoot = envelope.targetOptions.overlayRoot ?? null;
+  if (overlayRoot !== null && typeof overlayRoot !== "string") {invalidRequest();}
+  const overlayFontPath = envelope.targetOptions.overlayFontPath ?? null;
+  if (overlayFontPath !== null && typeof overlayFontPath !== "string") {invalidRequest();}
+  return {
+    ...(overlayRoot !== null ? {overlayRoot} : {}),
+    ...(overlayFontPath !== null ? {overlayFontPath} : {}),
+  };
+}
+
 export function openshiina(envelope: LaunchEnvelopeV1): OpenShiinaParameters {
-  return textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings);
+  return {
+    ...textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings),
+    ...optionalOverlayParameters(envelope),
+  };
 }

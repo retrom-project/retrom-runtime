@@ -12,7 +12,8 @@ import {join, dirname} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, contentEntryExtensions, cueContentReferences} from "../dist/runtime/index.js";
+  onsScriptNames, onsScriptSampleBytes, contentEntryExtensions, cueContentReferences,
+  patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
 import {withKirikiriPatchEvidence, hostLaunchOptions} from "./runtime-kirikiri-patches.mjs";
@@ -49,7 +50,7 @@ export async function configureHostInput(input, signal) {
     ? {...input.selection, scummvm: await configureScummvm(input)} : input.selection;
   const configured = {...input, evidence, archiveMembers, selection, ...(input.platformId === "arcade" ? {arcadeCatalogs: await arcadeTables()} : {}),
     ...await flycastConfigureEvidence(input)};
-  return ["kirikiri", "bgi"].includes(input.platformId) ? withKirikiriPatchEvidence(configured, signal) : configured;
+  return patchLaunchPlatforms.includes(input.platformId) ? withKirikiriPatchEvidence(configured, signal) : configured;
 }
 
 async function configureScummvm(input) {
@@ -77,7 +78,7 @@ export async function prepareHostInput(input, signal) {
   signal?.throwIfAborted();
   input = resolveSavedRuntimeRequest(input);
   const config = parseRuntimeConfiguration(input.config);
-  if (config.content.kind === "KIRIKIRI_PROJECT" || config.content.kind === "BGI_PROJECT") {
+  if (patchLaunchContentKinds.includes(config.content.kind)) {
     await hostLaunchOptions({...input, platformId: input.directory.platformId, config}, signal);
   }
   if (config.content.kind === "DOS_BUNDLE" && config.content.entryPath !== undefined) {

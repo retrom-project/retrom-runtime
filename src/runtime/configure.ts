@@ -2,7 +2,7 @@ import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, va
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
-import {configurationFailure, logicalPath, object, utf8Compare} from "./validation.js";
+import {configurationFailure, isRuntimeOverlayPath, logicalPath, object, utf8Compare} from "./validation.js";
 import {validateConfiguredOptions} from "./prepare.js";
 import {detectLcfEngine} from "./lcf.js";
 import {declaredRtp} from "./rpg-rtp.js";
@@ -12,7 +12,7 @@ import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
-import {defaultBgiPatchOptions, defaultKirikiriPatchOptions} from "./kirikiri-patches.js";
+import {defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -69,6 +69,7 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   }
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
   if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
+  if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
   return staticCoreDefaults[input.platformId];
 }
 
@@ -198,9 +199,6 @@ function arcadeParents(input: ConfigureRequest, entry: string): RuntimeConfigura
     if (parentFiles.length) {cores[core] = {parentFiles};}
   }
   return Object.keys(cores).length ? cores : undefined;
-}
-function isRuntimeOverlayPath(path: string): boolean {
-  return path.split("/").includes(".retrom");
 }
 function chooseFile(input: ConfigureRequest, test: (name: string) => boolean): RuntimeContentFile {
   const candidates = input.files.filter(file => !isRuntimeOverlayPath(file.logicalKey) && test(file.name.toLowerCase()));

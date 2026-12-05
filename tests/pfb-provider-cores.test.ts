@@ -153,6 +153,42 @@ it("stages the declared OpenShiina PFB candidate only with explicit target asset
     .rejects.toThrow("CORE_CANDIDATE_INVALID");
 });
 
+it("stages both love and love12 candidates together during a base rebuild and rejects tampered or loose love12 inputs", async () => {
+  const love11 = await kirikiriFixture("love");
+  const love12 = await kirikiriFixture("love12");
+  const love12Assets = Object.keys(love12.index).filter(path => path.startsWith("assets/"));
+  await expect(readPFBProviderCoreFiles(love12.root, "retrom-runtime", join(love12.root, "loose"), {}))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const combinedRoot = await mkdtemp(join(tmpdir(), "pfb-love-dual-"));
+  roots.push(combinedRoot);
+  await writeFile(join(combinedRoot, "core-inputs.json"), JSON.stringify({
+    schemaVersion: 1,
+    cores: [{id: "love", directory: love11.directory}, {id: "love12", directory: love12.directory}],
+  }));
+  const staged = await readPFBProviderCoreFiles(
+    combinedRoot,
+    "retrom-runtime",
+    join(combinedRoot, "staging"),
+    love11.index,
+    new Set(love12Assets),
+  );
+  const expectedPaths = [...Object.keys(love11.index), ...Object.keys(love12.index)].sort();
+  expect(staged.map(file => file.path).sort()).toEqual(expectedPaths);
+  expect(staged.find(file => file.path === "assets/love/love-bridge.mjs")?.contents.toString())
+    .toBe("owned love-bridge.mjs fixture");
+  expect(staged.find(file => file.path === "assets/love12/love-bridge.mjs")?.contents.toString())
+    .toBe("owned love-bridge.mjs fixture");
+  expect(staged.find(file => file.path === "licenses/love12/love12-source.tar.gz")?.contents.toString())
+    .toBe("owned love12-source.tar.gz fixture");
+  await writeFile(join(love12.directory, "retrom-core-candidate.json"), JSON.stringify({...love12.descriptor, adapterAbi: "wrong-abi"}));
+  await expect(readPFBProviderCoreFiles(love12.root, "retrom-runtime", join(love12.root, "abi"), {}, new Set(love12Assets)))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+  await writeFile(join(love12.directory, "retrom-core-candidate.json"), JSON.stringify(love12.descriptor));
+  await writeFile(join(love12.directory, "love.wasm"), "tampered love12 wasm");
+  await expect(readPFBProviderCoreFiles(love12.root, "retrom-runtime", join(love12.root, "tampered"), {}, new Set(love12Assets)))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+});
+
 async function kirikiriFixture(coreId = "kirikiri2") {
   const root = await mkdtemp(join(tmpdir(), "pfb-kirikiri-input-"));
   roots.push(root);

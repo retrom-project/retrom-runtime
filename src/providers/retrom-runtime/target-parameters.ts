@@ -377,6 +377,8 @@ import {xsystem4TextEncodings, type Xsystem4Parameters} from "../../xsystem4/ada
 import {fvpTextEncodings, type FvpParameters, type FvpTextEncoding} from "../../fvp/adapter.js";
 import {renpyEngineVersions, type RenpyEngineOption} from "../../renpy/engine-detect.js";
 import type {RenpyParameters} from "../../renpy/adapter.js";
+import {loveEngineVersions, type LoveEngineOption} from "../../love/engine-detect.js";
+import type {LoveParameters} from "../../love/adapter.js";
 
 export function bgi(envelope: LaunchEnvelopeV1): BgiParameters {
   return {
@@ -437,8 +439,18 @@ export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapt
   return archiveProjectParameters(envelope, "artemis");
 }
 
-export function love(envelope: LaunchEnvelopeV1): import("../../love/adapter.js").LoveParameters {
-  return archiveProjectParameters(envelope, "love");
+export function love(envelope: LaunchEnvelopeV1): LoveParameters {
+  const game = resource(envelope, "game", "FILE_TREE");
+  const engineVersion = envelope.targetOptions.engineVersion ?? "auto";
+  if (typeof engineVersion !== "string" || !(loveEngineVersions as readonly string[]).includes(engineVersion)) {
+    invalidRequest();
+  }
+  return {
+    projectIndexURL: game.indexUrl,
+    contentDigest: game.contentDigest,
+    runtimeBaseURL: envelope.runtime.runtimeBaseUrl,
+    engineVersion: engineVersion as LoveEngineOption,
+  };
 }
 
 export function system3(envelope: LaunchEnvelopeV1): import("../../system3/adapter.js").System3Parameters {

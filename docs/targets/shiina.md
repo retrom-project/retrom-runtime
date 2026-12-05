@@ -26,6 +26,12 @@ requires cross-origin isolation (`requiresThreads: true`).
 - `textEncoding`: `"auto"` (default), `"cp932"`, `"gbk"`, `"big5"`, or `"utf8"`. `"auto"` detects
   script/UI encoding generically from binary headers, BOMs, and byte distributions; explicit values
   override encoding for games without unambiguous markers.
+- `overlayRoot` / `overlayFontPath` (optional): verified resource overlays declared via
+  `<projectRoot>.retrom/launches/<id>.json` (`SHIINA_RESOURCE_PATCH` v1, static resources under
+  `<projectRoot>.retrom/patches/<id>/`) expose Original (`原版资源`) and Patched launch schemes
+  without mutating base archives or executing Windows patch binaries. Inactive `.retrom/**` files
+  are completely invisible, and patched saves isolate their checkpoint scope
+  (`${contentDigest}:${overlayRoot}`) from original launches.
 
 ## Saves and input
 

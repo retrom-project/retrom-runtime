@@ -12,4 +12,5 @@ export const {adapter: openshiinaAdapter, target: shiinaTarget} = defineGameSave
   assetPrefix: "openshiina",
   files: openshiinaBrowserAssets,
   textEncodings: openshiinaTextEncodings,
+  resourceOverlay: true,
 });

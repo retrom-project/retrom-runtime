@@ -26,8 +26,16 @@ export class IndexedProjectContent {
   private readonly pending = new Set<Promise<unknown>>();
   private syncClientURL: string | undefined;
   private syncClientPending: Promise<string | undefined> | undefined;
-  constructor(private readonly options: AdapterContentOptions, private readonly indexError = "PROJECT_INDEX_INVALID") {
+  private readonly activeOverlayPrefixes: readonly string[] | null;
+  constructor(
+    private readonly options: AdapterContentOptions,
+    private readonly indexError = "PROJECT_INDEX_INVALID",
+    filter?: {overlayRoots?: readonly string[]},
+  ) {
     this.scope = combineSignals([this.controller.signal, ...(options.signal ? [options.signal] : [])]);
+    this.activeOverlayPrefixes = filter?.overlayRoots !== undefined
+      ? filter.overlayRoots.map(root => `${root}/`)
+      : null;
   }
 
   project(indexURL: string, contentDigest: string) {
@@ -94,6 +102,10 @@ export class IndexedProjectContent {
     const policy = session.inputPolicy("game"), files: {path: string; sizeBytes: number}[] = [];
     for (const file of index.files) {
       checkSignal(signal); this.check();
+      if (this.activeOverlayPrefixes !== null && file.path.split("/").includes(".retrom") &&
+        !this.activeOverlayPrefixes.some(prefix => file.path.startsWith(prefix))) {
+        continue;
+      }
       const url = new URL(file.url, base);
       if (url.origin !== base.origin || file.sizeBytes > policy.maxFileBytes) {throw new ContentIOError("SOURCE_INVALID");}
       this.readers.set(file.path, new LazyContentReader(session,

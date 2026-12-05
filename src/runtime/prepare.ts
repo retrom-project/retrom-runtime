@@ -10,7 +10,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {parseRuntimeConfiguration, validateConfigurationFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
@@ -20,7 +20,7 @@ import {arcadeMissingROMMembers, type MissingROMMember} from "./arcade-completen
 import {contentHash, restorability} from "./identity.js";
 import {canonicalJsonBytes} from "../provider/contract.js";
 import type {RuntimeContentFile, RuntimeDirectory, RuntimeIdentity, ResourcePlan, RuntimeConfiguration, SaveContext} from "./types.js";
-import {configurationFailure, digest, identifier, exact, object} from "./validation.js";
+import {configurationFailure, digest, exact, identifier, isRuntimeOverlayPath, object} from "./validation.js";
 
 export type PrepareRuntimeRequest = {
   directory: RuntimeDirectory;
@@ -151,7 +151,7 @@ export function prepareRuntime(request: PrepareRuntimeRequest) {
     biosRequirements: [...resolveBIOSRequirements({providerId: binding.providerId, targetId: binding.targetId, config,
       files: request.files, firmwareEvidence: request.firmwareEvidence}),
       ...(request.arcadeCatalog ? arcadeBIOSRequirements(selectedCore, request.arcadeCatalog, dependencies.biosSets) : [])], checkpoint: declaration.checkpoint, capabilities: declaration.capabilities,
-    resources: [...contentResources(config, target, selectedCore, request.files, request.cueFiles, flycast),
+    resources: [...contentResources(config, target, selectedCore, targetOptions, request.files, request.cueFiles, flycast),
       ...(media?.mediaFiles.length ? [{role: "media", kind: "EXTERNAL_FILE_SET" as const, ordinal: 0,
         files: media.mediaFiles, paths: media.mediaPaths}] : [])]};
 }
@@ -180,7 +180,7 @@ function prepareContent(request: PrepareRuntimeRequest, config: RuntimeConfigura
 function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string,
   files: readonly RuntimeContentFile[]): TargetOptionsV1 {
   let options = {...config.cores?.[coreId]?.options};
-  validateBgiOptions(config, target, options, files);
+  validateOverlayOptions(config, target, options, files);
   if (target.id === "theodore" && "entryFile" in config.content) {
     options = thomsonModelOptions(options, config.content.entryFile, files);
   }
@@ -203,24 +203,35 @@ function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclar
   catch {configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});}
 }
 
-function validateBgiOptions(config: RuntimeConfiguration, target: TargetDeclaration,
+function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDeclaration,
   options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
-  if (target.id !== "bgi") {return;}
-  if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
-    configurationFailure("RUNTIME_ENTRY_INVALID");
+  if (target.id === "bgi") {
+    if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+    validateOverlayPathOptions("ethornell", root, options, files);
+  } else if (target.id === "shiina") {
+    if (config.content.kind !== "SHIINA_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    validateOverlayPathOptions("openshiina", shiinaProjectRoot(files), options, files);
   }
-  const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+}
+
+function validateOverlayPathOptions(coreId: string, root: string, options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
   if (options.overlayRoot !== undefined) {
     if (typeof options.overlayRoot !== "string" ||
+      (isRuntimeOverlayPath(options.overlayRoot) && !options.overlayRoot.startsWith(".retrom/patches/")) ||
       !files.some(file => file.logicalKey.startsWith(`${root}${options.overlayRoot as string}/`))) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "ethornell"});
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});
     }
   }
   if (options.overlayFontPath !== undefined) {
     if (typeof options.overlayRoot !== "string" || typeof options.overlayFontPath !== "string" ||
       !options.overlayFontPath.startsWith(`${options.overlayRoot}/`) ||
       !files.some(file => file.logicalKey === `${root}${options.overlayFontPath as string}`)) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "ethornell"});
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});
     }
   }
 }
@@ -240,13 +251,14 @@ function prepareKirikiriOptions(config: RuntimeConfiguration, options: TargetOpt
   return {...options, startupXp3Path: /^startup\.tjs$/iu.test(startup) ? null : startup};
 }
 
-function contentResources(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string,
+function contentResources(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string, targetOptions: TargetOptionsV1,
   files: readonly RuntimeContentFile[], cueFiles?: readonly string[], flycast?: ReturnType<typeof flycastDependencies> | null): ResourcePlan[] {
   const game = target.inputs.find(input => input.role === "game");
   if (!game) {configurationFailure("RUNTIME_DECLARATION_INVALID");}
   const parent = config.cores?.[coreId]?.parentFiles ?? [];
   const pspProject = target.id === "ppsspp" && pspProjectEntry(config, files) !== null;
-  const resources: ResourcePlan[] = [gameResource(game.kind, config, files, pspProject)];
+  const overlayRoot = typeof targetOptions.overlayRoot === "string" ? targetOptions.overlayRoot : undefined;
+  const resources: ResourcePlan[] = [gameResource(game.kind, config, files, pspProject, overlayRoot)];
   arcadeResourcePath(resources[0], config, target, coreId, files);
   if (game.kind === "NATIVE_WEB" || game.kind === "ISOLATED_WEB") {
     const bridges = target.assetPaths.filter(path => path.endsWith("/bridge.js"));
@@ -294,18 +306,38 @@ function arcadeResourcePath(resource: ResourcePlan, config: RuntimeConfiguration
   resource.paths = {[key]: `${configuredMachine(coreId, config, name)}.zip`};
 }
 
-function gameResource(kind: ResourceKind, config: RuntimeConfiguration, files: readonly RuntimeContentFile[], pspProject = false): ResourcePlan {
+function gameProjectRoot(content: RuntimeConfiguration["content"], files: readonly RuntimeContentFile[]): string {
+  if (!("entryFile" in content)) {return content.kind === "SHIINA_PROJECT" ? shiinaProjectRoot(files) : "";}
+  return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)
+    : content.entryFile.slice(0, content.entryFile.lastIndexOf("/") + 1);
+}
+
+function includeProjectFile(
+  content: RuntimeConfiguration["content"],
+  logicalKey: string,
+  root: string,
+  activeOverlay: string | null,
+): boolean {
+  if (logicalKey.startsWith(root)) {
+    if (content.kind !== "SHIINA_PROJECT") {return true;}
+    const rel = logicalKey.slice(root.length);
+    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay);
+  }
+  return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
+    rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;
+}
+
+function gameResource(kind: ResourceKind, config: RuntimeConfiguration, files: readonly RuntimeContentFile[],
+  pspProject = false, overlayRoot?: string): ResourcePlan {
   const content = config.content, entry = "entryFile" in content ? content.entryFile : null;
   const plan: ResourcePlan = {role: "game", kind, ordinal: 0, files: []};
   if (entry) {plan.entryFile = entry;}
   if (content.kind === "DOS_BUNDLE") {return {...plan, files: [content.entryFile], paths: {[content.entryFile]: "game.zip"}};}
   const packed = kind === "SEEKABLE_BLOB" && (content.kind === "RPG_MAKER_PROJECT" || pspProject);
   if (["FILE_TREE", "NATIVE_WEB", "ISOLATED_WEB"].includes(kind) || packed) {
-    const root = entry === null ? "" : content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(entry)
-      : entry.slice(0, entry.lastIndexOf("/") + 1);
-    const mv = content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV";
-    plan.files = files.filter(file => file.logicalKey.startsWith(root) ||
-      mv && rpgPluginScenarioPath(entry ?? "", file.logicalKey) !== null).map(file => file.logicalKey);
+    const root = gameProjectRoot(content, files);
+    const activeOverlay = overlayRoot !== undefined ? `${overlayRoot}/` : null;
+    plan.files = files.filter(file => includeProjectFile(content, file.logicalKey, root, activeOverlay)).map(file => file.logicalKey);
     if (kind === "FILE_TREE" || packed) {
       plan.paths = projectPaths(plan.files, entry ?? "", root);
       if (entry) {plan.entryFile = plan.paths[entry];}

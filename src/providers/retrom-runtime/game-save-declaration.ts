@@ -13,6 +13,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   assetPrefix: string;
   files: readonly string[];
   textEncodings?: readonly string[];
+  resourceOverlay?: boolean;
 }>;
 
 const emptyOptionsSchema: TargetOptionsSchema = {
@@ -43,14 +44,25 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
       readFormats: [spec.saveFormat],
     },
   });
+  const overlayProperties: TargetOptionsSchema["properties"] = spec.resourceOverlay
+    ? {
+      overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+      overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
+    }
+    : {};
   const targetOptionsSchema: TargetOptionsSchema = spec.textEncodings
     ? {
       type: "object",
       additionalProperties: false,
       required: ["textEncoding"],
-      properties: {textEncoding: {type: "string", enum: spec.textEncodings}},
+      properties: {
+        textEncoding: {type: "string", enum: spec.textEncodings},
+        ...overlayProperties,
+      },
     }
-    : emptyOptionsSchema;
+    : spec.resourceOverlay
+      ? {type: "object", additionalProperties: false, required: [], properties: overlayProperties}
+      : emptyOptionsSchema;
   const target = defineTarget({
     id: spec.id,
     displayName: spec.displayName,

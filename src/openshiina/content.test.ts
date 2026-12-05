@@ -109,3 +109,30 @@ it("keeps a complete preload on the same reader path instead of rematerializing 
   expect(f.session.materialize).not.toHaveBeenCalled();
   await f.content.close();
 });
+
+it("filters inactive .retrom entries from the project index when overlayRoots filtering is enabled", async () => {
+  const f = fixture(1);
+  const rows = [
+    {path: "RIO.INI", url: "http://localhost/run/0", sizeBytes: 3, sha256: "a".repeat(64), mediaType: "application/octet-stream"},
+    {path: "GAME_0.WAR", url: "http://localhost/run/1", sizeBytes: 3, sha256: "b".repeat(64), mediaType: "application/octet-stream"},
+    {path: ".retrom/launches/chs.json", url: "http://localhost/run/2", sizeBytes: 3, sha256: "c".repeat(64), mediaType: "application/json"},
+    {path: ".retrom/patches/chs/sjs.pk2", url: "http://localhost/run/3", sizeBytes: 3, sha256: "d".repeat(64), mediaType: "application/octet-stream"},
+    {path: ".retrom/patches/cht/other.pk2", url: "http://localhost/run/4", sizeBytes: 3, sha256: "e".repeat(64), mediaType: "application/octet-stream"},
+  ];
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: rows}))));
+
+  const original = new OpenShiinaContent({assetIndex: {}, contentSession: f.session}, "OPENSHIINA_PROJECT_INDEX_INVALID", {overlayRoots: []});
+  const originalFiles = await original.project("http://localhost/index", "a".repeat(64));
+  expect(originalFiles.map(entry => entry.path)).toEqual(["RIO.INI", "GAME_0.WAR"]);
+  expect(() => original.read(".retrom/patches/chs/sjs.pk2", 0, 1)).toThrow(ContentIOError);
+  expect(() => original.read(".retrom/launches/chs.json", 0, 1)).toThrow(ContentIOError);
+  await original.close();
+
+  const patched = new OpenShiinaContent({assetIndex: {}, contentSession: f.session}, "OPENSHIINA_PROJECT_INDEX_INVALID", {overlayRoots: [".retrom/patches/chs"]});
+  const patchedFiles = await patched.project("http://localhost/index", "a".repeat(64));
+  expect(patchedFiles.map(entry => entry.path)).toEqual(["RIO.INI", "GAME_0.WAR", ".retrom/patches/chs/sjs.pk2"]);
+  expect(() => patched.read(".retrom/launches/chs.json", 0, 1)).toThrow(ContentIOError);
+  expect(() => patched.read(".retrom/patches/cht/other.pk2", 0, 1)).toThrow(ContentIOError);
+  expect(await patched.read(".retrom/patches/chs/sjs.pk2", 0, 2)).toEqual(new Uint8Array([0, 1]));
+  await patched.close();
+});

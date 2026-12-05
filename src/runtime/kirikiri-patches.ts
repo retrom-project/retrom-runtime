@@ -1,8 +1,10 @@
 import type {ConfigureRequest} from "./configure.js";
+import {shiinaProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
-import type {RuntimeConfiguration, RuntimeContentFile} from "./types.js";
+import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
+import type {RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
 
 type Input = Pick<ConfigureRequest, "files" | "evidence">;
@@ -11,7 +13,7 @@ type Patch = {
   overlayRoot: string;
   optionRoot: string;
   label: string;
-  textEncoding?: BgiTextEncoding;
+  textEncoding?: string;
   optionFontPath?: string;
 };
 type ManifestFile = {file: RuntimeContentFile; projectRoot: string; module: string};
@@ -20,6 +22,48 @@ export type ProjectLaunchResult = {
   items: {id: string; label: string; configuration: RuntimeConfiguration}[];
   selectedId: string;
 };
+
+type OverlayPatchSpec<E extends string = string> = {
+  platformId: "bgi" | "shiina";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT";
+  coreId: "ethornell" | "openshiina";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH";
+  encodings: readonly E[];
+  resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
+};
+
+const bgiOverlaySpec: OverlayPatchSpec<BgiTextEncoding> = {
+  platformId: "bgi",
+  contentKind: "BGI_PROJECT",
+  coreId: "ethornell",
+  manifestKind: "BGI_RESOURCE_PATCH",
+  encodings: bgiTextEncodings,
+  resolveProjectRoot: (_input, configuration, entryFile) => {
+    const entry = entryFile ?? (configuration?.content.kind === "BGI_PROJECT" ? configuration.content.entryFile : undefined);
+    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
+  },
+};
+
+const shiinaOverlaySpec: OverlayPatchSpec<OpenShiinaTextEncoding> = {
+  platformId: "shiina",
+  contentKind: "SHIINA_PROJECT",
+  coreId: "openshiina",
+  manifestKind: "SHIINA_RESOURCE_PATCH",
+  encodings: openshiinaTextEncodings,
+  resolveProjectRoot: input => shiinaProjectRoot(input.files),
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec];
+const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
+
+export const patchLaunchPlatforms = ["kirikiri", ...overlaySpecs.map(spec => spec.platformId)] as const;
+export const patchLaunchContentKinds = ["KIRIKIRI_PROJECT", ...overlaySpecs.map(spec => spec.contentKind)] as const;
+
+export function supportsPatchLaunches(platformId: string, contentKind: RuntimeContent["kind"]): boolean {
+  if (platformId === "kirikiri" && contentKind === "KIRIKIRI_PROJECT") {return true;}
+  const spec = overlaySpecByKind.get(contentKind);
+  return Boolean(spec && spec.platformId === platformId);
+}
 
 const manifestBytes = 256 * 1024;
 const maximumResources = 10_000;
@@ -33,7 +77,7 @@ export function isKirikiriPatchManifest(path: string): boolean {return manifestP
 export function kirikiriPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   const {configuration} = input;
   if (configuration.content.kind !== "KIRIKIRI_PROJECT") {return {items: [], selectedId: ""};}
-  const patches = discover(input, "KIRIKIRI", configuration.content.entryFile);
+  const patches = discover(input, kirikiriProjectRoot(configuration.content.entryFile), parseKirikiriManifest);
   if (!patches.length) {return {items: [], selectedId: ""};}
   const items = [{id: "original", label: "原版资源", configuration: withKirikiriOverlay(configuration)}];
   items.push(...patches.map(patch => ({id: patch.overlayRoot, label: patch.label,
@@ -42,48 +86,72 @@ export function kirikiriPatchLaunches(input: Input & {configuration: RuntimeConf
   return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
 }
 
+function overlayPatchLaunches(spec: OverlayPatchSpec, input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  const {configuration} = input;
+  if (configuration.content.kind !== spec.contentKind) {return {items: [], selectedId: ""};}
+  const projectRoot = spec.resolveProjectRoot(input, configuration);
+  const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
+  if (!patches.length) {return {items: [], selectedId: ""};}
+  const items = [{id: "original", label: "原版资源", configuration: withOverlayCoreOptions(spec, configuration)}];
+  items.push(...patches.map(patch => ({id: patch.overlayRoot, label: patch.label,
+    configuration: withOverlayCoreOptions(spec, configuration, patch)})));
+  const current = configuration.cores?.[spec.coreId]?.options?.overlayRoot;
+  return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
+}
+
 /** Project Original + Patched launch schemes for BGI projects with verified `.retrom/launches/` manifests. */
 export function bgiPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
-  const {configuration} = input;
-  if (configuration.content.kind !== "BGI_PROJECT") {return {items: [], selectedId: ""};}
-  const patches = discover(input, "BGI", configuration.content.entryFile);
-  if (!patches.length) {return {items: [], selectedId: ""};}
-  const items = [{id: "original", label: "原版资源", configuration: withBgiOverlay(configuration)}];
-  items.push(...patches.map(patch => ({id: patch.overlayRoot, label: patch.label,
-    configuration: withBgiOverlay(configuration, patch)})));
-  const current = configuration.cores?.ethornell?.options?.overlayRoot;
-  return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
+  return overlayPatchLaunches(bgiOverlaySpec, input);
+}
+
+/** Project Original + Patched launch schemes for ShiinaRio projects with verified `.retrom/launches/` manifests. */
+export function shiinaPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(shiinaOverlaySpec, input);
 }
 
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
-  if (input.configuration.content.kind === "BGI_PROJECT") {return bgiPatchLaunches(input);}
-  return {items: [], selectedId: ""};
+  const spec = overlaySpecByKind.get(input.configuration.content.kind);
+  return spec ? overlayPatchLaunches(spec, input) : {items: [], selectedId: ""};
 }
 
 /** Import may select one proven patch; ambiguity requires an explicit launch choice. */
 export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
-  const patches = discover(input, "KIRIKIRI", input.entryFile);
+  const projectRoot = input.entryFile === undefined ? undefined : kirikiriProjectRoot(input.entryFile);
+  const patches = discover(input, projectRoot, parseKirikiriManifest);
   if (patches.length > 1) {
     configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
   }
   return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
 }
 
-/** BGI import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
-  const patches = discover(input, "BGI", input.entryFile);
+function defaultOverlayPatchOptions<E extends string>(
+  spec: OverlayPatchSpec<E>,
+  input: Input & {entryFile?: string},
+): {textEncoding: E; overlayRoot?: string; overlayFontPath?: string} {
+  const projectRoot = spec.resolveProjectRoot(input, undefined, input.entryFile);
+  const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
   if (patches.length > 1) {
     configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
   }
-  if (!patches.length) {return {textEncoding: "auto"};}
+  if (!patches.length) {return {textEncoding: "auto" as E};}
   const patch = patches[0];
   return {
-    textEncoding: patch.textEncoding ?? "auto",
+    textEncoding: (patch.textEncoding ?? "auto") as E,
     overlayRoot: patch.optionRoot,
     ...(patch.optionFontPath ? {overlayFontPath: patch.optionFontPath} : {}),
   };
+}
+
+/** BGI import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+  return defaultOverlayPatchOptions(bgiOverlaySpec, input);
+}
+
+/** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+  return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
 }
 
 function resolveSelectedId(
@@ -100,9 +168,11 @@ function resolveSelectedId(
   return selectedId;
 }
 
-function discover(input: Input, kind: "KIRIKIRI" | "BGI", entryFile?: string): Patch[] {
-  const projectRoot = entryFile === undefined ? undefined
-    : kind === "KIRIKIRI" ? kirikiriProjectRoot(entryFile) : entryFile.slice(0, entryFile.lastIndexOf("/") + 1);
+function discover(
+  input: Input,
+  projectRoot: string | undefined,
+  parse: (input: Input, files: FileIndex, manifest: ManifestFile) => Patch,
+): Patch[] {
   const manifests = input.files.flatMap(file => {
     const match = manifestPattern.exec(file.logicalKey);
     if (!match || projectRoot !== undefined && (match[1] ?? "") !== projectRoot) {return [];}
@@ -113,8 +183,7 @@ function discover(input: Input, kind: "KIRIKIRI" | "BGI", entryFile?: string): P
   manifests.sort((left, right) => utf8Compare(left.file.logicalKey, right.file.logicalKey));
   const files = new Map(input.files.map(file => [file.logicalKey, file]));
   if (files.size !== input.files.length) {invalid(manifests[0].file.logicalKey, "duplicate content paths");}
-  const patches = manifests.map(manifest => kind === "KIRIKIRI"
-    ? parseKirikiriManifest(input, files, manifest) : parseBgiManifest(input, files, manifest));
+  const patches = manifests.map(manifest => parse(input, files, manifest));
   if (new Set(patches.map(patch => patch.overlayRoot)).size !== patches.length) {
     invalid(manifests[0].file.logicalKey, "duplicate overlay roots");
   }
@@ -168,15 +237,15 @@ function parseKirikiriManifest(input: Input, files: FileIndex, manifest: Manifes
   return {overlayRoot, optionRoot, label: `资源补丁：${manifest.module}`};
 }
 
-function parseBgiManifest(input: Input, files: FileIndex, manifest: ManifestFile): Patch {
+function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileIndex, manifest: ManifestFile): Patch {
   const value = parseJsonManifest(input, manifest.file);
   const path = manifest.file.logicalKey;
   if (!exact(value, ["kind", "version", "overlayRoot", "resources"], ["label", "textEncoding", "fontPath", "sourceFiles"]) ||
-    value.kind !== "BGI_RESOURCE_PATCH" || value.version !== 1) {invalid(path, "invalid manifest schema");}
+    value.kind !== spec.manifestKind || value.version !== 1) {invalid(path, "invalid manifest schema");}
   const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest);
   if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
   const label = parseOptionalLabel(value.label, manifest.module, path);
-  const textEncoding = parseOptionalEncoding(value.textEncoding, path);
+  const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path);
   const optionFontPath = parseOptionalFontPath(value.fontPath, overlayRoot, manifest.projectRoot, resourcePaths, path);
   return {overlayRoot, optionRoot, label, textEncoding, ...(optionFontPath ? {optionFontPath} : {})};
 }
@@ -191,10 +260,10 @@ function parseOptionalLabel(raw: unknown, module: string, path: string): string 
   return trimmed;
 }
 
-function parseOptionalEncoding(raw: unknown, path: string): BgiTextEncoding {
+function parseOptionalEncoding(raw: unknown, allowed: readonly string[], path: string): string {
   if (raw === undefined) {return "auto";}
-  if (typeof raw !== "string" || !(bgiTextEncodings as readonly string[]).includes(raw)) {invalid(path, "invalid textEncoding");}
-  return raw as BgiTextEncoding;
+  if (typeof raw !== "string" || !allowed.includes(raw)) {invalid(path, "invalid textEncoding");}
+  return raw;
 }
 
 function parseOptionalFontPath(raw: unknown, overlayRoot: string, projectRoot: string, resourcePaths: ReadonlySet<string>, path: string): string | undefined {
@@ -258,11 +327,11 @@ function withKirikiriOverlay(configuration: RuntimeConfiguration, overlayRoot?: 
   return result;
 }
 
-function withBgiOverlay(configuration: RuntimeConfiguration, patch?: Patch): RuntimeConfiguration {
+function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeConfiguration, patch?: Patch): RuntimeConfiguration {
   const result = structuredClone(configuration);
   result.cores ??= {};
-  result.cores.ethornell ??= {};
-  const options = {...result.cores.ethornell.options};
+  result.cores[spec.coreId] ??= {};
+  const options = {...result.cores[spec.coreId].options};
   if (patch) {
     options.textEncoding = patch.textEncoding ?? "auto";
     options.overlayRoot = patch.optionRoot;
@@ -273,7 +342,7 @@ function withBgiOverlay(configuration: RuntimeConfiguration, patch?: Patch): Run
     delete options.overlayRoot;
     delete options.overlayFontPath;
   }
-  result.cores.ethornell.options = options;
+  result.cores[spec.coreId].options = options;
   return result;
 }
 

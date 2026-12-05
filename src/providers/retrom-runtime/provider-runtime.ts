@@ -85,7 +85,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {this.hostShortcuts.bind(runtimeWindow);}
       const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
         ? (this.frameSurface = installRuntimeFrameSurface(runtimeWindow, () => this.adapter?.getCanvas() ?? null,
-          () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null)).target
+          () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null,
+          this.envelope.runtime.capabilities.videoModes.includes("pixel") ? "pixelated" : "auto")).target
         : target;
       this.installInputFilter(runtimeWindow, frameMode);
       const declaration = retromRuntimeProviderDefinition.targets.find((entry) => entry.id === this.envelope.runtime.targetId);
@@ -580,7 +581,7 @@ function isAbort(error: unknown) {return error instanceof DOMException && error.
 function stableError(error: unknown) {
   if (isAbort(error)) {return error as DOMException;}
   if (error instanceof RuntimeFailureError && /^[A-Z][A-Z0-9_]{1,127}$/u.test(error.code)) {return error;}
-  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|LOVE)_[A-Z0-9_]+$/u.test(error.message)) {
+  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|LOVE|BGI)_[A-Z0-9_]+$/u.test(error.message)) {
     return error;
   }
   return new Error("RUNTIME_FAILED");

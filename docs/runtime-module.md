@@ -1,9 +1,9 @@
 # Runtime configuration and preparation
 
-KiriKiri resource patches can retain separate standard resources with a bounded
-`.runtime-launches/` manifest. `configure` selects one recognized patch through
-the existing `kirikiri2.options.overlayRoot`; multiple patches require an explicit
-choice. The read-only host command `launch-options` accepts `platformId`, `config`,
+KiriKiri and BGI resource patches can retain separate standard resources under
+`.retrom/patches/` with a bounded `.retrom/launches/` manifest. `configure`
+selects one recognized patch through the core's `overlayRoot` option; multiple
+patches require an explicit choice. The read-only host command `launch-options` accepts `platformId`, `config`,
 `files` and bounded `locators`, and returns `{items: [{id, label, configuration}],
 selectedId}`. Configurations preserve the current draft's entry and unrelated
 options. Original resources and custom overlays remain selectable. Manifest

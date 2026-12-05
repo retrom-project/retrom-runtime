@@ -1,5 +1,5 @@
 import {TextDecoder} from "node:util";
-import {contentHash, isKirikiriPatchManifest, kirikiriPatchLaunches, parseRuntimeConfiguration,
+import {contentHash, isKirikiriPatchManifest, projectLaunchOptions, parseRuntimeConfiguration,
   RuntimeConfigurationError} from "../dist/runtime/index.js";
 import {contentStream} from "./runtime-host-content.mjs";
 import {requireLocator, sha256} from "./runtime-archive-input.mjs";
@@ -28,11 +28,13 @@ export async function withKirikiriPatchEvidence(input, signal) {
 export async function hostLaunchOptions(input, signal) {
   signal?.throwIfAborted();
   const configuration = parseRuntimeConfiguration(input.config);
-  if (input.platformId !== "kirikiri" || configuration.content.kind !== "KIRIKIRI_PROJECT") {return {items: [], selectedId: ""};}
+  const supported = input.platformId === "kirikiri" && configuration.content.kind === "KIRIKIRI_PROJECT" ||
+    input.platformId === "bgi" && configuration.content.kind === "BGI_PROJECT";
+  if (!supported) {return {items: [], selectedId: ""};}
   contentHash(input.files, "TREE");
   const prepared = await withKirikiriPatchEvidence(input, signal);
   signal?.throwIfAborted();
-  return kirikiriPatchLaunches({...prepared, configuration});
+  return projectLaunchOptions({...prepared, configuration});
 }
 
 async function readManifest(input, file, signal) {

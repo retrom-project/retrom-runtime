@@ -161,10 +161,14 @@ export class ContentSessionService {
       if (message.buffer !== null) {fail("SOURCE_INVALID");}
       this.channels.set(message.consumerChannelId, new AsyncConsumerService(message.port, address, readers, this.pool.credits, released));
     } else {
-      if (readers.size !== 1 || !message.buffer) {fail("SOURCE_INVALID");}
-      const file = this.files.get(message.allowedFileIds[0])!;
-      if (file.policy.bridge !== "SYNC_WORKER") {fail("SOURCE_INVALID");}
-      this.channels.set(message.consumerChannelId, new SyncConsumerService(message.port, address, file.reader, message.buffer, file.object.key, this.pool.credits, released,
+      if (!message.buffer) {fail("SOURCE_INVALID");}
+      const targets = new Map<string, {reader: RangeReader; objectKey: string}>();
+      for (const id of message.allowedFileIds) {
+        const file = this.files.get(id)!;
+        if (file.policy.bridge !== "SYNC_WORKER") {fail("SOURCE_INVALID");}
+        targets.set(id, {reader: file.reader, objectKey: file.object.key});
+      }
+      this.channels.set(message.consumerChannelId, new SyncConsumerService(message.port, address, targets, message.buffer, this.pool.credits, released,
         (objectKey, codeNumber) => this.send({...base(this.address, 0), type: "DIAGNOSTIC", operation: "READ", codeNumber, objectKey,
           counts: this.diagnostics.counts(this.pool, this.store, this.jobs, this.channels.size)})));
     }

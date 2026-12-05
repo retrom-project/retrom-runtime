@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {largeArchiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {bgiTextEncodings} from "../../bgi/adapter.js";
 const files = ["ethornell.mjs", "ethornell-worker.mjs", "ethornell_bg.wasm", "audio-worklet.mjs", "font.ttf"]
   .map(file => `assets/ethornell/${file}`);
 export const bgiAdapter = defineAdapter({id: "ethornell-web", kind: "BGI_WEB", abi: "ethornell-host-v1",
@@ -12,7 +13,11 @@ export const bgiTarget = defineTarget({id: "bgi", displayName: "BGI / Ethornell"
   hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: true,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
-  fetchPolicy: archiveFetchPolicy,
+  fetchPolicy: largeArchiveFetchPolicy,
   targetOptionsSchema: {type: "object", additionalProperties: false, required: ["textEncoding"],
-    properties: {textEncoding: {type: "string", enum: ["cp932", "gbk"]}}},
-  videoModes: ["original", "pixel", "smooth"]});
+    properties: {
+      textEncoding: {type: "string", enum: bgiTextEncodings},
+      overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+      overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
+    }},
+  videoModes: ["original", "smooth"]});

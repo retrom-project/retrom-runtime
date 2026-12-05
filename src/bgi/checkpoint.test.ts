@@ -9,10 +9,24 @@ it("round-trips bounded native save files, and thumbnails without adapter compre
   expect(encoded[0]).toBe(123);
   expect(decodeBgiSave(encoded, identity)).toEqual(snapshot());
 });
-it("round-trips numbered native SUD slots while rejecting settings-only files", () => {
-  const value = {...snapshot(), files: [{path: "userdata/story001.sud", data: btoa("p".repeat(128))}]};
-  expect(decodeBgiSave(encodeBgiSave(value, identity), identity)).toEqual(value);
-  expect(() => encodeBgiSave({...value, files: [{...value.files[0], path: "userdata/config.sud"}]}, identity)).toThrow("BGI_NO_SAVE");
+it("round-trips numbered native SUD, quick-save, and extended BGI progress slots while rejecting settings-only files", () => {
+  for (const path of [
+    "userdata/story001.sud",
+    "userdata/qsave.sud",
+    "userdata/qsave01.sud",
+    "userdata/quick.cad",
+    "userdata/greengreen001.sad",
+    "userdata/save.sah",
+    "userdata/slot01.bud",
+    "userdata/save01.sav",
+  ]) {
+    const value = {...snapshot(), files: [{path, data: btoa("p".repeat(128))}]};
+    expect(decodeBgiSave(encodeBgiSave(value, identity), identity)).toEqual(value);
+  }
+  for (const path of ["bgi.gdb", "userdata/config.sud", "userdata/system.sad", "userdata/bgi0000.cad.png"]) {
+    const value = {...snapshot(), files: [{path, data: btoa("p".repeat(128))}]};
+    expect(() => encodeBgiSave(value, identity)).toThrow("BGI_NO_SAVE");
+  }
 });
 it.each([64, 65, 66, 67])("uses the decoded slot length at the native %i-byte boundary", size => {
   const value = {...snapshot(), files: [{path: "bgi0000.cad", data: btoa("p".repeat(size))}]};

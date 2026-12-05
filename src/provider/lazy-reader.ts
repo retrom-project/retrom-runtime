@@ -15,6 +15,14 @@ export class LazyContentReader implements ContentReaderV1 {
   private closing?: Promise<void>;
   constructor(private readonly session: ContentSessionAccess, private readonly source: ContentSourceV1,
     private readonly policy: ManagedInputPolicyV1, private readonly signal?: AbortSignal) {this.sizeBytes = source.sizeBytes;}
+  async open(signal?: AbortSignal): Promise<ContentReaderV1> {
+    this.check(); checkSignal(signal);
+    const combined = combineSignals([this.controller.signal, ...(this.signal ? [this.signal] : []), ...(signal ? [signal] : [])]);
+    try {
+      const reader = await abortable(this.reader(), combined.signal); this.check();
+      return reader;
+    } finally {combined.dispose();}
+  }
   async readInto(offset: number, destination: Uint8Array, signal?: AbortSignal): Promise<number> {
     this.check(); validateReadBounds(this.sizeBytes, offset, destination.byteLength); checkSignal(signal);
     const combined = combineSignals([this.controller.signal, ...(this.signal ? [this.signal] : []), ...(signal ? [signal] : [])]);

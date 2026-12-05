@@ -119,7 +119,7 @@ it.each(["ABI_MISMATCH", "CHECKSUM_MISMATCH"] as const)("[BR-12] UNIT/provider-b
   expect(mountTargetAdapter).not.toHaveBeenCalled(); expect(player.getState()).toBe("FAILED"); await player.exit();
 });
 
-it.each(["artemis", "bgi", "catsystem2", "cmvs", "kirikiri2-kag", "onscripter-yuri", "renpy", "shiina", "siglus", "systemnnn", "yuris"] as const)(
+it.each(["artemis", "catsystem2", "cmvs", "kirikiri2-kag", "onscripter-yuri", "renpy", "shiina", "siglus", "systemnnn", "yuris"] as const)(
   "declares and forwards the bounded 256 KiB fetchPolicy when bootstrapping %s",
   async targetId => {
     sessionFixture();
@@ -135,6 +135,19 @@ it.each(["artemis", "bgi", "catsystem2", "cmvs", "kirikiri2-kag", "onscripter-yu
     await owner.close();
   },
 );
+
+it("declares and forwards the bounded 512 KiB largeArchiveFetchPolicy when bootstrapping bgi", async () => {
+  sessionFixture();
+  const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === "bgi")!;
+  const expected = {smallFileThresholdBytes: 2 * BLOCK_BYTES, networkWindowBytes: 2 * BLOCK_BYTES};
+  expect(target.fetchPolicy).toEqual(expected);
+  const owner = new ProviderContentOwner(vi.fn());
+  const envelope = wasmEnvelope();
+  await owner.start(target, {...envelope, resources: [{role: "game", ordinal: 0, kind: "FILE_TREE",
+    indexUrl: "https://example.test/index.json", contentDigest: "a".repeat(64)}]}, {});
+  expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: expected}));
+  await owner.close();
+});
 
 it.each(["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"] as const)(
   "declares and forwards the bounded 512 KiB fetchPolicy when bootstrapping %s",

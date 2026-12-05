@@ -8717,7 +8717,6 @@
           "standardGamepad": true,
           "videoModes": [
             "original",
-            "pixel",
             "smooth"
           ],
           "volume": true
@@ -8751,9 +8750,21 @@
             "textEncoding": {
               "type": "string",
               "enum": [
+                "auto",
                 "cp932",
-                "gbk"
+                "gbk",
+                "utf-8"
               ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
             }
           }
         }

@@ -106,3 +106,80 @@ it.each([false, true])("releases all actually opened readers within the RPC limi
   if (failed) {await expect(f.content.close()).rejects.toBe(failure);} else {await f.content.close();}
   expect(attempted).toBe(500); expect(peak).toBeLessThanOrEqual(256);
 });
+
+it("opens a lazy multi-file sync group channel without downloading bytes on mount", async () => {
+  const f = fixture(3);
+  const port = new MessageChannel().port1, buffer = new SharedArrayBuffer(64);
+  const createSyncChannelGroup = vi.fn(async (fileIds: readonly string[]) => ({
+    files: fileIds.map((fileId, i) => ({fileId, objectKey: `${i}`.repeat(64), sizeBytes: 3})),
+    port, buffer, sessionId: crypto.randomUUID(), channelId: crypto.randomUUID(), epoch: 1, l1BudgetBytes: 2097152,
+  }));
+  Object.assign(f.session, {createSyncChannelGroup});
+  await f.content.project("http://localhost/index", "a".repeat(64));
+  expect(f.session.open).not.toHaveBeenCalled();
+  const group = await f.content.openSyncGroup(["g00/0.g00", "g00/2.g00"]);
+  expect(f.session.open).toHaveBeenCalledTimes(2);
+  expect(createSyncChannelGroup).toHaveBeenCalledWith(["0", "1"]);
+  expect(group.files.map(entry => entry.path)).toEqual(["g00/0.g00", "g00/2.g00"]);
+  port.close();
+  await f.content.close();
+});
+
+it("resolves, caches, and revokes verified sync-client.mjs URL across syncClient and openSyncGroup", async () => {
+  const source = new TextEncoder().encode("export const ok = true;");
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", source))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const f = fixture(2);
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.endsWith("sync-client.mjs")) {
+      const response = new Response(source, {status: 200, headers: {"Content-Length": String(source.byteLength)}});
+      Object.defineProperty(response, "url", {value: url});
+      return response;
+    }
+    return new Response(JSON.stringify({schemaVersion: 1, files: f.rows}));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sync-client");
+  const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const port = new MessageChannel().port1, buffer = new SharedArrayBuffer(64);
+  Object.assign(f.session, {
+    createSyncChannelGroup: vi.fn(async (fileIds: readonly string[]) => ({
+      files: fileIds.map((fileId, i) => ({fileId, objectKey: `${i}`.repeat(64), sizeBytes: 3})),
+      port, buffer, sessionId: crypto.randomUUID(), channelId: crypto.randomUUID(), epoch: 1, l1BudgetBytes: 2097152,
+    })),
+  });
+  const content = new BgiContent({
+    assetIndex: {"assets/content-io/sync-client.mjs": {sha256: digest, sizeBytes: source.byteLength}},
+    contentSession: f.session, runtimeBaseURL: "http://localhost/provider/",
+  });
+  await content.project("http://localhost/index", "a".repeat(64));
+  const resolved = await content.syncClient();
+  const group = await content.openSyncGroup(["g00/0.g00"]);
+  expect(resolved).toBe("blob:sync-client");
+  expect(group.syncClientURL).toBe("blob:sync-client");
+  expect(createUrl).toHaveBeenCalledOnce();
+  port.close();
+  await content.close();
+  expect(revokeUrl).toHaveBeenCalledWith("blob:sync-client");
+});
+
+it("includes .retrom/patches overlay files alongside base archives in openSyncGroup", async () => {
+  const f = fixture(2);
+  const rows = [
+    {path: "system.arc", url: "http://localhost/run/0", sizeBytes: 4, sha256: "a".repeat(64), mediaType: "application/octet-stream"},
+    {path: ".retrom/patches/chs/patch.arc", url: "http://localhost/run/1", sizeBytes: 4, sha256: "b".repeat(64), mediaType: "application/octet-stream"},
+  ];
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: rows}))));
+  const port = new MessageChannel().port1, buffer = new SharedArrayBuffer(64);
+  const createSyncChannelGroup = vi.fn(async (fileIds: readonly string[]) => ({
+    files: fileIds.map((fileId, i) => ({fileId, objectKey: `${i}`.repeat(64), sizeBytes: 4})),
+    port, buffer, sessionId: crypto.randomUUID(), channelId: crypto.randomUUID(), epoch: 1, l1BudgetBytes: 2097152,
+  }));
+  Object.assign(f.session, {createSyncChannelGroup});
+  const content = new BgiContent({assetIndex: {}, contentSession: f.session});
+  await content.project("http://localhost/index", "a".repeat(64));
+  const group = await content.openSyncGroup([".retrom/patches/chs/patch.arc", "system.arc"]);
+  expect(group.files.map(entry => entry.path)).toEqual([".retrom/patches/chs/patch.arc", "system.arc"]);
+  port.close();
+  await content.close();
+});

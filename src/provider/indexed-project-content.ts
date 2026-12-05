@@ -2,9 +2,21 @@ import type {AdapterContentOptions} from "./content-inputs.js";
 import {fetchMetadataJson, indexByteBudget} from "./metadata.js";
 import {parseProjectIndex} from "./project-index.js";
 import {checkSignal, combineSignals} from "../content-io/abort.js";
+import {verifiedContentAsset} from "../content-io/bootstrap.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {LazyContentReader} from "./lazy-reader.js";
 import {validateReadBounds} from "../content-io/source.js";
+
+export type IndexedSyncGroup = {
+  files: {path: string; fileId: string; objectKey: string; sizeBytes: number}[];
+  port: MessagePort;
+  buffer: SharedArrayBuffer;
+  sessionId: string;
+  channelId: string;
+  epoch: number;
+  l1BudgetBytes: number;
+  syncClientURL?: string;
+};
 
 export class IndexedProjectContent {
   private readonly readers = new Map<string, LazyContentReader>();
@@ -12,6 +24,8 @@ export class IndexedProjectContent {
   private readonly controller = new AbortController();
   private readonly scope: ReturnType<typeof combineSignals>;
   private readonly pending = new Set<Promise<unknown>>();
+  private syncClientURL: string | undefined;
+  private syncClientPending: Promise<string | undefined> | undefined;
   constructor(private readonly options: AdapterContentOptions, private readonly indexError = "PROJECT_INDEX_INVALID") {
     this.scope = combineSignals([this.controller.signal, ...(options.signal ? [options.signal] : [])]);
   }
@@ -31,6 +45,43 @@ export class IndexedProjectContent {
       return bytes;
     }));
   };
+  readonly openSyncGroup = (paths: readonly string[]): Promise<IndexedSyncGroup> => this.track(this.createSyncGroup(paths));
+  readonly syncClient = (fallbackBaseURL?: string): Promise<string | undefined> => this.track(this.resolveSyncClientURL(fallbackBaseURL));
+  private async createSyncGroup(paths: readonly string[]): Promise<IndexedSyncGroup> {
+    this.check(); checkSignal(this.scope.signal);
+    const createGroup = this.options.contentSession.createSyncChannelGroup;
+    if (typeof createGroup !== "function") {throw new ContentIOError("ABI_MISMATCH");}
+    if (!Array.isArray(paths) || paths.length < 1 || paths.length > 128 || new Set(paths).size !== paths.length) {
+      throw new ContentIOError("SOURCE_INVALID");
+    }
+    const ordered: {path: string; reader: LazyContentReader}[] = [];
+    for (const path of paths) {
+      const reader = this.readers.get(path);
+      if (!reader) {throw new ContentIOError("SOURCE_INVALID");}
+      ordered.push({path, reader});
+    }
+    const opened = await Promise.all(ordered.map(async ({path, reader}) => ({path, id: (await reader.open(this.scope.signal)).id})));
+    this.check(); checkSignal(this.scope.signal);
+    const syncClientURL = await this.resolveSyncClientURL();
+    this.check(); checkSignal(this.scope.signal);
+    const group = await createGroup(opened.map(entry => entry.id));
+    return {
+      ...group,
+      files: group.files.map((entry, index) => ({...entry, path: opened[index]!.path})),
+      ...(syncClientURL ? {syncClientURL} : {}),
+    };
+  }
+  private resolveSyncClientURL(fallbackBaseURL?: string): Promise<string | undefined> {
+    if (this.syncClientURL) {return Promise.resolve(this.syncClientURL);}
+    const base = this.options.runtimeBaseURL ?? fallbackBaseURL;
+    if (!base || !this.options.assetIndex["assets/content-io/sync-client.mjs"]) {return Promise.resolve(undefined);}
+    return this.syncClientPending ??= verifiedContentAsset(new URL(base, globalThis.location?.href).href,
+      this.options.assetIndex, "sync-client.mjs", this.scope.signal).then(blob => {
+      if (this.closed) {return undefined;}
+      this.syncClientURL = URL.createObjectURL(blob);
+      return this.syncClientURL;
+    }).catch(error => {this.syncClientPending = undefined; throw error;});
+  }
   private track<T>(operation: Promise<T>): Promise<T> {
     this.pending.add(operation);
     return operation.finally(() => this.pending.delete(operation));
@@ -58,6 +109,7 @@ export class IndexedProjectContent {
     this.controller.abort();
     await Promise.allSettled([...this.pending]);
     this.scope.dispose();
+    if (this.syncClientURL) {URL.revokeObjectURL(this.syncClientURL); this.syncClientURL = undefined;}
     const readers = [...this.readers.values()]; this.readers.clear();
     let failed: {reason: unknown} | undefined;
     for (const reader of readers) {

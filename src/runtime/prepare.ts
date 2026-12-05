@@ -180,7 +180,7 @@ function prepareContent(request: PrepareRuntimeRequest, config: RuntimeConfigura
 function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string,
   files: readonly RuntimeContentFile[]): TargetOptionsV1 {
   let options = {...config.cores?.[coreId]?.options};
-  validateBgiEntry(config, target);
+  validateBgiOptions(config, target, options, files);
   if (target.id === "theodore" && "entryFile" in config.content) {
     options = thomsonModelOptions(options, config.content.entryFile, files);
   }
@@ -203,10 +203,25 @@ function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclar
   catch {configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});}
 }
 
-function validateBgiEntry(config: RuntimeConfiguration, target: TargetDeclaration) {
+function validateBgiOptions(config: RuntimeConfiguration, target: TargetDeclaration,
+  options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
   if (target.id !== "bgi") {return;}
   if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
     configurationFailure("RUNTIME_ENTRY_INVALID");
+  }
+  const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+  if (options.overlayRoot !== undefined) {
+    if (typeof options.overlayRoot !== "string" ||
+      !files.some(file => file.logicalKey.startsWith(`${root}${options.overlayRoot as string}/`))) {
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "ethornell"});
+    }
+  }
+  if (options.overlayFontPath !== undefined) {
+    if (typeof options.overlayRoot !== "string" || typeof options.overlayFontPath !== "string" ||
+      !options.overlayFontPath.startsWith(`${options.overlayRoot}/`) ||
+      !files.some(file => file.logicalKey === `${root}${options.overlayFontPath as string}`)) {
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "ethornell"});
+    }
   }
 }
 

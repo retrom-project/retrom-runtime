@@ -20,11 +20,13 @@ export type ContentSessionAccess = Pick<ContentSessionClient, "materialize" | "c
 };
 export type AdapterContentSession = ContentSessionAccess & {
   inputPolicy(role: string, member?: string): ManagedInputPolicyV1;
+  createSyncChannelGroup?: ContentSessionClient["createSyncChannelGroup"];
 };
 export type AdapterContentOptions = {
   startup?: import("./startup.js").StartupTasks;
   contentSession: AdapterContentSession;
   assetIndex: import("./module-api.js").AssetIndexV1;
+  runtimeBaseURL?: string;
   signal?: AbortSignal;
   reportProgress?: import("../internal-adapter.js").RuntimeProgressReporter;
   onFailure?: (error: Error) => void;

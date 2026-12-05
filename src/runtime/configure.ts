@@ -12,7 +12,7 @@ import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
-import {defaultKirikiriPatchOptions} from "./kirikiri-patches.js";
+import {defaultBgiPatchOptions, defaultKirikiriPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -43,7 +43,7 @@ export function configureRuntime(input: ConfigureRequest): RuntimeConfiguration 
 }
 
 const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>> = {
-  bgi: {ethornell: {options: {textEncoding: "cp932"}}},
+  bgi: {ethornell: {options: {textEncoding: "auto"}}},
   yuris: {yuris: {options: {textEncoding: "auto"}}},
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
@@ -68,6 +68,7 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
     return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
   }
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
+  if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
   return staticCoreDefaults[input.platformId];
 }
 
@@ -198,8 +199,11 @@ function arcadeParents(input: ConfigureRequest, entry: string): RuntimeConfigura
   }
   return Object.keys(cores).length ? cores : undefined;
 }
+function isRuntimeOverlayPath(path: string): boolean {
+  return path.split("/").includes(".retrom");
+}
 function chooseFile(input: ConfigureRequest, test: (name: string) => boolean): RuntimeContentFile {
-  const candidates = input.files.filter(file => test(file.name.toLowerCase()));
+  const candidates = input.files.filter(file => !isRuntimeOverlayPath(file.logicalKey) && test(file.name.toLowerCase()));
   if (input.selection?.entryFile) {
     const selected = candidates.find(file => file.logicalKey === input.selection!.entryFile);
     if (selected) {return selected;}

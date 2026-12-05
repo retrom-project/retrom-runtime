@@ -30,7 +30,7 @@ async function fixture(nested = true) {
 }
 it("exposes converted scripts as an explicit selectable patch without replacing base resources", async () => {
   const input = await fixture(), result = await runNormalization(input, [xmoeResourcePatch]);
-  const manifestKey = input.prefix + ".runtime-launches/launch.dll.json";
+  const manifestKey = input.prefix + ".retrom/launches/launch.dll.json";
   const facts = result.files;
   for (const source of input.files) {
     expect(facts.find(file => file.logicalKey === source.logicalKey)).toMatchObject(source);
@@ -39,9 +39,9 @@ it("exposes converted scripts as an explicit selectable patch without replacing 
   const text = await readFile(manifest.path!, "utf8"), evidence = {[manifestKey]: {text}};
   const config = configureRuntime({platformId: "kirikiri", coreIds: ["kirikiri2"], files: facts, evidence});
   expect(config.content).toEqual({kind: "KIRIKIRI_PROJECT", entryFile: input.prefix + "data.xp3"});
-  expect(config.cores?.kirikiri2.options?.overlayRoot).toBe(".runtime-patches/launch.dll");
+  expect(config.cores?.kirikiri2.options?.overlayRoot).toBe(".retrom/patches/launch.dll");
   const options = kirikiriPatchLaunches({files: facts, evidence, configuration: config});
-  expect(options.items.map(item => item.id)).toEqual(["original", input.prefix + ".runtime-patches/launch.dll"]);
+  expect(options.items.map(item => item.id)).toEqual(["original", input.prefix + ".retrom/patches/launch.dll"]);
   expect(options.items[0].configuration.cores).toBeUndefined();
   const script = facts.find(file => file.logicalKey.endsWith("/intro.ks.scn"))!;
   expect(stringsOf(await readFile(script.path!))).toEqual(["caption", "中文对白", "prefix 保留原文 suffix"]);
@@ -56,7 +56,7 @@ it("keeps unrelated files unmatched and explicitly rejects a missing recognized 
     .rejects.toThrow("RUNTIME_XMOE_ARCHIVE_MISSING");
 });
 it("does not overwrite an existing unowned patch directory", async () => {
-  const input = await fixture(false), key = ".runtime-patches/launch.dll/intro.ks.scn";
+  const input = await fixture(false), key = ".retrom/patches/launch.dll/intro.ks.scn";
   const bytes = Buffer.from("unrelated data"), path = join(input.root, "unowned"); await writeFile(path, bytes);
   input.files.push({logicalKey: key, name: key, sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
   input.locators[key] = {path, offset: 0, sizeBytes: bytes.length};
@@ -82,11 +82,11 @@ it("binds a nested native module to a signature-detected project entry", async (
   input.locators[key] = {...input.locators[key], offset: 0, sizeBytes: bytes.length};
   move(input, input.prefix + "launch.dll", input.prefix + "plugin/launch.dll");
   const result = await runNormalization(input, [xmoeResourcePatch]);
-  expect(result.files.some(file => file.logicalKey === input.prefix + ".runtime-launches/launch.dll.json")).toBe(true);
+  expect(result.files.some(file => file.logicalKey === input.prefix + ".retrom/launches/launch.dll.json")).toBe(true);
 });
 it("does not take ownership of another valid patch manifest", async () => {
-  const input = await fixture(false), overlayRoot = ".runtime-patches/launch.dll";
-  const resourceKey = overlayRoot + "/intro.ks.scn", manifestKey = ".runtime-launches/launch.dll.json";
+  const input = await fixture(false), overlayRoot = ".retrom/patches/launch.dll";
+  const resourceKey = overlayRoot + "/intro.ks.scn", manifestKey = ".retrom/launches/launch.dll.json";
   const resource = Buffer.from("independent patch");
   const resourceFact = {logicalKey: resourceKey, sizeBytes: resource.length, sha256: createHash("sha256").update(resource).digest("hex")};
   const source = input.files[0];

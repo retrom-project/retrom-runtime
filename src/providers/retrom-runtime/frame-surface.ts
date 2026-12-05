@@ -9,10 +9,10 @@ type RuntimeFrameWindow = Window & {
   ResizeObserver?: typeof ResizeObserver;
 };
 
-const frameStyleText = `
+const frameStyleText = (imageRendering: "pixelated" | "auto") => `
 html,body,#game{width:100%!important;height:100%!important;margin:0!important;overflow:hidden!important;background:#05060a}
 #game{position:relative!important}
-canvas{display:block;max-width:none!important;max-height:none!important;margin:auto!important;image-rendering:pixelated!important}
+canvas{display:block;max-width:none!important;max-height:none!important;margin:auto!important;image-rendering:${imageRendering}!important}
 `;
 
 export function installRuntimeFrameSurface(
@@ -20,13 +20,14 @@ export function installRuntimeFrameSurface(
   getCanvas: () => HTMLCanvasElement | null,
   ownsCanvasLayout: () => boolean = () => false,
   getDisplayAspectRatio: () => number | null = () => null,
+  defaultImageRendering: "pixelated" | "auto" = "pixelated",
 ): RuntimeFrameSurface {
   const runtimeWindow = frameWindow as RuntimeFrameWindow;
   const frameDocument = frameWindow.document;
   frameDocument.documentElement.lang = "zh-CN";
   const style = frameDocument.createElement("style");
   style.dataset.retromRuntimeFrame = "";
-  style.textContent = frameStyleText;
+  style.textContent = frameStyleText(defaultImageRendering);
   frameDocument.head.append(style);
   const target = frameDocument.createElement("div");
   target.id = "game";
@@ -44,7 +45,7 @@ export function installRuntimeFrameSurface(
   const mutationObserver = new runtimeWindow.MutationObserver(refresh);
   mutationObserver.observe(frameDocument.documentElement, {
     attributes: true,
-    attributeFilter: ["height", "width"],
+    attributeFilter: ["height", "width", "data-retrom-display-size"],
     childList: true,
     subtree: true,
   });

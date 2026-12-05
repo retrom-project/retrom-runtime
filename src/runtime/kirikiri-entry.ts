@@ -7,7 +7,8 @@ type Input = Pick<ConfigureRequest, "files" | "evidence" | "selection">;
 
 /** Engine conventions and actual format evidence, never game titles or host storage names. */
 export function kirikiriEntryCandidates(input: Input): string[] {
-  return input.files.filter(file => /(?:^|\/)startup\.tjs$|\.xp3$/iu.test(file.logicalKey) || isXP3(input, file.logicalKey))
+  return input.files.filter(file => !file.logicalKey.split("/").includes(".retrom") &&
+    (/(?:^|\/)startup\.tjs$|\.xp3$/iu.test(file.logicalKey) || isXP3(input, file.logicalKey)))
     .map(file => file.logicalKey).sort(utf8Compare);
 }
 

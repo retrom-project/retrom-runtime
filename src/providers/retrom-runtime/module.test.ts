@@ -18,7 +18,8 @@ describe("retrom-runtime Provider Module V1", () => {
     const frame = document.createElement("iframe"); document.body.append(frame);
     const realm = frame.contentWindow!;
     const canvas = realm.document.createElement("canvas"); canvas.width = 560; canvas.height = 192;
-    const adapter = Object.assign(adapterFixture({getCanvas: () => canvas}), {getDisplayAspectRatio: () => 4 / 3});
+    let aspect = 4 / 3;
+    const adapter = Object.assign(adapterFixture({getCanvas: () => canvas}), {getDisplayAspectRatio: () => aspect});
     vi.mocked(mountTargetAdapter).mockImplementation(async (_request, target) => {target.append(canvas); return adapter;});
     const host = hostFixture({mountFrame: vi.fn(async () => ({contentWindow: realm, element: frame, origin: location.origin}))});
     const player = createRetromRuntimePlayer(wasmEnvelope(), host, {});
@@ -30,6 +31,28 @@ describe("retrom-runtime Provider Module V1", () => {
         expect(canvas.style.width).toBe(`${expectedWidth}px`); expect(canvas.style.height).toBe(`${expectedHeight}px`);
         expect([canvas.width, canvas.height]).toEqual([560, 192]);
       }
+      // Mid-session OffscreenCanvas logical resize must re-fit without mutating canvas.width/height.
+      aspect = 16 / 9;
+      canvas.dataset.retromDisplaySize = "1280x720";
+      await Promise.resolve();
+      expect(canvas.style.width).toBe("1200px");
+      expect(canvas.style.height).toBe("675px");
+    } finally {await player.exit();}
+  });
+  it("uses smooth image-rendering by default for targets that omit pixel video mode", async () => {
+    const frame = document.createElement("iframe"); document.body.append(frame);
+    const realm = frame.contentWindow!;
+    const canvas = realm.document.createElement("canvas");
+    vi.mocked(mountTargetAdapter).mockImplementation(async (_request, target) => {target.append(canvas); return adapterFixture({getCanvas: () => canvas});});
+    const host = hostFixture({mountFrame: vi.fn(async () => ({contentWindow: realm, element: frame, origin: location.origin}))});
+    const envelope = wasmEnvelope();
+    envelope.runtime.capabilities.videoModes = ["original", "smooth"];
+    const player = createRetromRuntimePlayer(envelope, host, {});
+    try {
+      await player.mount(document.createElement("div"));
+      const style = realm.document.querySelector("style[data-retrom-runtime-frame]")!;
+      expect(style.textContent).toContain("image-rendering:auto");
+      expect(style.textContent).not.toContain("image-rendering:pixelated");
     } finally {await player.exit();}
   });
   it("leaves a core-owned responsive canvas untouched across buffer and viewport resizes", async () => {

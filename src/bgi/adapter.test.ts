@@ -74,3 +74,81 @@ it("cancels Content I/O before awaiting a core suspended inside a read", async (
   finally {resume(); await exit;}
   expect(f.game.close).toHaveBeenCalledOnce(); expect(f.closeModule).toHaveBeenCalledOnce();
 });
+
+it("synchronously clears acknowledged revision even when core acknowledge is async, without dropping subsequent revisions", async () => {
+  const f = fixture();
+  // Simulate async worker postMessage acknowledge where status().changed stays true until the worker replies.
+  f.game.acknowledge.mockImplementation(() => {});
+  const adapter = await f.mount();
+  try {
+    const first = await adapter.checkpoint();
+    await adapter.acknowledgeCheckpoint?.({...first, bytes: first.bytes.slice()});
+    expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+    f.setRevision("2");
+    expect(adapter.getCheckpointAvailability()).toMatchObject({available: true, blocker: null, revision: "2"});
+  } finally {await adapter.exit();}
+});
+
+it("tracks dynamic logical canvas dimensions for OffscreenCanvas aspect ratio and exposes openSyncGroup and syncClientURL", async () => {
+  const f = fixture();
+  const openSyncGroup = vi.fn();
+  const syncClient = vi.fn(async () => "blob:sync-client");
+  vi.mocked(IndexedProjectContent).mockImplementation(function () {
+    return {project: vi.fn(async () => []), read: vi.fn(), openSyncGroup, syncClient, close: f.closeContent} as unknown as IndexedProjectContent;
+  });
+  const content = {assetIndex: {}, contentSession: {inputPolicy: () => ({bridge: "SYNC_WORKER"})},
+    onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions;
+  const adapter = await mountBgi(parameters, document.body, window, null, content, vi.fn());
+  try {
+    const createOptions = f.create.mock.calls[0]?.[0] as {onSize?: (w: number, h: number) => void; openSyncGroup?: unknown; syncClientURL?: string};
+    expect(typeof createOptions.onSize).toBe("function");
+    expect(createOptions.openSyncGroup).toBe(openSyncGroup);
+    expect(createOptions.syncClientURL).toBe("blob:sync-client");
+    expect(syncClient).toHaveBeenCalledWith(parameters.runtimeBaseURL);
+    createOptions.onSize?.(800, 600);
+    const canvas = adapter.getCanvas()!;
+    expect(canvas.dataset.logicalWidth).toBe("800");
+    expect(canvas.dataset.logicalHeight).toBe("600");
+    expect(canvas.dataset.retromDisplaySize).toBe("800x600");
+    expect(adapter.getDisplayAspectRatio?.()).toBeCloseTo(4 / 3, 6);
+    createOptions.onSize?.(1920, 1080);
+    expect(adapter.getDisplayAspectRatio?.()).toBeCloseTo(16 / 9, 6);
+    expect(canvas.dataset.retromDisplaySize).toBe("1920x1080");
+  } finally {await adapter.exit();}
+});
+
+it("passes overlayRoots and overlayFontPath into core.create and isolates patched save scope from original", async () => {
+  const f = fixture();
+  const overlayRoot = ".retrom/patches/chs";
+  const overlayFontPath = ".retrom/patches/chs/font.otf";
+  const patchedScope = `${parameters.contentDigest}:${overlayRoot}`;
+  const patchedSnapshot: BgiSnapshot = {format: "bgi-save-files", version: 1, scope: patchedScope,
+    files: [{path: "userdata/bgi0000.cad", data: btoa("p".repeat(128))}]};
+  f.game.export.mockResolvedValue({snapshot: patchedSnapshot, revision: "1"});
+  const content = {assetIndex: {}, contentSession: {}, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions;
+
+  // Original save cannot restore into patched launch (cross-variant scope rejected).
+  await expect(mountBgi({...parameters, overlayRoot, overlayFontPath}, document.body, window,
+    encodeBgiSave(snapshot(), parameters.contentDigest), content, vi.fn())).rejects.toThrow("BGI_CHECKPOINT_INVALID");
+
+  // Patched save restores cleanly into patched launch and forwards overlay options to core.create.
+  const adapter = await mountBgi({...parameters, overlayRoot, overlayFontPath}, document.body, window,
+    encodeBgiSave(patchedSnapshot, patchedScope), content, vi.fn());
+  try {
+    expect(f.create.mock.calls.at(-1)?.[0]).toMatchObject({
+      overlayRoots: [overlayRoot],
+      overlayFontPath,
+      identity: patchedScope,
+    });
+  } finally {await adapter.exit();}
+
+  // Unpatched launch keeps overlayRoots: [], overlayFontPath: null, and legacy contentDigest identity.
+  const origAdapter = await f.mount();
+  try {
+    expect(f.create.mock.calls.at(-1)?.[0]).toMatchObject({
+      overlayRoots: [],
+      overlayFontPath: null,
+      identity: parameters.contentDigest,
+    });
+  } finally {await origAdapter.exit();}
+});

@@ -13,9 +13,10 @@ export type FileSaveExport<S> = {
   screenshotUnchanged?: boolean;
 };
 export type FileSaveGame<S> = {frames(): number; status(): {progress: boolean; revision: string; changed: boolean};
-  acknowledge(revision: string): void;
+  acknowledge(revision: string): void | Promise<void>;
   export(): Promise<FileSaveExport<S>>;
   close(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; volume(value: number): void;
+  size?(): {width: number; height: number};
   screenshot?(): Promise<Blob>};
 type FileSaveCore<S> = {abi: string; create(options: Record<string, unknown>): Promise<FileSaveGame<S>>};
 type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; runtimeBaseURL: string};
@@ -39,6 +40,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   let module: Awaited<ReturnType<typeof loadCoreModule>> | undefined, game: FileSaveGame<S> | undefined;
   let cursor: ReturnType<typeof installGamepadCursor> | undefined, stopped = false, exiting = false;
   let aspectRatio: number | null = null;
+  let acknowledgedRevision: string | null = null;
   const captures = new Map<string, string>();
   const canvas = createCanvas(frameWindow, options.displayName, options.initialSize);
   const focusCanvas = () => canvas.focus({preventScroll: true});
@@ -57,7 +59,11 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   const abort = () => {void exit().catch(error => content.onFailure?.(error as Error));};
   const onSize = (width: number, height: number) => {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {return;}
-    aspectRatio = width / height;
+    const w = Math.round(width), h = Math.round(height);
+    aspectRatio = w / h;
+    canvas.dataset.logicalWidth = String(w);
+    canvas.dataset.logicalHeight = String(h);
+    canvas.dataset.retromDisplaySize = `${w}x${h}`;
     const EventCtor = (frameWindow as Window & {Event?: typeof Event}).Event ?? Event;
     frameWindow.dispatchEvent(new EventCtor("resize"));
   };
@@ -67,9 +73,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     const bytes = options.codec.encode(payload, identity);
     captures.set(await digest(bytes), captured.revision);
     if (captures.size > 32) {captures.delete(captures.keys().next().value!);}
-    const screenshotValue = captured.screenshot !== undefined
-      ? captured.screenshot
-      : (captured.screenshotUnchanged ? "UNCHANGED" : undefined);
+    const screenshotValue = checkpointScreenshotValue(captured);
     return {
       bytes,
       format: options.codec.format,
@@ -80,7 +84,8 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     if (exiting || stopped) {return;} exiting = true;
     void (async () => {
       const status = game?.status();
-      const saved = status?.progress && status?.changed ? await checkpoint() : null;
+      const pending = Boolean(status?.progress && status?.changed && status.revision !== acknowledgedRevision);
+      const saved = pending ? await checkpoint() : null;
       const image = !saved || saved.screenshot === "UNCHANGED"
         ? null
         : saved.screenshot ?? await screenshot();
@@ -95,16 +100,18 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
       report: content.reportProgress});
     const core = module.module as Partial<FileSaveCore<S>> | null;
     if (core?.abi !== options.abi || typeof core.create !== "function") {throw new Error(`${options.prefix}_CORE_ABI_MISMATCH`);}
+    const syncClientURL = await resolveSyncClient(project, content, parameters.runtimeBaseURL);
     content.signal?.throwIfAborted(); target.append(canvas);
-    game = await core.create({canvas, files, readFile: project.read, identity, ...options.coreOptions, restore: snapshot,
+    game = await core.create({canvas, files, readFile: project.read, ...syncGroupOptions(project, syncClientURL),
+      identity, ...options.coreOptions, restore: snapshot,
       ...Object.fromEntries(Object.entries(options.assetArguments).map(([key, name]) => [key, module!.assets[name]])),
       onExit, onSize, onFailure: (error: unknown) => {
         content.onFailure?.(error instanceof Error ? error : new Error(String(error))); abort();
       }});
     content.signal?.throwIfAborted();
-    if (options.gamepadProtocol !== null) {
-      cursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: options.gamepadProtocol ?? "pointer"});
-    }
+    const reported = game.size?.();
+    if (reported) {onSize(reported.width, reported.height);}
+    cursor = installCursor(frameWindow, canvas, options.gamepadProtocol);
     content.signal?.addEventListener("abort", abort, {once: true}); focusCanvas();
   } catch (error) {await exit(); throw error;}
   const dataKind = options.saveDataKind ?? "PROGRESS";
@@ -113,12 +120,15 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     exit, checkpoint, ...(cursor ? {gamepadCursor: cursor} : {}),
     acknowledgeCheckpoint: async captured => {
       const revision = captures.get(await digest(captured.bytes));
-      if (revision !== undefined) {active().acknowledge(revision);}
+      if (revision !== undefined) {
+        acknowledgedRevision = revision;
+        await active().acknowledge(revision);
+      }
     },
     getCanvas: () => stopped ? null : canvas,
     getDisplayAspectRatio: () => aspectRatio ?? (canvas.height > 0 ? canvas.width / canvas.height : 0),
     getFrameCount: () => game?.frames() ?? null,
-    getCheckpointAvailability: () => checkpointAvailability(stopped, exiting, game, dataKind),
+    getCheckpointAvailability: () => checkpointAvailability(stopped, exiting, game, dataKind, acknowledgedRevision),
     screenshot,
     pause: async () => {cursor?.setSuspended(true); await active().pause();},
     resume: async () => {await active().resume(); cursor?.setSuspended(false);},
@@ -151,16 +161,40 @@ function checkpointAvailability<S>(
   exiting: boolean,
   game: FileSaveGame<S> | undefined,
   dataKind: "PROGRESS" | "STORAGE",
+  acknowledgedRevision: string | null,
 ) {
   if (stopped || exiting || !game) {return {available: false as const, blocker: "NOT_READY" as const};}
   const status = game.status();
   const save = {capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false, dataKind} as const;
   if (!status.progress) {return {available: false as const, blocker: "NO_SAVE" as const, save};}
-  if (!status.changed) {return {available: false as const, blocker: "UNCHANGED" as const, save};}
+  if (!status.changed || status.revision === acknowledgedRevision) {return {available: false as const, blocker: "UNCHANGED" as const, save};}
   return {available: true as const, blocker: null, revision: status.revision, save};
 }
 
 async function digest(bytes: Uint8Array) {
   const hash = await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>);
   return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function checkpointScreenshotValue(captured: {screenshot?: Blob | "UNCHANGED"; screenshotUnchanged?: boolean}) {
+  if (captured.screenshot !== undefined) {return captured.screenshot;}
+  return captured.screenshotUnchanged ? "UNCHANGED" : undefined;
+}
+
+function resolveSyncClient(project: IndexedProjectContent, content: AdapterContentOptions, runtimeBaseURL: string) {
+  if (typeof project.syncClient !== "function" || content.contentSession?.inputPolicy?.("game")?.bridge !== "SYNC_WORKER") {
+    return Promise.resolve(undefined);
+  }
+  return project.syncClient(runtimeBaseURL);
+}
+
+function syncGroupOptions(project: IndexedProjectContent, syncClientURL: string | undefined) {
+  return {
+    ...(typeof project.openSyncGroup === "function" ? {openSyncGroup: project.openSyncGroup} : {}),
+    ...(syncClientURL ? {syncClientURL} : {}),
+  };
+}
+
+function installCursor(frameWindow: Window, canvas: HTMLCanvasElement, protocol: "mouse" | "pointer" | null | undefined) {
+  return protocol === null ? undefined : installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: protocol ?? "pointer"});
 }

@@ -18,7 +18,8 @@ async function managed() {
     ["localized.exe", Buffer.concat([signature, Buffer.alloc(100)])],
     ["launcher.exe", Buffer.from("MZordinary Windows program")],
     ["picture.png", Buffer.from("ordinary image bytes")], ["script.tjs", Buffer.from("// ordinary script")],
-    [".runtime-launches/module.dll.json", Buffer.from("{}")] ,
+    [".retrom/launches/module.dll.json", Buffer.from("{}")],
+    [".retrom/patches/module.dll/patch.xp3", signature],
     ...Array.from({length:205},(_,i)=>[`projects/${String(i).padStart(3,"0")}/data.xp3`,signature]),
   ] as [string,Buffer][];
   const path=join(root,"package"),chunks:Buffer[]=[Buffer.from("unrelated header")];let offset=chunks[0].length;

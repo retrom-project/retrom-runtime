@@ -203,27 +203,29 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
   };
 }
 
+const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["targetOptions"]>> = {
+  ai5: {textEncoding: "auto"},
+  shiina: {textEncoding: "auto"},
+  bgi: {textEncoding: "auto"},
+  cmvs: {textEncoding: "auto", engineProfile: "auto"},
+  yuris: {textEncoding: "auto"},
+  systemnnn: {textEncoding: "auto"},
+  xsystem4: {textEncoding: "auto"},
+  xsystem35: {textEncoding: "auto"},
+  fvp: {textEncoding: "auto"},
+  love2d: {engineVersion: "auto"},
+  renpy: {engineVersion: "auto"},
+  siglus: {language: "chs"},
+  reallive: {nls: "auto"},
+  avg32: {nls: "auto"},
+  "onscripter-yuri": {scriptEncoding: "utf8"},
+  "kirikiri2-kag": {startupXp3Path: "data.xp3"},
+  scummvm: {engineId: "sky", gameId: "sky", root: "", language: "en", platform: "pc", extra: "", guiOptions: "", filename: null},
+  "mame-arcade": {machine: "mspacman"},
+};
+
 function fixtureTargetOptions(targetId: string): LaunchEnvelopeV1["targetOptions"] {
-  if (targetId === "ai5") {return {textEncoding: "auto"};}
-  if (targetId === "shiina") {return {textEncoding: "auto"};}
-  if (targetId === "bgi") {return {textEncoding: "auto"};}
-  if (targetId === "cmvs") {return {textEncoding: "auto", engineProfile: "auto"};}
-  if (targetId === "yuris") {return {textEncoding: "auto"};}
-  if (targetId === "systemnnn") {return {textEncoding: "auto"};}
-  if (targetId === "xsystem4") {return {textEncoding: "auto"};}
-  if (targetId === "xsystem35") {return {textEncoding: "auto"};}
-  if (targetId === "fvp") {return {textEncoding: "auto"};}
-  if (targetId === "love2d") {return {engineVersion: "auto"};}
-  if (targetId === "renpy") {return {engineVersion: "auto"};}
-  if (targetId === "siglus") {return {language: "chs"};}
-  if (targetId === "reallive" || targetId === "avg32") {return {nls: "auto"};}
-  if (targetId === "onscripter-yuri") {return {scriptEncoding: "utf8"};}
-  if (targetId === "kirikiri2-kag") {return {startupXp3Path: "data.xp3"};}
-  if (targetId === "scummvm") {
-    return {engineId: "sky", gameId: "sky", root: "", language: "en", platform: "pc", extra: "", guiOptions: "", filename: null};
-  }
-  if (targetId === "mame-arcade") {return {machine: "mspacman"};}
-  return {};
+  return {...(defaultFixtureTargetOptions[targetId] ?? {})};
 }
 
 export function gamepad() {

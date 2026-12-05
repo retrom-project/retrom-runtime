@@ -53,9 +53,9 @@ synchronize via Retrom, and restore cleanly in a new launch.
 Source, builds and dependency notices belong to the maintained
 [`retrom-project/love`](https://github.com/retrom-project/love) fork:
 
-- LÖVE 11.5 (`love`): upstream `love2d/love` `11.5` (zlib license; pinned release `retrom-core-11.5-r1`
+- LÖVE 11.5 (`love`): upstream `love2d/love` `11.5` (zlib license; pinned release `retrom-core-11.5-r2`
   with deterministic corresponding source archive for LGPL-2.1 dependencies).
 - LÖVE 12.0 (`love12`): upstream `love2d/love` `12.0` at `cc711ddd7f7ea4fe6b0f8c3aa280cd1cf96afa14` (zlib
-  license, SDL3; development candidate pending release).
+  license, SDL3; pinned release `retrom-core-12.0-r1` with deterministic corresponding source archive).
 
 Development candidates remain separate from immutable release pins.

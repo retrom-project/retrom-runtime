@@ -5,7 +5,7 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+  "commit": "b69bfa3ac8887f85b152b6f41d25a7ab5d95c60f",
   "files": [
     {
       "filename": "love-bridge.mjs",
@@ -14,35 +14,35 @@
     },
     {
       "filename": "love.js",
-      "sha256": "32be12ce6b88d895154fa3ee50674914777fcbcf2b245823d2e512bea09a4b70",
+      "sha256": "35387d49fe4ca58f5e31276581a42cadbf48fa01cb6218a46be0fa2681e1e5dc",
       "sizeBytes": 294846
     },
     {
       "filename": "love.wasm",
-      "sha256": "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6",
-      "sizeBytes": 5314546
+      "sha256": "74435e4f80a2b0476b2f6adbe670caa9d288df7eb4cbd77565e6a2c83902db78",
+      "sizeBytes": 5569833
     },
     {
       "filename": "LICENSE",
-      "sha256": "fd5525d32560955b8e09541de6ddcda9d8bf9e191d2143ead1866c10b4627e95",
-      "sizeBytes": 74234
+      "sha256": "0bf0c51dc137bfdb3d7183ab0e8640aff68f4ee35726d632f3a1433845645065",
+      "sizeBytes": 74382
     },
     {
       "filename": "THIRD-PARTY-NOTICES.md",
-      "sha256": "1974f71cac345ff55b474aacfcff08d9110d9cb16c8a7446a4d24397889c3047",
-      "sizeBytes": 2175
+      "sha256": "242511b21a9070c4f3a007ca456c1081c83695ba6bc5c0b726b62c14e3dd5571",
+      "sizeBytes": 2356
     }
   ],
   "repository": "https://github.com/retrom-project/love",
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "love-source.tar.gz",
-    "sha256": "3b39d9ae5b39a155f3784393ac4da28027fbc30f7aac18e1c0f748d91cfefdcb",
-    "sizeBytes": 2567759
+    "sha256": "9ede9212d609e97a7f7d5706145dc1239e3f834bfaf6c193c6122370d991c18d",
+    "sizeBytes": 2586177
   },
   "sourceCommits": {
     "love": "6eb8d546736d5915a8b5af30b2cf33456dfdcb1a"
   },
-  "sourceTreeSha256": "49f3bad8b831a21b907e37bc71ec1bb0470ea6d7e5133d2862e0f76afe5ce748",
-  "tag": "retrom-core-11.5-r1"
+  "sourceTreeSha256": "ceff352dfa42c043c4971d8a61e72a1e35ae8520ad07169c5263ce99925e9cc1",
+  "tag": "retrom-core-11.5-r2"
 }

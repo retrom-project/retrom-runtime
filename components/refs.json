@@ -1379,18 +1379,34 @@
     },
     {
       "id": "native-love",
-      "version": "retrom-core-11.5-r1",
+      "version": "retrom-core-11.5-r2",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/love",
-          "tag": "retrom-core-11.5-r1",
-          "commit": "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
+          "tag": "retrom-core-11.5-r2",
+          "commit": "b69bfa3ac8887f85b152b6f41d25a7ab5d95c60f",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1431,
-        "sha256": "4606420474d93c4a936c22db86e8339d6f69e3a13eea2defd9c95da7e5e3fd47"
+        "sha256": "ae368b9f029909134c0c16a76f2e5e7b203ea6a6a8e329dcaa74a9f854a7c852"
+      }
+    },
+    {
+      "id": "native-love12",
+      "version": "retrom-core-12.0-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/love",
+          "tag": "retrom-core-12.0-r1",
+          "commit": "f5be04c2a1e29ef76d33fab00118b6dce0526ffe",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1435,
+        "sha256": "b9756bb663afe58c2cae86a2f65d5e96f1ea0724e120db89444148282130f650"
       }
     },
     {

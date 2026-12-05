@@ -1,5 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {mountLove} from "./adapter.js";
+import {zipSync} from "fflate";
+import {mountLove, type LoveParameters} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
@@ -10,17 +11,24 @@ vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
 vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
 afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.replaceChildren();});
 
-const parameters = {
+const enc = new TextEncoder();
+
+const baseParameters: LoveParameters = {
   contentDigest: "a".repeat(64),
   projectIndexURL: "http://localhost/index.json",
-  runtimeBaseURL: "http://localhost/assets/love/",
+  runtimeBaseURL: "http://localhost/",
+  engineVersion: "auto",
 };
 
 const sampleSave = (): LoveSaveFile[] => [
-  ["love/MITDemo/profile.sav", Uint8Array.from(new TextEncoder().encode("level=3"))],
+  ["love/MITDemo/profile.sav", Uint8Array.from(enc.encode("level=3"))],
 ];
 
-function fixture() {
+function fixture(options?: {
+  files?: {path: string; sizeBytes: number}[];
+  contents?: Record<string, Uint8Array>;
+  parameters?: Partial<LoveParameters>;
+}) {
   let revision = "1", acknowledged = "0", progress = true;
   const screenshotBlob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], {type: "image/png"});
   const game = {
@@ -37,10 +45,16 @@ function fixture() {
   const create = vi.fn(async (_options: unknown) => game);
   const closeModule = vi.fn();
   const closeContent = vi.fn(async () => {});
-  const read = vi.fn();
+  const fileMap = options?.contents ?? {};
+  const projectFiles = options?.files ?? [{path: "main.lua", sizeBytes: 128}];
+  const read = vi.fn(async (path: string, offset: number, length: number) => {
+    const bytes = fileMap[path];
+    if (!bytes) {throw new Error(`MISSING:${path}`);}
+    return bytes.slice(offset, offset + length);
+  });
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {
-      project: vi.fn(async () => [{path: "main.lua", sizeBytes: 128}]),
+      project: vi.fn(async () => projectFiles),
       read,
       close: closeContent,
     } as unknown as IndexedProjectContent;
@@ -62,8 +76,9 @@ function fixture() {
     signal: controller.signal,
   } as unknown as AdapterContentOptions;
   const reportExit = vi.fn();
+  const params = {...baseParameters, ...options?.parameters};
   const mount = (restore: Uint8Array | null = null) =>
-    mountLove(parameters, document.body, window, restore, content, reportExit);
+    mountLove(params, document.body, window, restore, content, reportExit);
   return {
     game, create, closeContent, closeModule, reportExit, mount, content, controller, read, screenshotBlob,
     setRevision: (value: string) => {revision = value;},
@@ -74,11 +89,13 @@ function fixture() {
 
 it("mounts love-host-v1 without gamepadCursor, wires action touchGamepad and STORAGE save semantics, and forwards controls", async () => {
   const f = fixture();
-  const restoreBytes = encodeLoveSave(sampleSave(), parameters.contentDigest);
+  const restoreBytes = encodeLoveSave(sampleSave(), baseParameters.contentDigest);
   const adapter = await f.mount(restoreBytes);
   try {
+    expect(loadCoreModule).toHaveBeenCalledOnce();
     expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
       assetDirectory: "assets/love/",
+      runtimeBaseURL: "http://localhost/assets/love/",
       entry: "love-bridge.mjs",
       registration: "retromLove",
       files: ["love-bridge.mjs", "love.js", "love.wasm"],
@@ -87,7 +104,7 @@ it("mounts love-host-v1 without gamepadCursor, wires action touchGamepad and STO
     expect(createOpts).toMatchObject({
       files: [{path: "main.lua", sizeBytes: 128}],
       readFile: f.read,
-      identity: parameters.contentDigest,
+      identity: baseParameters.contentDigest,
       restore: sampleSave(),
       emscriptenJsURL: "blob:verified-js",
       wasmURL: "blob:verified-wasm",
@@ -132,13 +149,103 @@ it("mounts love-host-v1 without gamepadCursor, wires action touchGamepad and STO
   expect(document.querySelector("canvas")).toBeNull();
 });
 
+it("routes only the resolved engine's assets (assets/love/ vs assets/love12/) for auto detection and explicit overrides", async () => {
+  const conf12 = enc.encode('function love.conf(t)\n  t.version = "12.0"\nend\n');
+  const conf11 = enc.encode('function love.conf(t)\n  t.version = "11.5"\nend\n');
+
+  // Auto-detect LÖVE 12 from root conf.lua
+  vi.mocked(loadCoreModule).mockClear();
+  const f12 = fixture({
+    files: [{path: "conf.lua", sizeBytes: conf12.byteLength}, {path: "main.lua", sizeBytes: 64}],
+    contents: {"conf.lua": conf12},
+  });
+  const a12 = await f12.mount();
+  try {
+    expect(loadCoreModule).toHaveBeenCalledOnce();
+    expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
+      assetDirectory: "assets/love12/",
+      runtimeBaseURL: "http://localhost/assets/love12/",
+      files: ["love-bridge.mjs", "love.js", "love.wasm"],
+    }));
+  } finally {await a12.exit();}
+
+  // Auto-detect LÖVE 11 from root conf.lua
+  vi.mocked(loadCoreModule).mockClear();
+  const f11 = fixture({
+    files: [{path: "conf.lua", sizeBytes: conf11.byteLength}, {path: "main.lua", sizeBytes: 64}],
+    contents: {"conf.lua": conf11},
+  });
+  const a11 = await f11.mount();
+  try {
+    expect(loadCoreModule).toHaveBeenCalledOnce();
+    expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
+      assetDirectory: "assets/love/",
+      runtimeBaseURL: "http://localhost/assets/love/",
+      files: ["love-bridge.mjs", "love.js", "love.wasm"],
+    }));
+  } finally {await a11.exit();}
+
+  // Explicit love11 override skips conf.lua even when conf.lua declares 12.0
+  vi.mocked(loadCoreModule).mockClear();
+  const forced11 = fixture({
+    files: [{path: "conf.lua", sizeBytes: conf12.byteLength}, {path: "main.lua", sizeBytes: 64}],
+    contents: {"conf.lua": conf12},
+    parameters: {engineVersion: "love11"},
+  });
+  const af11 = await forced11.mount();
+  try {
+    expect(forced11.read).not.toHaveBeenCalled();
+    expect(loadCoreModule).toHaveBeenCalledOnce();
+    expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
+      assetDirectory: "assets/love/",
+      runtimeBaseURL: "http://localhost/assets/love/",
+    }));
+  } finally {await af11.exit();}
+
+  // Explicit love12 override skips conf.lua even when conf.lua declares 11.5
+  vi.mocked(loadCoreModule).mockClear();
+  const forced12 = fixture({
+    files: [{path: "conf.lua", sizeBytes: conf11.byteLength}, {path: "main.lua", sizeBytes: 64}],
+    contents: {"conf.lua": conf11},
+    parameters: {engineVersion: "love12"},
+  });
+  const af12 = await forced12.mount();
+  try {
+    expect(forced12.read).not.toHaveBeenCalled();
+    expect(loadCoreModule).toHaveBeenCalledOnce();
+    expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
+      assetDirectory: "assets/love12/",
+      runtimeBaseURL: "http://localhost/assets/love12/",
+    }));
+  } finally {await af12.exit();}
+
+  // Auto-detect LÖVE 12 from single root .love archive
+  vi.mocked(loadCoreModule).mockClear();
+  const loveArchive12 = zipSync({
+    "conf.lua": [conf12, {level: 6}],
+    "main.lua": [enc.encode("function love.draw() end"), {level: 6}],
+  });
+  const archive12 = fixture({
+    files: [{path: "demo.love", sizeBytes: loveArchive12.byteLength}],
+    contents: {"demo.love": loveArchive12},
+  });
+  const aa12 = await archive12.mount();
+  try {
+    expect(loadCoreModule).toHaveBeenCalledOnce();
+    expect(loadCoreModule).toHaveBeenCalledWith(expect.objectContaining({
+      assetDirectory: "assets/love12/",
+      runtimeBaseURL: "http://localhost/assets/love12/",
+    }));
+  } finally {await aa12.exit();}
+});
+
 it("acknowledges persisted matching bytes and preserves subsequent dirty revisions", async () => {
   const f = fixture(), adapter = await f.mount();
   try {
     const checkpoint = await adapter.checkpoint();
     expect(checkpoint.format).toBe(loveSaveFormat);
     expect(checkpoint.screenshot).toBe(f.screenshotBlob);
-    expect(decodeLoveSave(checkpoint.bytes, parameters.contentDigest)).toEqual(sampleSave());
+    expect(decodeLoveSave(checkpoint.bytes, baseParameters.contentDigest)).toEqual(sampleSave());
     expect(f.game.acknowledge).not.toHaveBeenCalled();
 
     f.setRevision("2");

@@ -9882,7 +9882,10 @@
           "assets/content-io/worker.mjs",
           "assets/love/love-bridge.mjs",
           "assets/love/love.js",
-          "assets/love/love.wasm"
+          "assets/love/love.wasm",
+          "assets/love12/love-bridge.mjs",
+          "assets/love12/love.js",
+          "assets/love12/love.wasm"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
@@ -9925,7 +9928,16 @@
           "type": "object",
           "additionalProperties": false,
           "required": [],
-          "properties": {}
+          "properties": {
+            "engineVersion": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "love11",
+                "love12"
+              ]
+            }
+          }
         }
       },
       {

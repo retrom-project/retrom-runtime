@@ -208,18 +208,29 @@ It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full GPL-2.0 license text
 source archive (`licenses/ai5/ai5-source.tar.gz`). Retrom's adapter license does
 not relicense the engine; no game assets or proprietary fonts are included.
 
-## LÖVE browser core (love.js)
+## LÖVE browser cores (love.js: LÖVE 11.5 and LÖVE 12.0)
 
-The LÖVE browser core is maintained in <https://github.com/retrom-project/love>
-(fork of `love2d/love` `11.5` at `6eb8d546736d5915a8b5af30b2cf33456dfdcb1a`,
-zlib license; Emscripten WebAssembly port with SDL2, FreeType, zlib, PhysicsFS,
-Ogg/Vorbis/Theora, libmodplug, Emscripten OpenAL, Lua 5.1.5, LuaBitOp, libffi,
-cffi-lua, glslang, SPIRV-Cross, and LGPL-2.1 mpg123; release
-<https://github.com/retrom-project/love/releases/tag/retrom-core-11.5-r1>). Its
-release package includes `LICENSE`, `THIRD-PARTY-NOTICES.md`, and its
-deterministic corresponding source archive (`licenses/love/love-source.tar.gz`).
-Retrom's adapter license does not relicense the engine or its dependencies; no
-game assets or proprietary fonts are included.
+The LÖVE browser cores are maintained in <https://github.com/retrom-project/love>:
+
+- **LÖVE 11.5 (`love`)**: fork of `love2d/love` `11.5` at
+  `6eb8d546736d5915a8b5af30b2cf33456dfdcb1a` (zlib license; Emscripten WebAssembly port with
+  SDL2, FreeType, zlib, PhysicsFS, Ogg/Vorbis/Theora, libmodplug, Emscripten OpenAL,
+  Lua 5.1.5, LuaBitOp, libffi, cffi-lua, MIT `luajit-decompiler-v2`, glslang, SPIRV-Cross,
+  and LGPL-2.1 mpg123; release
+  <https://github.com/retrom-project/love/releases/tag/retrom-core-11.5-r2>). Its release
+  package includes `LICENSE`, `THIRD-PARTY-NOTICES.md`, and its deterministic corresponding
+  source archive (`licenses/love/love-source.tar.gz`).
+- **LÖVE 12.0 (`love12`)**: fork of `love2d/love` `12.0` at
+  `cc711ddd7f7ea4fe6b0f8c3aa280cd1cf96afa14` (zlib license; Emscripten WebAssembly port with
+  SDL3, FreeType, HarfBuzz, zlib, PhysicsFS, Ogg/Vorbis/Theora, libmodplug, bundled `dr` MP3,
+  Emscripten OpenAL, Lua 5.1.5, LuaBitOp, libffi, cffi-lua, MIT `luajit-decompiler-v2`,
+  glslang, and SPIRV-Cross; release
+  <https://github.com/retrom-project/love/releases/tag/retrom-core-12.0-r1>). Its release
+  package includes `LICENSE`, `THIRD-PARTY-NOTICES.md`, and its deterministic corresponding
+  source archive (`licenses/love12/love12-source.tar.gz`).
+
+Retrom's adapter license does not relicense either engine or its dependencies; no game assets
+or proprietary fonts are included.
 
 ## ShiinaRio browser core (OpenShiina)
 

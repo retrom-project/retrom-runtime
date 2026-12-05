@@ -12,8 +12,10 @@ type GameSaveArchiveCoreSpec = Readonly<{
   checkpointMaxBytes?: number;
   assetPrefix: string;
   files: readonly string[];
+  extraAssetPaths?: readonly string[];
   textEncodings?: readonly string[];
   resourceOverlay?: boolean;
+  targetOptionsSchema?: TargetOptionsSchema;
 }>;
 
 const emptyOptionsSchema: TargetOptionsSchema = {
@@ -25,7 +27,10 @@ const emptyOptionsSchema: TargetOptionsSchema = {
 
 /** Shared declaration factory for threaded archive-backed GAME_SAVE cores. */
 export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCoreSpec>(spec: Spec) {
-  const assetPaths = spec.files.map(file => `assets/${spec.assetPrefix}/${file}`);
+  const assetPaths = [
+    ...spec.files.map(file => `assets/${spec.assetPrefix}/${file}`),
+    ...(spec.extraAssetPaths ?? []),
+  ];
   const adapter = defineAdapter({
     id: spec.adapterId,
     kind: spec.adapterKind,
@@ -50,7 +55,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
       overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
     }
     : {};
-  const targetOptionsSchema: TargetOptionsSchema = spec.textEncodings
+  const targetOptionsSchema: TargetOptionsSchema = spec.targetOptionsSchema ?? (spec.textEncodings
     ? {
       type: "object",
       additionalProperties: false,
@@ -62,7 +67,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     }
     : spec.resourceOverlay
       ? {type: "object", additionalProperties: false, required: [], properties: overlayProperties}
-      : emptyOptionsSchema;
+      : emptyOptionsSchema);
   const target = defineTarget({
     id: spec.id,
     displayName: spec.displayName,

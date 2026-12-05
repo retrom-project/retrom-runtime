@@ -29,6 +29,10 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   saveDataKind?: "PROGRESS" | "STORAGE";
   snapshotKey?: "snapshot" | "files";
   initialSize?: {width: number; height: number};
+  resolveAssets?: (
+    files: readonly {path: string; sizeBytes: number}[],
+    readFile: IndexedProjectContent["read"],
+  ) => Promise<{assetDirectory: string; runtimeBaseURL: string}> | {assetDirectory: string; runtimeBaseURL: string};
   codec: {format: string; encode(snapshot: S, identity: string): Uint8Array; decode(bytes: Uint8Array, identity: string): S}};
 /** One lifecycle for cores exposing native-file progress and host-owned persistence. */
 export async function mountFileSaveCore<S>(options: Options<S>): Promise<MountedRuntimeAdapter> {
@@ -94,8 +98,12 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   };
   try {
     const files = await project.project(parameters.projectIndexURL, parameters.contentDigest);
-    module = await loadCoreModule({content, runtimeBaseURL: parameters.runtimeBaseURL,
-      assetDirectory: options.assetDirectory, files: options.assets, entry: options.entry,
+    const resolved = options.resolveAssets
+      ? await options.resolveAssets(files, project.read)
+      : {assetDirectory: options.assetDirectory, runtimeBaseURL: parameters.runtimeBaseURL};
+    content.signal?.throwIfAborted();
+    module = await loadCoreModule({content, runtimeBaseURL: resolved.runtimeBaseURL,
+      assetDirectory: resolved.assetDirectory, files: options.assets, entry: options.entry,
       registration: options.registration, maximum: 128 * 1024 * 1024, window: frameWindow, signal: content.signal,
       report: content.reportProgress});
     const core = module.module as Partial<FileSaveCore<S>> | null;

@@ -55,6 +55,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   fvp: {rfvp: {options: {textEncoding: "auto"}}},
   ai5win: {ai5: {options: {textEncoding: "auto"}}},
   shiina: {openshiina: {options: {textEncoding: "auto"}}},
+  love2d: {love: {options: {engineVersion: "auto"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {

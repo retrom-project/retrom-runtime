@@ -1,8 +1,10 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {IndexedProjectContent as LoveContent} from "../provider/indexed-project-content.js";
+import {preloadSources} from "../provider/preload-sources.js";
 import {loveTarget} from "../providers/retrom-runtime/love-declaration.js";
 import {abi} from "../content-io/identity.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
+import {targetEnvelope} from "../../tests/provider-fixtures.js";
 
 afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals();});
 
@@ -84,4 +86,28 @@ it("supports on-demand Range reads on a single root .love archive without materi
     expect(readInto).toHaveBeenCalledWith(128 * 1024 * 1024 - 22, expect.any(Uint8Array), expect.any(AbortSignal));
     expect(session.materialize).not.toHaveBeenCalled();
   } finally {await content.close();}
+});
+
+it("preloads only game tree entries during PRELOAD without downloading unselected love11/love12 engine assets", async () => {
+  const rows = [
+    {path: "conf.lua", sizeBytes: 64},
+    {path: "main.lua", sizeBytes: 256},
+  ].map(entry => ({
+    ...entry,
+    sha256: "a".repeat(64),
+    url: `http://localhost/game/${entry.path}`,
+    mediaType: "application/octet-stream",
+  }));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: rows}))));
+  const envelope = targetEnvelope("love2d");
+  const assetIndex = Object.fromEntries(loveTarget.coreAssetPaths.map(path => [path, {sha256: "e".repeat(64), sizeBytes: 1024}]));
+  const sources = await preloadSources(
+    loveTarget,
+    {...envelope, resources: [{role: "game", ordinal: 0, kind: "FILE_TREE", indexUrl: "http://localhost/game/index.json", contentDigest: "f".repeat(64)}]},
+    assetIndex,
+    {storageOrigin: location.origin, allowedOrigins: [location.origin, "http://localhost"]},
+    new AbortController().signal,
+  );
+  expect(sources.map(source => source.purpose)).toEqual(["GAME", "GAME"]);
+  expect(sources.some(source => source.url.includes("/assets/love/") || source.url.includes("/assets/love12/"))).toBe(false);
 });

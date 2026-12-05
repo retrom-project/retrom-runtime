@@ -50,7 +50,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [Ren'Py](renpy.md) | `renpy` development candidate |
 | [SystemNNN](systemnnn.md) | `systemnnn` development candidate |
 | [elf AI5WIN](ai5.md) | `ai5` |
-| [ShiinaRio (OpenShiina)](shiina.md) | `shiina` development candidate |
+| [ShiinaRio (OpenShiina)](shiina.md) | `shiina` |
 | [GameMaker / Butterscotch](gamemaker.md) | `butterscotch-gamemaker` |
 | [LÖVE](love2d.md) | `love2d` |
 | [JavaScript computer emulators](computer-runtimes.md) | `apple2-apple2js`, `bbc-jsbeeb`, `samcoupe` |

@@ -227,7 +227,9 @@ The ShiinaRio browser core is maintained in
 <https://github.com/retrom-project/OpenShiina> (fork of `kagaminehaku/OpenShiina`
 at `v0.9.1.1` / `ee7eab118eb3eb7822d1e5407c52d2b0ae95619d`, GPL-3.0-or-later,
 including MIT ports and LGPL-2.1-or-later FFmpeg VC-1/WMA/ASF components under
-GPL-3.0-or-later). It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full
+GPL-3.0-or-later; release
+<https://github.com/retrom-project/OpenShiina/releases/tag/retrom-core-0.9.1.1-r1>).
+It bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), its full
 GPL-3.0 license text (`LICENSE`), `THIRD-PARTY-NOTICES.md` and its deterministic
 GPL-3.0 corresponding source archive (`licenses/openshiina/openshiina-source.tar.gz`).
 Retrom's adapter license does not relicense the engine; no game assets, recovered

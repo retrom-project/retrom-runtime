@@ -99,12 +99,11 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect((sources.developmentInputs ?? []).map((input: {id: string}) => input.id)).toEqual(["openshiina"]);
-    expect(validCoreDevelopmentInput(sources.developmentInputs[0])).toBe(true);
+    expect(sources.developmentInputs ?? []).toEqual([]);
     const cmvs = sources.upstreamReleases.find((release: {id: string}) => release.id === "cmvs");
     expect(cmvs).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/cmvs-rs",
@@ -163,6 +162,12 @@ describe("independent package boundary", () => {
         tag: "retrom-core-11.5-r1", commit: "4e7e7a9dc9718b8d788fea25de23bd54f614d4fa",
         adapterAbi: "love-host-v1", wasm: "love.wasm",
         wasmSha: "6f28b0acc39cc018c2c7f8663e4386039e2ea26578cc0bdf50a5164b6e9a05c6",
+      },
+      {
+        id: "openshiina", repository: "https://github.com/retrom-project/OpenShiina",
+        tag: "retrom-core-0.9.1.1-r1", commit: "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        adapterAbi: "openshiina-host-v1", wasm: "openshiina.wasm",
+        wasmSha: "429d0d06c44c6c4f73008901b3626586a74bb74be552d09d5872f12d4f31a82c",
       },
     ]) {
       const release = sources.upstreamReleases.find((entry: {id: string}) => entry.id === expected.id);

@@ -1490,6 +1490,22 @@
       }
     },
     {
+      "id": "native-openshiina",
+      "version": "retrom-core-0.9.1.1-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/OpenShiina",
+          "tag": "retrom-core-0.9.1.1-r1",
+          "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1942,
+        "sha256": "936df9d8b1b1120d0b94aa02f6a961277dbfe77901220fb13204e680b3c60012"
+      }
+    },
+    {
       "id": "native-play",
       "version": "retrom-core-g83700b2c31e5-r5",
       "descriptor": {

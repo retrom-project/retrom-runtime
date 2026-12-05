@@ -6,22 +6,22 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "e35ca3073bc378b00947fc9202fe29bcfec3c9d0",
+  "commit": "4644134e56fcdf512bb2fd8c9898a754e2f10c8a",
   "files": [
     {
       "filename": "ethornell.mjs",
-      "sha256": "a095009f89255e404eb1b45705d7ba37e84b3912eddeb820f2298bf92c7dc504",
-      "sizeBytes": 6424
+      "sha256": "c35443f738b359d34317426f8c94a99c643915ddc8afbf5e01ec81cb561c619b",
+      "sizeBytes": 9109
     },
     {
       "filename": "ethornell-worker.mjs",
-      "sha256": "7783c2420eda5cae30992b1ee689f02567441d76f6a0f36161c291e65b5030c6",
-      "sizeBytes": 44120
+      "sha256": "c62f7f1434b073c6e4ca817cd1a445cd98fe5f1f5ec212b484a9a6cb4eb18d97",
+      "sizeBytes": 46338
     },
     {
       "filename": "ethornell_bg.wasm",
-      "sha256": "37f6516ae9023543f7fb14d1b0d3d3563b3d3c2c82d14cf847d5a44db7bd745d",
-      "sizeBytes": 14316261
+      "sha256": "ab6d928a00909d2d5a0a56a55155ba57e0a52033c1a0404893862a0e58f72861",
+      "sizeBytes": 15064027
     },
     {
       "filename": "audio-worklet.mjs",
@@ -45,20 +45,20 @@
     },
     {
       "filename": "THIRD-PARTY-NOTICES.md",
-      "sha256": "4caec6124f359e16b66e81f7545d9975d314df28125e26f28ac1ad52cdca8934",
-      "sizeBytes": 429394
+      "sha256": "83610695931c89b50ea7added124c7092d43b3a612c78aa2b1484d42de35e0ab",
+      "sizeBytes": 430059
     }
   ],
   "repository": "https://github.com/retrom-project/ethornell-rs",
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ethornell-source.tar.gz",
-    "sha256": "bf711ffecadf5cb05d9d5d76e522697ba9f2ea21cedc34dc2096b767fcddbf48",
-    "sizeBytes": 19795385
+    "sha256": "23159ee9b5f3b3b2a0660dc9acd658cf42f34e9a3f6ff4643c4c11c5572e6ff6",
+    "sizeBytes": 19920521
   },
   "sourceCommits": {
     "engine": "0b870c3574edf8c1850f90c989b79cd72bb0b38b"
   },
-  "sourceTreeSha256": "4b09179fac071a874a30f5e2663775f0371fd8173d107466501cc25945cc1312",
-  "tag": "retrom-core-g0b870c3574ed-r1"
+  "sourceTreeSha256": "12a86588661cb7511f69f4d7c4e4c0173b25d2370f85c873641cc4cfede04748",
+  "tag": "retrom-core-g0b870c3574ed-r2"
 }

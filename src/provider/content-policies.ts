@@ -9,6 +9,12 @@ export const archiveFetchPolicy: FetchPolicy = Object.freeze({
   networkWindowBytes: BLOCK_BYTES,
 });
 
+/** Bounded 512 KiB Range fetch policy for multi-archive engines with mixed header and sequential media reads. */
+export const largeArchiveFetchPolicy: FetchPolicy = Object.freeze({
+  smallFileThresholdBytes: 2 * BLOCK_BYTES,
+  networkWindowBytes: 2 * BLOCK_BYTES,
+});
+
 /** Bounded 512 KiB Range fetch policy for packaged RPG archives with mixed small/large reads (mkxp-z). */
 export const mkxpFetchPolicy: FetchPolicy = Object.freeze({
   smallFileThresholdBytes: 2 * BLOCK_BYTES,

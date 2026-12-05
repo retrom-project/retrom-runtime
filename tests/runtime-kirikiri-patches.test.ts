@@ -12,8 +12,8 @@ import type {RuntimeConfiguration, RuntimeContentFile} from "../src/runtime/type
 
 const roots: string[] = [];
 const project = "collection/game/";
-const manifestPath = `${project}.runtime-launches/module.dll.json`;
-const overlayRoot = `${project}.runtime-patches/module.dll`;
+const manifestPath = `${project}.retrom/launches/module.dll.json`;
+const overlayRoot = `${project}.retrom/patches/module.dll`;
 const config: RuntimeConfiguration = {content: {kind: "KIRIKIRI_PROJECT", entryFile: `${project}data.xp3`},
   cores: {kirikiri2: {options: {overlayRoot: "custom-overlay", steamService: "DISABLED"}}}};
 const directory = {platformId: "kirikiri", defaultCoreId: "kirikiri2", allowedCoreIds: ["kirikiri2"]};
@@ -111,7 +111,7 @@ describe("managed KiriKiri patch evidence", () => {
 
   it("bounds manifest count before opening any files", async () => {
     const input = await managed(), manifest = input.files.at(-1)!;
-    input.files.push(...Array.from({length: 62}, (_, index) => ({...manifest, logicalKey: `${project}.runtime-launches/module-${index}.json`})));
+    input.files.push(...Array.from({length: 62}, (_, index) => ({...manifest, logicalKey: `${project}.retrom/launches/module-${index}.json`})));
     await expect(withKirikiriPatchEvidence({...input, locators: {}})).rejects.toThrow("RUNTIME_PATCH_MANIFEST_INVALID");
   });
 
@@ -135,7 +135,7 @@ describe("host KiriKiri launch projection and preparation", () => {
     const result = await hostLaunchOptions(input);
     expect(result.selectedId).toBe("custom:custom-overlay");
     expect(result.items.map(item => item.id)).toEqual(["original", overlayRoot, "custom:custom-overlay"]);
-    expect(result.items[1].configuration.cores?.kirikiri2.options?.overlayRoot).toBe(".runtime-patches/module.dll");
+    expect(result.items[1].configuration.cores?.kirikiri2.options?.overlayRoot).toBe(".retrom/patches/module.dll");
     expect(result.items[2].configuration).toEqual(snapshot);
     expect(input.config).toEqual(snapshot);
   });

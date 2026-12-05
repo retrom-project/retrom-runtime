@@ -56,3 +56,36 @@ for (const point of ["before-copy", "before-publish"] as const) {
     } finally {vi.restoreAllMocks(); await f.close(); await next.close();}
   });
 }
+
+it("serves multiple files over a single SyncConsumerService channel and revokes them independently", async () => {
+  const pair = new MessageChannel(), buffer = createSyncBuffer(1), control = controls(buffer);
+  const address = {sessionId: crypto.randomUUID(), channelId: crypto.randomUUID(), epoch: 1};
+  const pool = new BlockPool(0, async (obj) => new Uint8Array(BLOCK_BYTES).fill(obj.key === "a".repeat(64) ? 11 : 22));
+  const makeObject = (key: string) => ({key, state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false}, source: {
+    identity: {kind: "FILE_SHA256" as const, sha256: key}, sizeBytes: BLOCK_BYTES, url: `https://example.test/${key}`, purpose: "GAME" as const,
+    transport: "RANGE_REQUIRED" as const, etagPolicy: "EXPECTED_SHA256" as const, contentLengthPolicy: "EXACT_IF_PRESENT" as const}});
+  const objA = makeObject("a".repeat(64)), objB = makeObject("b".repeat(64));
+  const readerA = new RangeReader(crypto.randomUUID(), objA, pool), readerB = new RangeReader(crypto.randomUUID(), objB, pool);
+  const targets = new Map([[readerA.id, {reader: readerA, objectKey: objA.key}], [readerB.id, {reader: readerB, objectKey: objB.key}]]);
+  let released = false;
+  const service = new SyncConsumerService(pair.port1 as unknown as MessagePort, address, targets, buffer, pool.credits, () => {released = true;});
+  const doRead = async (id: number, fileId: string) => {
+    Atomics.store(control, 2, id); Atomics.store(control, 7, BLOCK_BYTES); Atomics.store(control, 0, State.REQUESTED);
+    pair.port2.postMessage({...base(address, id), type: "READ", fileId, offset: 0, length: BLOCK_BYTES, timeoutMs: 15000});
+    await vi.waitFor(() => expect(Atomics.load(control, 0)).toBe(State.OK));
+    const byte = new Uint8Array(buffer, controlBytes, 1)[0];
+    Atomics.store(control, 0, State.IDLE);
+    pair.port2.postMessage({...base(address, 0), type: "SLOT_FREE", completedRequestId: id});
+    await setImmediate();
+    return byte;
+  };
+  try {
+    expect(await doRead(1, readerA.id)).toBe(11);
+    expect(await doRead(2, readerB.id)).toBe(22);
+    service.revoke(readerA.id);
+    expect(released).toBe(false);
+    expect(await doRead(3, readerB.id)).toBe(22);
+    service.revoke(readerB.id);
+    expect(released).toBe(true);
+  } finally {service.close(); pair.port2.close(); await readerA.close(); await readerB.close(); pool.close();}
+});

@@ -49,7 +49,7 @@ export async function configureHostInput(input, signal) {
     ? {...input.selection, scummvm: await configureScummvm(input)} : input.selection;
   const configured = {...input, evidence, archiveMembers, selection, ...(input.platformId === "arcade" ? {arcadeCatalogs: await arcadeTables()} : {}),
     ...await flycastConfigureEvidence(input)};
-  return input.platformId === "kirikiri" ? withKirikiriPatchEvidence(configured, signal) : configured;
+  return ["kirikiri", "bgi"].includes(input.platformId) ? withKirikiriPatchEvidence(configured, signal) : configured;
 }
 
 async function configureScummvm(input) {
@@ -77,7 +77,7 @@ export async function prepareHostInput(input, signal) {
   signal?.throwIfAborted();
   input = resolveSavedRuntimeRequest(input);
   const config = parseRuntimeConfiguration(input.config);
-  if (config.content.kind === "KIRIKIRI_PROJECT") {
+  if (config.content.kind === "KIRIKIRI_PROJECT" || config.content.kind === "BGI_PROJECT") {
     await hostLaunchOptions({...input, platformId: input.directory.platformId, config}, signal);
   }
   if (config.content.kind === "DOS_BUNDLE" && config.content.entryPath !== undefined) {

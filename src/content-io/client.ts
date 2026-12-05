@@ -77,24 +77,34 @@ export class ContentSessionClient {
     return reader;
   }
   async createSyncChannel(fileId: string) {
+    const group = await this.createSyncChannelGroup([fileId]);
+    const entry = group.files[0];
+    return {fileId: entry.fileId, objectKey: entry.objectKey, sizeBytes: entry.sizeBytes, port: group.port, buffer: group.buffer,
+      sessionId: group.sessionId, channelId: group.channelId, epoch: group.epoch, l1BudgetBytes: group.l1BudgetBytes};
+  }
+  async createSyncChannelGroup(fileIds: readonly string[]) {
     const scope = requestScope(undefined, 5000); let unlock: (() => void) | undefined;
     try {
       unlock = await this.channelGate.acquire(scope.signal);
-      await this.availableChannel(scope.signal); return await this.openSyncChannel(fileId);
+      await this.availableChannel(scope.signal); return await this.openSyncChannelGroup(fileIds);
     } finally {unlock?.(); scope.dispose();}
   }
-  private async openSyncChannel(fileId: string) {
-    this.check(); const file = this.files.get(fileId);
-    if (!file || file.policy.bridge !== "SYNC_WORKER") {fail("SOURCE_INVALID");}
+  private async openSyncChannelGroup(fileIds: readonly string[]) {
+    this.check();
+    if (!Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 128 || new Set(fileIds).size !== fileIds.length) {fail("SOURCE_INVALID");}
+    const files = fileIds.map(fileId => {
+      const file = this.files.get(fileId);
+      if (!file || file.policy.bridge !== "SYNC_WORKER") {fail("SOURCE_INVALID");}
+      return {fileId, objectKey: file.object.key, sizeBytes: file.object.source.sizeBytes};
+    });
     const channelId = crypto.randomUUID(), buffer = createSyncBuffer(1), pair = new MessageChannel();
     try {
-      const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId, allowedFileIds: [fileId],
+      const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId, allowedFileIds: [...fileIds],
         mode: "SYNC", port: pair.port2, buffer}, "CHANNEL_OK", {transfer: [pair.port2]});
       this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
       const l1BudgetBytes = this.syncBudgetAssigned ? 0 : 2097152; this.syncBudgetAssigned = true; this.blocks.cache.resize(0);
       this.syncChannels.set(channelId, buffer);
-      return {fileId, objectKey: file.object.key, sizeBytes: file.object.source.sizeBytes, port: pair.port1, buffer,
-        sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch, l1BudgetBytes};
+      return {files, port: pair.port1, buffer, sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch, l1BudgetBytes};
     } catch (error) {pair.port1.close(); pair.port2.close(); closeSyncBuffer(buffer); throw error;}
   }
   async materialize(fileId: string, request: MaterializeRequestV1, signal?: AbortSignal, report?: (progress: PreparationProgress) => void): Promise<MaterializeResultV1> {

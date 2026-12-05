@@ -206,7 +206,7 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
 function fixtureTargetOptions(targetId: string): LaunchEnvelopeV1["targetOptions"] {
   if (targetId === "ai5") {return {textEncoding: "auto"};}
   if (targetId === "shiina") {return {textEncoding: "auto"};}
-  if (targetId === "bgi") {return {textEncoding: "cp932"};}
+  if (targetId === "bgi") {return {textEncoding: "auto"};}
   if (targetId === "cmvs") {return {textEncoding: "auto", engineProfile: "auto"};}
   if (targetId === "yuris") {return {textEncoding: "auto"};}
   if (targetId === "systemnnn") {return {textEncoding: "auto"};}

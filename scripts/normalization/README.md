@@ -112,9 +112,9 @@ index, names and payload ranges, decodes bounded LZ4 blocks, and rebuilds marked
 PSB v2 strings as standard UTF-8 while preserving non-text sections. Other
 native patch mechanisms require separate format evidence.
 
-Converted scripts live under a distinct `.runtime-patches/` directory. The
+Converted scripts live under a distinct `.retrom/patches/` directory. The
 original module, companion package and base resources remain present. A bounded
-`.runtime-launches/` manifest binds source and generated file facts. Runtime
+`.retrom/launches/` manifest binds source and generated file facts. Runtime
 configuration selects a unique recognized patch through the existing explicit
 `overlayRoot` option; reviewers can select original resources or a patch as a
 separate launch scheme without changing the project entry. Alternative resources

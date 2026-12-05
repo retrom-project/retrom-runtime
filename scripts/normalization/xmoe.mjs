@@ -72,8 +72,8 @@ async function probe(input) {
       const header = await readExact(handle, 0, 24), meta = inspectXmoeHeader(header, profile, archive.sizeBytes);
       rows = inspectXmoeArchive(header, await readExact(handle, meta.offset, meta.packed), profile, archive.sizeBytes, input.signal);
     } finally {await handle.close();}
-    const relativeRoot = ".runtime-patches/" + posix.basename(module.logicalKey);
-    const overlayRoot = projectRoot + relativeRoot, manifest = projectRoot + ".runtime-launches/" + posix.basename(module.logicalKey) + ".json";
+    const relativeRoot = ".retrom/patches/" + posix.basename(module.logicalKey);
+    const overlayRoot = projectRoot + relativeRoot, manifest = projectRoot + ".retrom/launches/" + posix.basename(module.logicalKey) + ".json";
     requireXmoe(rows.length <= 10000 && relativeRoot.length <= 240, "RUNTIME_XMOE_LIMIT");
     rows = rows.map(row => ({...row, logicalKey: overlayRoot + "/" + row.name}));
     const outputs = [module.logicalKey, archive.logicalKey, manifest, ...rows.map(row => row.logicalKey)];

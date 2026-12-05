@@ -23,9 +23,13 @@ The worker transport only forwards reads; it owns no separate downloader or cach
 
 Chrome must provide cross-origin isolation, SharedArrayBuffer, OffscreenCanvas,
 WebGL2, module workers and AudioWorklet. Core modules, Wasm and the default OFL
-font are verified Provider assets. `textEncoding` explicitly selects `cp932`
-(default) or `gbk`; translated resource packages require separate compatibility
-verification. SWF bitmaps and movie codec coverage retain upstream limitations.
+font are verified Provider assets. `textEncoding` defaults to `auto` and also
+accepts explicit `cp932`, `gbk`, or `utf-8`. Verified resource overlays declared
+via `.retrom/launches/<id>.json` (`BGI_RESOURCE_PATCH` v1, resources under
+`.retrom/patches/<id>/`) expose Original and Patched launch schemes through
+`overlayRoot` and optional `overlayFontPath` without mutating base archives or executing Windows patch binaries; save scope
+isolates patched launches from original launches. SWF bitmaps and movie codec
+coverage retain upstream limitations.
 
 ## Input and saves
 
@@ -35,8 +39,10 @@ Pause and exit release held controls.
 
 Save semantics are `GAME_SAVE`: save progress in the game's menu, synchronize the
 native files, then load from the game's menu after restoring into a new launch.
-Native `BGI####.cad` and numbered `*.sud` progress slots enable capture; settings
-alone do not. The worker has a fresh user overlay per launch,
+Native progress and quick-save slots (`BGI###+.cad`, `*.sud`, `*.sad`, `*.sah`,
+`*.bud`, `*.qsd`, and numbered/quick `*.sav`/`*.dat` over 64 bytes) enable
+capture; settings files alone (`BGI.gdb`, `config.*`, `system.*`) do not. The
+worker has a fresh user overlay per launch,
 restores before interpreter initialization, and only acknowledges the exact revision
 successfully persisted by the host. The runtime validates bounded nonempty save
 files and applies one public gzip layer.

@@ -21,8 +21,10 @@ export async function registerKirikiriProject(vlfs: ProjectFilesystem, indexUrl:
   const base = new URL(indexUrl, documentBaseUrl), registered = [];
   const paths: string[] = [];
   const overlayFiles = kirikiriResourceOverlayFiles(index.files.map(file => file.path), overlayRoot, overlayArchives);
+  const activeOverlayPaths = new Set(overlayFiles.map(entry => entry.path));
   for (const file of index.files) {
     const path = `/${file.path}`;
+    if (file.path.split("/")[0] === ".retrom" && !activeOverlayPaths.has(path)) {continue;}
     const reader = content.register(contentDigest, file.path, new URL(file.url, base).href, file.sizeBytes);
     vlfs.registerContent(path, {fileId: reader.id, sizeBytes: reader.sizeBytes}, reader);
     registered.push({path: file.path, reader});

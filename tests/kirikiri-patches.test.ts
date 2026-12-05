@@ -16,10 +16,10 @@ function file(logicalKey: string, text = "content"): RuntimeContentFile {
 function fact({logicalKey, sha256, sizeBytes}: RuntimeContentFile): Fact {return {logicalKey, sha256, sizeBytes};}
 function fixture(root = "bundle/", module = "module.dll"): Input {
   const sourceFiles = [file(`${root}${module}`), file(`${root}localization.bin`)];
-  const overlayRoot = `${root}.runtime-patches/${module}`;
+  const overlayRoot = `${root}.retrom/patches/${module}`;
   const resource = file(`${overlayRoot}/scenario/first.scn`, "normalized translation");
   const manifest: Manifest = {kind: "KIRIKIRI_RESOURCE_PATCH", version: 1, sourceFiles: sourceFiles.map(fact), overlayRoot, resources: [fact(resource)]};
-  const manifestFile = file(`${root}.runtime-launches/${module}.json`, JSON.stringify(manifest));
+  const manifestFile = file(`${root}.retrom/launches/${module}.json`, JSON.stringify(manifest));
   return {files: [file(`${root}data.xp3`), ...sourceFiles, resource, manifestFile], evidence: {[manifestFile.logicalKey]: {text: JSON.stringify(manifest)}}};
 }
 function manifestPath(input: Input): string {return Object.keys(input.evidence)[0];}
@@ -59,11 +59,11 @@ describe("KiriKiri resource-patch launch configurations", () => {
     const result = kirikiriPatchLaunches({...input, configuration: current});
     expect(result.selectedId).toBe("original");
     expect(result.items.map(item => [item.id, item.label])).toEqual([
-      ["original", "原版资源"], ["bundle/.runtime-patches/module.dll", "资源补丁：module.dll"],
+      ["original", "原版资源"], ["bundle/.retrom/patches/module.dll", "资源补丁：module.dll"],
     ]);
     expect(result.items[0].configuration).toEqual(current);
     expect(result.items[1].configuration).toEqual({...current, cores: {...current.cores,
-      kirikiri2: {...current.cores!.kirikiri2, options: {...current.cores!.kirikiri2.options, overlayRoot: ".runtime-patches/module.dll"}},
+      kirikiri2: {...current.cores!.kirikiri2, options: {...current.cores!.kirikiri2.options, overlayRoot: ".retrom/patches/module.dll"}},
     }});
     result.items[0].configuration.cores!.kirikiri2.parentFiles!.push("new.bin");
     result.items[1].configuration.cores!.other.options!.nested = "changed";
@@ -73,15 +73,15 @@ describe("KiriKiri resource-patch launch configurations", () => {
 
   it("selects the active known overlay and removes empty option containers from original", () => {
     const input = fixture();
-    const current = {...configuration, cores: {kirikiri2: {options: {overlayRoot: ".runtime-patches/module.dll"}}}};
+    const current = {...configuration, cores: {kirikiri2: {options: {overlayRoot: ".retrom/patches/module.dll"}}}};
     const result = kirikiriPatchLaunches({...input, configuration: current});
-    expect(result.selectedId).toBe("bundle/.runtime-patches/module.dll");
+    expect(result.selectedId).toBe("bundle/.retrom/patches/module.dll");
     expect(result.items[0].configuration).toEqual(configuration);
     expect(result.items[1].configuration).toEqual(current);
   });
 
   it("preserves unrelated options when removing the overlay", () => {
-    const current = {...configuration, cores: {kirikiri2: {options: {overlayRoot: ".runtime-patches/module.dll", screenWidth: 640}}, other: {romSet: "parent"}}};
+    const current = {...configuration, cores: {kirikiri2: {options: {overlayRoot: ".retrom/patches/module.dll", screenWidth: 640}}, other: {romSet: "parent"}}};
     const {items} = kirikiriPatchLaunches({...fixture(), configuration: current});
     expect(items[0].configuration.cores).toEqual({kirikiri2: {options: {screenWidth: 640}}, other: {romSet: "parent"}});
   });
@@ -98,14 +98,14 @@ describe("KiriKiri resource-patch launch configurations", () => {
   it("uses a deterministic order for multiple independent patch manifests", () => {
     const input = combined(fixture("bundle/", "z.dll"), fixture("bundle/", "a.dll"));
     expect(kirikiriPatchLaunches({...input, configuration}).items.map(item => item.id)).toEqual([
-      "original", "bundle/.runtime-patches/a.dll", "bundle/.runtime-patches/z.dll",
+      "original", "bundle/.retrom/patches/a.dll", "bundle/.retrom/patches/z.dll",
     ]);
     expect(() => defaultKirikiriPatchOptions(input)).toThrowError(expect.objectContaining({code: "RUNTIME_LAUNCH_REQUIRED"}));
   });
 
   it("defaults to the sole validated patch in the selected project", () => {
     const input = combined(fixture("bundle/"), fixture("other/"));
-    expect(defaultKirikiriPatchOptions({...input, entryFile: "bundle/data.xp3"})).toEqual({overlayRoot: ".runtime-patches/module.dll"});
+    expect(defaultKirikiriPatchOptions({...input, entryFile: "bundle/data.xp3"})).toEqual({overlayRoot: ".retrom/patches/module.dll"});
     expect(defaultKirikiriPatchOptions({...input, entryFile: "missing/data.xp3"})).toBeUndefined();
     expect(kirikiriPatchLaunches({...input, configuration}).items).toHaveLength(2);
     expect(() => defaultKirikiriPatchOptions(input)).toThrowError(expect.objectContaining({code: "RUNTIME_LAUNCH_REQUIRED"}));
@@ -113,7 +113,7 @@ describe("KiriKiri resource-patch launch configurations", () => {
 
   it("supports a project at the content root", () => {
     const input = fixture("");
-    expect(defaultKirikiriPatchOptions(input)).toEqual({overlayRoot: ".runtime-patches/module.dll"});
+    expect(defaultKirikiriPatchOptions(input)).toEqual({overlayRoot: ".retrom/patches/module.dll"});
     expect(kirikiriPatchLaunches({...input, configuration: {content: {kind: "KIRIKIRI_PROJECT", entryFile: "data.xp3"}}}).items).toHaveLength(2);
   });
 
@@ -127,17 +127,17 @@ describe("KiriKiri resource-patch launch configurations", () => {
     const input = fixture("collection/game/");
     const entryFile = "collection/game/data.xp3";
     const current: RuntimeConfiguration = {content: {kind: "KIRIKIRI_PROJECT", entryFile},
-      cores: {kirikiri2: {options: {overlayRoot: ".runtime-patches/module.dll"}}}};
+      cores: {kirikiri2: {options: {overlayRoot: ".retrom/patches/module.dll"}}}};
     const result = kirikiriPatchLaunches({...input, configuration: current});
-    expect(result.selectedId).toBe("collection/game/.runtime-patches/module.dll");
+    expect(result.selectedId).toBe("collection/game/.retrom/patches/module.dll");
     expect(result.items[1].configuration).toEqual(current);
-    expect(defaultKirikiriPatchOptions({...input, entryFile})).toEqual({overlayRoot: ".runtime-patches/module.dll"});
+    expect(defaultKirikiriPatchOptions({...input, entryFile})).toEqual({overlayRoot: ".retrom/patches/module.dll"});
   });
 
   it("shares one manifest-path recognition rule with host evidence loading", () => {
-    expect(isKirikiriPatchManifest(".runtime-launches/module.dll.json")).toBe(true);
-    expect(isKirikiriPatchManifest("collection/game/.runtime-launches/module.dll.json")).toBe(true);
-    expect(isKirikiriPatchManifest("collection/game/.runtime-launches/sub/module.dll.json")).toBe(false);
+    expect(isKirikiriPatchManifest(".retrom/launches/module.dll.json")).toBe(true);
+    expect(isKirikiriPatchManifest("collection/game/.retrom/launches/module.dll.json")).toBe(true);
+    expect(isKirikiriPatchManifest("collection/game/.retrom/launches/sub/module.dll.json")).toBe(false);
     expect(isKirikiriPatchManifest("collection/game/module.dll.json")).toBe(false);
   });
 
@@ -175,14 +175,14 @@ describe("KiriKiri patch manifest integrity", () => {
     const input = fixture(); changeManifest(input, change); invalid(input);
   });
 
-  it.each(["../escape", "/absolute", "bundle/.runtime-patches/module.dll/", "bundle\\.runtime-patches\\module.dll",
-    "bundle/.runtime-patches/../escape", "other/.runtime-patches/module.dll", "bundle/.runtime-patches", "bundle/plain-overlay", "bundle/.runtime-patches/\u0000"])(
+  it.each(["../escape", "/absolute", "bundle/.retrom/patches/module.dll/", "bundle\\.retrom\\patches\\module.dll",
+    "bundle/.retrom/patches/../escape", "other/.retrom/patches/module.dll", "bundle/.retrom/patches", "bundle/plain-overlay", "bundle/.retrom/patches/\u0000"])(
     "rejects unsafe or cross-project overlay roots: %s", overlayRoot => {
       const input = fixture(); changeManifest(input, value => {value.overlayRoot = overlayRoot;}); invalid(input);
     });
 
   it("rejects a resource outside the declared overlay even if its file facts exist", () => {
-    const input = fixture(), extra = file("bundle/.runtime-patches/module.dll-other/story.scn");
+    const input = fixture(), extra = file("bundle/.retrom/patches/module.dll-other/story.scn");
     input.files.push(extra); changeManifest(input, value => {value.resources = [fact(extra)];}); invalid(input);
   });
 
@@ -200,7 +200,7 @@ describe("KiriKiri patch manifest integrity", () => {
   });
 
   it("rejects unlisted files under an activated overlay", () => {
-    const input = fixture(); input.files.push(file("bundle/.runtime-patches/module.dll/unlisted.scn")); invalid(input);
+    const input = fixture(); input.files.push(file("bundle/.retrom/patches/module.dll/unlisted.scn")); invalid(input);
   });
 
   it("rejects duplicate actual file identities", () => {
@@ -209,7 +209,7 @@ describe("KiriKiri patch manifest integrity", () => {
 
   it("rejects two manifests claiming the same overlay root", () => {
     const input = fixture(), source = input.files.at(-1)!;
-    const duplicate = {...source, logicalKey: "bundle/.runtime-launches/another.dll.json", name: "another.dll.json"};
+    const duplicate = {...source, logicalKey: "bundle/.retrom/launches/another.dll.json", name: "another.dll.json"};
     input.files.push(duplicate); input.evidence[duplicate.logicalKey] = input.evidence[source.logicalKey]; invalid(input);
   });
 

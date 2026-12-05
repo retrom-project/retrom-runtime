@@ -238,7 +238,7 @@ type BoundMountContext = Omit<TargetMountContext, "contentSession"> & {
     contentSession: BoundSession; runtimeBaseURL: string;
   }) | null;
 };
-type BoundSession = import("../../provider/content-inputs.js").AdapterContentSession & Pick<ContentSessionClient, "createSyncChannel">;
+type BoundSession = import("../../provider/content-inputs.js").AdapterContentSession & Pick<ContentSessionClient, "createSyncChannel" | "createSyncChannelGroup">;
 function bindMountContext(envelope: LaunchEnvelopeV1, declaration: import("../../provider/declarations.js").TargetDeclaration, input: TargetMountContext) {
   const contentSession = input.contentSession ? bindTargetContent(input.contentSession, declaration, input.startup) : null;
   return {...input, contentSession, content: contentSession ? {

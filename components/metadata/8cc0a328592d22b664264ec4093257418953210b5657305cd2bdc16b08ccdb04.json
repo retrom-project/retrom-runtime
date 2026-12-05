@@ -6,7 +6,7 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "4644134e56fcdf512bb2fd8c9898a754e2f10c8a",
+  "commit": "6367c9a600bb1ca65a5e2ded2569bb4d712c8cd3",
   "files": [
     {
       "filename": "ethornell.mjs",
@@ -20,8 +20,8 @@
     },
     {
       "filename": "ethornell_bg.wasm",
-      "sha256": "ab6d928a00909d2d5a0a56a55155ba57e0a52033c1a0404893862a0e58f72861",
-      "sizeBytes": 15064027
+      "sha256": "bb29efcc07cf96ccc50cafc18d5863c5aded0acabe6b689c31d8c083065fc75a",
+      "sizeBytes": 15438659
     },
     {
       "filename": "audio-worklet.mjs",
@@ -45,20 +45,20 @@
     },
     {
       "filename": "THIRD-PARTY-NOTICES.md",
-      "sha256": "83610695931c89b50ea7added124c7092d43b3a612c78aa2b1484d42de35e0ab",
-      "sizeBytes": 430059
+      "sha256": "5fa1d25208b72b6f179c901818eaae48cf6dcc79edf06ad9a45a947efd0553a0",
+      "sizeBytes": 433148
     }
   ],
   "repository": "https://github.com/retrom-project/ethornell-rs",
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ethornell-source.tar.gz",
-    "sha256": "23159ee9b5f3b3b2a0660dc9acd658cf42f34e9a3f6ff4643c4c11c5572e6ff6",
-    "sizeBytes": 19920521
+    "sha256": "fd9d1ea2e3f6e5dede64023825eadb6eec0e0fde3c5b5c80ff2422792a6ce33d",
+    "sizeBytes": 20285882
   },
   "sourceCommits": {
-    "engine": "0b870c3574edf8c1850f90c989b79cd72bb0b38b"
+    "engine": "f789215aec8197168f885632f5134f39ca501834"
   },
-  "sourceTreeSha256": "12a86588661cb7511f69f4d7c4e4c0173b25d2370f85c873641cc4cfede04748",
-  "tag": "retrom-core-g0b870c3574ed-r2"
+  "sourceTreeSha256": "c24ee6087a3d87b922aaf3ad17de9bd06074a61c67fcd0343065efde662aca78",
+  "tag": "retrom-core-gf789215aec81-r1"
 }

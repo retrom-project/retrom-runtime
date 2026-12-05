@@ -27,7 +27,7 @@ addEventListener('message', ({data}) => {
       delayBeforeHeadersMs: null, chunkDelayMs: null, disconnectAfterBytes: null, barrier: null});
     try {
       await page.goto(`${server.origin}/__test__/page`);
-      const result = await page.evaluate(async ({identity, windowBytes, B}) => {
+      const result = await page.evaluate(async ({identity, windowBytes, B, backend}) => {
         const url = "/__test__/content.mjs";
         const {createContentSession} = await import(url) as typeof import("../../src/content-io/client.js");
         const worker = new Worker("/__test__/worker.mjs", {type: "module"});
@@ -49,16 +49,25 @@ addEventListener('message', ({data}) => {
             }
             return bytes.length;
           }));
-          const budget = await new Promise<{peak: number; output: number; stats: {temporaryBytes: number; waiting: number; cacheWriteBytes: number}[]}>(resolve => {
+          const readBudget = () => new Promise<{peak: number; output: number; stats: {temporaryBytes: number; waiting: number; cacheWriteBytes: number}[]}>(resolve => {
             worker.addEventListener("message", event => resolve(event.data), {once: true}); worker.postMessage({testBudget: true});
           });
+          let budget = await readBudget();
+          // Optional persistence flushes after the foreground idle window; wait for injected hang/quota to activate.
+          for (const deadline = performance.now() + 5000; performance.now() < deadline;) {
+            if (backend === "hang" && budget.stats.some(stat => stat.cacheWriteBytes >= B)) break;
+            if (backend === "quota" && session.stats.backend === "CACHE_BLOCKS") break;
+            if (backend === "denied") break;
+            await new Promise(resolve => setTimeout(resolve, 25));
+            budget = await readBudget();
+          }
           // Observe retained optional-write credits first, then release injected I/O before graceful shutdown.
           await new Promise<void>(resolve => {
             worker.addEventListener("message", () => resolve(), {once: true}); worker.postMessage({finishWrites: true});
           });
           return {samples, budget, backend: session.stats.backend};
         } finally {await session.close();}
-      }, {identity, windowBytes, B});
+      }, {identity, windowBytes, B, backend});
       expect(result.samples).toEqual(Array(8).fill(B + 17));
       expect(result.budget.peak).toBeGreaterThanOrEqual(windowBytes + 2 * B);
       expect(result.budget.peak).toBeLessThanOrEqual(16 * 1024 * 1024);

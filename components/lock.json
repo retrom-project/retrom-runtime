@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "95d53b2ce086dfb11d3119e4c4d9de4ce4887eba4bafdf4d501c8ba278e10219",
+    "providerSourcesSha256": "4916812a2c9dd73849e47abd7de71232037607c4f1a9f6a6fe3338ce32ed095e",
     "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
@@ -3475,6 +3475,123 @@
       "format": "raw",
       "sizeBytes": 3099771,
       "sha256": "4e3680ba211ab47047dce5926478b2cd1713b1ac09d8dcd2d0ead0517a9afb95"
+    },
+    {
+      "id": "native-openshiina-audio-worklet-mjs-c75d5e013120",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "audio-worklet.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 1496,
+      "sha256": "749bba06384b7df375b1010ad37fa4703407a71d0edb62532b4134a3a566e3b2"
+    },
+    {
+      "id": "native-openshiina-font-ofl-txt-0c3929131281",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "FONT-OFL.txt"
+      },
+      "format": "raw",
+      "sizeBytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "id": "native-openshiina-font-ttf-2d8cd6fde2ed",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "font.ttf"
+      },
+      "format": "raw",
+      "sizeBytes": 17772300,
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    },
+    {
+      "id": "native-openshiina-license-3149b9451e01",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "id": "native-openshiina-openshiina-mjs-f057e2ea4dd4",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "openshiina.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 13040,
+      "sha256": "02b81660feec802349256ff369501b92631982f5a2c54c23bbdb2efac0475d87"
+    },
+    {
+      "id": "native-openshiina-openshiina-source-tar-gz-661e4e8a2891",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "openshiina-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 2365638,
+      "sha256": "89ebfcb80478eca1fabdacd14df50729a6cd9e4be65b4604e07fe352b93abc7e"
+    },
+    {
+      "id": "native-openshiina-openshiina-wasm-d9f8b0e13a35",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "openshiina.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 4206364,
+      "sha256": "429d0d06c44c6c4f73008901b3626586a74bb74be552d09d5872f12d4f31a82c"
+    },
+    {
+      "id": "native-openshiina-openshiina-worker-mjs-e5714eab5d18",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "openshiina-worker.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 36353,
+      "sha256": "f05c31b0a9848c9433bd172b0e6cf73fee8e9fe4ad452ea24ab0bb6705af0772"
+    },
+    {
+      "id": "native-openshiina-third-party-notices-md-5163baa9ed0e",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenShiina",
+        "tag": "retrom-core-0.9.1.1-r1",
+        "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 5526,
+      "sha256": "8db921bf05fd9166e294e7c5f0f82a02184ede91e90500a40064d83da4119702"
     },
     {
       "id": "native-play-checkpoint-mjs-f397076596d6",
@@ -13303,6 +13420,46 @@
           "member": null
         },
         {
+          "path": "assets/openshiina/audio-worklet.mjs",
+          "sizeBytes": 1496,
+          "sha256": "749bba06384b7df375b1010ad37fa4703407a71d0edb62532b4134a3a566e3b2",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-openshiina-audio-worklet-mjs-c75d5e013120",
+          "member": null
+        },
+        {
+          "path": "assets/openshiina/font.ttf",
+          "sizeBytes": 17772300,
+          "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-openshiina-font-ttf-2d8cd6fde2ed",
+          "member": null
+        },
+        {
+          "path": "assets/openshiina/openshiina-worker.mjs",
+          "sizeBytes": 36353,
+          "sha256": "f05c31b0a9848c9433bd172b0e6cf73fee8e9fe4ad452ea24ab0bb6705af0772",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-openshiina-openshiina-worker-mjs-e5714eab5d18",
+          "member": null
+        },
+        {
+          "path": "assets/openshiina/openshiina.mjs",
+          "sizeBytes": 13040,
+          "sha256": "02b81660feec802349256ff369501b92631982f5a2c54c23bbdb2efac0475d87",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-openshiina-openshiina-mjs-f057e2ea4dd4",
+          "member": null
+        },
+        {
+          "path": "assets/openshiina/openshiina.wasm",
+          "sizeBytes": 4206364,
+          "sha256": "429d0d06c44c6c4f73008901b3626586a74bb74be552d09d5872f12d4f31a82c",
+          "mediaType": "application/wasm",
+          "artifactId": "native-openshiina-openshiina-wasm-d9f8b0e13a35",
+          "member": null
+        },
+        {
           "path": "assets/play/Play.js",
           "sizeBytes": 200838,
           "sha256": "89ffec63fb842ef9f30ee67c4dc776d15cc3bfcd911794059254de4daf4fac15",
@@ -16740,6 +16897,38 @@
           "sha256": "bbdf8499d26846916b7cc8753917afe5132df91718b8ebb454a7a2793606ddbb",
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "native-openbor-licenses-txt-4ce33b850db4",
+          "member": null
+        },
+        {
+          "path": "licenses/openshiina/FONT-OFL.txt",
+          "sizeBytes": 4388,
+          "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-openshiina-font-ofl-txt-0c3929131281",
+          "member": null
+        },
+        {
+          "path": "licenses/openshiina/LICENSE",
+          "sizeBytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-openshiina-license-3149b9451e01",
+          "member": null
+        },
+        {
+          "path": "licenses/openshiina/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 5526,
+          "sha256": "8db921bf05fd9166e294e7c5f0f82a02184ede91e90500a40064d83da4119702",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-openshiina-third-party-notices-md-5163baa9ed0e",
+          "member": null
+        },
+        {
+          "path": "licenses/openshiina/openshiina-source.tar.gz",
+          "sizeBytes": 2365638,
+          "sha256": "89ebfcb80478eca1fabdacd14df50729a6cd9e4be65b4604e07fe352b93abc7e",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-openshiina-openshiina-source-tar-gz-661e4e8a2891",
           "member": null
         },
         {

@@ -90,8 +90,8 @@ it("PersistentBacking skips lock and metadata reads for blocks absent from known
   expect(backing.hasKnownBlock(1)).toBe(true);
 });
 
-it("WindowLoader persists a multi-block window in a single batch write", async () => {
-  const sizeBytes = 2 * BLOCK_BYTES;
+it("WindowLoader defers OPTIONAL persistence without blocking reads and coalesces into a single ascending batch write on drain", async () => {
+  const sizeBytes = 3 * BLOCK_BYTES;
   const payload = Uint8Array.from({length: sizeBytes}, (_, i) => i % 251);
   const object: BlockObject = {key: "c".repeat(64), state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false}, source: {
     identity: {kind: "INDEX_ENTRY", projectDigest: "d".repeat(64), logicalPath: "pac/cg.ypf"},
@@ -126,9 +126,12 @@ it("WindowLoader persists a multi-block window in a single batch write", async (
     },
     remove: async () => {},
   }});
-  vi.stubGlobal("fetch", vi.fn(async () => {
-    const response = new Response(payload, {status: 206, headers: {
-      ETag: '"v1"', "Content-Length": String(sizeBytes), "Content-Range": `bytes 0-${sizeBytes - 1}/${sizeBytes}`,
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    const range = new Headers(init?.headers).get("Range")!;
+    const [start, end] = range.slice(6).split("-").map(Number);
+    const slice = payload.subarray(start, end + 1);
+    const response = new Response(slice, {status: 206, headers: {
+      ETag: '"v1"', "Content-Length": String(slice.length), "Content-Range": `bytes ${start}-${end}/${sizeBytes}`,
     }});
     Object.defineProperty(response, "url", {value: object.source.url});
     return response;
@@ -139,13 +142,110 @@ it("WindowLoader persists a multi-block window in a single batch write", async (
   const loader = new WindowLoader(store, pool.cache, (entry, index) => pool.key(entry, index));
   try {
     await store.prepare(object);
-    const win = fetchWindow(sizeBytes, 0, {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: 0, networkWindowBytes: sizeBytes});
-    const bytes = await loader.load(object, win, new AbortController().signal);
-    expect(bytes.length).toBe(sizeBytes);
+    const win2 = fetchWindow(sizeBytes, 2, {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: 0, networkWindowBytes: BLOCK_BYTES});
+    const b2 = await loader.load(object, win2, new AbortController().signal);
+    pool.cache.put(pool.key(object, 2), b2);
+    const win01 = fetchWindow(sizeBytes, 0, {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: 0, networkWindowBytes: 2 * BLOCK_BYTES});
+    const b01 = await loader.load(object, win01, new AbortController().signal);
+    pool.cache.put(pool.key(object, 0), b01.subarray(0, BLOCK_BYTES));
+    pool.cache.put(pool.key(object, 1), b01.subarray(BLOCK_BYTES));
+    // Foreground load must return without blocking on disk persistence.
+    expect(batchCalls).toBe(0);
+    expect(written).toEqual([]);
+    expect(store.stats.optionalWrites).toBe(1);
+    await store.drainOptionalWrites(2000);
     expect(store.stats.optionalWrites).toBe(0);
     expect(batchCalls).toBe(1);
-    expect(written).toEqual([0, 1]);
+    expect(written).toEqual([0, 1, 2]);
   } finally {pool.close(); store.close();}
+});
+
+it("ContentStoreManager defers optional persistence across foreground bursts, flushes on idle, and drains per object", async () => {
+  vi.useFakeTimers();
+  const makeObject = (hex: string, path: string): BlockObject => ({
+    key: hex.repeat(64),
+    state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "INDEX_ENTRY", projectDigest: "e".repeat(64), logicalPath: path},
+      sizeBytes: 2 * BLOCK_BYTES, url: `https://example.test/${path}`, purpose: "GAME",
+      transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  });
+  const objA = makeObject("a", "pac/a.war");
+  const objB = makeObject("b", "pac/b.war");
+  const generations = new Map<string, GenerationRecord>();
+  for (const obj of [objA, objB]) {
+    generations.set(obj.key, {
+      objectKey: obj.key, generation: crypto.randomUUID(), backend: "OPFS", state: "PARTIAL",
+      pinnedEtag: null, completionAssurance: null, localSha256: null, committedBytes: 0, revision: 0, retiredAtMs: null,
+    });
+  }
+  const metadata = new ContentMetadata({onversionchange: null} as IDBDatabase);
+  vi.spyOn(metadata, "attach").mockImplementation(async (key, source) => {
+    const generation = generations.get(key)!;
+    return {generation, object: {key, ...generation, identity: source.identity, sizeBytes: source.sizeBytes,
+      purpose: source.purpose, sourceOrigin: "https://example.test", lastAccessMs: 0}};
+  });
+  vi.spyOn(metadata, "generation").mockImplementation(async key => ({...generations.get(key)!}));
+  vi.spyOn(metadata, "generations").mockResolvedValue([]);
+  vi.spyOn(metadata, "block").mockResolvedValue(undefined);
+  vi.spyOn(metadata, "update").mockImplementation(async (key, _g, _r, change) => {
+    const record = generations.get(key)!;
+    change(record); record.revision++; return {...record};
+  });
+  const locks = new ContentLocks();
+  vi.spyOn(locks, "data").mockImplementation(async (_k, _s, action) => action());
+  vi.spyOn(locks, "use").mockResolvedValue(() => {});
+  vi.spyOn(ContentGC.prototype, "collect").mockResolvedValue(0);
+  const flushed: Array<{key: string; indices: number[]}> = [];
+  let notifyFlushed: (() => void) | undefined;
+  vi.spyOn(StoreSelector.prototype, "select").mockResolvedValue({metadata, locks, data: {
+    backend: "OPFS", location: () => "loc",
+    read: async () => new Uint8Array(0),
+    write: async () => {},
+    writeBatch: async (key, _g, writer) => {
+      const indices: number[] = [];
+      await writer(receipt => {indices.push(receipt.index);});
+      flushed.push({key, indices});
+      notifyFlushed?.();
+    },
+    remove: async () => {},
+  }});
+  const pool = new BlockPool();
+  const store = new ContentStoreManager("https://example.test", pool.credits, undefined, undefined, "OPTIONAL");
+  const block0 = new Uint8Array(BLOCK_BYTES).fill(1);
+  const block1 = new Uint8Array(BLOCK_BYTES).fill(2);
+  try {
+    await store.prepare(objA);
+    await store.prepare(objB);
+    store.notifyForegroundActivity();
+    store.scheduleOptionalSave(objA, [{index: 0, length: block0.length, read: () => block0}]);
+    // Simulate continuous VN clicking every 400 ms for 2.4s: zero disk writes during the burst.
+    for (let step = 0; step < 6; step++) {
+      await vi.advanceTimersByTimeAsync(400);
+      store.notifyForegroundActivity();
+    }
+    expect(flushed).toEqual([]);
+    // Once foreground activity stops for >= 1500 ms, optional writes flush cleanly.
+    const idleFlushed = new Promise<void>(resolve => {notifyFlushed = resolve;});
+    await vi.advanceTimersByTimeAsync(1500);
+    await idleFlushed;
+    await store.drainOptionalWrites(2000);
+    expect(flushed).toEqual([{key: objA.key, indices: [0]}]);
+    expect(store.stats.optionalWrites).toBe(0);
+
+    // Per-object drain flushes only the closing object without touching other pending objects.
+    flushed.length = 0;
+    store.notifyForegroundActivity();
+    store.scheduleOptionalSave(objA, [{index: 1, length: block1.length, read: () => block1}]);
+    store.scheduleOptionalSave(objB, [{index: 0, length: block0.length, read: () => block0}]);
+    await store.drainOptionalWrites(2000, objA.key);
+    expect(flushed).toEqual([{key: objA.key, indices: [1]}]);
+    expect(store.stats.optionalWrites).toBe(1);
+    await store.drainOptionalWrites(2000);
+    expect(flushed).toEqual([{key: objA.key, indices: [1]}, {key: objB.key, indices: [0]}]);
+    expect(store.stats.optionalWrites).toBe(0);
+  } finally {pool.close(); store.close(); vi.useRealTimers();}
 });
 
 it("fileSaveCodec validates base64 entries identically for valid and malformed strings", () => {
@@ -261,7 +361,35 @@ it("PersistentBacking.writeMany reads each new block once and rewrites corrupt e
   expect(backing.hasKnownBlock(1)).toBe(true);
 });
 
-it("WindowLoader persists synchronously while store.materializing() is active in OPTIONAL mode", async () => {
+it("PersistentBacking.writeMany skips receipt lookup for blocks absent from knownBlocks", async () => {
+  const key = "5".repeat(64), gen = "00000000-0000-4000-8000-000000000005";
+  const b0 = new Uint8Array(BLOCK_BYTES).fill(13);
+  const object: BlockObject = {key, state: {generation: gen, pinnedEtag: null, revoked: false}, source: {
+    identity: {kind: "INDEX_ENTRY", projectDigest: "6".repeat(64), logicalPath: "pac/new.war"},
+    sizeBytes: BLOCK_BYTES, url: "https://example.test/new.war", purpose: "GAME",
+    transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
+  }};
+  const generation: GenerationRecord = {objectKey: key, generation: gen, backend: "OPFS", state: "PARTIAL",
+    pinnedEtag: null, completionAssurance: null, localSha256: null, committedBytes: 0, revision: 0, retiredAtMs: null};
+  const metadata = new ContentMetadata({onversionchange: null} as IDBDatabase);
+  vi.spyOn(metadata, "generation").mockImplementation(async () => ({...generation}));
+  const blockSpy = vi.spyOn(metadata, "block").mockResolvedValue(undefined);
+  vi.spyOn(metadata, "update").mockImplementation(async (_k, _g, _r, change) => {
+    change(generation); generation.revision++; return {...generation};
+  });
+  const locks = new ContentLocks();
+  vi.spyOn(locks, "data").mockImplementation(async (_k, _s, action) => action());
+  const data = {backend: "OPFS" as const, location: () => "loc", read: vi.fn(), write: vi.fn(async () => {}), remove: async () => {}};
+  const backing = new PersistentBacking({metadata, locks, data}, {
+    generation, object: {key, ...generation, identity: object.source.identity, sizeBytes: object.source.sizeBytes,
+      purpose: "GAME", sourceOrigin: "https://example.test", lastAccessMs: 0}}, object);
+  backing.initKnownBlocks([]);
+  await backing.writeMany([{index: 0, length: b0.length, read: async () => ({bytes: b0, release: () => {}})}], new AbortController().signal);
+  expect(blockSpy).not.toHaveBeenCalled();
+  expect(backing.hasKnownBlock(0)).toBe(true);
+});
+
+it.each(["OPTIONAL_MATERIALIZING", "REQUIRED"] as const)("WindowLoader persists synchronously in %s mode", async mode => {
   const sizeBytes = 2 * BLOCK_BYTES;
   const payload = Uint8Array.from({length: sizeBytes}, (_, i) => (i * 7) % 251);
   const object: BlockObject = {key: "3".repeat(64), state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false}, source: {
@@ -302,9 +430,9 @@ it("WindowLoader persists synchronously while store.materializing() is active in
   }));
 
   const pool = new BlockPool();
-  const store = new ContentStoreManager("https://example.test", pool.credits, undefined, undefined, "OPTIONAL");
+  const store = new ContentStoreManager("https://example.test", pool.credits, undefined, undefined, mode === "REQUIRED" ? "REQUIRED" : "OPTIONAL");
   const loader = new WindowLoader(store, pool.cache, (entry, index) => pool.key(entry, index));
-  const releaseMat = store.materializing();
+  const releaseMat = mode === "OPTIONAL_MATERIALIZING" ? store.materializing() : () => {};
   try {
     await store.prepare(object);
     const win = fetchWindow(sizeBytes, 0, {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: 0, networkWindowBytes: sizeBytes});

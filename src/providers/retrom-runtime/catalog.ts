@@ -14,6 +14,7 @@ import {storageAdapters} from "../../provider/checkpoint-storage.js";
 import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
+import {openshiinaAdapter, shiinaTarget} from "./openshiina-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
@@ -131,6 +132,7 @@ const adapters = [
   system3Adapter,
   xsystem35Adapter,
   xsystem4Adapter,
+  openshiinaAdapter,
 ] as const;
 
 const targets = [
@@ -228,6 +230,7 @@ const targets = [
     hostKeyboardShortcuts: ["MENU"],
   }),
   scummvmTarget,
+  shiinaTarget,
   siglusTarget,
   system3Target,
   systemnnnTarget,

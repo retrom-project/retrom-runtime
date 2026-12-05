@@ -117,8 +117,11 @@ export class BlockPool {
     const physical = window ? `${object.key}:${object.state.generation}:window:${window.start}:${window.length}` : this.key(object, index);
     return JSON.stringify([physical, "RANGE", object.source.etagPolicy, object.source.contentLengthPolicy]);
   }
+  stopWork(reason = new ContentIOError("ABORTED")): void {
+    this.controller.abort(reason); this.scheduler.close(reason);
+  }
   close(reason = new ContentIOError("ABORTED")): void {
-    this.controller.abort(reason); this.scheduler.close(reason); this.cache.clear();
+    this.stopWork(reason); this.cache.clear();
   }
   private async local(object: BlockObject, index: number, offset: number, destination: Uint8Array,
     guard: () => void, options: ReadOptions): Promise<boolean> {

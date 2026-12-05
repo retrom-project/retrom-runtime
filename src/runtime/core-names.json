@@ -466,5 +466,9 @@
   {
     "id": "ai5",
     "displayName": "AI5-SDL2"
+  },
+  {
+    "id": "openshiina",
+    "displayName": "OpenShiina"
   }
 ]

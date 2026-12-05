@@ -1404,5 +1404,16 @@
     "contentKinds": [
       "AI5WIN_PROJECT"
     ]
+  },
+  {
+    "coreId": "openshiina",
+    "providerId": "retrom-runtime",
+    "targetId": "shiina",
+    "platformIds": [
+      "shiina"
+    ],
+    "contentKinds": [
+      "SHIINA_PROJECT"
+    ]
   }
 ]

@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "696186414b51d66d02eb39a955470ff6d0e1e7dd",
+  "commit": "d1fc8fdfcca2ccf639d537b87cea1102a50daf13",
   "files": [
     {
       "filename": "openshiina.mjs",
-      "sha256": "02b81660feec802349256ff369501b92631982f5a2c54c23bbdb2efac0475d87",
-      "sizeBytes": 13040
+      "sha256": "07f7d712158ae111c9d915f497093bd5129a06f6a11629b33e01f76f2eefc106",
+      "sizeBytes": 14771
     },
     {
       "filename": "openshiina-worker.mjs",
-      "sha256": "f05c31b0a9848c9433bd172b0e6cf73fee8e9fe4ad452ea24ab0bb6705af0772",
-      "sizeBytes": 36353
+      "sha256": "be03ddd725e47514ede8f8c9c7fded919da490e85bc7ba5bf15db8d46de99857",
+      "sizeBytes": 36973
     },
     {
       "filename": "openshiina.wasm",
-      "sha256": "429d0d06c44c6c4f73008901b3626586a74bb74be552d09d5872f12d4f31a82c",
-      "sizeBytes": 4206364
+      "sha256": "43fda2e6f08949a051ae22753cbc36160bc2639affc59850fa21c3ed44f689a8",
+      "sizeBytes": 4256035
     },
     {
       "filename": "audio-worklet.mjs",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "openshiina-source.tar.gz",
-    "sha256": "89ebfcb80478eca1fabdacd14df50729a6cd9e4be65b4604e07fe352b93abc7e",
-    "sizeBytes": 2365638
+    "sha256": "212634d5da47c8fd3c401e54302b4e7930991bd623d34f967767d0aa232eb4b5",
+    "sizeBytes": 2384397
   },
   "sourceCommits": {
     "engine": "ee7eab118eb3eb7822d1e5407c52d2b0ae95619d"
   },
-  "sourceTreeSha256": "605665b85b8798d16e73464048f9673eb76abafa37a4cd82170fd9848186cd0b",
-  "tag": "retrom-core-0.9.1.1-r1"
+  "sourceTreeSha256": "91489b3476ec3bb3123d1fff8f04f513ede699b9aef295abb56c7a95cfff07b9",
+  "tag": "retrom-core-0.9.1.1-r2"
 }

@@ -17,13 +17,13 @@ export class BlockScheduler<Value> {
   private consecutiveForeground = 0;
   private closed = false;
   private readonly peak = {active: 0, queued: 0, pending: 0, waiters: 0};
-  constructor(private readonly dispose: (value: Value) => void = () => {}) {}
+  constructor(private readonly dispose: (value: Value) => void = () => {}, private readonly maxActive = 4) {}
   get stats() {return {active: this.active, queued: this.queue.length, pending: this.tasks.size,
     waiters: [...this.tasks.values()].reduce((sum, task) => sum + task.waiters.size, 0)};}
   has(key: string): boolean {return this.tasks.has(key);}
   /** Speculation is admitted immediately or skipped; it never fills the demand queue. */
   get canPrefetch(): boolean {
-    return !this.closed && this.active < 4 && this.queue.length === 0 && !this.prefetchRunning;
+    return !this.closed && this.active < this.maxActive && this.queue.length === 0 && !this.prefetchRunning;
   }
   private get prefetchRunning(): boolean {return [...this.running].some(task => task.priority === "PREFETCH");}
   get peaks() {return {...this.peak};}
@@ -97,7 +97,7 @@ export class BlockScheduler<Value> {
     }
   }
   private dispatch(): void {
-    while (!this.closed && this.active < 4) {
+    while (!this.closed && this.active < this.maxActive) {
       const candidates = this.queue.filter((task) => !task.whole || this.wholeActive === 0);
       const foreground = candidates.find((task) => task.priority === "FOREGROUND");
       const background = candidates.find((task) => task.priority === "MATERIALIZE");

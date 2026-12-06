@@ -148,3 +148,17 @@ it("skips async local probes when hasLocal synchronously reports a cold miss", a
   expect(local).toHaveBeenCalledTimes(1);
   expect(load).toHaveBeenCalledTimes(1);
 });
+
+it("does not falsely expand concurrent strided window reads when intermediate blocks were not demanded", async () => {
+  const {object, pool, load} = setup(undefined, 32 * B, 3 * B);
+  const readers = Array.from({length: 8}, (_, i) => new RangeReader(`r${i}`, object, pool));
+  await Promise.all(readers.map(async (r, index) => {
+    const offset = (index % 4) * 3 * B + (index >= 4 ? B : 0);
+    const out = new Uint8Array(B + 17);
+    await r.readInto(offset, out);
+    expect(out[0]).toBe((Math.floor(offset / B) + 1) & 0xff);
+  }));
+  await tick();
+  const ranges = load.mock.calls.map(([, w]) => `${w.firstBlock}-${w.firstBlock + w.blockCount}`);
+  expect(ranges.filter(r => r !== "12-15").sort()).toEqual(["0-3", "3-6", "6-9", "9-12"]);
+});

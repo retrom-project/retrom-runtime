@@ -154,8 +154,10 @@ export class AdaptiveWindowTracker {
   private findAndPromote(list: SequentialStream[], index: number): SequentialStream | undefined {
     for (let i = 0; i < list.length; i++) {
       const entry = list[i]!;
-      const frontier = Math.max(entry.runEnd, entry.windowEnd, entry.prefetchedEnd);
-      if (index >= entry.runStart && index <= frontier) {
+      // Only extend a sequential stream when the caller actually reaches the
+      // contiguous read frontier (runEnd), not when another concurrent reader
+      // jumps directly to an unconsumed window boundary.
+      if (index >= entry.runStart && index <= entry.runEnd) {
         if (i > 0) {list.splice(i, 1); list.unshift(entry);}
         return entry;
       }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "7957c42d410474e2f0be80015a2201f087004c0d3784db9d682045869919ca1d",
+    "providerSourcesSha256": "89820828d6ba2a2c143d450fd46b80f41485c413139780db60da946b89862fe8",
     "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
@@ -4255,6 +4255,110 @@
       "format": "raw",
       "sizeBytes": 1078,
       "sha256": "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+    },
+    {
+      "id": "native-softpal-font-ofl-txt-d1dbf2714370",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "FONT-OFL.txt"
+      },
+      "format": "raw",
+      "sizeBytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "id": "native-softpal-font-ttf-63df769bf133",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "font.ttf"
+      },
+      "format": "raw",
+      "sizeBytes": 17772300,
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    },
+    {
+      "id": "native-softpal-license-16c9369cf749",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 16726,
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    {
+      "id": "native-softpal-softpal-engine-mjs-5e56e68675c4",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "softpal-engine.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 126209,
+      "sha256": "6c7f2cfb36f906cd11776d48370f3839dc9f8907690e33ff617712cdb09bb7d4"
+    },
+    {
+      "id": "native-softpal-softpal-mjs-aa59a4bca5a6",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "softpal.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 27965,
+      "sha256": "16c8bc837365a48d89338213de0a999bab93fb37a63ea20bd9dae815ab339df7"
+    },
+    {
+      "id": "native-softpal-softpal-source-tar-gz-e3060239ba5c",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "softpal-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 23108185,
+      "sha256": "1bd63e3b86da7b89b8fe86adf78c1f57d2c394fd0badd52ebc47994d84bce56c"
+    },
+    {
+      "id": "native-softpal-softpal-wasm-bb9d647996f8",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "softpal.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 13064839,
+      "sha256": "cbba421adc7c1c38d1ed613700f6cecc21a790bc46000fb52ad2be87f15e0079"
+    },
+    {
+      "id": "native-softpal-third-party-notices-md-fc228b470c08",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/softpal-rs",
+        "tag": "retrom-core-g5ea58b0a02bd-r2",
+        "commit": "45fa712b484c4b4b4ff451c4aa2d30b8d1ca7d8a",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 6026,
+      "sha256": "addc67d51180581d77bd8b00ae647b6f022658d011bf6e150b372f5a3fd837e2"
     },
     {
       "id": "native-system3-copying-9580bfc368f8",
@@ -16282,6 +16386,38 @@
           "member": null
         },
         {
+          "path": "assets/softpal/font.ttf",
+          "sizeBytes": 17772300,
+          "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-softpal-font-ttf-63df769bf133",
+          "member": null
+        },
+        {
+          "path": "assets/softpal/softpal-engine.mjs",
+          "sizeBytes": 126209,
+          "sha256": "6c7f2cfb36f906cd11776d48370f3839dc9f8907690e33ff617712cdb09bb7d4",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-softpal-softpal-engine-mjs-5e56e68675c4",
+          "member": null
+        },
+        {
+          "path": "assets/softpal/softpal.mjs",
+          "sizeBytes": 27965,
+          "sha256": "16c8bc837365a48d89338213de0a999bab93fb37a63ea20bd9dae815ab339df7",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-softpal-softpal-mjs-aa59a4bca5a6",
+          "member": null
+        },
+        {
+          "path": "assets/softpal/softpal.wasm",
+          "sizeBytes": 13064839,
+          "sha256": "cbba421adc7c1c38d1ed613700f6cecc21a790bc46000fb52ad2be87f15e0079",
+          "mediaType": "application/wasm",
+          "artifactId": "native-softpal-softpal-wasm-bb9d647996f8",
+          "member": null
+        },
+        {
           "path": "assets/system3/font.ttf",
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
@@ -17391,6 +17527,38 @@
           "sha256": "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21",
           "mediaType": "application/octet-stream",
           "artifactId": "native-siglus-wgpu-license-mit-34a117a471a9",
+          "member": null
+        },
+        {
+          "path": "licenses/softpal/FONT-OFL.txt",
+          "sizeBytes": 4388,
+          "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-softpal-font-ofl-txt-d1dbf2714370",
+          "member": null
+        },
+        {
+          "path": "licenses/softpal/LICENSE",
+          "sizeBytes": 16726,
+          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-softpal-license-16c9369cf749",
+          "member": null
+        },
+        {
+          "path": "licenses/softpal/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 6026,
+          "sha256": "addc67d51180581d77bd8b00ae647b6f022658d011bf6e150b372f5a3fd837e2",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-softpal-third-party-notices-md-fc228b470c08",
+          "member": null
+        },
+        {
+          "path": "licenses/softpal/softpal-source.tar.gz",
+          "sizeBytes": 23108185,
+          "sha256": "1bd63e3b86da7b89b8fe86adf78c1f57d2c394fd0badd52ebc47994d84bce56c",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-softpal-softpal-source-tar-gz-e3060239ba5c",
           "member": null
         },
         {

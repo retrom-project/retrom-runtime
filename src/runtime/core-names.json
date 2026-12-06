@@ -470,5 +470,9 @@
   {
     "id": "openshiina",
     "displayName": "OpenShiina"
+  },
+  {
+    "id": "softpal",
+    "displayName": "sena-rs (SoftPAL)"
   }
 ]

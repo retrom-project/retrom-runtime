@@ -1,3 +1,4 @@
+import {loadProviderSources} from "./provider-sources.mjs";
 import assert from "node:assert/strict";
 import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -206,8 +207,12 @@ test("explicit updates reuse unchanged immutable descriptions and fetch only a c
 });
 
 test("real released descriptors cover every indexed byte and keep all EmulatorJS components independent", async () => {
-  const {references, profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot: root});
-  assert.equal(references.length, 113);
+  // This assertion authenticates the committed published index. Unreleased
+  // PFB additions have separate candidate integrity and strict formal rejection
+  // coverage in component-profiles.test.mjs.
+  const sources = {...await loadProviderSources(new URL("../", import.meta.url)), developmentInputs: []};
+  const {references, profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot: root, sources});
+  assert.equal(references.length, 114);
   assert.equal(references.filter(r => r.descriptor.format === "emulatorjs-component-v1").length, 36);
   const index = JSON.parse(await readFile(join(root, "components/lock.json")));
   for (const provider of index.providers) {

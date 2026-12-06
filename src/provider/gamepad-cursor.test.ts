@@ -27,6 +27,50 @@ function setup(defaultEnabled = true, protocol: "mouse" | "pointer" = "mouse", f
 afterEach(() => {vi.restoreAllMocks(); document.body.replaceChildren(); Reflect.deleteProperty(navigator, "getGamepads");});
 
 describe("shared gamepad cursor", () => {
+  it.each([
+    ["mouse", true], ["mouse", false], ["pointer", true], ["pointer", false],
+  ] as const)("preserves the first %s click when the host claims the active controller (claimBeforePoll=%s)", (protocol, claimBeforePoll) => {
+    const filter = new RuntimeGamepadFilter({activeGamepadIndex: null, suppressInput: false});
+    const f = setup(true, protocol, filter);
+    const edges: string[] = [];
+    const prefix = protocol === "mouse" ? "mouse" : "pointer";
+    for (const edge of ["down", "up"]) {f.canvas.addEventListener(`${prefix}${edge}`, event => edges.push(event.type));}
+    const claim = () => {
+      const policy = {activeGamepadIndex: f.pad.index, suppressInput: false};
+      filter.setPolicy(policy); f.cursor.setInputPolicy(policy);
+    };
+    try {
+      f.cursor.setInputPolicy({activeGamepadIndex: null, suppressInput: false});
+      f.tick(0); f.pad.axes[0] = -0.6; f.tick(16); f.pad.axes[0] = 0; f.tick(32);
+      f.press(0);
+      if (claimBeforePoll) {claim();}
+      f.tick(48);
+      if (!claimBeforePoll) {claim();}
+      f.press(0, false); f.tick(64);
+      expect(edges).toEqual([`${prefix}down`, `${prefix}up`]);
+      expect(f.events.filter(event => event.type === "click")).toHaveLength(1);
+    } finally {f.cursor.dispose(); f.removeFilter();}
+  });
+  it("still releases and gates a held click when selection is cleared or input is suppressed", () => {
+    for (const policy of [
+      {activeGamepadIndex: null, suppressInput: false},
+      {activeGamepadIndex: 2, suppressInput: true},
+      {activeGamepadIndex: 7, suppressInput: false},
+    ]) {
+      const f = setup();
+      try {
+        f.cursor.setInputPolicy({activeGamepadIndex: 2, suppressInput: false});
+        f.tick(0); f.press(0); f.tick(16);
+        f.cursor.setInputPolicy(policy);
+        f.cursor.setInputPolicy({activeGamepadIndex: 2, suppressInput: false}); f.tick(32);
+        expect(f.events.filter(event => event.type === "mousedown")).toHaveLength(1);
+        expect(f.events.filter(event => event.type === "mouseup")).toHaveLength(1);
+        expect(f.events.filter(event => event.type === "click")).toHaveLength(0);
+        f.press(0, false); f.tick(48); f.press(0); f.tick(64); f.press(0, false); f.tick(80);
+        expect(f.events.filter(event => event.type === "click")).toHaveLength(1);
+      } finally {f.cursor.dispose();}
+    }
+  });
   it("drains a reserved host-button pulse from the ownership gate while preserving the next intentional tap", () => {
     const filter = new RuntimeGamepadFilter({activeGamepadIndex: 2, suppressInput: false});
     const f = setup(true, "mouse", filter);

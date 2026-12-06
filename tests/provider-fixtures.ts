@@ -204,6 +204,7 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
 }
 
 const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["targetOptions"]>> = {
+  softpal: {language: "jp", textEncoding: "sjis"},
   ai5: {textEncoding: "auto"},
   shiina: {textEncoding: "auto"},
   bgi: {textEncoding: "auto"},

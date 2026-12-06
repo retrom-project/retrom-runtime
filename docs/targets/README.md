@@ -32,6 +32,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 
 | Guide | Targets in the `retrom-runtime` Provider |
 | --- | --- |
+| [SoftPAL / sena-rs](softpal.md) | `softpal` |
 | [RPG Maker](rpgmaker.md) | `rpgmaker-2000`, `rpgmaker-2003`, `rpgmaker-xp`, `rpgmaker-vx`, `rpgmaker-vx-ace`, `rpgmaker-mv`, `rpgmaker-mz` |
 | [MV desktop plugin boundary](rpgmaker-mv.md) | Additional behavior for `rpgmaker-mv` |
 | [Visual novel engines](visual-novels.md) | `onscripter-yuri`, `kirikiri2-kag`, `tyranoscript` |

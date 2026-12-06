@@ -33,6 +33,7 @@ const targetIds = [
   "scummvm",
   "shiina",
   "siglus",
+  "softpal",
   "system3",
   "systemnnn",
   "tic80",
@@ -69,6 +70,7 @@ const sameOriginFrameTargetIds = [
   "samcoupe",
   "shiina",
   "siglus",
+  "softpal",
   "system3",
   "systemnnn",
   "tic80",
@@ -82,7 +84,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(42);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(43);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

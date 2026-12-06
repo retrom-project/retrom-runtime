@@ -100,7 +100,11 @@ class GamepadCursorController implements GamepadCursor {
   }
 
   setInputPolicy(policy: RuntimeInputFilterPolicyV1 | null) {
-    if (policy?.activeGamepadIndex !== this.policy?.activeGamepadIndex || policy?.suppressInput !== this.policy?.suppressInput) {
+    // The host claims a controller on its first button press. If it already
+    // drives this cursor, claiming it must preserve that press and its release.
+    const selectionChanged = policy?.activeGamepadIndex !== this.policy?.activeGamepadIndex &&
+      (policy?.activeGamepadIndex == null || policy.activeGamepadIndex !== this.activeIndex);
+    if (selectionChanged || policy?.suppressInput !== this.policy?.suppressInput) {
       this.reset();
       this.activeIndex = null;
       this.nativeReady = false;

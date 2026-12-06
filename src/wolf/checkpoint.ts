@@ -6,14 +6,16 @@ export type WolfSnapshot = FileSaveSnapshot & {format: "wolf-save-files"};
 
 const invalid = "WOLF_CHECKPOINT_INVALID";
 
+const wolfEngineMagic = [0x57, 0x4c, 0x46, 0x57, 0x45, 0x42, 0x30, 0x31]; // "WLFWEB01"
+const wolfSystemSnapshotBasenames = new Set(["system.sav", "systemdata.sav", "commondata.sav"]);
+const wolfSystemSnapshotMinBytes = 64;
+
 const settingsBasenames = new Set([
-  "commondata.sav",
   "game.ini",
   "config.ini",
   "config.dat",
   "config.sav",
   "system.dat",
-  "system.sav",
   "sys.dat",
   "sys.sav",
   "settings.dat",
@@ -27,10 +29,27 @@ function isProtectedWolfPath(path: string): boolean {
   return path.startsWith("basicdata/") || path.startsWith("data/basicdata/") || path.endsWith(".project");
 }
 
+function hasWolfEngineMagic(data: string | undefined): boolean {
+  if (!data || data.length < 12) {return false;}
+  const out: number[] = [];
+  for (let offset = 0; offset < 12; offset += 4) {
+    const a = base64AlphabetIndex(data.charCodeAt(offset));
+    const b = base64AlphabetIndex(data.charCodeAt(offset + 1));
+    const c = base64AlphabetIndex(data.charCodeAt(offset + 2));
+    const d = base64AlphabetIndex(data.charCodeAt(offset + 3));
+    if (a < 0 || b < 0 || c < 0 || d < 0) {return false;}
+    out.push((a << 2) | (b >> 4), ((b & 0x0f) << 4) | (c >> 2), ((c & 0x03) << 6) | d);
+  }
+  return wolfEngineMagic.every((byte, idx) => out[idx] === byte);
+}
+
 /** Determine whether a normalized virtual save path represents gameplay progress. */
-export function isWolfProgressPath(path: string, sizeBytes: number): boolean {
+export function isWolfProgressPath(path: string, sizeBytes: number, data?: string): boolean {
   if (sizeBytes <= 0 || isProtectedWolfPath(path)) {return false;}
   const base = path.slice(path.lastIndexOf("/") + 1);
+  if (wolfSystemSnapshotBasenames.has(base)) {
+    return sizeBytes >= wolfSystemSnapshotMinBytes && hasWolfEngineMagic(data);
+  }
   if (settingsBasenames.has(base)) {return false;}
   if (base === "savedata" || base.endsWith(".sav")) {return true;}
   return /^(?:save\d+|qsave.*|quick.*|auto.*)\.dat$/u.test(base);
@@ -43,9 +62,9 @@ const codec = fileSaveCodec({
   deletions: false,
   invalid,
   noSave: "WOLF_NO_SAVE",
-  progress: (path, sizeBytes) => {
+  progress: (path, sizeBytes, data) => {
     if (isProtectedWolfPath(path)) {throw new Error(invalid);}
-    return isWolfProgressPath(path, sizeBytes);
+    return isWolfProgressPath(path, sizeBytes, data);
   },
 });
 

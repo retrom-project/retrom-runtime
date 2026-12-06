@@ -30,12 +30,17 @@ const smallSnapshot = (): WolfSnapshot => ({
   files: [{path: "save/savedata01.sav", data: btoa("x")}],
 });
 
-it("round-trips numbered, slot-0, custom .sav, and numbered/quick/auto .dat saves without adapter gzip", () => {
+it("round-trips numbered, slot-0, custom .sav, localized dirs, WLFWEB01 system snapshots, and .dat saves without adapter gzip", () => {
+  const wolfSystemBlob = btoa(`WLFWEB01${"s".repeat(64)}`);
   const variants: WolfSnapshot[] = [
     smallSnapshot(),
     progressSnapshot(),
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/savedata", data: btoa("slot0")}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/custom_slot.sav", data: btoa("custom")}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save_cn/savedata01.sav", data: btoa("cn-slot")}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/system.sav", data: wolfSystemBlob}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/systemdata.sav", data: wolfSystemBlob}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/commondata.sav", data: wolfSystemBlob}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/save01.dat", data: btoa("dat-slot")}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/qsave0.dat", data: btoa("qsave")}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/quick1.dat", data: btoa("quick")}]},
@@ -93,6 +98,7 @@ it("rejects settings-only and zero-byte snapshots with WOLF_NO_SAVE", () => {
     "save/config.sav",
     "save/system.dat",
     "save/system.sav",
+    "save/systemdata.sav",
     "save/sys.dat",
     "save/sys.sav",
     "save/settings.dat",
@@ -108,6 +114,13 @@ it("rejects settings-only and zero-byte snapshots with WOLF_NO_SAVE", () => {
       .toThrow("WOLF_NO_SAVE");
   }
   expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/savedata01.sav", data: ""}]}, identity))
+    .toThrow("WOLF_NO_SAVE");
+  // Non-WLFWEB01 or undersized system snapshots and settings .sav with WLFWEB01 magic stay rejected.
+  expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/system.sav", data: btoa("WLFWEB01short")}]}, identity))
+    .toThrow("WOLF_NO_SAVE");
+  expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/system.sav", data: btoa("NOTWOLF1" + "x".repeat(64))}]}, identity))
+    .toThrow("WOLF_NO_SAVE");
+  expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/config.sav", data: btoa("WLFWEB01" + "x".repeat(64))}]}, identity))
     .toThrow("WOLF_NO_SAVE");
 });
 

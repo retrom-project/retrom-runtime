@@ -1,5 +1,5 @@
 export type FileSaveSnapshot = {format: string; version: 1; scope: string; files: {path: string; data: string | null}[]};
-type FileSavePolicy = {format: string; maximum: number; decodedMaximum: number; deletions?: boolean; invalid: string; noSave: string; progress(path: string, sizeBytes: number): boolean};
+type FileSavePolicy = {format: string; maximum: number; decodedMaximum: number; deletions?: boolean; invalid: string; noSave: string; progress(path: string, sizeBytes: number, data?: string): boolean};
 export function fileSaveCodec(policy: FileSavePolicy) {
   const decode = (bytes: Uint8Array, identity: string): FileSaveSnapshot => {
     if (!bytes.byteLength || bytes.byteLength > policy.maximum) {invalid(policy);}
@@ -26,7 +26,7 @@ function validate(value: unknown, identity: string, policy: FileSavePolicy): ass
       const size = decodedSize(entry.data);
       decoded += size;
       if (decoded > policy.decodedMaximum) {invalid(policy);}
-      if (policy.progress(entry.path, size)) {progress = true;}
+      if (policy.progress(entry.path, size, entry.data)) {progress = true;}
     }
   }
   if (!progress) {throw new Error(policy.noSave);}

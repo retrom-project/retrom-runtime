@@ -7,6 +7,7 @@ import {basename, dirname, join, relative, resolve} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 
 import {emulatorJsCoreInputs, readPinnedEmulatorJsCoreCandidate} from "./emulatorjs-core-candidate.mjs";
+import {loadComponentProfiles} from "./component-profiles.mjs";
 import {verifyProviderBundle} from "./provider-bundle.mjs";
 import {chunkProviderBundle, verifyProviderChunks} from "./provider-chunks.mjs";
 import {
@@ -39,6 +40,9 @@ export async function buildCurrentProviderBuild(input = {}) {
   const emulatorManifest = projectProviderManifest({...emulatorJsProviderDefinition, providerVersion});
   validateProviderManifest(retromManifest);
   validateProviderManifest(emulatorManifest);
+  const pfbCandidate = process.env.RETROM_PFB_CANDIDATE_BUILD === "1";
+  const profiles = async providerId => input.componentUpdateBootstrap === true ? null
+    : pfbCandidate ? loadComponentProfiles({repositoryRoot: root, providerId, pfbCandidate: true}) : undefined;
   const retrom = await buildRetromRuntimeProviderBundle({
     definition: {...retromRuntimeProviderDefinition, providerVersion},
     entryPoint: join(root, "src", "providers", "retrom-runtime", "module.ts"),
@@ -46,7 +50,7 @@ export async function buildCurrentProviderBuild(input = {}) {
     outputRoot: join(outputRoot, "retrom-runtime"),
     stageRoot,
     sourceTreeSha256: capturedSource,
-    componentProfileBytes: input.componentUpdateBootstrap === true ? null : undefined,
+    componentProfileBytes: await profiles("retrom-runtime"),
   });
   const directories = JSON.parse(process.env.RETROM_RUNTIME_DEV_RELEASE_OVERRIDES ?? "{}");
   const candidate = process.env.RETROM_PFB_CANDIDATE_BUILD === "1";
@@ -63,7 +67,7 @@ export async function buildCurrentProviderBuild(input = {}) {
     allowDevelopmentForks: process.env.RETROM_PFB_CANDIDATE_BUILD === "1",
     sourceRoot: resolve(emulatorJsSourceRoot),
     sourceTreeSha256: capturedSource,
-    componentProfileBytes: input.componentUpdateBootstrap === true ? null : undefined,
+    componentProfileBytes: await profiles("emulatorjs"),
   });
   for (const result of [retrom, emulatorjs]) {
     const provider = JSON.parse(await readFile(join(result.bundleRoot, "provider.json"), "utf8"));

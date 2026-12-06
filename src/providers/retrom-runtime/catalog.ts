@@ -20,6 +20,7 @@ import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
+import {softpal} from "./native-vn-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {rfvpAdapter, fvpTarget} from "./fvp-declaration.js";
@@ -73,7 +74,7 @@ const adapters = [
   avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
-  cmvsAdapter,
+  cmvsAdapter, softpal.adapter,
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
@@ -233,6 +234,7 @@ const targets = [
   scummvmTarget,
   shiinaTarget,
   siglusTarget,
+  softpal.target,
   system3Target,
   systemnnnTarget,
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",

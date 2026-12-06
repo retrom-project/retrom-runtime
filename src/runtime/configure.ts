@@ -12,7 +12,8 @@ import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
-import {defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
+import {validateSoftpalFiles} from "./native-vn.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -43,6 +44,7 @@ export function configureRuntime(input: ConfigureRequest): RuntimeConfiguration 
 }
 
 const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>> = {
+  softpal: {softpal: {options: {textEncoding: "sjis", language: "jp"}}},
   bgi: {ethornell: {options: {textEncoding: "auto"}}},
   yuris: {yuris: {options: {textEncoding: "auto"}}},
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
@@ -68,6 +70,9 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   if (input.platformId === "siglus" && "entryFile" in content) {
     return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
   }
+  if (content.kind === "SOFTPAL_PROJECT") {
+    return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
+  }
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
   if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
   if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
@@ -80,6 +85,7 @@ function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeC
 }
 
 const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {
+  softpal: {kind: "SOFTPAL_PROJECT", validate: validateSoftpalFiles},
   scummvm: {kind: "SCUMMVM_PROJECT"},
   catsystem2: {kind: "CATSYSTEM2_PROJECT", validate: validateCatSystem2Files},
   artemis: {kind: "ARTEMIS_PROJECT", validate: validateArtemisFiles},

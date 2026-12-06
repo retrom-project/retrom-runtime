@@ -2,10 +2,12 @@ import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile
 import {officialRtp, rgssEngine} from "./rpg-rtp.js";
 import {configurationFailure, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 import {rpgEntryFiles} from "./rpg-entry-files.js";
+import {validateSoftpalFiles} from "./native-vn.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
 const entrylessKinds = [
+  "SOFTPAL_PROJECT",
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
   "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT",
@@ -57,6 +59,7 @@ function parseContent(value: unknown): RuntimeContent {
 }
 
 const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (files: readonly RuntimeContentFile[]) => void>>> = {
+  SOFTPAL_PROJECT: validateSoftpalFiles,
   CATSYSTEM2_PROJECT: validateCatSystem2Files,
   ARTEMIS_PROJECT: validateArtemisFiles,
   YURIS_PROJECT: validateYurisFiles,

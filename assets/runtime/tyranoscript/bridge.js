@@ -736,7 +736,7 @@
       this.disposed || this.nativeOwned === owned || (this.reset(), this.nativeOwned = owned, this.nativeReady = !1, this.releaseGate = !0);
     }
     setInputPolicy(policy) {
-      (policy?.activeGamepadIndex !== this.policy?.activeGamepadIndex || policy?.suppressInput !== this.policy?.suppressInput) && (this.reset(), this.activeIndex = null, this.nativeReady = !1), this.policy = policy ? { ...policy } : null;
+      (policy?.activeGamepadIndex !== this.policy?.activeGamepadIndex && (policy?.activeGamepadIndex == null || policy.activeGamepadIndex !== this.activeIndex) || policy?.suppressInput !== this.policy?.suppressInput) && (this.reset(), this.activeIndex = null, this.nativeReady = !1), this.policy = policy ? { ...policy } : null;
     }
     dispose() {
       this.disposed || (this.reset(), this.disposed = !0, this.window.cancelAnimationFrame(this.frame), this.window.removeEventListener("blur", this.blur), this.window.removeEventListener("focus", this.focus), this.window.document.removeEventListener("visibilitychange", this.visibility), this.window.navigator.getGamepads === this.filteredGamepads && (this.descriptor ? Object.defineProperty(this.window.navigator, "getGamepads", this.descriptor) : Reflect.deleteProperty(this.window.navigator, "getGamepads")), this.surface.dispose());

@@ -137,3 +137,5 @@ Retrom 的 `data/runtime-inputs.json` 固定正式清单。首次启动安装器
 激活成功后，清理不再被活动安装引用的受管旧 Bundle、核心 JSON 和缓存资产。例如 `a/b/c` 更新为 `a/b/c1`，保留 `a/b`，成功准备并激活 `c1` 后删除不再使用的 `c`；仍被其他活动安装引用的共享资产保留。失败时继续保留原活动安装及其所需缓存，不提前清理。
 
 已发布 V1、V2 输入的读取路径保留。显式完整 Provider/PFB candidate 继续产生 V1 描述与 chunks，且包含同样的 profile 字节；这些完整候选不进入正式上传集合。正式发行只选择 `release/distribution/` 的四个资产。
+
+首次接入尚未发布的 native core 时，完整 PFB candidate 将经过候选描述校验的核心资产纳入自身 integrity 和 provenance。其 component profiles 继续使用已发布基线：只清空 `developmentInputs` 后，重新按提交的索引、引用和原始 metadata 校验全部正式输入。正式源、本地资产或 EmulatorJS catalog 的任何漂移仍会失败。该路径仅由 PFB candidate 构建显式启用，不改变正式组件索引，也不允许将开发核心发布为 Distribution V3。

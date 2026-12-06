@@ -176,7 +176,7 @@ it("includes .retrom/patches overlay files alongside base archives in openSyncGr
     port, buffer, sessionId: crypto.randomUUID(), channelId: crypto.randomUUID(), epoch: 1, l1BudgetBytes: 2097152,
   }));
   Object.assign(f.session, {createSyncChannelGroup});
-  const content = new BgiContent({assetIndex: {}, contentSession: f.session});
+  const content = new BgiContent({assetIndex: {}, contentSession: f.session}, "BGI_PROJECT_INDEX_INVALID", {overlayRoots: [".retrom/patches/chs"]});
   await content.project("http://localhost/index", "a".repeat(64));
   const group = await content.openSyncGroup([".retrom/patches/chs/patch.arc", "system.arc"]);
   expect(group.files.map(entry => entry.path)).toEqual([".retrom/patches/chs/patch.arc", "system.arc"]);

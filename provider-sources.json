@@ -4347,7 +4347,56 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "softpal",
+      "repository": "https://github.com/retrom-project/softpal-rs",
+      "upstreamCommit": "5ea58b0a02bd591b0267c8b48b6969147c76ccd3",
+      "adapterAbi": "softpal-host-v1",
+      "assets": [
+        {
+          "filename": "FONT-OFL.txt",
+          "output": "licenses/softpal/FONT-OFL.txt",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "LICENSE",
+          "output": "licenses/softpal/LICENSE",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "THIRD-PARTY-NOTICES.md",
+          "output": "licenses/softpal/THIRD-PARTY-NOTICES.md",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "font.ttf",
+          "output": "runtime/softpal/font.ttf",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "softpal-engine.mjs",
+          "output": "runtime/softpal/softpal-engine.mjs",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "softpal-source.tar.gz",
+          "output": "licenses/softpal/softpal-source.tar.gz",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "softpal.mjs",
+          "output": "runtime/softpal/softpal.mjs",
+          "maxSizeBytes": 134217728
+        },
+        {
+          "filename": "softpal.wasm",
+          "output": "runtime/softpal/softpal.wasm",
+          "maxSizeBytes": 134217728
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

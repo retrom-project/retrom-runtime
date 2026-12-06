@@ -23,6 +23,7 @@ const protocolVersion = 1;
 const bootstrapTimeoutMs = 15_000;
 const readyTimeoutMs = 30_000;
 const commandTimeoutMs = 30_000;
+const restoreTimeoutMs = 60_000;
 const maximumCheckpointBytes = 32 * 1024 * 1024;
 const maximumScreenshotBytes = 2 * 1024 * 1024;
 
@@ -190,15 +191,17 @@ class TyranoScriptChannel {
     if (reply.type !== "CHECKPOINT_RESULT" || reply.body.format !== "tyranoscript-snapshot-v1") {
       throw new Error("TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");
     }
-    return readBytes(reply.body.data, maximumCheckpointBytes, "TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");
+    const bytes = readBytes(reply.body.data, maximumCheckpointBytes, "TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");
+    return bindCheckpointOverlay(bytes, this.config.overlayRoot ?? null);
   }
 
   async restore(payload: Uint8Array) {
     if (!payload.byteLength || payload.byteLength > maximumCheckpointBytes) {
       throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
     }
-    const data = payload.slice().buffer;
-    const reply = await this.request("RESTORE", {data});
+    const unwrapped = verifyCheckpointOverlay(payload, this.config.overlayRoot ?? null);
+    const data = unwrapped.slice().buffer;
+    const reply = await this.request("RESTORE", {data}, restoreTimeoutMs);
     if (reply.type !== "RESTORE_RESULT" || Object.keys(reply.body).length !== 0) {
       throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
     }
@@ -381,6 +384,41 @@ function ownKeys(value: unknown, expected: string[]): value is Record<string, un
 function randomNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function bindCheckpointOverlay(bytes: Uint8Array, overlayRoot: string | null): Uint8Array {
+  if (!overlayRoot) {return bytes;}
+  let parsed: unknown;
+  try {parsed = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));}
+  catch {throw new Error("TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");}
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");
+  }
+  const encoded = new TextEncoder().encode(JSON.stringify({...(parsed as Record<string, unknown>), overlayRoot}));
+  if (!encoded.byteLength || encoded.byteLength > maximumCheckpointBytes) {
+    throw new Error("TYRANOSCRIPT_CHECKPOINT_CREATE_FAILED");
+  }
+  return encoded;
+}
+
+function verifyCheckpointOverlay(payload: Uint8Array, overlayRoot: string | null): Uint8Array {
+  let parsed: unknown;
+  try {parsed = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(payload));}
+  catch {
+    if (overlayRoot) {throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");}
+    return payload;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (overlayRoot) {throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");}
+    return payload;
+  }
+  const record = parsed as Record<string, unknown>;
+  const savedOverlay = record.overlayRoot === undefined ? null : record.overlayRoot;
+  if (savedOverlay !== overlayRoot) {throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");}
+  if (record.overlayRoot === undefined) {return payload;}
+  const stripped = {...record};
+  delete stripped.overlayRoot;
+  return new TextEncoder().encode(JSON.stringify(stripped));
 }
 
 function stableError(error: unknown, fallback: string) {

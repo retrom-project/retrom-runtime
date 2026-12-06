@@ -24,12 +24,14 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "softpal";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "SOFTPAL_PROJECT";
-  coreId: "ethornell" | "openshiina" | "softpal";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH";
-  encodings: readonly E[];
+  platformId: "bgi" | "shiina" | "softpal" | "tyranoscript";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT";
+  coreId: "ethornell" | "openshiina" | "softpal" | "tyranoscript";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH";
+  encodings?: readonly E[];
   defaultEncoding?: E;
+  maxManifestBytes?: number;
+  maxResources?: number;
   resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
 };
 
@@ -58,7 +60,21 @@ const softpalOverlaySpec: OverlayPatchSpec<"sjis" | "gbk" | "utf8"> = {
   platformId: "softpal", contentKind: "SOFTPAL_PROJECT", coreId: "softpal", manifestKind: "SOFTPAL_RESOURCE_PATCH",
   encodings: ["sjis", "gbk", "utf8"], defaultEncoding: "sjis", resolveProjectRoot: () => "",
 };
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, softpalOverlaySpec];
+
+const tyranoScriptOverlaySpec: OverlayPatchSpec = {
+  platformId: "tyranoscript",
+  contentKind: "TYRANOSCRIPT_PROJECT",
+  coreId: "tyranoscript",
+  manifestKind: "TYRANOSCRIPT_RESOURCE_PATCH",
+  maxManifestBytes: 8 * 1024 * 1024,
+  maxResources: 50_000,
+  resolveProjectRoot: (_input, configuration, entryFile) => {
+    const entry = entryFile ?? (configuration?.content.kind === "TYRANOSCRIPT_PROJECT" ? configuration.content.entryFile : undefined);
+    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
+  },
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export const patchLaunchPlatforms = ["kirikiri", ...overlaySpecs.map(spec => spec.platformId)] as const;
@@ -114,6 +130,11 @@ export function shiinaPatchLaunches(input: Input & {configuration: RuntimeConfig
   return overlayPatchLaunches(shiinaOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for TyranoScript projects with verified `.retrom/launches/` manifests. */
+export function tyranoScriptPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(tyranoScriptOverlaySpec, input);
+}
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -162,6 +183,16 @@ export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShii
 /** A unique native VN patch shares the same integrity and selection rules. */
 export function defaultNativeVnPatchOptions(input: Input) {
   return defaultOverlayPatchOptions(softpalOverlaySpec, input);
+}
+
+/** TyranoScript import selects a unique proven patch as default; 0 patches keeps empty core options. */
+export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
+  const projectRoot = tyranoScriptOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
+  const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(tyranoScriptOverlaySpec, req, files, manifest));
+  if (patches.length > 1) {
+    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
+  }
+  return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
 }
 
 function resolveSelectedId(
@@ -214,15 +245,15 @@ function discover(
   return patches;
 }
 
-function parseJsonManifest(input: Input, file: RuntimeContentFile): Record<string, unknown> {
+function parseJsonManifest(input: Input, file: RuntimeContentFile, maxBytes = manifestBytes): Record<string, unknown> {
   const path = file.logicalKey;
   let value: unknown;
-  try {value = JSON.parse(manifestText(input, file));} catch {invalid(path, "invalid JSON");}
+  try {value = JSON.parse(manifestText(input, file, maxBytes));} catch {invalid(path, "invalid JSON");}
   if (!object(value)) {invalid(path, "invalid manifest schema");}
   return value;
 }
 
-function parseCommonOverlay(value: Record<string, unknown>, files: FileIndex, {file, projectRoot}: ManifestFile) {
+function parseCommonOverlay(value: Record<string, unknown>, files: FileIndex, {file, projectRoot}: ManifestFile, maxResources = maximumResources) {
   const path = file.logicalKey;
   const overlayRoot = value.overlayRoot;
   if (!logicalPath(overlayRoot) || !overlayRoot.startsWith(`${projectRoot}.retrom/patches/`)) {
@@ -230,7 +261,7 @@ function parseCommonOverlay(value: Record<string, unknown>, files: FileIndex, {f
   }
   const optionRoot = overlayRoot.slice(projectRoot.length);
   if (optionRoot.length > 240) {invalid(path, "overlay root exceeds the core option length limit");}
-  const resources = factList(value.resources, files, path);
+  const resources = factList(value.resources, files, path, maxResources);
   const resourcePaths = new Set(resources.map(resource => resource.logicalKey));
   if (!resources.every(resource => resource.logicalKey.startsWith(`${overlayRoot}/`) &&
     !resource.logicalKey.slice(overlayRoot.length + 1).split("/").some(part => part.toLowerCase() === ".retrom"))) {
@@ -263,13 +294,15 @@ function parseKirikiriManifest(input: Input, files: FileIndex, manifest: Manifes
 }
 
 function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileIndex, manifest: ManifestFile): Patch {
-  const value = parseJsonManifest(input, manifest.file);
+  const value = parseJsonManifest(input, manifest.file, spec.maxManifestBytes ?? manifestBytes);
   const path = manifest.file.logicalKey;
-  if (!exact(value, ["kind", "version", "overlayRoot", "resources"], ["label", "textEncoding", "fontPath", "sourceFiles"]) ||
+  const optionalFields = spec.encodings ? ["label", "textEncoding", "fontPath", "sourceFiles"] : ["label", "sourceFiles"];
+  if (!exact(value, ["kind", "version", "overlayRoot", "resources"], optionalFields) ||
     value.kind !== spec.manifestKind || value.version !== 1) {invalid(path, "invalid manifest schema");}
-  const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest);
+  const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest, spec.maxResources ?? maximumResources);
   if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
   const label = parseOptionalLabel(value.label, manifest.module, path);
+  if (!spec.encodings) {return {overlayRoot, optionRoot, label};}
   const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path, spec.defaultEncoding);
   const optionFontPath = parseOptionalFontPath(value.fontPath, overlayRoot, manifest.projectRoot, resourcePaths, path);
   return {overlayRoot, optionRoot, label, textEncoding, ...(optionFontPath ? {optionFontPath} : {})};
@@ -301,10 +334,10 @@ function parseOptionalFontPath(raw: unknown, overlayRoot: string, projectRoot: s
   return relative;
 }
 
-function manifestText(input: Input, file: RuntimeContentFile): string {
+function manifestText(input: Input, file: RuntimeContentFile, maxBytes = manifestBytes): string {
   const text = input.evidence?.[file.logicalKey]?.text;
   if (!logicalPath(file.logicalKey) || !digest(file.sha256) || !Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 0 ||
-    file.sizeBytes > manifestBytes || typeof text !== "string" || text.length > manifestBytes) {
+    file.sizeBytes > maxBytes || typeof text !== "string" || text.length > maxBytes) {
     invalid(file.logicalKey, "manifest requires bounded text evidence");
   }
   const bytes = new TextEncoder().encode(text);
@@ -314,9 +347,9 @@ function manifestText(input: Input, file: RuntimeContentFile): string {
   return text;
 }
 
-function factList(value: unknown, files: FileIndex, manifest: string): Fact[] {
-  if (!Array.isArray(value) || !value.length || value.length > maximumResources) {
-    invalid(manifest, "file lists must contain between 1 and 10000 entries");
+function factList(value: unknown, files: FileIndex, manifest: string, maxResources = maximumResources): Fact[] {
+  if (!Array.isArray(value) || !value.length || value.length > maxResources) {
+    invalid(manifest, `file lists must contain between 1 and ${maxResources} entries`);
   }
   const seen = new Set<string>();
   return value.map(entry => {
@@ -334,25 +367,13 @@ function factList(value: unknown, files: FileIndex, manifest: string): Fact[] {
 }
 
 function withKirikiriOverlay(configuration: RuntimeConfiguration, overlayRoot?: string): RuntimeConfiguration {
-  const result = structuredClone(configuration);
-  if (overlayRoot !== undefined) {
-    result.cores ??= {};
-    result.cores.kirikiri2 ??= {};
-    result.cores.kirikiri2.options ??= {};
-    result.cores.kirikiri2.options.overlayRoot = overlayRoot;
-  } else if (result.cores?.kirikiri2) {
-    const core = result.cores.kirikiri2;
-    if (core.options) {
-      delete core.options.overlayRoot;
-      if (!Object.keys(core.options).length) {delete core.options;}
-    }
-    if (!Object.keys(core).length) {delete result.cores.kirikiri2;}
-    if (!Object.keys(result.cores).length) {delete result.cores;}
-  }
-  return result;
+  return withOverlayRootOnly("kirikiri2", configuration, overlayRoot);
 }
 
 function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeConfiguration, patch?: Patch): RuntimeConfiguration {
+  if (!spec.encodings) {
+    return withOverlayRootOnly(spec.coreId, configuration, patch?.optionRoot);
+  }
   const result = structuredClone(configuration);
   result.cores ??= {};
   result.cores[spec.coreId] ??= {};
@@ -368,6 +389,25 @@ function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeCo
     delete options.overlayFontPath;
   }
   result.cores[spec.coreId].options = options;
+  return result;
+}
+
+function withOverlayRootOnly(coreId: string, configuration: RuntimeConfiguration, overlayRoot?: string): RuntimeConfiguration {
+  const result = structuredClone(configuration);
+  if (overlayRoot !== undefined) {
+    result.cores ??= {};
+    result.cores[coreId] ??= {};
+    result.cores[coreId].options ??= {};
+    result.cores[coreId].options.overlayRoot = overlayRoot;
+  } else if (result.cores?.[coreId]) {
+    const core = result.cores[coreId];
+    if (core.options) {
+      delete core.options.overlayRoot;
+      if (!Object.keys(core.options).length) {delete core.options;}
+    }
+    if (!Object.keys(core).length) {delete result.cores[coreId];}
+    if (!Object.keys(result.cores).length) {delete result.cores;}
+  }
   return result;
 }
 

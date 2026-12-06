@@ -3,7 +3,7 @@
 Base project discovery, runtime file enumeration and mounting exclude `.retrom/`
 preprocessing directories. Their files cannot replace or supply a base entry.
 
-The independent `retrom-runtime/softpal` Target binds the `softpal` platform to the `softpal` core. Its source is the Retrom fork of sena-rs (repository name `softpal-rs`), with the fixed `softpal-host-v1` browser ABI. This is a development candidate; declarations and build checks do not establish real-game compatibility.
+The independent `retrom-runtime/softpal` Target binds the `softpal` platform to the `softpal` core. Its source is the Retrom fork of sena-rs (repository name `softpal-rs`), with the fixed `softpal-host-v1` browser ABI. The Provider pins an immutable Web Release with source and license material; declarations and build checks do not establish compatibility with every game.
 
 Supply the complete game directory as a project ZIP. Keep `data.pac` and its companion PAC archives, loose data and fonts at their original relative paths. A loose project must contain `script.src` and the engine archive list (`archive.dat` or `data/archive.dat`). No BIOS is required. Executables are data and are never executed as host programs.
 
@@ -11,7 +11,7 @@ Supply the complete game directory as a project ZIP. Keep `data.pac` and its com
 
 The optional `soundApi` selects the script's SE calling convention. `auto` (the default) follows the engine's existing script-clock detection. `combined` uses the two-argument load and five-argument combined play calls; `preloaded` uses separate three-argument load and play calls. Select this explicitly when native engine evidence contradicts the automatic detection. It changes SE argument handling, without changing the script, language or other engine features.
 
-The browser core uses Emscripten and JavaScript Promise Integration (JSPI). It requires a browser providing `WebAssembly.Suspending`; Chrome is the acceptance browser. Positional reads use shared Content I/O with bounded 256 KiB fetch windows. Both on-demand and explicit full preload use the same persistent content cache. Preload must finish and verify the complete project before the engine starts.
+The browser core uses Emscripten and JavaScript Promise Integration (JSPI). It requires a browser providing `WebAssembly.Suspending`; Chrome is the acceptance browser. Positional reads use shared Content I/O with bounded adaptive fetch windows. Both on-demand and explicit full preload use the same persistent content cache. Preload must finish and verify the complete project before the engine starts.
 
 The standard controller operates the shared cursor, with directions for movement and A for a single left-click action. Keyboard and mouse remain available. Pause, volume, frame count and screenshots use the public lifecycle.
 

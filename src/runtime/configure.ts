@@ -12,7 +12,7 @@ import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
-import {defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
+import {defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -71,6 +71,10 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
   if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
   if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
+  if (content.kind === "CATSYSTEM2_PROJECT") {
+    const options = defaultCatSystem2PatchOptions(input);
+    return options ? {catsystem2_web: {options}} : undefined;
+  }
   return staticCoreDefaults[input.platformId];
 }
 

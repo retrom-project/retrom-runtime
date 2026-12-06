@@ -214,8 +214,10 @@ function validResourceShape(resource: RuntimeResourceV1) {
 }
 
 function validFileTreeResource(resource: RuntimeFileTreeResourceV1) {
-  return exactKeys(resource, ["contentDigest", "indexUrl", "kind", "ordinal", "role"]) &&
-    validDigest(resource.contentDigest) && relativeURL(resource.indexUrl);
+  const keys = ["contentDigest", "indexUrl", "kind", "ordinal", "role"];
+  if (Object.hasOwn(resource, "indexDigest")) {keys.splice(1, 0, "indexDigest");}
+  return exactKeys(resource, keys) && validDigest(resource.contentDigest) &&
+    (!Object.hasOwn(resource, "indexDigest") || validDigest(resource.indexDigest)) && relativeURL(resource.indexUrl);
 }
 function validWebResource(resource: RuntimeWebResourceV1) {
   return exactKeys(resource, ["bridgeUrl", "contentDigest", "entryFile", "entryUrl", "indexUrl", "kind", "ordinal", "origin", "role"]) &&

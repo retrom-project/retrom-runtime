@@ -76,6 +76,11 @@ async function singleOverlayFixture(root = "", manifestPatch: Record<string, unk
 }
 
 describe("ShiinaRio (.retrom/) resource-patch launch schemes", () => {
+  it("keeps CatSystem2 text codepage fields outside the ShiinaRio manifest contract", async () => {
+    const f = await singleOverlayFixture("", {textCodepagePath: ".retrom/patches/chs/font.ttf"});
+    await expect(configureHostInput({platformId: "shiina", coreIds: ["openshiina"], files: f.files, locators: f.locators})
+      .then(configureRuntime)).rejects.toThrow("RUNTIME_PATCH_MANIFEST_INVALID");
+  });
   it("keeps single-entry ShiinaRio projects without .retrom/ unchanged", async () => {
     const plain = await createShiinaFixture({"RIO.INI": "[ShiinaRio]\n", "DATA.WAR": "war"});
     const configured = configureRuntime(await configureHostInput({

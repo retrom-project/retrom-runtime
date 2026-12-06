@@ -122,7 +122,8 @@ function stageParameters(stage, header) {
   return {catalogOffset: header.readUInt32LE(field), password: catalogPassword(stage, imageBase)};
 }
 
-export async function readMoleboxLoader(handle, size, signal) {
+/** Static format facts only; native hook features are reported, never enabled. */
+export async function readMoleboxResourceLoader(handle, size, signal) {
   const pe = await peLayout(handle, size, signal);
   if (!pe || size - pe.overlay < 8) {return null;}
   // A PE image that exceeds the bounded static recognition window is not yet
@@ -137,15 +138,23 @@ export async function readMoleboxLoader(handle, size, signal) {
   decodeMolebox(raw.subarray(0, schema.firstBytes), key, schema.table).copy(header);
   decodeMolebox(raw.subarray(schema.secondOffset), key, schema.table).copy(header, schema.secondOffset);
   const flags = header.readUInt32LE(4);
-  requireMolebox(!header.readUInt32LE(20) && !header.readUInt32LE(60) && !(flags & 0x20000),
-    "RUNTIME_MOLEBOX_INJECTION_UNSUPPORTED");
+  const nativeHooks = {supported: false, loader: {flags, field20: header.readUInt32LE(20),
+    field60: header.readUInt32LE(60), injectionFlag: Boolean(flags & 0x20000)}};
   requireMolebox((flags & 0x10) !== 0 && !(flags & 0x80000000), "RUNTIME_MOLEBOX_UNSUPPORTED");
   const stageOffset = header.readUInt32LE(schema.stageField), packed = header.readUInt32LE(schema.stageField + 4);
   requireMolebox(stageOffset >= pe.overlay + 8 + raw.length && packed > 0 && packed % 8 === 0);
   requireMolebox(packed <= moleboxLimits.stage, "RUNTIME_MOLEBOX_LIMIT");
   const encoded = await readMoleboxAt(handle, size, stageOffset, packed, signal);
   const stage = unpackMoleboxStage(decodeMolebox(encoded, key, schema.table), signal), params = stageParameters(stage, header);
-  return {...params, table: schema.table, dataStart: stageOffset + packed,
+  return {...params, table: schema.table, dataStart: stageOffset + packed, nativeHooks,
     evidence: {kind: "molebox4-steelbox", overlayOffset: pe.overlay, loaderTableOffset: schema.tableRaw, stageOffset, stageBytes: stage.length}};
+}
+
+export async function readMoleboxLoader(handle, size, signal) {
+  const loader = await readMoleboxResourceLoader(handle, size, signal);
+  if (!loader) {return null;}
+  const facts = loader.nativeHooks.loader;
+  requireMolebox(!facts.field20 && !facts.field60 && !facts.injectionFlag, "RUNTIME_MOLEBOX_INJECTION_UNSUPPORTED");
+  return loader;
 }
 

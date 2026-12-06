@@ -31,6 +31,8 @@ export type ResourcePlan = {
   /** Generic host assembly; core selection and project layout remain runtime decisions. */
   encoding?: "ZIP";
   paths?: Record<string, string>;
+  /** Digest of the delivered, mapped FILE_TREE subset, independently of the complete ROM identity. */
+  indexDigest?: string;
 };
 export type RuntimeDraft = {
   userId: string;

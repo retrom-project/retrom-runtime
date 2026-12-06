@@ -137,6 +137,7 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
     resource = {
       contentDigest: digest, indexUrl: `/runtime/content/project/${digest}/index.json`,
       kind: "FILE_TREE", ordinal: 0, role: "game",
+      ...(targetId === "catsystem2" ? {indexDigest: digest} : {}),
     };
   }
   const targetOptions = fixtureTargetOptions(targetId);

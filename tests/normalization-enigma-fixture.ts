@@ -17,7 +17,7 @@ function schedule(key: Buffer) {
   return s;
 }
 // Literal-only aPLib encoding, independent of the production decoder.
-function literals(bytes: Buffer) {
+export function literals(bytes: Buffer) {
   const out = [bytes[0]]; let slot = 0, remaining = 0;
   const bit = (value: number) => {
     if (!remaining) {slot = out.length; out.push(0); remaining = 8;}

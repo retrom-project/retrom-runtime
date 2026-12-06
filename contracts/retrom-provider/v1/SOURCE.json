@@ -1,7 +1,7 @@
 {
   "authorityPath": "api/runtime-provider/v1",
   "authorityRepository": "https://github.com/retrom-project/retrom",
-  "contractSha256": "9d9b9532e8ca60f70711702867887b5de55345c6194e98d8127dbc3f20880a4f",
+  "contractSha256": "1c9405fcd14e269e56a05729bf7043c7b79ccbc3198456c36b6df2e9bcf9223f",
   "contractVersion": "runtime-provider-v1",
   "files": [
     {
@@ -26,11 +26,11 @@
     },
     {
       "path": "api/runtime-provider/v1/provider-module-v1.d.ts",
-      "sha256": "dad18cd7f6c881d1afa9d90b2b90e631e4d4828ed7c8a2240a44ebc5881a2fe5"
+      "sha256": "a180220c74ff18546f87f57e6e0bedc41bf2e453c679c118a4a7b2d871c1f3a7"
     },
     {
       "path": "api/runtime-provider/v1/runtime-resource.schema.json",
-      "sha256": "24d4a77ba4d014c255aed67357294c3db5dd55cbf2b64db59bb05c06e301ddfb"
+      "sha256": "3ef77e47886bcf7457544850f09ede41368b3d943afc5b03d4f02225fad29b1a"
     },
     {
       "path": "api/runtime-provider/v1/fixtures/invalid/checkpoint-missing-read-formats.json",

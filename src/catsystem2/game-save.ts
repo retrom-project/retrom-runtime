@@ -1,5 +1,6 @@
-import {canonicalPath, isDigest} from "../content-io/source.js";
+import {canonicalPath} from "../content-io/source.js";
 import {nativeFileSaveCodec, type SaveFile} from "../provider/native-file-save.js";
+import {isCatSystem2SaveIdentity} from "./options.js";
 
 export const catsystem2GameSaveFormat = "catsystem2-native-save-v1";
 export const catsystem2GameSaveLimit = 128 * 1024 * 1024;
@@ -12,6 +13,7 @@ export type CatSystem2SaveFile = {path: string; bytes: Uint8Array; createdMs: nu
 
 const portable = nativeFileSaveCodec({
   maximumBytes: catsystem2GameSaveLimit, maximumFiles, errorCode: "RUNTIME_CATSYSTEM2_SAVE_INVALID", validateFiles,
+  validateIdentity: isCatSystem2SaveIdentity,
 });
 
 export function encodeCatSystem2GameSave(identity: string, files: readonly CatSystem2SaveFile[]) {
@@ -35,7 +37,6 @@ export function encodeCatSystem2GameSave(identity: string, files: readonly CatSy
 }
 
 export function decodeCatSystem2GameSave(bytes: Uint8Array, identity: string): CatSystem2SaveFile[] {
-  if (!isDigest(identity)) {throw invalid();}
   return portable.decodeSave(bytes, identity).map(([path, data]) => {
     const header = new DataView(data.buffer, data.byteOffset, metadataBytes);
     const file = {path, bytes: data.subarray(metadataBytes), createdMs: Number(header.getBigInt64(0)),

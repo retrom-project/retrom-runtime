@@ -5,6 +5,7 @@ import {loveAdapter, loveTarget} from "./love-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
+import {standardRenderResolutions} from "../../provider/render-resolution.js";
 import {archiveFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
@@ -19,6 +20,7 @@ import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
+import {softpal} from "./native-vn-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {rfvpAdapter, fvpTarget} from "./fvp-declaration.js";
@@ -72,7 +74,7 @@ const adapters = [
   avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
-  cmvsAdapter,
+  cmvsAdapter, softpal.adapter,
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
@@ -116,7 +118,7 @@ const adapters = [
     checkpoint: {writeFormat: "j2me-rms-bundle-v1", readFormats: ["j2me-rms-bundle-v1"], semantics: "GAME_SAVE"},
   }),
   defineAdapter({id: "kirikiri2-web", kind: "KIRIKIRI2_WEB", abi: "kirikiri-content-io-v1",
-    capabilities: standardCapabilities,
+    capabilities: capabilities(true, true, false),
     checkpoint: {writeFormat: "kirikiri-game-save-v1", readFormats: ["kirikiri-game-save-v1"], semantics: "GAME_SAVE"}}),
   rpgAdapter("mkxp-libretro-web", "MKXP_LIBRETRO_WEB", "mkxp-content-io-v1", rpgCapabilities),
   rpgAdapter("native-web", "NATIVE_WEB", "native-save", nativeCapabilities),
@@ -189,7 +191,7 @@ const targets = [
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
-  ), fetchPolicy: archiveFetchPolicy}),
+  ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions}),
   loveTarget,
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,
@@ -232,6 +234,7 @@ const targets = [
   scummvmTarget,
   shiinaTarget,
   siglusTarget,
+  softpal.target,
   system3Target,
   systemnnnTarget,
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",

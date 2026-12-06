@@ -1415,5 +1415,16 @@
     "contentKinds": [
       "SHIINA_PROJECT"
     ]
+  },
+  {
+    "coreId": "softpal",
+    "providerId": "retrom-runtime",
+    "targetId": "softpal",
+    "platformIds": [
+      "softpal"
+    ],
+    "contentKinds": [
+      "SOFTPAL_PROJECT"
+    ]
   }
 ]

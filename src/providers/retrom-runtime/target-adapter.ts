@@ -37,6 +37,7 @@ import {mountRealLive} from "../../siglus/reallive-adapter.js";
 import {mountAvg32} from "../../siglus/avg32-adapter.js";
 import {mountSystemNnn} from "../../systemnnn/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
+import {mountNativeVn} from "../../native-vn/adapter.js";
 import {mountCmvs} from "../../cmvs/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
 import {mountFvp} from "../../fvp/adapter.js";
@@ -55,6 +56,7 @@ export type TargetMountContext = {
   touchGamepadEnabled?: boolean;
   storageOwner?: string;
   touchStickMode?: import("../../provider/module-api.js").RuntimeTouchStickModeV1;
+  renderResolution?: import("../../provider/module-api.js").RuntimeRenderResolutionV1;
   startup?: import("../../provider/startup.js").StartupTasks;
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void;
   requestStartupInteraction?: (interaction: import("../../provider/module-api.js").RuntimeStartupInteractionV1) => Promise<string>;
@@ -80,7 +82,7 @@ export function mountTargetAdapter(
 
 const vnAdapterKinds = new Set([
   "AI5_WEB", "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
-  "RFVP_WEB", "SHIINA_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
+  "RFVP_WEB", "SHIINA_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SOFTPAL_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
 ]);
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
@@ -114,7 +116,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       {...contentOptions(context), signal: context.signal, onFailure: reportFailure});
   case "KIRIKIRI2_WEB":
     return mountKirikiri2(parameters.kirikiri(envelope), target, frameWindow, restorePayload, reportExitRequested,
-      contentOptions(context), input.registerStartupSession);
+      {...contentOptions(context), renderResolution: context.renderResolution}, input.registerStartupSession);
   case "BUTTERSCOTCH_WEB":
     return mountButterscotch(parameters.butterscotch(envelope), target, frameWindow, restorePayload,
       reportProgress, reportExitRequested, {...contentOptions(context), signal: context.signal});
@@ -160,6 +162,8 @@ function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, targe
     return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "CATSYSTEM2_WEB":
     return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "SOFTPAL_WEB":
+    return mountNativeVn(parameters.nativeVn(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "CMVS_WEB":
     return mountCmvs(parameters.cmvs(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "BGI_WEB":

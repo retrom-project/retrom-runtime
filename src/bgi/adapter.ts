@@ -19,7 +19,7 @@ export function mountBgi(parameters: BgiParameters, target: HTMLElement, frameWi
   const overlayFontPath = parameters.overlayFontPath ?? null;
   return mountFileSaveCore({parameters, target, frameWindow, restore, content, reportExit,
     identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
-    project: new IndexedProjectContent(content, "BGI_PROJECT_INDEX_INVALID"),
+    project: new IndexedProjectContent(content, "BGI_PROJECT_INDEX_INVALID", {overlayRoots: overlayRoot ? [overlayRoot] : []}),
     abi: "ethornell-host-v1", prefix: "BGI", displayName: "BGI / Ethornell",
     assetDirectory: "assets/ethornell/", entry: "ethornell.mjs", registration: "retromEthornell",
     assets: ["ethornell.mjs", "ethornell-worker.mjs", "ethornell_bg.wasm", "audio-worklet.mjs", "font.ttf"],

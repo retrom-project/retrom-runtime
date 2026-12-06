@@ -27,13 +27,14 @@ export class WindowLoader {
       if (this.cache.copyInto(this.key(object, index), 0, output)) {origins[n] = "MEMORY"; present.add(index); continue;}
       missingLocal.push({n, index, output});
     }
-    if (missingLocal.length === 1) {
-      const only = missingLocal[0]!;
+    const localCandidates = missingLocal.filter(item => this.store.mayHaveLocal(object, item.index));
+    if (localCandidates.length === 1) {
+      const only = localCandidates[0]!;
       const stored = await this.store.local(object, only.index, signal);
       if (stored) {origins[only.n] = "PERSISTENT"; only.output.set(stored); present.add(only.index);}
-    } else if (missingLocal.length > 1) {
-      const storedMap = await this.store.localMany(object, missingLocal.map(item => item.index), signal);
-      for (const item of missingLocal) {
+    } else if (localCandidates.length > 1) {
+      const storedMap = await this.store.localMany(object, localCandidates.map(item => item.index), signal);
+      for (const item of localCandidates) {
         const stored = storedMap.get(item.index);
         if (stored) {origins[item.n] = "PERSISTENT"; item.output.set(stored); present.add(item.index);}
       }

@@ -1,17 +1,20 @@
 import type {ReadOptions, ReadOrigin} from "./read-accounting.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {checkSignal} from "./abort.js";
+import {AdaptiveWindowTracker} from "./adaptive-window.js";
 import {BufferCredits} from "./credits.js";
 import {ContentIOError, fail, toContentIOError} from "./errors.js";
 import {blockRange, fetchRangeBlock, type ContentObjectState} from "./http.js";
-import {MAX_FETCH_BYTES, fetchWindow, nextFetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
+import {MAX_FETCH_BYTES, fetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
 import {BLOCK_BYTES} from "./source.js";
 import {ByteLRU} from "./lru.js";
 import {BlockScheduler, type ReadProgress} from "./scheduler.js";
 export type BlockObject = {key: string; source: ContentSourceV1; state: ContentObjectState};
 class StorageGenerationChanged extends ContentIOError {constructor(){super("CACHE_UNAVAILABLE");}}
 type BufferLease = {start?: number; origins?: ReadOrigin[]; bytes: Uint8Array<ArrayBuffer>; release: () => void};
-export type WindowSource = {policy: FetchPolicy; local: (object: BlockObject, index: number, signal?: AbortSignal) => Promise<Uint8Array<ArrayBuffer> | null>;
+type ActiveBlockTask = {taskKey: string; window: FetchWindow};
+export type WindowSource = {policy: FetchPolicy; hasLocal?: (object: BlockObject, index: number) => boolean;
+  local: (object: BlockObject, index: number, signal?: AbortSignal) => Promise<Uint8Array<ArrayBuffer> | null>;
   load: (object: BlockObject, window: FetchWindow, signal: AbortSignal, origins?: ReadOrigin[], progress?: ReadProgress) => Promise<Uint8Array<ArrayBuffer>>};
 export type BlockLoader = (object: BlockObject, index: number, signal: AbortSignal, progress?: ReadProgress) => Promise<Uint8Array<ArrayBuffer>>;
 /** One pool per Session. Consumers only receive copies, never LRU or network backings. */
@@ -19,6 +22,8 @@ export class BlockPool {
   readonly credits = new BufferCredits();
   readonly cache: ByteLRU;
   readonly scheduler = new BlockScheduler<BufferLease>((lease) => lease.release());
+  private readonly adaptive = new AdaptiveWindowTracker();
+  private readonly activeBlockTasks = new Map<string, ActiveBlockTask>();
   private readonly reported = new WeakSet<BlockObject>();
   private readonly controller = new AbortController();
   private readonly demand = new Map<string, number>();
@@ -63,15 +68,19 @@ export class BlockPool {
     this.check(object); checkSignal(options.signal); guard();
     const range = blockRange(object.source, index);
     const generation = object.state.generation, length = destination.byteLength;
-    if (this.cache.copyInto(this.key(object, index), offset, destination)) {options.copied?.("MEMORY", length); return;}
-    const windowPolicy = this.windows && options.priority === "MATERIALIZE"
-      ? {smallFileThresholdBytes: this.windows.policy.smallFileThresholdBytes, networkWindowBytes: MAX_FETCH_BYTES}
-      : this.windows?.policy;
-    const window = windowPolicy ? fetchWindow(object.source.sizeBytes, index, windowPolicy) : undefined;
-    const taskKey = this.taskKey(object, index, window);
+    const trackSequential = Boolean(this.windows) && options.priority !== "MATERIALIZE";
+    if (this.cache.copyInto(this.key(object, index), offset, destination)) {
+      if (trackSequential) {this.adaptive.recordTouch(this.genKey(object), index, this.windows!.policy.networkWindowBytes / BLOCK_BYTES);}
+      options.copied?.("MEMORY", length); return;
+    }
+    const existingBeforeLocal = this.windows ? this.findActiveTask(object, index) : undefined;
     // Join an existing physical request before local I/O can delay promotion or cancellation ownership.
-    if (!this.scheduler.has(taskKey) && this.windows && await this.local(object, index, offset, destination, guard, options)) {return;}
-    await this.scheduler.consume(taskKey, (signal, progress) => this.acquire(object, index, signal, window, undefined, progress), (lease) => {
+    if (!existingBeforeLocal && this.shouldCheckLocal(object, index) && await this.local(object, index, offset, destination, guard, options)) {
+      if (trackSequential) {this.adaptive.recordTouch(this.genKey(object), index, this.windows!.policy.networkWindowBytes / BLOCK_BYTES);}
+      return;
+    }
+    const {window, taskKey} = this.selectDemandWindow(object, index, options.priority);
+    await this.scheduler.consume(taskKey, (signal, progress) => this.acquire(object, index, signal, window, undefined, progress, taskKey), (lease) => {
       this.check(object); checkSignal(options.signal); guard();
       if (object.state.generation !== generation) {throw new StorageGenerationChanged();}
       if (destination.byteLength !== length || offset < 0 || length > range.length - offset) {fail("BOUNDS");}
@@ -80,32 +89,79 @@ export class BlockPool {
       options.copied?.(lease.origins?.[Math.floor(start / BLOCK_BYTES)] ?? "NETWORK", length);
     }, {...options, whole: window?.wholeFile ?? options.whole});
   }
+  private selectDemandWindow(object: BlockObject, index: number, priority?: ReadOptions["priority"]): {window?: FetchWindow; taskKey: string} {
+    if (!this.windows) {return {taskKey: this.taskKey(object, index, undefined)};}
+    const active = this.findActiveTask(object, index);
+    if (active) {
+      if (priority !== "MATERIALIZE") {
+        this.adaptive.recordTouch(this.genKey(object), index, this.windows.policy.networkWindowBytes / BLOCK_BYTES, active.window);
+      }
+      return active;
+    }
+    const window = priority === "MATERIALIZE"
+      ? fetchWindow(object.source.sizeBytes, index, {smallFileThresholdBytes: this.windows.policy.smallFileThresholdBytes, networkWindowBytes: MAX_FETCH_BYTES})
+      : this.adaptive.planDemand(this.genKey(object), object.source.sizeBytes, index, this.windows.policy, block => this.blockUnavailable(object, block));
+    const taskKey = this.taskKey(object, index, window);
+    this.registerWindowBlocks(object, taskKey, window);
+    return {window, taskKey};
+  }
   /** Internal demand notification; callers never wait for speculative work. */
   prefetchAfter(object: BlockObject, index: number, signal: AbortSignal, readEnd?: number): void {
     if (!this.windows || signal.aborted || this.controller.signal.aborted || object.state.revoked) {return;}
-    const window = nextFetchWindow(object.source.sizeBytes, index, this.windows.policy, readEnd);
+    const effectiveEnd = readEnd ?? Math.min(object.source.sizeBytes, (index + 1) * BLOCK_BYTES);
+    const window = this.adaptive.planPrefetch(this.genKey(object), object.source.sizeBytes, index, this.windows.policy, effectiveEnd,
+      block => this.blockUnavailable(object, block));
     if (!window || !this.scheduler.canPrefetch) {return;}
     const taskKey = this.taskKey(object, window.firstBlock, window);
-    if (this.scheduler.has(taskKey) || this.cached(object, window)) {return;}
-    // Leave this Session's largest demand window (network window or whole small
-    // file, with its native tee) and one output block admissible.
+    if (this.scheduler.has(taskKey) || this.findActiveTask(object, window.firstBlock) || this.cached(object, window)) {return;}
+    // Leave this Session's largest demand window (adaptive/configured network
+    // window or whole small file, with its native tee) and one output block admissible.
     const {networkWindowBytes, smallFileThresholdBytes} = this.windows.policy;
-    const demand = windowScratchBytes(Math.max(networkWindowBytes, smallFileThresholdBytes));
+    const demand = windowScratchBytes(Math.max(window.length, networkWindowBytes, smallFileThresholdBytes));
     const release = this.credits.tryReserveScratch(windowScratchBytes(window.length), demand + BLOCK_BYTES);
     if (!release) {return;}
     const generation = object.state.generation;
+    this.registerWindowBlocks(object, taskKey, window);
+    this.adaptive.recordPrefetch(this.genKey(object), index, window);
     try {
       void this.scheduler.consume(taskKey, async (active, progress) => {
         try {
           await this.prepare(object, active);
           this.check(object); checkSignal(active);
           if (object.state.generation !== generation) {throw new StorageGenerationChanged();}
-          return await this.acquire(object, window.firstBlock, active, window, release, progress);
-        } catch (cause) {release(); throw this.report(object, cause);}
+          return await this.acquire(object, window.firstBlock, active, window, release, progress, taskKey);
+        } catch (cause) {this.unregisterWindowBlocks(object, taskKey, window); release(); throw this.report(object, cause);}
       }, () => {}, {signal, priority: "PREFETCH"}).catch(() => {
         // Physical failures already passed through report; ordinary speculative failures are optional.
       });
-    } catch (cause) {release(); this.report(object, cause);}
+    } catch (cause) {this.unregisterWindowBlocks(object, taskKey, window); release(); this.report(object, cause);}
+  }
+  private genKey(object: BlockObject): string {return `${object.key}:${object.state.generation}`;}
+  private shouldCheckLocal(object: BlockObject, index: number): boolean {
+    return Boolean(this.windows) && this.windows!.hasLocal?.(object, index) !== false;
+  }
+  private findActiveTask(object: BlockObject, index: number): ActiveBlockTask | undefined {
+    const key = this.key(object, index);
+    const active = this.activeBlockTasks.get(key);
+    if (!active) {return undefined;}
+    if (!this.scheduler.has(active.taskKey)) {this.activeBlockTasks.delete(key); return undefined;}
+    return active;
+  }
+  private registerWindowBlocks(object: BlockObject, taskKey: string, window: FetchWindow): void {
+    for (let n = 0; n < window.blockCount; n++) {
+      this.activeBlockTasks.set(this.key(object, window.firstBlock + n), {taskKey, window});
+    }
+  }
+  private unregisterWindowBlocks(object: BlockObject, taskKey?: string, window?: FetchWindow): void {
+    if (!taskKey || !window) {return;}
+    for (let n = 0; n < window.blockCount; n++) {
+      const key = this.key(object, window.firstBlock + n);
+      if (this.activeBlockTasks.get(key)?.taskKey === taskKey) {this.activeBlockTasks.delete(key);}
+    }
+  }
+  private blockUnavailable(object: BlockObject, index: number): boolean {
+    const length = Math.min(BLOCK_BYTES, object.source.sizeBytes - index * BLOCK_BYTES);
+    return this.cache.has(this.key(object, index), length) || Boolean(this.findActiveTask(object, index));
   }
   private cached(object: BlockObject, window: FetchWindow): boolean {
     for (let n = 0; n < window.blockCount; n++) {
@@ -121,7 +177,7 @@ export class BlockPool {
     this.controller.abort(reason); this.scheduler.close(reason);
   }
   close(reason = new ContentIOError("ABORTED")): void {
-    this.stopWork(reason); this.cache.clear();
+    this.stopWork(reason); this.cache.clear(); this.activeBlockTasks.clear(); this.adaptive.clear();
   }
   private async local(object: BlockObject, index: number, offset: number, destination: Uint8Array,
     guard: () => void, options: ReadOptions): Promise<boolean> {
@@ -135,7 +191,7 @@ export class BlockPool {
     } finally {release();}
   }
   private async acquire(object: BlockObject, index: number, signal: AbortSignal, window?: FetchWindow, reserved?: () => void,
-    progress?: ReadProgress): Promise<BufferLease> {
+    progress?: ReadProgress, taskKey?: string): Promise<BufferLease> {
     const generation = object.state.generation, key = this.key(object, index);
     const range = blockRange(object.source, index);
     // The native tee may retain a complete bounded response as well as the
@@ -148,17 +204,32 @@ export class BlockPool {
       this.check(object); checkSignal(signal);
       if (object.state.generation !== generation) {throw new StorageGenerationChanged();}
       if (bytes.byteLength !== (window?.length ?? range.length)) {fail("LENGTH_MISMATCH");}
-      if (window) {
-        for (let n = 0; n < window.blockCount; n++) {this.cache.put(this.key(object, window.firstBlock + n), bytes.subarray(n * BLOCK_BYTES, (n + 1) * BLOCK_BYTES));}
-      } else if (!cached) {this.cache.put(key, bytes);}
+      this.storeAcquiredBlocks(object, key, bytes, window, Boolean(cached));
       return {bytes, release, start: window?.start, origins: cached ? ["MEMORY"] : origins};
     } catch (cause) {
       release(); throw this.report(object, cause);
+    } finally {
+      this.unregisterWindowBlocks(object, taskKey, window);
     }
+  }
+  private storeAcquiredBlocks(object: BlockObject, key: string, bytes: Uint8Array<ArrayBuffer>, window: FetchWindow | undefined, cached: boolean): void {
+    if (window) {
+      for (let n = 0; n < window.blockCount; n++) {
+        this.cache.put(this.key(object, window.firstBlock + n), bytes.subarray(n * BLOCK_BYTES, (n + 1) * BLOCK_BYTES));
+      }
+    } else if (!cached) {this.cache.put(key, bytes);}
   }
   private report(object: BlockObject, cause: unknown): ContentIOError {
     const error = toContentIOError(cause);
-    if (error.scope === "OBJECT") {object.state.revoked = true; this.cache.deletePrefix(`${object.key}:`);}
+    if (error.scope === "OBJECT") {
+      object.state.revoked = true;
+      const prefix = `${object.key}:`;
+      this.cache.deletePrefix(prefix);
+      this.adaptive.deletePrefix(prefix);
+      for (const key of this.activeBlockTasks.keys()) {
+        if (key.startsWith(prefix)) {this.activeBlockTasks.delete(key);}
+      }
+    }
     if (error.scope === "SESSION") {this.close(error);}
     if (error.scope !== "REQUEST" && !this.reported.has(object)) {
       this.reported.add(object); this.failure(object, error);

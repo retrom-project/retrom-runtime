@@ -26,14 +26,15 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH";
   encodings: readonly E[];
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
   verifiedOverlaysOnly?: boolean;
+  defaultEncoding?: E;
   resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
 };
 
@@ -67,7 +68,11 @@ const catSystem2OverlaySpec: OverlayPatchSpec<CatSystem2TextEncoding> = {
   resolveProjectRoot: input => catSystem2ProjectRoot(input.files),
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec];
+const softpalOverlaySpec: OverlayPatchSpec<"sjis" | "gbk" | "utf8"> = {
+  platformId: "softpal", contentKind: "SOFTPAL_PROJECT", coreId: "softpal", manifestKind: "SOFTPAL_RESOURCE_PATCH",
+  encodings: ["sjis", "gbk", "utf8"], defaultEncoding: "sjis", resolveProjectRoot: () => "",
+};
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -156,10 +161,10 @@ function defaultOverlayPatchOptions<E extends string>(
   if (patches.length > 1) {
     configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
   }
-  if (!patches.length) {return {textEncoding: "auto" as E};}
+  if (!patches.length) {return {textEncoding: (spec.defaultEncoding ?? "auto") as E};}
   const patch = patches[0];
   return {
-    textEncoding: (patch.textEncoding ?? "auto") as E,
+    textEncoding: (patch.textEncoding ?? spec.defaultEncoding ?? "auto") as E,
     overlayRoot: patch.optionRoot,
     ...(patch.optionFontPath ? {overlayFontPath: patch.optionFontPath} : {}),
     ...(patch.optionTextCodepagePath ? {textCodepagePath: patch.optionTextCodepagePath} : {}),
@@ -191,6 +196,11 @@ function validateVerifiedOverlaySelection(input: Input, projectRoot: string | un
   }
 }
 
+/** A unique native VN patch shares the same integrity and selection rules. */
+export function defaultNativeVnPatchOptions(input: Input) {
+  return defaultOverlayPatchOptions(softpalOverlaySpec, input);
+}
+
 function resolveSelectedId(
   items: {id: string; label: string; configuration: RuntimeConfiguration}[],
   patches: readonly Patch[],
@@ -215,7 +225,13 @@ function discover(
     if (!match || projectRoot !== undefined && (match[1] ?? "") !== projectRoot) {return [];}
     return [{file, projectRoot: match[1] ?? "", module: match[2]}];
   });
-  if (!manifests.length) {return [];}
+  const roots = projectRoot === undefined ? [...new Set(manifests.map(manifest => manifest.projectRoot))] : [projectRoot];
+  if (!manifests.length) {
+    if (roots.some(root => input.files.some(file => file.logicalKey.startsWith(`${root}.retrom/patches/`)))) {
+      invalid(`${projectRoot ?? ""}.retrom/launches`, "overlay resources require a registered manifest");
+    }
+    return [];
+  }
   if (manifests.length > maximumPatches) {invalid(manifests[0].file.logicalKey, "too many resource patch manifests");}
   manifests.sort((left, right) => utf8Compare(left.file.logicalKey, right.file.logicalKey));
   const files = new Map(input.files.map(file => [file.logicalKey, file]));
@@ -223,6 +239,14 @@ function discover(
   const patches = manifests.map(manifest => parse(input, files, manifest));
   if (new Set(patches.map(patch => patch.overlayRoot)).size !== patches.length) {
     invalid(manifests[0].file.logicalKey, "duplicate overlay roots");
+  }
+  for (const root of roots) {
+    for (const file of input.files) {
+      if (file.logicalKey.startsWith(`${root}.retrom/patches/`) &&
+        !patches.some(patch => file.logicalKey.startsWith(`${patch.overlayRoot}/`))) {
+        invalid(manifests[0].file.logicalKey, "unregistered overlay resource");
+      }
+    }
   }
   return patches;
 }
@@ -245,7 +269,8 @@ function parseCommonOverlay(value: Record<string, unknown>, files: FileIndex, {f
   if (optionRoot.length > 240) {invalid(path, "overlay root exceeds the core option length limit");}
   const resources = factList(value.resources, files, path);
   const resourcePaths = new Set(resources.map(resource => resource.logicalKey));
-  if (!resources.every(resource => resource.logicalKey.startsWith(`${overlayRoot}/`))) {
+  if (!resources.every(resource => resource.logicalKey.startsWith(`${overlayRoot}/`) &&
+    !resource.logicalKey.slice(overlayRoot.length + 1).split("/").some(part => part.toLowerCase() === ".retrom"))) {
     invalid(path, "resources must be inside their overlay root");
   }
   for (const key of files.keys()) {
@@ -283,7 +308,7 @@ function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileI
   const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest);
   if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
   const label = parseOptionalLabel(value.label, manifest.module, path);
-  const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path);
+  const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path, spec.defaultEncoding);
   const optionFontPath = parseOptionalResourcePath(value.fontPath, overlayRoot, manifest.projectRoot, resourcePaths, path, "fontPath");
   if (optionFontPath && !supportsOverlayFontPath(spec.coreId, optionFontPath)) {
     invalid(path, "fontPath has an unsupported font extension");
@@ -307,8 +332,8 @@ function parseOptionalLabel(raw: unknown, module: string, path: string): string 
   return trimmed;
 }
 
-function parseOptionalEncoding(raw: unknown, allowed: readonly string[], path: string): string {
-  if (raw === undefined) {return "auto";}
+function parseOptionalEncoding(raw: unknown, allowed: readonly string[], path: string, fallback = "auto"): string {
+  if (raw === undefined) {return fallback;}
   if (typeof raw !== "string" || !allowed.includes(raw)) {invalid(path, "invalid textEncoding");}
   return raw;
 }
@@ -380,14 +405,14 @@ function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeCo
   result.cores[spec.coreId] ??= {};
   const options = {...result.cores[spec.coreId].options};
   if (patch) {
-    options.textEncoding = patch.textEncoding ?? "auto";
+    options.textEncoding = patch.textEncoding ?? spec.defaultEncoding ?? "auto";
     options.overlayRoot = patch.optionRoot;
     if (patch.optionFontPath) {options.overlayFontPath = patch.optionFontPath;}
     else {delete options.overlayFontPath;}
     if (patch.optionTextCodepagePath) {options.textCodepagePath = patch.optionTextCodepagePath;}
     else {delete options.textCodepagePath;}
   } else {
-    options.textEncoding = "auto";
+    options.textEncoding = spec.defaultEncoding ?? "auto";
     delete options.overlayRoot;
     delete options.overlayFontPath;
     delete options.textCodepagePath;

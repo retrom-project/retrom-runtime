@@ -14,6 +14,9 @@ import {captureGamepadSource} from "../provider/gamepad-filter.js";
 import {RuntimeFailureError} from "../provider/failure.js";
 import {combineSignals} from "../content-io/abort.js";
 import {installKirikiriDialogInput, type KirikiriDialogModule} from "./dialog-input.js";
+import {installCappedCanvasSizer} from "../provider/render-resolution.js";
+import type {RuntimeRenderResolutionV1} from "../provider/module-api.js";
+import {retainDisplayedWebGLFrame} from "./webgl-frames.js";
 
 type KirikiriVlfs = {
   contentAbi: string;
@@ -78,7 +81,7 @@ export async function mountKirikiri2(
   frameWindow: Window,
   restorePayload: Uint8Array | null,
   reportExitRequested: RuntimeExitReporter = () => undefined,
-  contentOptions?: AdapterContentOptions & {signal?: AbortSignal},
+  contentOptions?: AdapterContentOptions & {signal?: AbortSignal; renderResolution?: RuntimeRenderResolutionV1},
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void,
 ): Promise<MountedRuntimeAdapter> {
   if (target.ownerDocument !== frameWindow.document) {throw new Error("KIRIKIRI_RUNTIME_TARGET_INVALID");}
@@ -94,7 +97,7 @@ export async function mountKirikiri2(
   canvas.id = "canvas";
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "KiriKiri game");
-  retainDisplayedWebGLFrame(canvas);
+  const webglFrames = retainDisplayedWebGLFrame(frameWindow, canvas);
   Object.assign(surface.style, {
     alignItems: "center", display: "flex", height: "100%", justifyContent: "center", overflow: "hidden", width: "100%",
   });
@@ -104,7 +107,8 @@ export async function mountKirikiri2(
   surface.dataset.kirikiriRuntimeSurface = "";
   surface.append(canvas);
   target.replaceChildren(surface);
-  const resizeCleanup = sizeCanvas(frameWindow, surface, canvas);
+  const canvasSizer = installCappedCanvasSizer(frameWindow, surface, canvas, contentOptions.renderResolution);
+  const resizeCleanup = canvasSizer.cleanup;
   const focusCanvas = () => {canvas.focus({ preventScroll: true });};
   canvas.addEventListener("pointerdown", focusCanvas, true);
   let gamepadCursor: GamepadCursor | undefined;
@@ -385,11 +389,14 @@ export async function mountKirikiri2(
       return blocker ? {available: false, blocker, save}
         : {available: true, blocker: null, revision: String(overlay.sequence), save};
     },
-    getFrameCount: () => null,
-    pause: () => {gamepadOutputPaused = true; stopGamepadOutput(); return checkpointOperation!.pause();},
-    resume: async () => {await checkpointOperation!.resume(); gamepadOutputPaused = false;},
+    getFrameCount: () => exited ? null : webglFrames.getFrameCount(),
+    pause: async () => {gamepadOutputPaused = true; stopGamepadOutput(); await checkpointOperation!.pause(); canvasSizer.setPaused(true);},
+    resume: async () => {canvasSizer.setPaused(false); await checkpointOperation!.resume(); gamepadOutputPaused = false;},
     screenshot: () => stableCanvasScreenshot(frameWindow, canvas, activeModule,
       () => !checkpointOperation!.isPaused && !normalExitRequested && !failed && !exited),
+    setRenderResolution: async mode => {
+      if (!exited && !failed) {canvasSizer.setResolution(mode);}
+    },
     setVolume: null,
   };
 }
@@ -449,46 +456,6 @@ function requireBrowserFeatures(frameWindow: Window) {
     typeof wasm.Suspending !== "function" || typeof wasm.promising !== "function") {
     throw new Error("KIRIKIRI_RUNTIME_UNAVAILABLE");
   }
-}
-
-function sizeCanvas(frameWindow: Window, surface: HTMLElement, canvas: HTMLCanvasElement) {
-  const resize = () => {
-    const ratio = frameWindow.devicePixelRatio || 1;
-    const width = Math.max(1, Math.round((surface.clientWidth || frameWindow.innerWidth || 1280) * ratio));
-    const height = Math.max(1, Math.round((surface.clientHeight || frameWindow.innerHeight || 720) * ratio));
-    // Assigning an unchanged dimension clears the WebGL drawing buffer. The
-    // core observes backing dimensions through its existing frame-size bridge.
-    if (canvas.width !== width) {canvas.width = width;}
-    if (canvas.height !== height) {canvas.height = height;}
-  };
-  const observerType = (frameWindow as Window & typeof globalThis).ResizeObserver;
-  const observer = observerType ? new observerType(resize) : undefined;
-  observer?.observe(surface);
-  frameWindow.addEventListener("resize", resize);
-  let density: MediaQueryList | undefined;
-  const watchDensity = () => {
-    density?.removeEventListener("change", densityChanged);
-    density = frameWindow.matchMedia?.(`(resolution: ${frameWindow.devicePixelRatio || 1}dppx)`);
-    density?.addEventListener("change", densityChanged, {once: true});
-  };
-  const densityChanged = () => {resize(); watchDensity();};
-  watchDensity();
-  resize();
-  return () => {
-    observer?.disconnect();
-    frameWindow.removeEventListener("resize", resize);
-    density?.removeEventListener("change", densityChanged);
-  };
-}
-
-function retainDisplayedWebGLFrame(canvas: HTMLCanvasElement) {
-  const original = canvas.getContext.bind(canvas);
-  canvas.getContext = ((kind: string, attributes?: unknown) => {
-    if (["webgl", "webgl2", "experimental-webgl"].includes(kind)) {
-      return original(kind as "webgl", { ...(attributes as object ?? {}), preserveDrawingBuffer: true });
-    }
-    return original(kind as "2d", attributes as CanvasRenderingContext2DSettings);
-  }) as typeof canvas.getContext;
 }
 
 async function loadClassicScript(document: Document, source: string) {

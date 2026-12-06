@@ -207,7 +207,9 @@ function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclar
 
 function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDeclaration,
   options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
-  if (target.id === "bgi") {
+  if (target.id === "softpal") {
+    validateOverlayPathOptions("softpal", "", options, files);
+  } else if (target.id === "bgi") {
     if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
@@ -345,9 +347,8 @@ function includeProjectFile(
   activeOverlay: string | null,
 ): boolean {
   if (logicalKey.startsWith(root)) {
-    if (content.kind !== "SHIINA_PROJECT" && content.kind !== "CATSYSTEM2_PROJECT") {return true;}
     const rel = logicalKey.slice(root.length);
-    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay);
+    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length));
   }
   return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
     rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;

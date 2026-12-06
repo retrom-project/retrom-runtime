@@ -1,0 +1,164 @@
+// @vitest-environment node
+import {afterEach, expect, it, vi} from "vitest";
+import {abortable} from "./abort.js";
+import {BlockPool, type BlockObject, type WindowSource} from "./block-pool.js";
+import {DEFAULT_FETCH_POLICY, MAX_FETCH_BYTES} from "./fetch-policy.js";
+import {RangeReader} from "./range-reader.js";
+import {BLOCK_BYTES as B} from "./source.js";
+
+const pools: BlockPool[] = [];
+const tick = async () => {for (let i = 0; i < 40; i++) {await Promise.resolve();}};
+const generated: WindowSource["load"] = async (_object, window) =>
+  Uint8Array.from({length: window.length}, (_, i) => (Math.floor((window.start + i) / B) + 1) & 0xff);
+
+function setup(loadWindow: WindowSource["load"] = generated, size = 40 * B, windowBytes = B,
+  hasLocal?: WindowSource["hasLocal"], localFn?: WindowSource["local"]) {
+  const object: BlockObject = {
+    key: "game",
+    state: {generation: "one", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: "a".repeat(64)},
+      sizeBytes: size,
+      url: "https://example.test/game",
+      purpose: "GAME",
+      transport: "RANGE_REQUIRED",
+      etagPolicy: "EXPECTED_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const load = vi.fn(loadWindow), local = vi.fn(localFn ?? (async () => null)), failure = vi.fn();
+  const pool = new BlockPool(0, undefined, failure, undefined,
+    {policy: {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: B, networkWindowBytes: windowBytes}, hasLocal, local, load});
+  pools.push(pool);
+  return {object, pool, load, local, failure, reader: new RangeReader("one", object, pool)};
+}
+
+afterEach(async () => {
+  for (const pool of pools.splice(0)) {
+    pool.close(); await tick();
+    expect(pool.stats).toMatchObject({active: 0, queued: 0, pending: 0, waiters: 0, temporaryBytes: 0});
+  }
+});
+
+it("keeps scattered random probes bounded to the configured 256 KiB window", async () => {
+  const {reader, load} = setup();
+  for (const block of [0, 10, 25, 5, 32]) {
+    const out = new Uint8Array(64);
+    await reader.readInto(block * B, out);
+    expect(out[0]).toBe((block + 1) & 0xff);
+  }
+  await tick();
+  expect(load.mock.calls.map(([, w]) => w.length)).toEqual([B, B, B, B, B]);
+});
+
+it("expands contiguous sequential reads from 256 KiB up to 2 MiB without overlapping blocks", async () => {
+  const {reader, load} = setup(undefined, 32 * B, B);
+  const bytes = new Uint8Array(24 * B);
+  await reader.readInto(0, bytes);
+  await tick();
+  for (let b = 0; b < 24; b++) {
+    expect(bytes[b * B]).toBe(b + 1);
+  }
+  const lengths = load.mock.calls.map(([, w]) => w.length);
+  expect(lengths.slice(0, 3)).toEqual([B, B, B]);
+  expect(lengths).toContain(2 * B);
+  expect(lengths).toContain(4 * B);
+  expect(lengths).toContain(MAX_FETCH_BYTES);
+  expect(load.mock.calls.length).toBeLessThanOrEqual(10);
+  // Every fetched block across all windows is disjoint (zero duplicate block fetches).
+  const seen = new Set<number>();
+  for (const [, w] of load.mock.calls) {
+    for (let n = 0; n < w.blockCount; n++) {
+      expect(seen.has(w.firstBlock + n)).toBe(false);
+      seen.add(w.firstBlock + n);
+    }
+  }
+});
+
+it("coalesces concurrent sequential block reads into expanded in-flight windows without duplicate fetches", async () => {
+  const gates = new Map<number, () => void>();
+  const {reader, load} = setup(async (object, window, signal) => {
+    await abortable(new Promise<void>(resolve => {gates.set(window.firstBlock, resolve);}), signal);
+    return generated(object, window, signal);
+  }, 32 * B, B);
+  // Issue 10 concurrent block reads (like VLFS pipelining a large PSB read).
+  const outputs = Array.from({length: 10}, () => new Uint8Array(B));
+  const reads = outputs.map((buf, i) => reader.readInto(i * B, buf));
+  await tick();
+  // Drain all physical window gates as they appear.
+  for (let round = 0; round < 10; round++) {
+    for (const [start, release] of [...gates]) {
+      gates.delete(start);
+      release();
+    }
+    await tick();
+  }
+  await Promise.all(reads);
+  for (let i = 0; i < 10; i++) {
+    expect(outputs[i]![0]).toBe(i + 1);
+  }
+  // 10 blocks should be satisfied in far fewer than 10 physical windows and with zero duplicate blocks.
+  expect(load.mock.calls.length).toBeLessThanOrEqual(7);
+  expect(load.mock.calls.some(([, w]) => w.length >= 4 * B)).toBe(true);
+  const seen = new Set<number>();
+  for (const [, w] of load.mock.calls) {
+    for (let n = 0; n < w.blockCount; n++) {
+      expect(seen.has(w.firstBlock + n)).toBe(false);
+      seen.add(w.firstBlock + n);
+    }
+  }
+});
+
+it("preserves sequential expansion when interleaved with scattered reads on the same archive object", async () => {
+  const {reader, load} = setup(undefined, 64 * B, B);
+  // Warm up a sequential stream starting at block 0 up to 2 MiB windows.
+  await reader.readInto(0, new Uint8Array(10 * B));
+  await tick();
+  const beforeCalls = load.mock.calls.length;
+  // Interleave scattered voice/script probes far away inside the same ZIP object.
+  await reader.readInto(50 * B, new Uint8Array(128));
+  await reader.readInto(58 * B, new Uint8Array(128));
+  await tick();
+  const probeCalls = load.mock.calls.slice(beforeCalls);
+  expect(probeCalls.map(([, w]) => w.length)).toEqual([B, B]);
+  // Continuing the primary sequential stream keeps using 2 MiB windows rather than resetting to 256 KiB.
+  const beforeResume = load.mock.calls.length;
+  await reader.readInto(10 * B, new Uint8Array(16 * B));
+  await tick();
+  const resumeLengths = load.mock.calls.slice(beforeResume).map(([, w]) => w.length);
+  expect(resumeLengths.length).toBeGreaterThan(0);
+  expect(resumeLengths.every(len => len === MAX_FETCH_BYTES)).toBe(true);
+});
+
+it("skips async local probes when hasLocal synchronously reports a cold miss", async () => {
+  const persisted = new Uint8Array(B).fill(0x5a);
+  const known = new Set<number>([2]);
+  const {reader, load, local} = setup(undefined, 8 * B, B,
+    (_object, index) => known.has(index),
+    async (_object, index) => (known.has(index) ? persisted : null));
+  const cold = new Uint8Array(64);
+  await reader.readInto(0, cold);
+  expect(cold[0]).toBe(1);
+  expect(local).not.toHaveBeenCalled();
+  expect(load).toHaveBeenCalledTimes(1);
+
+  const warm = new Uint8Array(64);
+  await reader.readInto(2 * B, warm);
+  expect(warm[0]).toBe(0x5a);
+  expect(local).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledTimes(1);
+});
+
+it("does not falsely expand concurrent strided window reads when intermediate blocks were not demanded", async () => {
+  const {object, pool, load} = setup(undefined, 32 * B, 3 * B);
+  const readers = Array.from({length: 8}, (_, i) => new RangeReader(`r${i}`, object, pool));
+  await Promise.all(readers.map(async (r, index) => {
+    const offset = (index % 4) * 3 * B + (index >= 4 ? B : 0);
+    const out = new Uint8Array(B + 17);
+    await r.readInto(offset, out);
+    expect(out[0]).toBe((Math.floor(offset / B) + 1) & 0xff);
+  }));
+  await tick();
+  const ranges = load.mock.calls.map(([, w]) => `${w.firstBlock}-${w.firstBlock + w.blockCount}`);
+  expect(ranges.filter(r => r !== "12-15").sort()).toEqual(["0-3", "3-6", "6-9", "9-12"]);
+});

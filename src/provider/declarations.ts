@@ -65,6 +65,7 @@ export type FrameMode =
   | "ISOLATED_ORIGIN_RESOURCE";
 
 export type VideoMode = "original" | "pixel" | "smooth" | "sharp-bilinear" | "adaptive-sharpen";
+export type RenderResolution = "auto" | "720p" | "1080p" | "1440p" | "native";
 
 export type ProviderCapabilities = {
   pause: boolean;
@@ -116,6 +117,7 @@ export type TargetDeclaration = {
   /** Runtime-owned input policy, consumed through getInputCapabilities(). */
   hostKeyboardShortcuts: readonly ("PAUSE" | "MENU")[];
   videoModes: readonly VideoMode[];
+  renderResolutions?: readonly RenderResolution[];
   inputs: readonly TargetInputDeclaration[];
   contentIO: Readonly<Record<string, ContentInputPolicyV1>>;
   contentMembers?: Readonly<Record<string, Readonly<Record<string, ManagedInputPolicyV1>>>>;

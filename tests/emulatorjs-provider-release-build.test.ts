@@ -10,6 +10,7 @@ import {projectProviderManifest} from "../src/provider/manifest.js";
 import {emulatorJsProviderDefinition} from "../src/providers/emulatorjs/catalog.js";
 import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.js";
 import {buildEmulatorJsProviderBundle} from "../scripts/provider-release-build.mjs";
+import {loadComponentProfiles} from "../scripts/component-profiles.mjs";
 import {developmentForkFiles} from "../scripts/emulatorjs-development-forks.mjs";
 import type {DevelopmentFork} from "../scripts/emulatorjs-development-forks.mjs";
 import type {ForkRelease} from "../scripts/emulatorjs-fork-releases.mjs";
@@ -70,6 +71,8 @@ describe("EmulatorJS Provider release build", () => {
         }),
       };
       const result = await buildEmulatorJsProviderBundle({
+        componentProfileBytes: await loadComponentProfiles({repositoryRoot: process.cwd(),
+          providerId: "emulatorjs", pfbCandidate: true}),
         allowDevelopmentForks: true, definition,
         entryPoint: join(process.cwd(), "src/providers/emulatorjs/module.ts"), manifest,
         outputRoot: join(root, "output"), sourceCatalog: {...sourceCatalog, overrides: []}, sourceRoot,

@@ -100,13 +100,20 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "wasm4", "webmsx", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((input: {id: string}) => input.id)).toEqual(["softpal"]);
-    expect(sources.developmentInputs.every(validCoreDevelopmentInput)).toBe(true);
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).toThrow();
+    expect(sources.developmentInputs).toEqual([]);
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const unpublished = {id: "unreleased_fixture", repository: "https://github.com/retrom-project/test-core",
+      upstreamCommit: "b".repeat(40), adapterAbi: "fixture-host-v1", assets: [
+        {filename: "core.wasm", output: "runtime/unreleased_fixture/core.wasm", maxSizeBytes: 1024},
+        {filename: "LICENSE", output: "licenses/unreleased_fixture/LICENSE", maxSizeBytes: 1024},
+      ]};
+    expect(validCoreDevelopmentInput(unpublished)).toBe(true);
+    expect(() => assertFormalCoreSources({...sources, developmentInputs: [unpublished]}, {}, "v1.0.0"))
+      .toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
     const cmvs = sources.upstreamReleases.find((release: {id: string}) => release.id === "cmvs");
     expect(cmvs).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/cmvs-rs",

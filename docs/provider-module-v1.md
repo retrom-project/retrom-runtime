@@ -367,3 +367,16 @@ its repeated keydown events are consumed without another Host action, so holding
 leak presses to the game. Consumed presses and their releases do not reach the game. `setInputFilter` suppression and null policy
 remove listeners, and exit tears them down. Native settings panels retain their own keyboard navigation.
 Hosts disable the policy while their overlays own input and restore it after closing the overlay.
+
+## Render resolution
+
+Targets whose canvas backing resolution tracks viewport and device pixel ratio may declare an optional sorted
+`capabilities.renderResolutions` list from `"auto"`, `"720p"`, `"1080p"`, `"1440p"` and `"native"`. Omitting the
+field keeps fixed-resolution cores free of extra controls.
+
+`RuntimeHostV1.renderResolution` passes the Host's per-core initial preference before mount; omitted defaults to
+`"auto"`. `PlayerRuntimeV1.setRenderResolution(mode)` hot-switches the active pixel budget while `RUNNING` or
+`PAUSED` and rejects undeclared values with `PLAYER_RUNTIME_CAPABILITY_UNSUPPORTED`. Default `"auto"` caps
+responsive cores such as KiriKiri2 to a 1080p pixel budget (never upscaling smaller viewports), `"720p"`/`"1080p"`/
+`"1440p"` cap to their respective pixel budgets while preserving aspect ratio, and `"native"` tracks the display
+DPR up to a 4K ceiling (`3840×2160`, max edge `4096`). Hosts persist the user's choice per `coreId`.

@@ -55,6 +55,7 @@ export type TargetMountContext = {
   touchGamepadEnabled?: boolean;
   storageOwner?: string;
   touchStickMode?: import("../../provider/module-api.js").RuntimeTouchStickModeV1;
+  renderResolution?: import("../../provider/module-api.js").RuntimeRenderResolutionV1;
   startup?: import("../../provider/startup.js").StartupTasks;
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void;
   requestStartupInteraction?: (interaction: import("../../provider/module-api.js").RuntimeStartupInteractionV1) => Promise<string>;
@@ -114,7 +115,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       {...contentOptions(context), signal: context.signal, onFailure: reportFailure});
   case "KIRIKIRI2_WEB":
     return mountKirikiri2(parameters.kirikiri(envelope), target, frameWindow, restorePayload, reportExitRequested,
-      contentOptions(context), input.registerStartupSession);
+      {...contentOptions(context), renderResolution: context.renderResolution}, input.registerStartupSession);
   case "BUTTERSCOTCH_WEB":
     return mountButterscotch(parameters.butterscotch(envelope), target, frameWindow, restorePayload,
       reportProgress, reportExitRequested, {...contentOptions(context), signal: context.signal});

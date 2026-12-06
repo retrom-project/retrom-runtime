@@ -4,7 +4,7 @@ import type {
   RuntimeCheckpoint,
   RuntimeLoadProgress,
 } from "./contract.js";
-import type {RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeTouchGamepadV1, RuntimeTouchStickV1} from "./provider/module-api.js";
+import type {RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeRenderResolutionV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeTouchGamepadV1, RuntimeTouchStickV1} from "./provider/module-api.js";
 import type {TouchGamepadLayoutOptions} from "./provider/touch-gamepad-layout.js";
 
 import type {GamepadCursor} from "./provider/gamepad-cursor.js";
@@ -35,6 +35,7 @@ export type MountedRuntimeAdapter = {
   resume(): Promise<void>;
   screenshot(): Promise<Blob>;
   setVideoMode?: (mode: RuntimeVideoModeV1) => Promise<void>;
+  setRenderResolution?: (mode: RuntimeRenderResolutionV1) => Promise<void>;
   setVolume: ((value: number) => void) | null;
 };
 

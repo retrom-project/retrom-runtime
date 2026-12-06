@@ -33,6 +33,7 @@ export class ContentSessionService {
     this.address = {sessionId: boot.sessionId, channelId: boot.managementChannelId, epoch: 1};
     this.pool = new BlockPool(boot.l1BudgetBytes, (object, index, signal) => this.store.read(object, index, signal),
       (object, error) => this.revoke(object, error), (object, signal) => this.store.prepare(object, signal), {policy: boot.fetchPolicy,
+        hasLocal: (object, index) => this.store.mayHaveLocal(object, index),
         local: (object, index, signal) => this.store.local(object, index, signal ?? new AbortController().signal),
         load: (object, window, signal, origins, progress) => this.windowLoader.load(object, window, signal, origins, progress)});
     this.store = new ContentStoreManager(boot.storageOrigin, this.pool.credits, (backend) => {

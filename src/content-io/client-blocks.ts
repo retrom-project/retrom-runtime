@@ -13,7 +13,7 @@ export class ClientBlocks {
   readonly cache = new ByteLRU(2 * 1024 * 1024);
   private readonly scheduler = new BlockScheduler<Reply>(({message, rpc, release}) => {
     try {if (!rpc.stats.closed) {rpc.send({...base(rpc.address, 0), type: "READ_ACK", ackRequestId: message.requestId});}} finally {release();}
-  });
+  }, 10);
   private readonly identities = new WeakMap<BlockObject, string>();
   private closed: ContentIOError | undefined;
   constructor(private readonly channel: (object: BlockObject, signal?: AbortSignal) => Promise<{fileId: string; rpc: PortRPC; release: () => void}>) {}

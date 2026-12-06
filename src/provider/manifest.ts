@@ -31,6 +31,7 @@ export function projectProviderManifest(definition: ProviderDefinition) {
         inputFilter: target.inputFilter,
         nativeSettings: target.nativeSettings,
         pause: adapter.capabilities.pause,
+        ...(target.renderResolutions?.length ? {renderResolutions: sorted(target.renderResolutions)} : {}),
         requiresThreads: target.requiresThreads,
         screenshot: adapter.capabilities.screenshot,
         standardGamepad: adapter.capabilities.standardGamepad,

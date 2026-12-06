@@ -15,8 +15,9 @@ import type {RuntimeCheckpoint} from "../../contract.js";
 import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1, RuntimeCheckpointV1, RuntimeCheckpointRequestV1, RuntimeFinalSnapshotV1, RuntimeNativeSaveCapabilitiesV1,
   RuntimeEventV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
-  RuntimeStateV1, RuntimeVideoModeV1,
+  RuntimeRenderResolutionV1, RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
+import {resolveRenderResolutionMode} from "../../provider/render-resolution.js";
 import {PlayerRuntimeError} from "../../provider/errors.js";
 import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
@@ -110,6 +111,9 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
         touchGamepadEnabled: this.host.touchGamepadEnabled ?? true,
         storageOwner: this.host.storageOwner,
         touchStickMode: this.touchStickMode,
+        renderResolution: this.envelope.runtime.capabilities.renderResolutions?.length
+          ? resolveRenderResolutionMode(this.envelope.runtime.capabilities.renderResolutions, this.host.renderResolution)
+          : undefined,
         signal: this.host.signal,
         reportFailure: (error) => {void this.fail(error);},
         frame: frame?.element,
@@ -323,6 +327,16 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
         await adapter.setVideoMode(mode);
         this.assertActive();
       }
+    });
+  }
+
+  setRenderResolution(mode: RuntimeRenderResolutionV1) {
+    return this.enqueue(async () => {
+      if (!this.envelope.runtime.capabilities.renderResolutions?.includes(mode)) {throw capabilityError();}
+      const adapter = this.requireAdapter();
+      if (!adapter.setRenderResolution) {throw capabilityError();}
+      await adapter.setRenderResolution(mode);
+      this.assertActive();
     });
   }
 

@@ -277,6 +277,12 @@ export class ContentStoreManager {
   }
   countNetwork(bytes: number): void {this.networkBytes += bytes;}
   persistent(object: BlockObject): PersistentBacking | undefined {return this.degraded ? undefined : this.bindings.get(object.key)?.backing;}
+  /** Synchronous pre-check that avoids async cache lookups and credit waits on cold misses. */
+  mayHaveLocal(object: BlockObject, index: number): boolean {
+    const backing = this.persistent(object);
+    if (backing?.hasKnownBlock(index)) {return true;}
+    return (this.retired.get(object.key)?.length ?? 0) > 0;
+  }
   async local(object: BlockObject, index: number, signal: AbortSignal, allowStaged = false): Promise<Uint8Array<ArrayBuffer> | null> {
     const backing = this.persistent(object);
     const bytes = backing ? await this.optional((active) => backing.read(index, active, allowStaged), signal,backing.resources.data.backend,"CACHE_READ") : null;

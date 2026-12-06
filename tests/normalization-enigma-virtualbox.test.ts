@@ -44,6 +44,26 @@ it("materializes an explicitly configured external layout-3 package beside the e
   expect(await read(request, "game/run.exe")).toEqual(exe);
 });
 
+it("reads full-mask PE32 configuration and indexed 64KiB aPLib payload blocks", async () => {
+  const payload = Buffer.from("translated byte stream\n".repeat(7000));
+  const exe = virtualBoxExecutable(["patch.dat"], virtualBoxPackage([
+    {path: "scene/opening.cst", data: payload, compressed: true},
+  ]), {fullMasks: true}).bytes;
+  const request = await input({"run.exe": exe});
+  const result = await runNormalization(request, normalizers);
+  expect(result.files.map(file => file.logicalKey)).toContain("scene/opening.cst");
+  expect(await read(request, "scene/opening.cst")).toEqual(payload);
+  expect(await read(request, "run.exe")).toEqual(exe);
+});
+
+it("rejects malformed indexed aPLib offsets rather than copying compressed bytes", async () => {
+  const pack = virtualBoxPackage([{path: "scene/a.cst", data: Buffer.alloc(70000, 7), compressed: true}]);
+  const metadata = pack.readUInt32LE(64), payload = 68 + metadata;
+  pack.writeBigUInt64LE(0n, payload);
+  const exe = virtualBoxExecutable([], pack).bytes;
+  await expect(runNormalization(await input({"run.exe": exe}), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_INVALID");
+});
+
 it("keeps the newest package first and the first same-name record inside a package", async () => {
   const exe = virtualBoxExecutable(["*.dat"], virtualBoxPackage([{path: "data/a.ks", data: Buffer.from("internal")}], {timestamp: 1})).bytes;
   const older = virtualBoxPackage([{path: "data/a.ks", data: Buffer.from("older")}, {path: "data/b.ks", data: Buffer.from("older b")}], {timestamp: 2});

@@ -1,7 +1,7 @@
 {
   "authorityPath": "api/runtime-provider/v1",
   "authorityRepository": "https://github.com/retrom-project/retrom",
-  "contractSha256": "094e09f489a639db5068cd8065aed760869cb66fa7e6a66c195b152606b300a4",
+  "contractSha256": "5a38f2185bb3cdeb3abc46571e7643d048d54717b8167c10cb602ea32b922912",
   "contractVersion": "runtime-provider-v1",
   "files": [
     {
@@ -26,11 +26,11 @@
     },
     {
       "path": "api/runtime-provider/v1/provider-module-v1.d.ts",
-      "sha256": "47e1a0bf8b413a123ada6ec4c2874068518999368144fd1a84b845986dd82f7b"
+      "sha256": "8aa4f94a7594ae151d759ab5ea5ed29bc2f3a05a66cbcbcbeb34cbf88d6c004f"
     },
     {
       "path": "api/runtime-provider/v1/runtime-resource.schema.json",
-      "sha256": "24d4a77ba4d014c255aed67357294c3db5dd55cbf2b64db59bb05c06e301ddfb"
+      "sha256": "3ef77e47886bcf7457544850f09ede41368b3d943afc5b03d4f02225fad29b1a"
     },
     {
       "path": "api/runtime-provider/v1/fixtures/invalid/checkpoint-missing-read-formats.json",
@@ -61,6 +61,10 @@
       "sha256": "d1879802b38b43af5cf894d1f37808cb47cff36084a44104b27b4519d5527062"
     },
     {
+      "path": "api/runtime-provider/v1/fixtures/invalid/projected-file-tree-digest.json",
+      "sha256": "1b97aabcf922f8d4635b95ac1c4caa5945820fe1fb90e27254247ff925ea3bf3"
+    },
+    {
       "path": "api/runtime-provider/v1/fixtures/invalid/unknown-top-level.json",
       "sha256": "9e23d73b47026401ef3e2db5addb0ae10a81935cad241c960cf9f0fd636d2d2a"
     },
@@ -83,6 +87,10 @@
     {
       "path": "api/runtime-provider/v1/fixtures/valid/isolated-web.json",
       "sha256": "7077ea5e48c0e3a305e543d7ab95ae5c8b012eb49f33a3d906aaaa06c08a1905"
+    },
+    {
+      "path": "api/runtime-provider/v1/fixtures/valid/projected-file-tree.json",
+      "sha256": "3031b17c10978f2347cf312c70b9724fb1e64007fb69d106531e3fb532021d73"
     },
     {
       "path": "api/runtime-provider/v1/fixtures/invalid/bridge-outside-provider.json",

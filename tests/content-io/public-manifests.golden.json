@@ -9139,6 +9139,7 @@
           "assets/catsystem2_web/src/native/particle-projection.mjs",
           "assets/catsystem2_web/src/native/particle-textures.mjs",
           "assets/catsystem2_web/src/native/particles.mjs",
+          "assets/catsystem2_web/src/native/pe-instructions.mjs",
           "assets/catsystem2_web/src/native/persistence.mjs",
           "assets/catsystem2_web/src/native/plane-input-geometry.mjs",
           "assets/catsystem2_web/src/native/plane-model-command.mjs",
@@ -9343,6 +9344,7 @@
           "assets/catsystem2_web/src/render/stage.mjs",
           "assets/catsystem2_web/src/render/surfaces.mjs",
           "assets/catsystem2_web/src/render/transition.mjs",
+          "assets/catsystem2_web/src/resource-overlays.mjs",
           "assets/catsystem2_web/src/saves.mjs",
           "assets/catsystem2_web/src/scene.mjs",
           "assets/catsystem2_web/src/stage.mjs",
@@ -9393,10 +9395,41 @@
           }
         ],
         "targetOptionsSchema": {
-          "type": "object",
           "additionalProperties": false,
+          "properties": {
+            "enginePath": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            },
+            "overlayFontPath": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            },
+            "overlayRoot": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            },
+            "textCodepagePath": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            },
+            "textEncoding": {
+              "enum": [
+                "auto",
+                "big5",
+                "cp932",
+                "gbk",
+                "utf8"
+              ],
+              "type": "string"
+            }
+          },
           "required": [],
-          "properties": {}
+          "type": "object"
         }
       },
       {

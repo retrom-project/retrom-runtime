@@ -80,6 +80,11 @@ async function multiEntryFixture(overrides: Record<string, unknown> = {}) {
 }
 
 describe("BGI resource-patch launch schemes (KiriKiri-aligned)", () => {
+  it("keeps CatSystem2 text codepage fields outside the BGI manifest contract", async () => {
+    const f = await multiEntryFixture({textCodepagePath: ".retrom/patches/chs/font.otf"});
+    await expect(configureHostInput({platformId: "bgi", coreIds: ["ethornell"], files: f.files, locators: f.locators})
+      .then(configureRuntime)).rejects.toThrow("RUNTIME_PATCH_MANIFEST_INVALID");
+  });
   it("auto-selects a single BGI patch on import, projects Original + Patched schemes, and prepares both", async () => {
     const f = await multiEntryFixture();
     const configured = configureRuntime(await configureHostInput({

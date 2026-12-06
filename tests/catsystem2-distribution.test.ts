@@ -7,6 +7,9 @@ import {afterEach, expect, it} from "vitest";
 import distribution from "../src/catsystem2/distribution.json" with {type: "json"};
 import sources from "../provider-sources.json" with {type: "json"};
 import {catsystem2Target} from "../src/providers/retrom-runtime/catsystem2-declaration.js";
+import {retromRuntimeProviderDefinition} from "../src/providers/retrom-runtime/catalog.js";
+import {projectProviderManifest} from "../src/provider/manifest.js";
+import {validateProviderManifest} from "../src/provider/contract.js";
 import {stageCoreDevelopmentInput} from "../scripts/core-development-input.mjs";
 import {originalCoreDevelopmentSource} from "../scripts/original-core-release.mjs";
 import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
@@ -28,6 +31,21 @@ it("declares the encoded bitmap dependency in both derived CatSystem2 target ass
   expect(catsystem2Target.coreAssetPaths).toEqual(coreAssets);
   expect(catsystem2Target.assetPaths).toContain(asset);
   expect(catsystem2Target.coreAssetPaths).toContain(asset);
+});
+
+it("declares overlay mounting and bounded PE instruction parsing in the runtime distribution", () => {
+  for (const path of ["src/resource-overlays.mjs", "src/native/pe-instructions.mjs"]) {
+    expect(distribution.browser).toContain(path);
+    expect(catsystem2Target.assetPaths).toContain(`assets/catsystem2_web/${path}`);
+    expect(catsystem2Target.coreAssetPaths).toContain(`assets/catsystem2_web/${path}`);
+  }
+});
+
+it("projects CatSystem2 patch options into a manifest accepted by the strict Provider validator", () => {
+  const manifest = projectProviderManifest(retromRuntimeProviderDefinition);
+  expect(validateProviderManifest(manifest)).toBe(manifest);
+  const target = manifest.targets.find(target => target.id === "catsystem2")!;
+  expect(target.targetOptionsSchema.properties.textEncoding).toEqual({type: "string", enum: ["auto", "big5", "cp932", "gbk", "utf8"]});
 });
 
 async function fixture(change?: "missing" | "extra" | "digest") {

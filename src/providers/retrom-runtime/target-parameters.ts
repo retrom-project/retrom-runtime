@@ -10,6 +10,7 @@ import scummvmLayout from "../../scummvm/core-layout.json" with {type: "json"};
 import {officialRtp} from "../../runtime/rpg-rtp.js";
 import type {ScummvmParameters} from "../../scummvm/parameters.js";
 import type {PlayParameters} from "../../play/core.js";
+import {catSystem2SaveIdentity, catSystem2TextEncodings, type CatSystem2TextEncoding} from "../../catsystem2/options.js";
 
 export function play(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): PlayParameters {
   const game = resource(envelope, "game", "SEEKABLE_BLOB");
@@ -348,8 +349,17 @@ export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): i
   if (!storageOwner) {throw new Error("PROVIDER_HOST_INVALID");}
   const game = resource(envelope, "game", "FILE_TREE");
   if (game.contentDigest !== envelope.runtime.romHash) {invalidRequest();}
+  const overlay = optionalOverlayParameters(envelope);
+  const textEncoding = envelope.targetOptions.textEncoding ?? "auto", enginePath = envelope.targetOptions.enginePath;
+  const textCodepagePath = envelope.targetOptions.textCodepagePath;
+  if (typeof textEncoding !== "string" || !(catSystem2TextEncodings as readonly string[]).includes(textEncoding) ||
+    enginePath !== undefined && typeof enginePath !== "string" || textCodepagePath !== undefined && typeof textCodepagePath !== "string" ||
+    !game.indexDigest || !/^[a-f0-9]{64}$/u.test(game.indexDigest)) {invalidRequest();}
   return {indexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, "catsystem2_web"),
-    storageNamespace: `${storageOwner}:${envelope.session.purpose}:${game.contentDigest}`};
+    indexDigest: game.indexDigest, ...overlay, textEncoding: textEncoding as CatSystem2TextEncoding,
+    ...(enginePath !== undefined ? {enginePath} : {}),
+    ...(textCodepagePath !== undefined ? {textCodepagePath} : {}),
+    storageNamespace: `${storageOwner}:${envelope.session.purpose}:${catSystem2SaveIdentity(game.contentDigest, overlay.overlayRoot)}`};
 }
 
 function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core.js").MameParameters, {arcade: true}> {

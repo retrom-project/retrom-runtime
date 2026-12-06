@@ -10,8 +10,10 @@ import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSyst
 import {installCatSystem2Input} from "./input.js";
 import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
 import {catSystem2NativeSaves} from "./native-saves.js";
+import {catSystem2SaveIdentity, type CatSystem2TextEncoding} from "./options.js";
 
-export type CatSystem2Parameters = {indexURL: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string};
+export type CatSystem2Parameters = {indexURL: string; indexDigest: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string;
+  overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string; textEncoding?: CatSystem2TextEncoding};
 type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
 const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => new (win as Window & {AudioContext: typeof AudioContext}).AudioContext()};
 
@@ -23,7 +25,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
   const project = new CatSystem2Content(content);
   const {surface, canvas, video, fit} = createSurface(frameWindow.document);
   const frameCapture = createFrameCapture(frameWindow.document, canvas, () => frameWindow.performance.now());
-  const saves = catSystem2NativeSaves(parameters.contentDigest, restore, saveSignal, {
+  const saves = catSystem2NativeSaves(catSystem2SaveIdentity(parameters.contentDigest, parameters.overlayRoot), restore, saveSignal, {
     isBlankFrame: frameCapture.isBlankFrame,
     captureScreenshot: frameCapture.captureNonBlank,
   });
@@ -104,7 +106,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     return result;
   };
   try {
-    const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.contentDigest)]);
+    const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.indexDigest)]);
     core = modules;
     if (content.contentSession.preloaded) {
       const prepare = core.prepareBrowserModules;
@@ -123,7 +125,9 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
         originals.set(range, file);
         return [path, range];
       }));
-    const game = new core.GameFiles(mounted, {identity: parameters.contentDigest, convertedMovie: mountedMovieSource(originals, prepared)});
+    const game = new core.GameFiles(mounted, {identity: parameters.contentDigest, convertedMovie: mountedMovieSource(originals, prepared),
+      overlayRoots: parameters.overlayRoot ? [parameters.overlayRoot] : [],
+      overlayFontPath: parameters.overlayFontPath, textCodepagePath: parameters.textCodepagePath, enginePath: parameters.enginePath});
     await game.open();
     content.signal?.throwIfAborted();
     target.append(surface);
@@ -133,6 +137,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
+      textEncoding: parameters.textEncoding,
       frameSource: {now: () => frameWindow.performance.now()},
       reclaimStorage: ({targetBytes}) => reclaimContentCache({targetBytes, signal: saveSignal}),
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});

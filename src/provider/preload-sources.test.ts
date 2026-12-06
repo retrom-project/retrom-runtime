@@ -43,6 +43,17 @@ it("prepares every indexed member using the same project identity as the lazy re
   expect(sources.map(source => source.url)).toEqual([`${location.origin}/project/start.dat`, `${location.origin}/project/later/level.dat`]);
 });
 
+it("uses the verified projected index identity for preloads without changing complete game identity", async () => {
+  const envelope = wasmEnvelope();
+  const resource = {kind: "FILE_TREE" as const, role: "game", ordinal: 0, indexUrl: "/project/index.json",
+    contentDigest: "b".repeat(64), indexDigest: "c".repeat(64)};
+  envelope.resources = [resource];
+  vi.mocked(fetchMetadataJson).mockResolvedValue({schemaVersion: 1, files: [{path: "scene.int", sizeBytes: 3, url: "scene.int"}]});
+  const [source] = await preloadSources(target, envelope, {}, context, signal);
+  expect(source.identity).toEqual({kind: "INDEX_ENTRY", projectDigest: "c".repeat(64), logicalPath: "scene.int"});
+  expect(resource.contentDigest).toBe("b".repeat(64));
+});
+
 it.each([
   {path: "../escape", sizeBytes: 3, url: "a"},
   {path: "a", sizeBytes: 3, url: "https://untrusted.test/a"},

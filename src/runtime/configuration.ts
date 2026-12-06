@@ -95,9 +95,20 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
 
 export function validateCatSystem2Files(files: readonly RuntimeContentFile[]): void {
   const keys = files.map(file => file.logicalKey.toLowerCase());
-  if (new Set(keys).size !== keys.length || !files.some(file => file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))) {
+  if (new Set(keys).size !== keys.length) {
     configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");
   }
+  catSystem2ProjectRoot(files);
+}
+
+export function catSystem2ProjectRoot(files: readonly RuntimeContentFile[]): string {
+  const roots = [...new Set(files.filter(file => !isRuntimeOverlayPath(file.logicalKey) &&
+    file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))
+    .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
+  const depth = Math.min(...roots.map(root => root.split("/").length));
+  const shallowest = roots.filter(root => root.split("/").length === depth);
+  if (shallowest.length !== 1) {configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");}
+  return shallowest[0];
 }
 
 export function validateYurisFiles(files: readonly RuntimeContentFile[]): void {

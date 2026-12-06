@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "b09bf67f9afe2f09395757a9fa309565b33d4ee4659ba5ec3b880fdbdf66c85d",
+    "providerSourcesSha256": "7957c42d410474e2f0be80015a2201f087004c0d3784db9d682045869919ca1d",
     "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
@@ -3100,51 +3100,51 @@
       "sha256": "b02dd339b40731d9660838c7240d13c4a4bb4680021ee85983e301d4e3ceaeca"
     },
     {
-      "id": "native-kirikiri2-assets-zip-1eddb2042a96",
+      "id": "native-kirikiri2-assets-zip-881e803264ce",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/kirikiroid2-web",
-        "tag": "retrom-core-g13dda190f837-r25",
-        "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+        "tag": "retrom-core-g13dda190f837-r26",
+        "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
         "asset": "assets.zip"
       },
       "format": "raw",
       "sizeBytes": 16189290,
-      "sha256": "01ea0c4fef0186eff91bc8b0a6f10f8e552d9b14deca4c3b7ffc7901d9be0820"
+      "sha256": "94e5c7bae064c4b1bb0be5e189ea45e585cd8703ca8cfeea05bfe5d7b602ec63"
     },
     {
-      "id": "native-kirikiri2-index-js-a2ce349f3b00",
+      "id": "native-kirikiri2-index-js-240133fc583f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/kirikiroid2-web",
-        "tag": "retrom-core-g13dda190f837-r25",
-        "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+        "tag": "retrom-core-g13dda190f837-r26",
+        "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
         "asset": "index.js"
       },
       "format": "raw",
-      "sizeBytes": 427547,
-      "sha256": "6d4e6696bbb985957513de35eef364002dae6dd3cf519060d15066008486ef81"
+      "sizeBytes": 429063,
+      "sha256": "a4225b913cd8789d6ba601efb8f31da26c704cfc8c7d95f0a8fcba71775d7544"
     },
     {
-      "id": "native-kirikiri2-index-wasm-4837aeeff3a3",
+      "id": "native-kirikiri2-index-wasm-03f913f09341",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/kirikiroid2-web",
-        "tag": "retrom-core-g13dda190f837-r25",
-        "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+        "tag": "retrom-core-g13dda190f837-r26",
+        "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
         "asset": "index.wasm"
       },
       "format": "raw",
-      "sizeBytes": 24645240,
-      "sha256": "126ef03febc3b684c069084803dfc641b0ab862eb2aa1a437f5ce13f9c132426"
+      "sizeBytes": 24688003,
+      "sha256": "2df54881bdc800198aaac323ebc9959469cca1406629db7481447fed23bd7675"
     },
     {
-      "id": "native-kirikiri2-license-21646cae91f3",
+      "id": "native-kirikiri2-license-c39f8f448032",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/kirikiroid2-web",
-        "tag": "retrom-core-g13dda190f837-r25",
-        "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+        "tag": "retrom-core-g13dda190f837-r26",
+        "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -3152,17 +3152,17 @@
       "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6"
     },
     {
-      "id": "native-kirikiri2-vlfs-js-427fd95db40f",
+      "id": "native-kirikiri2-vlfs-js-89db263d85cd",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/kirikiroid2-web",
-        "tag": "retrom-core-g13dda190f837-r25",
-        "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+        "tag": "retrom-core-g13dda190f837-r26",
+        "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
         "asset": "vlfs.js"
       },
       "format": "raw",
-      "sizeBytes": 51022,
-      "sha256": "e52715da7d5084d66ecbfa4f704032ee89806b429cf0b1bd21ffbaa4038dce31"
+      "sizeBytes": 54750,
+      "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330"
     },
     {
       "id": "native-love-license-690960d9a16c",
@@ -12588,33 +12588,33 @@
         {
           "path": "assets/kirikiri/assets.zip",
           "sizeBytes": 16189290,
-          "sha256": "01ea0c4fef0186eff91bc8b0a6f10f8e552d9b14deca4c3b7ffc7901d9be0820",
+          "sha256": "94e5c7bae064c4b1bb0be5e189ea45e585cd8703ca8cfeea05bfe5d7b602ec63",
           "mediaType": "application/zip",
-          "artifactId": "native-kirikiri2-assets-zip-1eddb2042a96",
+          "artifactId": "native-kirikiri2-assets-zip-881e803264ce",
           "member": null
         },
         {
           "path": "assets/kirikiri/index.js",
-          "sizeBytes": 427547,
-          "sha256": "6d4e6696bbb985957513de35eef364002dae6dd3cf519060d15066008486ef81",
+          "sizeBytes": 429063,
+          "sha256": "a4225b913cd8789d6ba601efb8f31da26c704cfc8c7d95f0a8fcba71775d7544",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-kirikiri2-index-js-a2ce349f3b00",
+          "artifactId": "native-kirikiri2-index-js-240133fc583f",
           "member": null
         },
         {
           "path": "assets/kirikiri/index.wasm",
-          "sizeBytes": 24645240,
-          "sha256": "126ef03febc3b684c069084803dfc641b0ab862eb2aa1a437f5ce13f9c132426",
+          "sizeBytes": 24688003,
+          "sha256": "2df54881bdc800198aaac323ebc9959469cca1406629db7481447fed23bd7675",
           "mediaType": "application/wasm",
-          "artifactId": "native-kirikiri2-index-wasm-4837aeeff3a3",
+          "artifactId": "native-kirikiri2-index-wasm-03f913f09341",
           "member": null
         },
         {
           "path": "assets/kirikiri/vlfs.js",
-          "sizeBytes": 51022,
-          "sha256": "e52715da7d5084d66ecbfa4f704032ee89806b429cf0b1bd21ffbaa4038dce31",
+          "sizeBytes": 54750,
+          "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-kirikiri2-vlfs-js-427fd95db40f",
+          "artifactId": "native-kirikiri2-vlfs-js-89db263d85cd",
           "member": null
         },
         {
@@ -16926,7 +16926,7 @@
           "sizeBytes": 44457,
           "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-kirikiri2-license-21646cae91f3",
+          "artifactId": "native-kirikiri2-license-c39f8f448032",
           "member": null
         },
         {

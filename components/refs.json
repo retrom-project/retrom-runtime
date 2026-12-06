@@ -1363,18 +1363,18 @@
     },
     {
       "id": "native-kirikiri2",
-      "version": "retrom-core-g13dda190f837-r25",
+      "version": "retrom-core-g13dda190f837-r26",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/kirikiroid2-web",
-          "tag": "retrom-core-g13dda190f837-r25",
-          "commit": "77ef501c8fbf10578ff229df2f9082321ae98370",
+          "tag": "retrom-core-g13dda190f837-r26",
+          "commit": "e974e4bd04ee414e354012b3d4d63929aa360e31",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1195,
-        "sha256": "1bc525262680472c4a90a7def9a2f94bcae7a8f1592b5737f92c1004438856dc"
+        "sha256": "ee6e57c69839338789793b4d6f68bd568f788bc7d13cb3dc8feb454022ee8c41"
       }
     },
     {

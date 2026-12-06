@@ -174,9 +174,12 @@ export function butterscotch(envelope: LaunchEnvelopeV1): ButterscotchParameters
 
 export function tyranoScript(envelope: LaunchEnvelopeV1): TyranoScriptParameters {
   const game = resource(envelope, "game", "ISOLATED_WEB");
+  const overlayRoot = envelope.targetOptions.overlayRoot === undefined ? null : envelope.targetOptions.overlayRoot;
+  if (overlayRoot !== null && typeof overlayRoot !== "string") {invalidRequest();}
   return {
     sessionId: envelope.session.id,
     uniqueOrigin: game.origin,
+    ...(overlayRoot !== null ? {overlayRoot} : {}),
   };
 }
 

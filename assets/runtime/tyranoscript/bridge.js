@@ -934,7 +934,9 @@
 
   // assets/runtime/tyranoscript/browser-storage.js
   function installTyranoBrowserStorage(global) {
-    let releases = [], installed = /* @__PURE__ */ new WeakSet(), legacyStorage = {
+    let releases = [], installed = /* @__PURE__ */ new WeakSet();
+    installElectronRequireShim(global, releases);
+    let legacyStorage = {
       getStorage(key) {
         if (!global.localStorage) throw new Error("TYRANOSCRIPT_BROWSER_STORAGE_UNAVAILABLE");
         let stored = global.localStorage.getItem(key), value = stored === null ? null : unescape(stored);
@@ -945,9 +947,36 @@
         global.localStorage.setItem(key, escape(JSON.stringify(value)));
       }
     };
+    function isDesktopLinuxChrome() {
+      let nav = global.navigator, ua = nav && typeof nav.userAgent == "string" ? nav.userAgent : "", platform = nav && typeof nav.platform == "string" ? nav.platform : "";
+      return ua.includes("Chrome") && !ua.includes("Android") && platform.includes("Linux");
+    }
+    function installUserenvFix(library) {
+      let descriptor = Object.getOwnPropertyDescriptor(library, "userenv");
+      if (descriptor && !descriptor.configurable) return;
+      let original = library.userenv, adapt = (fn) => typeof fn != "function" ? fn : function() {
+        let result = fn.apply(this, arguments);
+        return result === "android" && isDesktopLinuxChrome() ? "pc" : result;
+      }, wrapped = adapt(original), get = () => wrapped;
+      Object.defineProperty(library, "userenv", {
+        configurable: !0,
+        enumerable: !0,
+        get,
+        set: (value) => {
+          original = value, wrapped = adapt(value);
+        }
+      }), releases.push(() => {
+        Object.getOwnPropertyDescriptor(library, "userenv")?.get === get && Object.defineProperty(library, "userenv", {
+          configurable: !0,
+          enumerable: descriptor?.enumerable ?? !0,
+          writable: !0,
+          value: original
+        });
+      });
+    }
     function install(library) {
       if (!(!library || typeof library != "object" && typeof library != "function" || installed.has(library))) {
-        installed.add(library);
+        installed.add(library), installUserenvFix(library);
         for (let [desktop, browser] of [
           ["getStorageFile", "getStorageWeb"],
           ["setStorageFile", "setStorageWeb"],
@@ -1005,14 +1034,69 @@
       releases.length = 0;
     };
   }
+  function installElectronRequireShim(global, releases) {
+    if (typeof global.require < "u") return;
+    let ipcRenderer = Object.freeze({
+      send() {
+      },
+      sendSync() {
+        return null;
+      },
+      invoke() {
+        return Promise.resolve(null);
+      },
+      on() {
+        return ipcRenderer;
+      },
+      once() {
+        return ipcRenderer;
+      },
+      off() {
+        return ipcRenderer;
+      },
+      removeListener() {
+        return ipcRenderer;
+      },
+      removeAllListeners() {
+        return ipcRenderer;
+      }
+    }), electronStub = Object.freeze({
+      ipcRenderer,
+      shell: Object.freeze({ openExternal() {
+        return Promise.resolve();
+      } }),
+      clipboard: Object.freeze({ writeText() {
+      }, readText() {
+        return "";
+      } }),
+      remote: null
+    }), shim = function(id) {
+      if (id === "electron") return electronStub;
+      let error = new Error(`Cannot find module '${String(id)}'`);
+      throw error.code = "MODULE_NOT_FOUND", error;
+    };
+    try {
+      Object.defineProperty(global, "require", { configurable: !0, enumerable: !1, writable: !0, value: shim });
+    } catch {
+      return;
+    }
+    releases.push(() => {
+      if (global.require === shim)
+        try {
+          delete global.require;
+        } catch {
+          global.require = void 0;
+        }
+    });
+  }
 
   // assets/runtime/tyranoscript/bridge-source.js
   function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
-    let releaseBrowserStorage = installTyranoBrowserStorage(global), PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 3e4;
+    let releaseBrowserStorage = installTyranoBrowserStorage(global), PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: !0 }), nativeClose = typeof global.close == "function" ? global.close.bind(global) : function() {
-    }, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
+    }, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
       [0, ["Enter", 13]],
       [1, ["Escape", 27]],
       [2, [" ", 32]],
@@ -1031,7 +1115,7 @@
     }
     function engine() {
       let kag = global.TYRANO && global.TYRANO.kag;
-      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), kag);
+      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), kag);
     }
     function engineInitialized(kag) {
       return !!(kag && kag.menu && kag.menu.kag === kag && kag.ftag && kag.ftag.kag === kag && kag.layer && kag.layer.kag === kag && kag.key_mouse && kag.key_mouse.kag === kag && kag.event && kag.event.kag === kag && (kag.chara ? kag.chara.kag === kag : legacyKag === kag));
@@ -1142,15 +1226,30 @@
     }
     function installLegacyAudioTagFallback(kag) {
       let tag = kag.ftag && kag.ftag.master_tag && kag.ftag.master_tag.playbgm;
-      legacyPlayBgmTag || !tag || typeof tag.start != "function" || (legacyPlayBgmTag = tag, nativeLegacyPlayBgmStart = tag.start, legacyPlayBgmStart = function() {
+      legacyPlayBgmTag || !tag || typeof tag.start != "function" || (legacyPlayBgmTag = tag, nativeLegacyPlayBgmStart = tag.start, legacyPlayBgmStart = function(pm) {
         if (!legacyAutoplayBlocked()) return nativeLegacyPlayBgmStart.apply(this, arguments);
-        kag.layer && typeof kag.layer.showEventLayer == "function" && kag.layer.showEventLayer(), kag.ftag.nextOrder();
+        pm && (pm.stop === "true" || pm.stop === !0) || (kag.layer && typeof kag.layer.showEventLayer == "function" && kag.layer.showEventLayer(), kag.ftag.nextOrder());
       }, tag.start = legacyPlayBgmStart);
+    }
+    function installStopBgmovieFallback(kag) {
+      let tag = kag.ftag && kag.ftag.master_tag && kag.ftag.master_tag.stop_bgmovie;
+      stopBgmovieTag || !tag || typeof tag.start != "function" || (stopBgmovieTag = tag, nativeStopBgmovieStart = tag.start, wrappedStopBgmovieStart = function(pm) {
+        let before = kag.ftag ? kag.ftag.current_order_index : -1, videos = global.document && typeof global.document.querySelectorAll == "function" ? Array.from(global.document.querySelectorAll("#tyrano_base video, .tyrano_base video")) : [];
+        videos.length > 1 && videos.slice(0, -1).forEach((video) => {
+          try {
+            typeof video.pause == "function" && video.pause();
+          } catch {
+          }
+          typeof video.remove == "function" ? video.remove() : video.parentNode && video.parentNode.removeChild(video);
+        });
+        let hadVideo = videos.length > 0, result = nativeStopBgmovieStart.apply(this, arguments);
+        return !hadVideo && (!pm || pm.wait !== "false") && kag.ftag && kag.ftag.current_order_index === before && kag.ftag.nextOrder(), result;
+      }, tag.start = wrappedStopBgmovieStart);
     }
     function restoreLegacyMediaFallback() {
       global.document && typeof global.document.removeEventListener == "function" && ["pointerdown", "touchstart", "keydown"].forEach((name) => {
         global.document.removeEventListener(name, unmuteAutoplayMedia, !0);
-      }), autoplayUnmuteInstalled = !1, unmuteAutoplayMedia(), legacyPlayBgmTag && legacyPlayBgmTag.start === legacyPlayBgmStart && nativeLegacyPlayBgmStart && (legacyPlayBgmTag.start = nativeLegacyPlayBgmStart), legacyAudioConstructor && global.Audio === legacyAudioConstructor && nativeLegacyAudioConstructor && (global.Audio = nativeLegacyAudioConstructor), legacyMediaPrototype && legacyMediaPrototype.play === legacyMediaPlay && nativeLegacyMediaPlay && (legacyMediaPrototype.play = nativeLegacyMediaPlay), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap();
+      }), autoplayUnmuteInstalled = !1, unmuteAutoplayMedia(), stopBgmovieTag && stopBgmovieTag.start === wrappedStopBgmovieStart && nativeStopBgmovieStart && (stopBgmovieTag.start = nativeStopBgmovieStart), stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, legacyPlayBgmTag && legacyPlayBgmTag.start === legacyPlayBgmStart && nativeLegacyPlayBgmStart && (legacyPlayBgmTag.start = nativeLegacyPlayBgmStart), legacyAudioConstructor && global.Audio === legacyAudioConstructor && nativeLegacyAudioConstructor && (global.Audio = nativeLegacyAudioConstructor), legacyMediaPrototype && legacyMediaPrototype.play === legacyMediaPlay && nativeLegacyMediaPlay && (legacyMediaPrototype.play = nativeLegacyMediaPlay), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap();
     }
     function addLegacyListener(name, callback, once) {
       typeof name != "string" || !name || typeof callback != "function" || name.split(/\s+/).filter(Boolean).forEach((value) => {
@@ -1171,7 +1270,7 @@
       legacyListeners = legacyListeners.filter((listener) => listener.event !== eventName || !listener.once), matching.forEach((listener) => listener.callback(eventObject));
     }
     function stableEngineState(kag) {
-      return !!(!exited && engineInitialized(kag) && kag.stat && typeof kag.stat.current_scenario == "string" && kag.stat.current_scenario && !kag.stat.is_wait && !kag.stat.is_adding_text && stableCheckpointTag(kag) && !externalVideoActive());
+      return !!(!exited && engineInitialized(kag) && kag.stat && typeof kag.stat.current_scenario == "string" && kag.stat.current_scenario && !kag.stat.is_wait && !kag.stat.is_adding_text && !kag.stat.is_script && !kag.stat.is_html && !kag.stat.is_trans && !kag.stat.is_wait_anim && !(kag.tmp && kag.tmp.num_anim > 0) && stableCheckpointTag(kag) && !externalVideoActive());
     }
     function checkpointAvailable() {
       let kag = engine();
@@ -1373,26 +1472,50 @@
       if (exited) return Promise.reject(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED"));
       let checkpoint2 = decodeCheckpoint(data), snapshot = checkpoint2.snapshot, targetScenario = snapshot.stat.current_scenario, targetOrderIndex = snapshot.current_order_index + 1, kag = engine();
       return kag ? new Promise((resolve, reject) => {
-        let completed = !1, makeStarted = !1, pollTimer = 0, legacyRestore = kag === legacyKag || typeof kag.once != "function" || typeof kag.on != "function", deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === !0, timer = global.setTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
+        let completed = !1, makeStarted = !1, preLoadArrayTag = null, pollTimer = 0, stableKey = "", stableTicks = 0, skippedIntroVideos = /* @__PURE__ */ new WeakSet(), endedIntroVideos = /* @__PURE__ */ new WeakSet(), legacyRestore = kag === legacyKag || typeof kag.once != "function" || typeof kag.on != "function", deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === !0, timer = global.setTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
         function finish(error) {
           completed || (completed = !0, global.clearTimeout(timer), pollTimer && global.clearTimeout(pollTimer), typeof kag.off == "function" && kag.off(".retrom-runtime-restore"), error ? reject(error) : (deferPageClear && (kag.stat.flag_ref_page = !0), resolve()));
         }
         function pollTarget() {
-          if (!completed) {
-            if ((legacyRestore || makeStarted) && kag.stat.current_scenario === targetScenario && kag.ftag && kag.ftag.current_order_index === targetOrderIndex) {
-              finish();
-              return;
-            }
-            pollTimer = global.setTimeout(pollTarget, 16);
+          if (completed) return;
+          let makeOnStack = (kag.stat && kag.stat.stack && Array.isArray(kag.stat.stack.call) ? kag.stat.stack.call : []).some((frame) => frame && frame.caller && frame.caller.storage === "make.ks");
+          (kag.stat && kag.stat.current_scenario === "make.ks" || makeOnStack) && (makeStarted = !0);
+          let currentTag = kag.ftag && Array.isArray(kag.ftag.array_tag) ? kag.ftag.array_tag[kag.ftag.current_order_index] : null, splicedMakeCall = !!(currentTag && currentTag.name === "call" && currentTag.pm && currentTag.pm.storage === "make.ks"), arrayReplaced = !!(kag.ftag && kag.ftag.array_tag && kag.ftag.array_tag !== preLoadArrayTag);
+          if (!makeOnStack && !splicedMakeCall && kag.stat.current_scenario === targetScenario && kag.ftag && kag.ftag.current_order_index === targetOrderIndex && (legacyRestore || makeStarted || arrayReplaced && stableCheckpointTag(kag))) {
+            finish();
+            return;
           }
+          pollTimer = global.setTimeout(pollTarget, 16);
         }
         function observeRestoreOrder(eventObject) {
           eventObject && eventObject.scenario === "make.ks" && (makeStarted = !0);
         }
+        function advanceBlockingIntroVideo() {
+          if (!engineInitialized(kag) || !kag.ftag || !Array.isArray(kag.ftag.array_tag) || !global.document || typeof global.document.querySelectorAll != "function") return;
+          let tag = kag.ftag.array_tag[kag.ftag.current_order_index];
+          if (!tag || !["movie", "bgmovie", "wait_bgmovie"].includes(tag.name)) return;
+          let videos = Array.from(global.document.querySelectorAll("#tyrano_base video, .tyrano_base video")).filter((item) => item && item.isConnected !== !1 && typeof item.dispatchEvent == "function");
+          if (!videos.length || tag.name !== "movie" && videos.length > 1) return;
+          let video = videos[videos.length - 1];
+          if (tag.name === "movie" && tag.pm && tag.pm.skip === "true" && !skippedIntroVideos.has(video)) {
+            skippedIntroVideos.add(video);
+            let EventCtor = typeof global.MouseEvent == "function" ? global.MouseEvent : global.Event;
+            typeof EventCtor == "function" && video.dispatchEvent(new EventCtor("click", { bubbles: !0 }));
+            return;
+          }
+          if (!endedIntroVideos.has(video)) {
+            endedIntroVideos.add(video);
+            try {
+              typeof video.pause == "function" && video.pause();
+            } catch {
+            }
+            typeof global.Event == "function" && video.dispatchEvent(new global.Event("ended"));
+          }
+        }
         function startRestore() {
           pollTimer = 0;
           try {
-            if (legacyRestore || (kag.once("load-complete.retrom-runtime-restore", () => finish()), kag.on("nextorder.retrom-runtime-restore", observeRestoreOrder)), checkpoint2.systemVariables) {
+            if (preLoadArrayTag = kag.ftag ? kag.ftag.array_tag : null, legacyRestore || (kag.once("load-complete.retrom-runtime-restore", () => finish()), kag.on("nextorder.retrom-runtime-restore", observeRestoreOrder)), checkpoint2.systemVariables) {
               if (!kag.variable || typeof kag.variable != "object")
                 throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
               kag.variable.sf = cloneJSON(checkpoint2.systemVariables);
@@ -1403,7 +1526,18 @@
           }
         }
         function waitForStableEngine() {
-          completed || (stableEngineState(kag) ? startRestore() : pollTimer = global.setTimeout(waitForStableEngine, 16));
+          if (!completed) {
+            if (stableEngineState(kag)) {
+              let current = kag.ftag.array_tag[kag.ftag.current_order_index], callDepth = kag.stat.stack && Array.isArray(kag.stat.stack.call) ? kag.stat.stack.call.length : 0, key = `${kag.stat.current_scenario}#${kag.ftag.current_order_index}`;
+              if (stableTicks = key === stableKey ? stableTicks + 1 : 1, stableKey = key, current && current.name !== "text" && callDepth === 0 || stableTicks >= 2) {
+                startRestore();
+                return;
+              }
+              pollTimer = global.setTimeout(waitForStableEngine, 16);
+              return;
+            }
+            stableKey = "", stableTicks = 0, advanceBlockingIntroVideo(), pollTimer = global.setTimeout(waitForStableEngine, 16);
+          }
         }
         waitForStableEngine();
       }) : Promise.reject(new Error("TYRANOSCRIPT_RUNTIME_NOT_READY"));

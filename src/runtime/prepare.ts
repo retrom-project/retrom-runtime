@@ -220,6 +220,12 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
     validateOverlayPathOptions("openshiina", shiinaProjectRoot(files), options, files);
+  } else if (target.id === "tyranoscript") {
+    if (config.content.kind !== "TYRANOSCRIPT_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+    validateOverlayPathOptions("tyranoscript", root, options, files);
   } else if (target.id === "catsystem2") {
     if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
     const root = catSystem2ProjectRoot(files);

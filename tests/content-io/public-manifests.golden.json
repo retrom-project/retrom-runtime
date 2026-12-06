@@ -9786,11 +9786,18 @@
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
           "checkpoint": true,
-          "frameCounter": false,
+          "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
           "inputFilter": true,
           "nativeSettings": false,
           "pause": true,
+          "renderResolutions": [
+            "1080p",
+            "1440p",
+            "720p",
+            "auto",
+            "native"
+          ],
           "requiresThreads": true,
           "screenshot": true,
           "standardGamepad": true,

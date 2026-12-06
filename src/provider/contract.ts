@@ -26,6 +26,7 @@ const resourceKinds = new Set([
   "WASM4_CART",
 ]);
 const videoModes = new Set(["original", "pixel", "smooth", "sharp-bilinear", "adaptive-sharpen"]);
+const renderResolutions = new Set(["auto", "720p", "1080p", "1440p", "native"]);
 const schemaPropertyName = /^[A-Za-z][A-Za-z0-9]{0,63}$/u;
 
 export function validateProviderManifest(value: unknown): ProviderManifest {
@@ -145,9 +146,14 @@ function schemaKeys(type: string): Set<string> {
 function validateCapabilities(value: unknown): void {
   const capabilities = record(value);
   if (!capabilities) {invalidManifest();}
-  const keys = Object.hasOwn(capabilities, "contentLoading") ? [...capabilityKeys, "contentLoading"].sort() : capabilityKeys;
+  const optionalKeys = ["contentLoading", "renderResolutions"].filter(key => Object.hasOwn(capabilities, key));
+  const keys = optionalKeys.length ? [...capabilityKeys, ...optionalKeys].sort() : capabilityKeys;
   if (!exactKeys(capabilities, keys) || Object.hasOwn(capabilities, "contentLoading") &&
     capabilities.contentLoading !== "ON_DEMAND_AND_PRELOAD" && capabilities.contentLoading !== "PRELOAD_ONLY") {invalidManifest();}
+  if (Object.hasOwn(capabilities, "renderResolutions")) {
+    const resolutions = stringArray(capabilities.renderResolutions, false);
+    if (!resolutions || !isSortedUnique(resolutions) || !resolutions.every((mode) => renderResolutions.has(mode))) {invalidManifest();}
+  }
   for (const key of [
     "checkpoint", "frameCounter", "inputFilter", "nativeSettings", "pause",
     "requiresThreads", "screenshot", "standardGamepad", "volume",

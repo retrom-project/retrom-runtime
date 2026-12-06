@@ -1,3 +1,4 @@
+import {isRenderResolution} from "./render-resolution.js";
 import {contentLimits} from "../content-io/limits.js";
 import type { ProviderDefinition, TargetOptionsPropertySchema, TargetOptionsSchema } from "./declarations.js";
 import { parseCanonicalJSON } from "./canonical-json.js";
@@ -74,6 +75,7 @@ export function validateRuntimeHost(value: unknown): RuntimeHostV1 {
 function validHostPreferences(host: Record<string, unknown> | null) {
   return (host?.touchGamepadEnabled === undefined || typeof host.touchGamepadEnabled === "boolean") &&
     (host?.touchStickMode === undefined || host.touchStickMode === "FIXED" || host.touchStickMode === "FLOATING") &&
+    (host?.renderResolution === undefined || isRenderResolution(host.renderResolution)) &&
     (host?.contentLoading === undefined || host.contentLoading === "ON_DEMAND" || host.contentLoading === "PRELOAD") &&
     (host?.storageOwner === undefined || uuid(host.storageOwner));
 }
@@ -127,10 +129,12 @@ function validCapabilities(value: unknown): value is RuntimeCapabilitiesV1 {
   if (!isRecord(value) || !exactKeys(value, [
     "checkpoint", ...(Object.hasOwn(value, "contentLoading") ? ["contentLoading"] : []),
     "frameCounter", "frameMode", "inputFilter", "nativeSettings",
-    "pause", "requiresThreads", "screenshot", "standardGamepad", "videoModes", "volume",
+    "pause", ...(Object.hasOwn(value, "renderResolutions") ? ["renderResolutions"] : []),
+    "requiresThreads", "screenshot", "standardGamepad", "videoModes", "volume",
   ])) {return false;}
   if (Object.hasOwn(value, "contentLoading") && value.contentLoading !== "ON_DEMAND_AND_PRELOAD" &&
     value.contentLoading !== "PRELOAD_ONLY") {return false;}
+  if (Object.hasOwn(value, "renderResolutions") && !validRenderResolutions(value.renderResolutions)) {return false;}
   for (const key of [
     "checkpoint", "frameCounter", "inputFilter", "nativeSettings", "pause",
     "requiresThreads", "screenshot", "standardGamepad", "volume",
@@ -139,6 +143,10 @@ function validCapabilities(value: unknown): value is RuntimeCapabilitiesV1 {
     .includes(String(value.frameMode)) &&
     Array.isArray(value.videoModes) && sortedUnique(value.videoModes) &&
     value.videoModes.every((mode) => ["original", "pixel", "smooth", "sharp-bilinear", "adaptive-sharpen"].includes(mode));
+}
+
+function validRenderResolutions(value: unknown) {
+  return Array.isArray(value) && value.length > 0 && sortedUnique(value) && value.every(isRenderResolution);
 }
 
 function validCheckpointShape(value: unknown): value is RuntimeCheckpointContractV1 {
@@ -158,8 +166,13 @@ function sameCapabilities(actual: RuntimeCapabilitiesV1, expected: RuntimeCapabi
     actual.pause === expected.pause &&
     actual.requiresThreads === expected.requiresThreads && actual.screenshot === expected.screenshot &&
     actual.standardGamepad === expected.standardGamepad && actual.volume === expected.volume &&
-    actual.videoModes.length === expected.videoModes.length &&
-    actual.videoModes.every((mode, index) => mode === expected.videoModes[index]);
+    sameStringArrays(actual.renderResolutions, expected.renderResolutions) &&
+    sameStringArrays(actual.videoModes, expected.videoModes);
+}
+
+function sameStringArrays(actual: readonly string[] | undefined, expected: readonly string[] | undefined) {
+  if (actual === undefined || expected === undefined) {return actual === expected;}
+  return actual.length === expected.length && actual.every((item, index) => item === expected[index]);
 }
 
 function sameCheckpoint(

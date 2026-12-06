@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -12,7 +12,7 @@ import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
-import {defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
+import {defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -56,6 +56,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   ai5win: {ai5: {options: {textEncoding: "auto"}}},
   shiina: {openshiina: {options: {textEncoding: "auto"}}},
   love2d: {love: {options: {engineVersion: "auto"}}},
+  wolf: {wolf_web: {options: {textEncoding: "auto"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {
@@ -71,6 +72,7 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
   if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
   if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
+  if (content.kind === "WOLF_PROJECT") {return {wolf_web: {options: defaultWolfPatchOptions(input)}};}
   return staticCoreDefaults[input.platformId];
 }
 
@@ -96,6 +98,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   ai5win: {kind: "AI5WIN_PROJECT", validate: validateAi5winFiles},
   love2d: {kind: "LOVE_PROJECT", validate: validateLoveFiles},
   shiina: {kind: "SHIINA_PROJECT", validate: validateShiinaFiles},
+  wolf: {kind: "WOLF_PROJECT", validate: validateWolfFiles},
 };
 
 function constructContent(input: ConfigureRequest): RuntimeContent {

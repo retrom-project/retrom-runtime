@@ -10,7 +10,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
@@ -216,6 +216,11 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
     validateOverlayPathOptions("openshiina", shiinaProjectRoot(files), options, files);
+  } else if (target.id === "wolf") {
+    if (config.content.kind !== "WOLF_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    validateOverlayPathOptions("wolf_web", wolfProjectRoot(files), options, files);
   }
 }
 
@@ -307,7 +312,11 @@ function arcadeResourcePath(resource: ResourcePlan, config: RuntimeConfiguration
 }
 
 function gameProjectRoot(content: RuntimeConfiguration["content"], files: readonly RuntimeContentFile[]): string {
-  if (!("entryFile" in content)) {return content.kind === "SHIINA_PROJECT" ? shiinaProjectRoot(files) : "";}
+  if (!("entryFile" in content)) {
+    if (content.kind === "SHIINA_PROJECT") {return shiinaProjectRoot(files);}
+    if (content.kind === "WOLF_PROJECT") {return wolfProjectRoot(files);}
+    return "";
+  }
   return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)
     : content.entryFile.slice(0, content.entryFile.lastIndexOf("/") + 1);
 }
@@ -319,7 +328,7 @@ function includeProjectFile(
   activeOverlay: string | null,
 ): boolean {
   if (logicalKey.startsWith(root)) {
-    if (content.kind !== "SHIINA_PROJECT") {return true;}
+    if (content.kind !== "SHIINA_PROJECT" && content.kind !== "WOLF_PROJECT") {return true;}
     const rel = logicalKey.slice(root.length);
     return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay);
   }

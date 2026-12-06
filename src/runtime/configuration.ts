@@ -8,7 +8,7 @@ const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", 
 const entrylessKinds = [
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
-  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT",
+  "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT", "WOLF_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
 
@@ -72,6 +72,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   AI5WIN_PROJECT: validateAi5winFiles,
   LOVE_PROJECT: validateLoveFiles,
   SHIINA_PROJECT: validateShiinaFiles,
+  WOLF_PROJECT: validateWolfFiles,
 };
 
 export function validateConfigurationFiles(config: RuntimeConfiguration, files: readonly RuntimeContentFile[]): void {
@@ -244,14 +245,7 @@ export function shiinaProjectRoot(files: readonly RuntimeContentFile[]): string 
   const rioDirs = [...new Set(files
     .filter(file => !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 && /(?:^|\/)rio\.ini$/iu.test(file.logicalKey))
     .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
-  if (rioDirs.includes("")) {return "";}
-  if (rioDirs.length === 1) {return rioDirs[0];}
-  if (rioDirs.length > 1) {
-    const minDepth = Math.min(...rioDirs.map(dir => dir.split("/").length));
-    const shallowest = rioDirs.filter(dir => dir.split("/").length === minDepth);
-    if (shallowest.length === 1) {return shallowest[0];}
-  }
-  configurationFailure("RUNTIME_SHIINA_PROJECT_INVALID");
+  return uniqueShallowestRoot(rioDirs, "RUNTIME_SHIINA_PROJECT_INVALID");
 }
 
 export function validateShiinaFiles(files: readonly RuntimeContentFile[]): void {
@@ -265,4 +259,56 @@ export function validateShiinaFiles(files: readonly RuntimeContentFile[]): void 
   if (!hasWarArchive) {
     configurationFailure("RUNTIME_SHIINA_PROJECT_INVALID");
   }
+}
+
+const wolfLooseSiblingPattern = /^(?:(?:data\/)?mapdata\/.+|(?:data\/)?basicdata\/(?:sysdatabase|database|cdatabase|commonevent|tilesetdata)\.dat|data\/[^/]+\.wolf|(?:game|gamepro)\.exe)$/iu;
+
+function hasWolfLooseSupport(files: readonly RuntimeContentFile[], root: string): boolean {
+  return files.some(file => {
+    if (isRuntimeOverlayPath(file.logicalKey) || file.sizeBytes <= 0 || !file.logicalKey.startsWith(root)) {return false;}
+    return wolfLooseSiblingPattern.test(file.logicalKey.slice(root.length));
+  });
+}
+
+function uniqueShallowestRoot(roots: readonly string[], failureCode: string): string {
+  if (roots.includes("")) {return "";}
+  if (roots.length === 1) {return roots[0];}
+  if (roots.length > 1) {
+    const minDepth = Math.min(...roots.map(dir => dir.split("/").length));
+    const shallowest = roots.filter(dir => dir.split("/").length === minDepth);
+    if (shallowest.length === 1) {return shallowest[0];}
+  }
+  configurationFailure(failureCode);
+}
+
+export function wolfProjectRoot(files: readonly RuntimeContentFile[]): string {
+  const candidates = new Set<string>();
+  for (const file of files) {
+    if (isRuntimeOverlayPath(file.logicalKey) || file.sizeBytes <= 0) {continue;}
+    const key = file.logicalKey;
+    const single = /^(.*\/)?data\.wolf$/iu.exec(key);
+    if (single) {candidates.add(single[1] ?? ""); continue;}
+    const split = /^(.*\/)?data\/basicdata\.wolf$/iu.exec(key);
+    if (split) {candidates.add(split[1] ?? ""); continue;}
+    const looseData = /^(.*\/)?data\/basicdata\/game\.dat$/iu.exec(key);
+    if (looseData) {
+      const root = looseData[1] ?? "";
+      if (hasWolfLooseSupport(files, root)) {candidates.add(root);}
+      continue;
+    }
+    const looseDirect = /^(.*\/)?basicdata\/game\.dat$/iu.exec(key);
+    if (looseDirect) {
+      const root = looseDirect[1] ?? "";
+      if (!/(?:^|\/)data\/$/iu.test(root) && hasWolfLooseSupport(files, root)) {candidates.add(root);}
+    }
+  }
+  return uniqueShallowestRoot([...candidates], "RUNTIME_WOLF_PROJECT_INVALID");
+}
+
+export function validateWolfFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  if (files.length === 0 || new Set(keys).size !== keys.length) {
+    configurationFailure("RUNTIME_WOLF_PROJECT_INVALID");
+  }
+  wolfProjectRoot(files);
 }

@@ -245,3 +245,16 @@ GPL-3.0 license text (`LICENSE`), `THIRD-PARTY-NOTICES.md` and its deterministic
 GPL-3.0 corresponding source archive (`licenses/openshiina/openshiina-source.tar.gz`).
 Retrom's adapter license does not relicense the engine; no game assets, recovered
 keys, or proprietary fonts are included.
+
+## WOLF RPG Editor browser core (wolf-web)
+
+The WOLF RPG Editor browser core is an original standalone Rust/WebAssembly
+engine maintained in <https://github.com/retrom-project/wolf-web> (MPL-2.0).
+Its distribution archive bundles OFL-1.1 Noto Sans SC (`FONT-OFL.txt`), the
+independent GPL-2.0 TimGM6mb General MIDI SoundFont (`soundfont.sf2`,
+`SOUNDFONT-GPL-2.0.txt`, lazily fetched only when a game plays MIDI),
+`LICENSE`, `THIRD-PARTY-NOTICES.md` and its deterministic corresponding source
+archive (`licenses/wolf_web/distribution/wolf-source.tar.gz`), accompanied by
+`licenses/wolf_web/wolf-web-LICENSE.txt`. Retrom's adapter license does not
+relicense the engine, bundled font, or SoundFont; no game assets or proprietary
+fonts are included.

@@ -1,9 +1,10 @@
 import type {ConfigureRequest} from "./configure.js";
-import {shiinaProjectRoot} from "./configuration.js";
+import {shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
+import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import type {RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
 
@@ -24,10 +25,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT";
-  coreId: "ethornell" | "openshiina";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "wolf";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "WOLF_PROJECT";
+  coreId: "ethornell" | "openshiina" | "wolf_web";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH";
   encodings: readonly E[];
   resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
 };
@@ -53,7 +54,16 @@ const shiinaOverlaySpec: OverlayPatchSpec<OpenShiinaTextEncoding> = {
   resolveProjectRoot: input => shiinaProjectRoot(input.files),
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec];
+const wolfOverlaySpec: OverlayPatchSpec<WolfTextEncoding> = {
+  platformId: "wolf",
+  contentKind: "WOLF_PROJECT",
+  coreId: "wolf_web",
+  manifestKind: "WOLF_RESOURCE_PATCH",
+  encodings: wolfTextEncodings,
+  resolveProjectRoot: input => wolfProjectRoot(input.files),
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, wolfOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export const patchLaunchPlatforms = ["kirikiri", ...overlaySpecs.map(spec => spec.platformId)] as const;
@@ -109,6 +119,11 @@ export function shiinaPatchLaunches(input: Input & {configuration: RuntimeConfig
   return overlayPatchLaunches(shiinaOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for WOLF RPG Editor projects with verified `.retrom/launches/` manifests. */
+export function wolfPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(wolfOverlaySpec, input);
+}
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -152,6 +167,11 @@ export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {te
 /** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
+}
+
+/** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultWolfPatchOptions(input: Input): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+  return defaultOverlayPatchOptions(wolfOverlaySpec, input);
 }
 
 function resolveSelectedId(

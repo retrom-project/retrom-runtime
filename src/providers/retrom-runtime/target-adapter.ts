@@ -45,6 +45,7 @@ import {mountOpenShiina} from "../../openshiina/adapter.js";
 import {mountSystem3} from "../../system3/adapter.js";
 import {mountXsystem35} from "../../xsystem35/adapter.js";
 import {mountXsystem4} from "../../xsystem4/adapter.js";
+import {mountWolf} from "../../wolf/adapter.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../../internal-adapter.js";
 import type {AssetIndexV1, LaunchEnvelopeV1} from "../../provider/module-api.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
@@ -121,6 +122,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       reportProgress, reportExitRequested, {...contentOptions(context), signal: context.signal});
   case "LOVE_WEB":
     return mountLove(parameters.love(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "WOLF_WEB":
+    return mountWolf(parameters.wolf(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "TYRANOSCRIPT_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
       () => mountTyranoScript(parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,

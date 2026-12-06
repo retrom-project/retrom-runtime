@@ -1415,5 +1415,16 @@
     "contentKinds": [
       "SHIINA_PROJECT"
     ]
+  },
+  {
+    "coreId": "wolf_web",
+    "providerId": "retrom-runtime",
+    "targetId": "wolf",
+    "platformIds": [
+      "wolf"
+    ],
+    "contentKinds": [
+      "WOLF_PROJECT"
+    ]
   }
 ]

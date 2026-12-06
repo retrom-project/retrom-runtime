@@ -1,0 +1,17 @@
+{
+  "browser": [
+    "audio-worklet.mjs",
+    "font.ttf",
+    "soundfont.sf2",
+    "wolf-worker.mjs",
+    "wolf.mjs",
+    "wolf_bg.wasm"
+  ],
+  "support": [
+    "FONT-OFL.txt",
+    "LICENSE",
+    "SOUNDFONT-GPL-2.0.txt",
+    "THIRD-PARTY-NOTICES.md",
+    "wolf-source.tar.gz"
+  ]
+}

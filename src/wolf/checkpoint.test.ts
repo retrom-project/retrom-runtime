@@ -36,6 +36,18 @@ it("round-trips numbered, slot-0, custom .sav, localized dirs, WLFWEB01 system s
     smallSnapshot(),
     progressSnapshot(),
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/savedata", data: btoa("slot0")}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/savedata00.sav", data: btoa("slot00")}]},
+    {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/savedata98.sav", data: btoa("slot98")}]},
+    {
+      format: "wolf-save-files",
+      version: 1,
+      scope: identity,
+      files: [
+        {path: "save/opption.sav", data: btoa("misspelled-options")},
+        {path: "save/quicksave.sav", data: btoa("quick-progress")},
+        {path: "save/savedata99.sav", data: btoa("global-slot99")},
+      ],
+    },
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/custom_slot.sav", data: btoa("custom")}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save_cn/savedata01.sav", data: btoa("cn-slot")}]},
     {format: "wolf-save-files", version: 1, scope: identity, files: [{path: "save/system.sav", data: wolfSystemBlob}]},
@@ -105,6 +117,12 @@ it("rejects settings-only and zero-byte snapshots with WOLF_NO_SAVE", () => {
     "save/settings.sav",
     "save/options.dat",
     "save/options.sav",
+    "save/option.dat",
+    "save/option.sav",
+    "save/optiondata.sav",
+    "save/opption.sav",
+    "save/opption.dat",
+    "save/savedata99.sav",
     "save/global.sav",
     "save/readme.txt",
     "save/save.dat",
@@ -115,12 +133,16 @@ it("rejects settings-only and zero-byte snapshots with WOLF_NO_SAVE", () => {
   }
   expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/savedata01.sav", data: ""}]}, identity))
     .toThrow("WOLF_NO_SAVE");
-  // Non-WLFWEB01 or undersized system snapshots and settings .sav with WLFWEB01 magic stay rejected.
+  // Non-WLFWEB01 or undersized system snapshots and settings/global .sav with WLFWEB01 magic stay rejected.
   expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/system.sav", data: btoa("WLFWEB01short")}]}, identity))
     .toThrow("WOLF_NO_SAVE");
   expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/system.sav", data: btoa("NOTWOLF1" + "x".repeat(64))}]}, identity))
     .toThrow("WOLF_NO_SAVE");
   expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/config.sav", data: btoa("WLFWEB01" + "x".repeat(64))}]}, identity))
+    .toThrow("WOLF_NO_SAVE");
+  expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/opption.sav", data: btoa("WLFWEB01" + "x".repeat(64))}]}, identity))
+    .toThrow("WOLF_NO_SAVE");
+  expect(() => encodeWolfSave({...progressSnapshot(), files: [{path: "save/savedata99.sav", data: btoa("WLFWEB01" + "x".repeat(64))}]}, identity))
     .toThrow("WOLF_NO_SAVE");
 });
 

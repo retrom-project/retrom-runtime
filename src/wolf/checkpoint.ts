@@ -23,7 +23,10 @@ const settingsBasenames = new Set([
   "options.dat",
   "options.sav",
   "global.sav",
+  "savedata99.sav",
 ]);
+
+const optionSettingsPattern = /^opp?tion[^/]*\.(?:sav|dat)$/u;
 
 function isProtectedWolfPath(path: string): boolean {
   return path.startsWith("basicdata/") || path.startsWith("data/basicdata/") || path.endsWith(".project");
@@ -50,7 +53,7 @@ export function isWolfProgressPath(path: string, sizeBytes: number, data?: strin
   if (wolfSystemSnapshotBasenames.has(base)) {
     return sizeBytes >= wolfSystemSnapshotMinBytes && hasWolfEngineMagic(data);
   }
-  if (settingsBasenames.has(base)) {return false;}
+  if (settingsBasenames.has(base) || optionSettingsPattern.test(base)) {return false;}
   if (base === "savedata" || base.endsWith(".sav")) {return true;}
   return /^(?:save\d+|qsave.*|quick.*|auto.*)\.dat$/u.test(base);
 }

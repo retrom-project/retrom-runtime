@@ -12,4 +12,5 @@ export const {adapter: ai5Adapter, target: ai5Target} = defineGameSaveArchiveCor
   assetPrefix: "ai5",
   files: ["ai5-bridge.mjs", "ai5.js", "ai5.wasm", "font.ttf"],
   textEncodings: ai5TextEncodings,
+  videoModes: ["original", "smooth"],
 });

@@ -54,6 +54,44 @@ export function decodeMolebox(bytes, key, table, cbc = true) {
   }
   return output;
 }
+export function makeMoleboxBlowfish(pBytes, sBytes, keyBytes) {
+  requireMolebox(pBytes.length === 72 && sBytes.length === 4096 && keyBytes.length > 0 && keyBytes.length <= 56);
+  const P = new Uint32Array(18), S = Array.from({length: 4}, () => new Uint32Array(256));
+  for (let i = 0; i < 18; i++) {P[i] = pBytes.readUInt32LE(i * 4);}
+  for (let b = 0; b < 4; b++) {for (let i = 0; i < 256; i++) {S[b][i] = sBytes.readUInt32LE((b * 256 + i) * 4);}}
+  let k = 0;
+  for (let i = 0; i < 18; i++) {
+    let word = 0;
+    for (let j = 0; j < 4; j++) {word = ((word << 8) | keyBytes[k]) >>> 0; k = (k + 1) % keyBytes.length;}
+    P[i] = (P[i] ^ word) >>> 0;
+  }
+  const f = x => ((((S[0][x >>> 24] + S[1][(x >>> 16) & 255]) >>> 0) ^ S[2][(x >>> 8) & 255]) + S[3][x & 255]) >>> 0;
+  const encrypt = (xl, xr) => {
+    for (let i = 0; i < 16; i++) {xl = (xl ^ P[i]) >>> 0; xr = (xr ^ f(xl)) >>> 0; [xl, xr] = [xr, xl];}
+    return [(xr ^ P[17]) >>> 0, (xl ^ P[16]) >>> 0];
+  };
+  const decrypt = (xl, xr) => {
+    for (let i = 17; i > 1; i--) {xl = (xl ^ P[i]) >>> 0; xr = (xr ^ f(xl)) >>> 0; [xl, xr] = [xr, xl];}
+    return [(xr ^ P[0]) >>> 0, (xl ^ P[1]) >>> 0];
+  };
+  let xl = 0, xr = 0;
+  for (let i = 0; i < 18; i += 2) {[xl, xr] = encrypt(xl, xr); P[i] = xl; P[i + 1] = xr;}
+  for (let b = 0; b < 4; b++) {
+    for (let i = 0; i < 256; i += 2) {[xl, xr] = encrypt(xl, xr); S[b][i] = xl; S[b][i + 1] = xr;}
+  }
+  return (bytes, cbc = true) => {
+    requireMolebox(bytes.length % 8 === 0);
+    const out = Buffer.alloc(bytes.length); let prevL = 0, prevR = 0;
+    for (let at = 0; at < bytes.length; at += 8) {
+      const cl = bytes.readUInt32LE(at), cr = bytes.readUInt32LE(at + 4);
+      const [pl, pr] = decrypt(cl, cr);
+      out.writeUInt32LE((pl ^ (cbc ? prevL : 0)) >>> 0, at);
+      out.writeUInt32LE((pr ^ (cbc ? prevR : 0)) >>> 0, at + 4);
+      prevL = cl; prevR = cr;
+    }
+    return out;
+  };
+}
 export function unpackMoleboxStage(input, signal) {
   requireMolebox(input.length >= 4);
   const size = input.readUInt32LE(0);

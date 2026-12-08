@@ -22,5 +22,5 @@ export const catsystem2Target = defineTarget({
   contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
   fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: ["original", "smooth"],
 });

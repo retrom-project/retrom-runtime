@@ -50,5 +50,5 @@ export const cmvsTarget = defineTarget({
       engineProfile: {type: "string", enum: cmvsEngineProfiles},
     },
   },
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: ["original", "smooth"],
 });

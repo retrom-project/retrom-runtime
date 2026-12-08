@@ -1003,7 +1003,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     send(requestId, "RESUME_RESULT", {});
                     break;
                 case "SET_VIDEO_MODE":
-                    if (!ownKeys(message.body, ["mode"]) || !["pixel", "smooth"].includes(message.body.mode)) {
+                    if (!ownKeys(message.body, ["mode"]) || !["original", "pixel", "smooth"].includes(message.body.mode)) {
                         throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
                     }
                     global.document.documentElement.style.setProperty("image-rendering",

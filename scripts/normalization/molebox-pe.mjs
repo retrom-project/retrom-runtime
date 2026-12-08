@@ -59,6 +59,27 @@ function substitution(bytes, pe) {
   }
   return values;
 }
+function lcgSubstitution(bytes, pe) {
+  const stepPattern = [0x69, 0xf6, 0x0d, 0x66, 0x19, 0x00, 0x57, 0x8b, 0x7d, null, 0x81, 0xc6, 0x5f, 0xf3, 0x6e, 0x3c];
+  const copyPattern = [0xbe, 0, 1, 0, 0, 0x56, 0x8d, 0x85, null, null, null, null, 0x68, null, null, null, null, 0x50];
+  const values = [];
+  for (const s of pe.sections.filter(s => s.executable)) {
+    const steps = find(bytes, stepPattern, s.raw, s.end);
+    if (!steps.length) {continue;}
+    for (const at of find(bytes, copyPattern, s.raw, s.end)) {
+      if (steps.every(step => Math.abs(step - at) > 512)) {continue;}
+      const raw = pe.fromVA(bytes.readUInt32LE(at + 13), 256);
+      if (raw < 0) {continue;}
+      const pool = Array.from(bytes.subarray(raw, raw + 256)), table = new Uint8Array(256); let seed = 1;
+      for (let i = 0; i < 256; i++) {
+        seed = (Math.imul(seed, 0x19660d) + 0x3c6ef35f) >>> 0;
+        table[i] = pool.splice(seed % pool.length, 1)[0];
+      }
+      if (new Set(table).size === 256) {values.push({at, table, tableRaw: raw, lcg: true});}
+    }
+  }
+  return values;
+}
 function headerSchema(bytes, pe) {
   const pattern = [0x8b, 0x55, null, 0x81, 0xc2, null, null, null, null, 0x52, 0x8b, 0x45, null, 0x83, 0xc0, 24,
     0x50, 0xe8, null, null, null, null, 0x83, 0xc4, 8, 0x6a, null, 0x8b, 0x4d, null, 0x51, 0x8b, 0x55, null,
@@ -71,21 +92,49 @@ function headerSchema(bytes, pe) {
     })).map(at => ({at, seedOffset: bytes.readUInt32LE(at + 5), firstBytes: bytes[at + 26] * 8,
       secondOffset: bytes.readUInt32LE(at + 52), secondBytes: bytes[at + 47] * 8}));
 }
+function compactHeaderSchema(bytes, pe) {
+  const pattern = [0x8d, 0x86, null, null, null, null, 0x50, 0x8d, 0x45, null, 0x50, 0xe8, null, null, null, null,
+    0x6a, null, 0x8d, 0x45, null, 0x56, 0x50, 0xe8, null, null, null, null,
+    0x8d, 0x86, null, null, null, null, 0x6a, null, 0x50, 0x8d, 0x45, null, 0x50, 0xe8, null, null, null, null];
+  return pe.sections.filter(s => s.executable).flatMap(s => find(bytes, pattern, s.raw, s.end)).filter(at =>
+    bytes[at + 9] === bytes[at + 20] && bytes[at + 9] === bytes[at + 39] &&
+    call(bytes, at + 23) === call(bytes, at + 41) && [11, 23].every(p => {
+      const target = call(bytes, at + p); return pe.sections.some(s => s.executable && target >= s.raw && target < s.end);
+    })).map(at => ({at, decryptTarget: call(bytes, at + 23), seedOffset: bytes.readUInt32LE(at + 2),
+      firstBytes: bytes[at + 17] * 8, secondOffset: bytes.readUInt32LE(at + 30), secondBytes: bytes[at + 35] * 8}));
+}
 function sourceSchema(bytes, pe) {
   const tables = substitution(bytes, pe), schemas = headerSchema(bytes, pe);
-  if (!tables.length && !schemas.length) {return null;}
-  requireMolebox(tables.length && schemas.length, "RUNTIME_MOLEBOX_UNSUPPORTED");
-  const table = one(tables), header = one(schemas);
-  const magic = one(find(bytes, [0x8b, 0x55, null, 0x81, 0xf2, null, null, null, null, 0x33, 0x55, null,
-    0x81, 0xfa, null, null, null, null, 0x74, 6, 0xb9, null, null, null, null, 0xcc]).filter(p => Math.abs(p - header.at) < 4096));
-  const fields = one(find(bytes, [0x8b, 0x55, null, 0x8b, 0x42, null, 0x89, 0x45, null, 0x8b, 0x4d, null,
-    0x8b, 0x51, null, 0x52, 0x8b, 0x45, null, 0x50, 0xe8, null, null, null, null, 0x83, 0xc4, 8])
-    .filter(p => Math.abs(p - header.at) < 4096 && bytes[p + 5] === bytes[p + 14] + 4));
+  if (tables.length || schemas.length) {
+    requireMolebox(tables.length && schemas.length, "RUNTIME_MOLEBOX_UNSUPPORTED");
+    const table = one(tables), header = one(schemas);
+    const magic = one(find(bytes, [0x8b, 0x55, null, 0x81, 0xf2, null, null, null, null, 0x33, 0x55, null,
+      0x81, 0xfa, null, null, null, null, 0x74, 6, 0xb9, null, null, null, null, 0xcc]).filter(p => Math.abs(p - header.at) < 4096));
+    const fields = one(find(bytes, [0x8b, 0x55, null, 0x8b, 0x42, null, 0x89, 0x45, null, 0x8b, 0x4d, null,
+      0x8b, 0x51, null, 0x52, 0x8b, 0x45, null, 0x50, 0xe8, null, null, null, null, 0x83, 0xc4, 8])
+      .filter(p => Math.abs(p - header.at) < 4096 && bytes[p + 5] === bytes[p + 14] + 4));
+    const size = header.secondOffset + header.secondBytes;
+    requireMolebox(header.firstBytes > 0 && header.firstBytes <= header.seedOffset && header.seedOffset + 15 <= header.secondOffset &&
+      size >= 492 && size <= 4096 && bytes[fields + 14] + 8 <= header.firstBytes, "RUNTIME_MOLEBOX_UNSUPPORTED");
+    return {...header, ...table, headerBytes: size, stageField: bytes[fields + 14], alignedStage: false,
+      magic: (bytes.readUInt32LE(magic + 5) ^ bytes.readUInt32LE(magic + 14)) >>> 0};
+  }
+  const lcgTables = lcgSubstitution(bytes, pe), compactSchemas = compactHeaderSchema(bytes, pe);
+  if (!lcgTables.length && !compactSchemas.length) {return null;}
+  requireMolebox(lcgTables.length && compactSchemas.length, "RUNTIME_MOLEBOX_UNSUPPORTED");
+  const table = one(lcgTables), header = one(compactSchemas);
+  const magic = one(find(bytes, [0x8b, 0x45, null, 0x33, 0x45, null, 0x35, null, null, null, null,
+    0x3d, null, null, null, null, 0x74]).filter(p => Math.abs(p - header.at) < 512));
+  const stagePattern = [0x8b, 0x58, null, 0x6a, 0, 0xff, 0x70, null, 0xff, 0x75, null, 0xe8];
+  const fields = one(pe.sections.filter(s => s.executable).flatMap(s => find(bytes, stagePattern, s.raw, s.end))
+    .filter(p => Math.abs(p - header.at) < 4096 && bytes[p + 2] === bytes[p + 7] + 4 &&
+      find(bytes, [0xc1, 0xe8, 3, 0x50, 0x57, 0xff, 0x75, null, 0xe8], p, Math.min(bytes.length, p + 96))
+        .some(d => call(bytes, d + 8) === header.decryptTarget)));
   const size = header.secondOffset + header.secondBytes;
   requireMolebox(header.firstBytes > 0 && header.firstBytes <= header.seedOffset && header.seedOffset + 15 <= header.secondOffset &&
-    size >= 492 && size <= 4096 && bytes[fields + 14] + 8 <= header.firstBytes, "RUNTIME_MOLEBOX_UNSUPPORTED");
-  return {...header, ...table, headerBytes: size, stageField: bytes[fields + 14],
-    magic: (bytes.readUInt32LE(magic + 5) ^ bytes.readUInt32LE(magic + 14)) >>> 0};
+    size >= 492 && size <= 4096 && bytes[fields + 7] + 8 <= header.firstBytes, "RUNTIME_MOLEBOX_UNSUPPORTED");
+  return {...header, ...table, headerBytes: size, stageField: bytes[fields + 7], alignedStage: true,
+    magic: (bytes.readUInt32LE(magic + 7) ^ bytes.readUInt32LE(magic + 12)) >>> 0};
 }
 function stringParameters(stage, target, imageBase) {
   const pattern = [0x8b, 0x74, 0x24, null, 0xb8, null, null, null, null, 0x31, 0xc6, 0x29, 0xc6, 0x81, 0xe6, 255, 255, 0, 0,
@@ -96,11 +145,8 @@ function stringParameters(stage, target, imageBase) {
   requireMolebox(base >= 0 && base < stage.length, "RUNTIME_MOLEBOX_UNSUPPORTED");
   return {base, scramble: stage.readUInt32LE(at + 5)};
 }
-function catalogPassword(stage, imageBase) {
-  const pattern = [0x6a, null, 0x68, null, null, null, null, 0x8b, 0xf1, 0xe8, null, null, null, null,
-    0x8b, 0xf8, 0x8d, 0x45, null, 0x50, 0x57, 0xe8, null, null, null, null, 0x57, 0xe8, null, null, null, null,
-    0x83, 0xc4, 20, 0x8d, 0x4d, null, 0x51, 0x8d, 0x8d, null, null, null, null, 0xe8, null, null, null, null];
-  const at = one(find(stage, pattern)), {base, scramble} = stringParameters(stage, call(stage, at + 9), imageBase);
+function decodeStageString(stage, at, imageBase) {
+  const {base, scramble} = stringParameters(stage, call(stage, at + 9), imageBase);
   const length = stage[at + 1], token = stage.readUInt32LE(at + 3), offset = base + (((token ^ scramble) - scramble) & 65535);
   requireMolebox(length >= 2 && length <= 128);
   const bytes = moleboxRange(stage, offset, length + 1), password = Buffer.alloc(length); let state = bytes[0];
@@ -108,9 +154,29 @@ function catalogPassword(stage, imageBase) {
   requireMolebox(password[length - 1] === 0 && !password.subarray(0, -1).includes(0));
   return password.subarray(0, -1);
 }
+function catalogPassword(stage, imageBase) {
+  const pattern = [0x6a, null, 0x68, null, null, null, null, 0x8b, 0xf1, 0xe8, null, null, null, null,
+    0x8b, 0xf8, 0x8d, 0x45, null, 0x50, 0x57, 0xe8, null, null, null, null, 0x57, 0xe8, null, null, null, null,
+    0x83, 0xc4, 20, 0x8d, 0x4d, null, 0x51, 0x8d, 0x8d, null, null, null, null, 0xe8, null, null, null, null];
+  return decodeStageString(stage, one(find(stage, pattern)), imageBase);
+}
+function blowfishCatalogParameters(stage, imageBase) {
+  const pattern = [0x6a, null, 0x68, null, null, null, null, 0x8b, 0xf1, 0xe8, null, null, null, null,
+    0x8b, 0xf8, 0x8d, 0x45, null, 0x50, 0x57, 0xe8, null, null, null, null, 0x57, 0xe8, null, null, null, null,
+    0x6a, 15, 0x8d, 0x4d, null, 0x51, 0x8d, 0x95, null, null, null, null, 0x52, 0xe8, null, null, null, null];
+  const at = one(find(stage, pattern)), initAt = call(stage, at + 45);
+  requireMolebox(initAt >= 0 && initAt < stage.length, "RUNTIME_MOLEBOX_UNSUPPORTED");
+  const end = Math.min(stage.length, initAt + 128);
+  const sAt = one(find(stage, [0xb8, null, null, null, null, 0x8d, 0x4b, 0x48, 0xbe, 4, 0, 0, 0, 0xba, 0, 1, 0, 0], initAt, end));
+  const pAt = one(find(stage, [0xb9, null, null, null, null, 0x33, 0xc0, 0x2b, 0xcb, 0x89, 0x4d, null, 0xc7, 0x45, null, 18, 0, 0, 0], initAt, end));
+  const p = moleboxRange(stage, stage.readUInt32LE(pAt + 1) - imageBase, 72);
+  const s = moleboxRange(stage, stage.readUInt32LE(sAt + 1) - imageBase, 4096);
+  return {password: decodeStageString(stage, at, imageBase), blowfish: {p: Buffer.from(p), s: Buffer.from(s)}};
+}
 function stageParameters(stage, header) {
-  requireMolebox(stage.length >= 52 && stage.toString("ascii", 0, 8) === "STEELBOX" && stage.readUInt32LE(8) === 0x893,
-    "RUNTIME_MOLEBOX_UNSUPPORTED");
+  requireMolebox(stage.length >= 52 && stage.toString("ascii", 0, 8) === "STEELBOX", "RUNTIME_MOLEBOX_UNSUPPORTED");
+  const version = stage.readUInt32LE(8);
+  requireMolebox(version === 0x893 || version === 0x1770, "RUNTIME_MOLEBOX_UNSUPPORTED");
   const imageBase = stage.readUInt32LE(28), entry = stage.readUInt32LE(36);
   requireMolebox(entry >= 52 && entry < stage.length && imageBase + stage.length <= 0x100000000);
   const positions = find(stage, [0x8b, 0x86, null, null, null, null, 0x8b, 0x8e, null, null, null, null, 0x89, 0x45, null],
@@ -119,7 +185,8 @@ function stageParameters(stage, header) {
   requireMolebox(field >= 0 && field + 8 <= header.length && stage.readUInt32LE(positions[0] + 8) === field + 4);
   const marker = find(stage, [0xf7, 0x46, 4, 0, 0x80, 0, 0], entry, Math.min(entry + 128, stage.length));
   requireMolebox(marker.length === 1 && header.readUInt32LE(4) & 0x8000, "RUNTIME_MOLEBOX_UNSUPPORTED");
-  return {catalogOffset: header.readUInt32LE(field), password: catalogPassword(stage, imageBase)};
+  const extra = version === 0x1770 ? blowfishCatalogParameters(stage, imageBase) : {password: catalogPassword(stage, imageBase)};
+  return {version, catalogOffset: header.readUInt32LE(field), ...extra};
 }
 
 export async function readMoleboxLoader(handle, size, signal) {
@@ -141,11 +208,14 @@ export async function readMoleboxLoader(handle, size, signal) {
     "RUNTIME_MOLEBOX_INJECTION_UNSUPPORTED");
   requireMolebox((flags & 0x10) !== 0 && !(flags & 0x80000000), "RUNTIME_MOLEBOX_UNSUPPORTED");
   const stageOffset = header.readUInt32LE(schema.stageField), packed = header.readUInt32LE(schema.stageField + 4);
-  requireMolebox(stageOffset >= pe.overlay + 8 + raw.length && packed > 0 && packed % 8 === 0);
+  requireMolebox(stageOffset >= pe.overlay + 8 + raw.length && packed > 0 && (schema.alignedStage || packed % 8 === 0));
   requireMolebox(packed <= moleboxLimits.stage, "RUNTIME_MOLEBOX_LIMIT");
-  const encoded = await readMoleboxAt(handle, size, stageOffset, packed, signal);
-  const stage = unpackMoleboxStage(decodeMolebox(encoded, key, schema.table), signal), params = stageParameters(stage, header);
+  const encoded = Buffer.from(await readMoleboxAt(handle, size, stageOffset, packed, signal));
+  const aligned = packed & ~7;
+  if (aligned > 0) {decodeMolebox(encoded.subarray(0, aligned), key, schema.table).copy(encoded, 0);}
+  const stage = unpackMoleboxStage(encoded, signal), params = stageParameters(stage, header);
   return {...params, table: schema.table, dataStart: stageOffset + packed,
-    evidence: {kind: "molebox4-steelbox", overlayOffset: pe.overlay, loaderTableOffset: schema.tableRaw, stageOffset, stageBytes: stage.length}};
+    evidence: {kind: "molebox4-steelbox", stageVersion: params.version, overlayOffset: pe.overlay,
+      loaderTableOffset: schema.tableRaw, stageOffset, stageBytes: stage.length}};
 }
 

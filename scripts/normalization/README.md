@@ -43,9 +43,11 @@ unmatched is neither import failure nor a claim of playable support.
 
 Plans cover the whole game rather than stopping after its first protected file.
 The KiriKiri container plugin recognizes the supported PE32 Molebox 4/STEELBOX
-loader vocabulary. It derives the substitution table, header fields, stage and
-catalog password from connected loader structures, validates catalog/package
-CRC32 and the complete VFS tree, and checks every extracted block's CRC16.
+loader vocabulary (both the `0x893` stream cipher and the `0x1770` LCG-table plus
+Blowfish-CBC variant). It derives the substitution table, header fields, stage,
+Blowfish tables and catalog password from connected loader structures, validates
+catalog/package CRC32 and the complete VFS tree, and checks every extracted
+block's CRC16.
 Embedded packages follow their native mount order; later entries shadow earlier
 entries. Files retain their paths relative to the executable, the original EXE
 retains its bytes, and unrelated external siblings remain present. Hidden files
@@ -69,15 +71,18 @@ resource extraction alone does not establish playable support.
 
 The Enigma Virtual Box adapter recognizes a PE32 or PE32+ (x86-64) TLS callback
 whose initializer reads the package configuration from the second-last section:
-the `%DEFAULT FOLDER%\` prefix, counted UTF-16 package masks and
-the embedded package offset/size (across `kirikiri` and `artemis`). Masks are matched only beside the executable;
+the `%DEFAULT FOLDER%\` prefix (separate or inline), counted UTF-16 package masks,
+compression flag and the embedded package offset/size (across `kirikiri`,
+`artemis` and `softpal`). Masks are matched only beside the executable;
 matched files without the `EVB\0` header are ignored, as the native enumerator
 does. Only header layout 3 is read: one length-prefixed preorder metadata block,
 payload offsets relative to its end, fully consumed metadata and bounded
 ranges. Packages are ordered by descending header timestamp and the first
-same-name virtual file wins. Compressed, registered or redirected file records,
-other virtual roots and other layouts fail explicitly. Registry data is not
-applied. Reviewers still select the extracted startup entry.
+same-name virtual file wins. Uncompressed files and 65536-byte indexed aPLib
+compressed blocks are decoded with strict range and termination checks;
+registered or redirected file records, other virtual roots and other layouts
+fail explicitly. Registry data is not applied. Reviewers still select the
+extracted startup entry.
 
 The Enigma Protector VFS adapter recognizes a connected PE32 bootstrap and
 its bounded self-XOR stages. It derives the master configuration key from the
@@ -124,6 +129,29 @@ paths, complete resource membership, size and SHA-256; a present DLL or successf
 launch is not proof of translation. Multiple independent container domains remain
 an explicit import ambiguity. Native file-blocking hooks are not guessed from
 archive names or applied to unrelated content.
+
+The SoftPAL resource-patch plugin (`softpal-resource-patch`) runs in the resource
+phase with `preserveClaims: true`, keeping all original archives, executables and
+DLLs untouched while emitting isolated `.retrom/patches/<id>/` overlays and
+`SOFTPAL_RESOURCE_PATCH` manifests under `.retrom/launches/<id>.json`. It handles
+four generic packaging formats without executing native code:
+- Loose overlay patch directories declared by `Longinus.ini` or carrying their own
+  `ARCHIVE.DAT` and `TEXT.DAT` (decrypting `$`-prefixed `TEXT.DAT` in place to
+  preserve script byte offsets, rewriting `ARCHIVE.DAT` subpaths, copying `CHS.TBL`,
+  transcoding overlay CSVs to UTF-8 and omitting bitmap `DEFAULT_FONT.DAT` when
+  a codepage table is active).
+- PE `RT_RCDATA` `RPCK` v1 (zstd/raw) patch DLLs, decoding `STRINGS.JSON` into
+  `TEXT_OVERRIDE.BIN` (`PALTXOV1`), extracting packed resources and copying
+  statically referenced companion fonts (`AddFontResource*` + `.rdata` TTF) and
+  localized opening videos (`<stem>.wmv` + `<stem>_*.wmv`).
+- Enigma Virtual Box patch launchers (compressed or uncompressed, embedded and
+  external packages) optionally linked via PE imports/`.rdata` to a `RT_RCDATA`
+  UTF-8 JSON text-override DLL (or standalone JSON text DLLs).
+- MoleBox 4 / STEELBOX (`0x893` and `0x1770`) patch launchers whose VFS supplies
+  resources and a validated text override table (`STRINGS.JSON` or DLL-referenced
+  line-indexed text file mapped against `data.pac/TEXT.DAT`). Multiple independent
+  patch launchers emit separate `.retrom/launches/` manifests so configuration
+  fails closed with `RUNTIME_LAUNCH_REQUIRED`.
 
 The KiriKiri plugin groups related CxFilterFS XP3s by table format and salt, confirms the
 filter for each group, and preserves every outer archive path. It also handles

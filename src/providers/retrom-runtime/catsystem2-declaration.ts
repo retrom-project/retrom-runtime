@@ -3,6 +3,7 @@ import {catsystem2GameSaveFormat, catsystem2GameSaveLimit} from "../../catsystem
 import {contentLimits} from "../../content-io/limits.js";
 import {archiveFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {catSystem2TextEncodings} from "../../catsystem2/options.js";
 
 const assets = distribution.browser.map(path => `assets/catsystem2_web/${path}`);
 
@@ -21,6 +22,12 @@ export const catsystem2Target = defineTarget({
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
   contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
   fetchPolicy: archiveFetchPolicy,
-  targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {}},
+  targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {
+    textEncoding: {type: "string", enum: [...catSystem2TextEncodings]},
+    enginePath: {type: "string", format: "safe-path", maxLength: 240},
+    overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+    overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
+    textCodepagePath: {type: "string", format: "safe-path", maxLength: 240},
+  }},
   videoModes: ["original", "smooth"],
 });

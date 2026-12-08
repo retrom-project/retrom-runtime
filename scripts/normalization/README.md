@@ -69,6 +69,13 @@ Container metadata does not establish which XP3 the original engine selects.
 Reviewers use the existing entry configuration for the intended startup file;
 resource extraction alone does not establish playable support.
 
+Offline tooling can call `inspectMoleboxResources` and `moleboxResource` from
+`molebox-vfs.mjs` to inventory and decode data while retaining unsupported
+loader fields, package metadata ranges and native node flags as facts.
+This API does not produce a launch plan or enable native hooks. The container
+normalizer still rejects injection and conditional physical fallback. Both
+paths require complete tree validation, metadata CRC32 and payload CRC16.
+
 The Enigma Virtual Box adapter recognizes a PE32 or PE32+ (x86-64) TLS callback
 whose initializer reads the package configuration from the second-last section:
 the `%DEFAULT FOLDER%\` prefix (separate or inline), counted UTF-16 package masks,
@@ -78,11 +85,20 @@ matched files without the `EVB\0` header are ignored, as the native enumerator
 does. Only header layout 3 is read: one length-prefixed preorder metadata block,
 payload offsets relative to its end, fully consumed metadata and bounded
 ranges. Packages are ordered by descending header timestamp and the first
-same-name virtual file wins. Uncompressed files and 65536-byte indexed aPLib
-compressed blocks are decoded with strict range and termination checks;
-registered or redirected file records, other virtual roots and other layouts
-fail explicitly. Registry data is not applied. Reviewers still select the
-extracted startup entry.
+same-name virtual file wins. Stored resources and indexed 65536-byte aPLib
+blocks use the same bounded resource decoder with strict range and termination checks.
+Both prefix-based and full-mask PE32 configuration layouts require connected loader
+instruction evidence. Registered or redirected file records, other virtual roots and
+other layouts fail explicitly. Registry data is not applied. Reviewers still select
+the extracted startup entry.
+
+`pe-containers.mjs` exposes separate offline helpers for a unique complete PE
+inside an outer PE's overlay and an original PE32 prefix retained by a verified
+full-mask Virtual Box loader. Section ranges, directory ranges and complete
+resource trees must validate. Prefix recovery preserves native section bytes
+and uses retained loader metadata for the original import, relocation and TLS
+directories; it never executes loader code. A consumer must additionally
+validate the recovered engine's own structure before selecting an ABI.
 
 The Enigma Protector VFS adapter recognizes a connected PE32 bootstrap and
 its bounded self-XOR stages. It derives the master configuration key from the

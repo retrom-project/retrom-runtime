@@ -6,18 +6,20 @@ export function nativeFileSaveCodec(options: {
   maximumFiles: number;
   errorCode: string;
   validateFiles: (files: readonly SaveFile[]) => void;
+  validateIdentity?: (identity: string) => boolean;
 }) {
   const invalid = () => new Error(options.errorCode);
+  const validIdentity = options.validateIdentity ?? ((identity: string) => /^[a-f0-9]{64}$/u.test(identity));
   const encodeSave = (identity: string, files: readonly SaveFile[]): Uint8Array => {
     options.validateFiles(files);
-    if (!/^[a-f0-9]{64}$/u.test(identity)) {throw invalid();}
+    if (!validIdentity(identity)) {throw invalid();}
     const entries = [...files].sort(([a], [b]) => a < b ? -1 : 1).map(([name, bytes]) => [name, toBase64(bytes)]);
     const bytes = new TextEncoder().encode(JSON.stringify({version: 1, identity, files: entries}));
     if (bytes.length > options.maximumBytes) {throw invalid();}
     return bytes;
   };
   const decodeSave = (bytes: Uint8Array, identity: string): SaveFile[] => {
-    if (!bytes.length || bytes.length > options.maximumBytes) {throw invalid();}
+    if (!bytes.length || bytes.length > options.maximumBytes || !validIdentity(identity)) {throw invalid();}
     try {
       const value = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes)) as {
         version: number; identity: string; files: [string, string][];

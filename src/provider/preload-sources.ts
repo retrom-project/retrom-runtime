@@ -35,7 +35,8 @@ export async function resourceSources(resource: RuntimeResourceV1, policy: Manag
       if (!record(value) || typeof value.path !== "string" || !canonicalPath(value.path) || seen.has(value.path) ||
         !integer(value.sizeBytes, 0, policy.maxFileBytes) || typeof value.url !== "string") {fail("SOURCE_INVALID");}
       seen.add(value.path);
-      return projectContentSource(base, resource.contentDigest, {path: value.path, sizeBytes: value.sizeBytes, url: value.url}, policy);
+      const contentDigest = resource.kind === "FILE_TREE" ? resource.indexDigest ?? resource.contentDigest : resource.contentDigest;
+      return projectContentSource(base, contentDigest, {path: value.path, sizeBytes: value.sizeBytes, url: value.url}, policy);
     });
   }
   const files = resource.kind === "BIOS_BUNDLE" || resource.kind === "EXTERNAL_FILE_SET" ? resource.files :

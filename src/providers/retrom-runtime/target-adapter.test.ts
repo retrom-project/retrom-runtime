@@ -45,6 +45,19 @@ function context(): TargetMountContext {
 }
 
 describe("Provider to core-private parameters", () => {
+  it("scopes CatSystem2 native storage and passes all validated overlay options", async () => {
+    const envelope = targetEnvelope("catsystem2"), target = document.createElement("div");
+    const storageOwner = "33333333-3333-4333-8333-333333333333";
+    const overlayRoot = ".retrom/patches/chs", overlayFontPath = `${overlayRoot}/font.otf`;
+    const textCodepagePath = `${overlayRoot}/metadata/text-codepage.bin`;
+    envelope.targetOptions = {overlayRoot, overlayFontPath, textCodepagePath, enginePath: "engine.exe", textEncoding: "gbk"};
+    await mountTargetAdapter(envelope, target, Object.assign(context(), {storageOwner}));
+    expect(vi.mocked(mountCatSystem2).mock.lastCall?.[0]).toMatchObject({
+      contentDigest: envelope.runtime.romHash, overlayRoot, overlayFontPath, textCodepagePath, enginePath: "engine.exe", textEncoding: "gbk",
+      storageNamespace: `${storageOwner}:PRODUCT:${envelope.runtime.romHash}:${overlayRoot}`,
+    });
+  });
+
   it("scopes CatSystem2 native storage by authenticated owner, purpose and verified project", async () => {
     const envelope = targetEnvelope("catsystem2"), target = document.createElement("div");
     const alice = "33333333-3333-4333-8333-333333333333", bob = "44444444-4444-4444-8444-444444444444";

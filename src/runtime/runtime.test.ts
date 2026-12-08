@@ -28,6 +28,7 @@ describe("unified runtime facts", () => {
       capabilities: {contentLoading: "ON_DEMAND_AND_PRELOAD", standardGamepad: true},
       checkpoint: {semantics: "GAME_SAVE", writeFormat: "catsystem2-native-save-v1-storage-v1"}});
     expect(prepared.resources).toEqual([{role: "game", kind: "FILE_TREE", ordinal: 0,
+      indexDigest: contentHash(files, "TREE"),
       files: files.map(file => file.logicalKey), paths: Object.fromEntries(files.map(file => [file.logicalKey, file.logicalKey]))}]);
     expect(() => configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files: files.slice(1)}))
       .toThrow("RUNTIME_CATSYSTEM2_PROJECT_INVALID");

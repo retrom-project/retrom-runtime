@@ -11,7 +11,7 @@ const entries = [
   {path: "data/empty.json", sizeBytes: 0, url: "/bytes/empty", mediaType: "application/json; charset=utf-8"},
 ];
 afterEach(() => vi.unstubAllGlobals());
-async function fixture(files: unknown[] = entries, kind: "NATIVE_WEB" | "ISOLATED_WEB" = "NATIVE_WEB") {
+async function fixture(files: unknown[] = entries, kind: "NATIVE_WEB" | "ISOLATED_WEB" = "NATIVE_WEB", overlayRoot: string | null = null) {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files}))));
   const close = vi.fn(async () => {});
   const readInto = vi.fn<ProgressContentReader["readInto"]>(async (_offset, into) => {into.fill(7); return into.length;});
@@ -21,7 +21,7 @@ async function fixture(files: unknown[] = entries, kind: "NATIVE_WEB" | "ISOLATE
   const content = new NativeContentFiles(session, rangePolicy("ASYNC", 1024));
   const resource = rpgMvEnvelope().resources[0];
   if (resource.kind !== "NATIVE_WEB") {throw new Error("fixture");}
-  await content.load({...resource, kind});
+  await content.load({...resource, kind}, false, overlayRoot);
   return {content, session, close, readInto};
 }
 it("maps exact, NFC and unique ASCII aliases to the same immutable file and closes readers", async () => {
@@ -139,4 +139,32 @@ it("rejects an oversized desktop scenario set before opening any content", async
   }))]);
   await expect(content.prepareRpgPluginFiles()).rejects.toThrow("RPG_PLUGIN_FILES_TOO_LARGE");
   expect(session.open).not.toHaveBeenCalled(); await content.close();
+});
+it("hides .retrom files on original launch and resolves active overlay precedence when overlayRoot is set", async () => {
+  const withOverlay = [
+    entries[0],
+    {path: "data/scenario/first.ks", sizeBytes: 4, url: "/bytes/base-first", mediaType: "text/plain; charset=utf-8"},
+    {path: ".retrom/patches/chs/data/scenario/first.ks", sizeBytes: 6, url: "/bytes/chs-first", mediaType: "text/plain; charset=utf-8"},
+    {path: ".retrom/patches/chs/data/others/font.woff2", sizeBytes: 8, url: "/bytes/chs-font", mediaType: "font/woff2"},
+    {path: ".retrom/launches/chs.json", sizeBytes: 8, url: "/bytes/manifest", mediaType: "application/json; charset=utf-8"},
+  ];
+  const original = await fixture(withOverlay, "ISOLATED_WEB", null);
+  expect(await original.content.request({type: "STAT", path: "data/scenario/first.ks"})).toMatchObject({status: 200, sizeBytes: 4});
+  expect(await original.content.request({type: "STAT", path: "data/others/font.woff2"})).toEqual({status: 404});
+  expect(await original.content.request({type: "STAT", path: ".retrom/launches/chs.json"})).toEqual({status: 404});
+  expect(await original.content.request({type: "STAT", path: ".retrom/patches/chs/data/scenario/first.ks"})).toEqual({status: 404});
+  await original.content.close();
+
+  const patched = await fixture(withOverlay, "ISOLATED_WEB", ".retrom/patches/chs");
+  expect(await patched.content.request({type: "STAT", path: "data/scenario/first.ks"})).toMatchObject({status: 200, sizeBytes: 6});
+  await patched.content.request({type: "READ", path: "data/scenario/first.ks", offset: 0, length: 6});
+  expect(patched.session.open.mock.calls[0]?.[0]).toMatchObject({
+    identity: {logicalPath: ".retrom/patches/chs/data/scenario/first.ks"},
+    url: new URL("/bytes/chs-first", location.href).href,
+  });
+  expect(await patched.content.request({type: "STAT", path: "data/others/font.woff2"})).toMatchObject({status: 200, sizeBytes: 8});
+  expect(await patched.content.request({type: "STAT", path: ".retrom/launches/chs.json"})).toEqual({status: 404});
+  await patched.content.close();
+
+  await expect(fixture(entries, "ISOLATED_WEB", ".retrom/patches/missing")).rejects.toThrow("SOURCE_INVALID");
 });

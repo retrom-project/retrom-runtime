@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions} from "./kirikiri-patches.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -74,14 +74,24 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
     return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
   }
   if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
+  if (content.kind === "TYRANOSCRIPT_PROJECT") {return tyranoScriptPatchCore(input, content.entryFile);}
   if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
   if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
+  if (content.kind === "CATSYSTEM2_PROJECT") {
+    const options = defaultCatSystem2PatchOptions(input);
+    return options ? {catsystem2_web: {options}} : undefined;
+  }
   return staticCoreDefaults[input.platformId];
 }
 
 function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
   const options = defaultKirikiriPatchOptions({...input, entryFile});
   return options ? {kirikiri2: {options}} : undefined;
+}
+
+function tyranoScriptPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
+  const options = defaultTyranoScriptPatchOptions({...input, entryFile});
+  return options ? {tyranoscript: {options}} : undefined;
 }
 
 const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {
@@ -118,7 +128,7 @@ function constructContent(input: ConfigureRequest): RuntimeContent {
   case "ons": return {kind: "ONS_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)nscript\.dat$/u, /(?:^|\/)nscr_sec\.dat$/u, /(?:^|\/)0\.txt$/u, /(?:^|\/)00\.txt$/u]).logicalKey};
   case "kirikiri": return {kind: "KIRIKIRI_PROJECT", entryFile: kirikiriEntry(input)};
   case "butterscotch": return {kind: "BUTTERSCOTCH_PROJECT", entryFile: choosePreferred(input, [/(?:^|\/)data\.win$/u, /(?:^|\/)runner\.js$/u, /(?:^|\/)game\.js$/u, /(?:^|\/)data\.js$/u, /(?:^|\/)index\.html$/u]).logicalKey};
-  case "tyranoscript": return {kind: "TYRANOSCRIPT_PROJECT", entryFile: choose(name => /(?:^|\/)index\.html$/u.test(name)).logicalKey};
+  case "tyranoscript": return {kind: "TYRANOSCRIPT_PROJECT", entryFile: tyranoScriptEntry(input).logicalKey};
   case "bgi": return {kind: "BGI_PROJECT", entryFile: choose(name => /(?:^|\/)system\.arc$/u.test(name)).logicalKey};
   case "siglus": return {kind: "SIGLUS_PROJECT", entryFile: choose(name => /(?:^|\/)scene\.pck$/u.test(name)).logicalKey};
   case "cavestory": return {kind: "NXENGINE_PROJECT", entryFile: choose(name => /(?:^|\/)doukutsu\.exe$/u.test(name)).logicalKey};
@@ -254,15 +264,48 @@ function scummvmOptions(input: ConfigureRequest) {
   return {...options};
 }
 function validateEvidence(input: ConfigureRequest) {
+  const maximumText = input.platformId === "tyranoscript" ? 8 * 1024 * 1024 : 262144;
   for (const [path, evidence] of Object.entries(input.evidence ?? {})) {
     if (!input.files.some(file => file.logicalKey === path) || !object(evidence) ||
-      evidence.text !== undefined && (typeof evidence.text !== "string" || evidence.text.length > 262144) ||
+      evidence.text !== undefined && (typeof evidence.text !== "string" || evidence.text.length > maximumText) ||
       evidence.bytesBase64 !== undefined && (typeof evidence.bytesBase64 !== "string" || evidence.bytesBase64.length > 32 * 1024 * 1024) ||
       evidence.prefixBase64 !== undefined && (typeof evidence.prefixBase64 !== "string" ||
         evidence.prefixBase64.length > Math.ceil(onsScriptSampleBytes / 3) * 4)) {
       configurationFailure("RUNTIME_EVIDENCE_INVALID");
     }
   }
+}
+
+function tyranoScriptEntry(input: ConfigureRequest): RuntimeContentFile {
+  const isNodeModule = (path: string) => path.split("/").some(part => part.toLowerCase() === "node_modules");
+  const eligible = {...input, files: input.files.filter(file => !isNodeModule(file.logicalKey))};
+  if (input.selection?.entryFile) {
+    return chooseFile(eligible, name => /\.html$/u.test(name));
+  }
+  const byKey = new Map(eligible.files.filter(file => !isRuntimeOverlayPath(file.logicalKey)).map(file => [file.logicalKey, file]));
+  const declared = new Map<string, RuntimeContentFile>();
+  for (const file of eligible.files) {
+    if (isRuntimeOverlayPath(file.logicalKey) || !/(?:^|\/)package\.json$/iu.test(file.logicalKey)) {continue;}
+    const target = packageMainHtmlEntry(file.logicalKey, input.evidence?.[file.logicalKey]?.text, byKey);
+    if (target) {declared.set(target.logicalKey, target);}
+  }
+  if (declared.size === 1) {return [...declared.values()][0];}
+  return chooseFile(eligible, name => /(?:^|\/)index\.html$/u.test(name));
+}
+
+function packageMainHtmlEntry(
+  packagePath: string,
+  text: string | undefined,
+  files: ReadonlyMap<string, RuntimeContentFile>,
+): RuntimeContentFile | null {
+  if (typeof text !== "string") {return null;}
+  let parsed: unknown;
+  try {parsed = JSON.parse(text);} catch {return null;}
+  if (!object(parsed) || typeof parsed.main !== "string") {return null;}
+  const normalized = parsed.main.trim().replace(/^app:\/\/\.\//iu, "").replace(/^\.\//u, "");
+  if (!/\.html$/iu.test(normalized) || !logicalPath(normalized)) {return null;}
+  const candidate = packagePath.slice(0, packagePath.lastIndexOf("/") + 1) + normalized;
+  return files.get(candidate) ?? null;
 }
 
 function rgssEngine(text: string): RPGEngine {

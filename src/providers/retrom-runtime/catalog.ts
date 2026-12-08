@@ -241,7 +241,14 @@ const targets = [
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     1100, ["assets/tic80/tic80-retrom.mjs", "assets/tic80/tic80-retrom.wasm"]),
   defineTarget({...target(
-    "tyranoscript", "TyranoScript", "tyranoscript-web", noOptionsSchema, false,
+    "tyranoscript", "TyranoScript", "tyranoscript-web", {
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: {
+        overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+      },
+    }, false,
     "ISOLATED_ORIGIN_RESOURCE", "ISOLATED_WEB", 32 * 1024 * 1024,
     ["assets/tyranoscript/bridge.js"],
   ), coreAssetPaths: [], videoModes: ["original", "smooth"]}),

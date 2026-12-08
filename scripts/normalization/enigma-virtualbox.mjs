@@ -1,8 +1,9 @@
 import {openContent} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {enigmaLayout} from "./enigma-pe.mjs";
-import {enigmaDepack, enigmaLimits, enigmaNumber, enigmaRange, readEnigma, requireEnigma} from "./enigma-codec.mjs";
+import {enigmaLimits, enigmaNumber, enigmaRange, readEnigma, requireEnigma} from "./enigma-codec.mjs";
 import {enigmaConvertPlan, enigmaVirtualRows} from "./enigma-plan.mjs";
+import {enigmaResource} from "./enigma-vfs.mjs";
 
 const match = (b, at, pattern) => at >= 0 && at + pattern.length <= b.length && pattern.every((v, i) => v === null || b[at + i] === v);
 const find = (b, pattern) => {for (let at = 0; at + pattern.length <= b.length; at++) {if (match(b, at, pattern)) {return at;}} return -1;};
@@ -14,13 +15,12 @@ const packageOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x8
 const prefixLength = [0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70];
 const prefixStart = [5, 0xb0, 0, 0, 0];
 const packageCount = [0x8b, 0x80, 0xa4, 0, 0, 0, 0x50];
-// Newer PE32 loader reads internal offset +0x9c, size +0x70, compressed flag +0x92,
-// external package count +0x98 and inline "%DEFAULT FOLDER%\\" masks starting at +0xa0.
-const inlinePackageOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, 0x9c, 0, 0, 0];
-const inlineInternalSize = [0x8b, 0x40, 0x70];
-const inlineCompressed = [0x8a, 0x80, 0x92, 0, 0, 0];
-const inlinePackageCount = [0x8b, 0x80, 0x98, 0, 0, 0, 0x50];
-const inlinePackageList = [5, 0xa0, 0, 0, 0];
+// The full-mask PE32 loader reads internal offset +0x9c, external count +0x98,
+// and counted UTF-16LE full masks beginning at +0xa0. Its internal size is +0x70.
+const fullMaskOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, 0x9c, 0, 0, 0];
+const fullMaskCount = [0x8b, 0x80, 0x98, 0, 0, 0, 0x50];
+const fullMaskList = [5, 0xa0, 0, 0, 0];
+const fullMaskSize = [0x8b, 0x40, 0x70];
 // PE32+ (x86-64) loader reads section[count - 2].VirtualAddress (+0xc4) and
 // PointerToRawData (+0xcc), then internal offset +0xbc, size +0x8c, external
 // package count +0xb8 and length-prefixed UTF-16LE mask entries starting at +0xc0.
@@ -32,6 +32,14 @@ const x64InternalSize = [0x8b, 0x80, 0x8c, 0, 0, 0];
 const x64PackageCount = [0x48, 0x63, 0x80, 0xb8, 0, 0, 0];
 const x64PackageList = [0x48, 0x8d, 0x80, 0xc0, 0, 0, 0];
 const evbMagic = Buffer.from("EVB\0", "latin1");
+
+function fullMaskConfiguration(section, config, evidence) {
+  const {masks, end: at} = parseInlineMasks(config, 160, config.readUInt32LE(152));
+  const offset = config.readUInt32LE(156), size = config.readUInt32LE(112);
+  requireEnigma(offset >= at && size >= 64 && size <= section.length - offset, "UNSUPPORTED");
+  return {masks, internal: {base: section.raw + offset, size},
+    evidence: {...evidence, masks: masks.length, configurationLayout: "full-masks-pe32"}};
+}
 
 function wide(bytes, at, units) {
   const raw = enigmaRange(bytes, at, units * 2);
@@ -109,7 +117,7 @@ async function virtualBoxPE64(pe, tls, handle, size, signal) {
   const {masks, end: at} = parseInlineMasks(config, 192, config.readUInt32LE(184));
   const internalOffset = config.readUInt32LE(188), internalSize = config.readUInt32LE(140);
   requireEnigma(internalOffset >= at && internalSize >= 64 && internalSize <= section.length - internalOffset, "UNSUPPORTED");
-  return {masks, compressed: false, internal: {base: section.raw + internalOffset, size: internalSize},
+  return {masks, internal: {base: section.raw + internalOffset, size: internalSize},
     evidence: {tlsCallbackRva: callbackRva, loaderRva: initRva, configSection: pe.sections.length - 2, masks: masks.length}};
 }
 
@@ -129,46 +137,37 @@ export async function virtualBoxPE(handle, size, signal) {
   const callback = await readEnigma(handle, size, callbackAt, 128, signal);
   // The callback passes (0, 0) to the loader initializer; choose the nearest such
   // call target whose code contains every connected configuration read.
-  let initRva = -1, inlineLayout = false;
+  let initRva = -1, fullMasks = false;
   for (let call = 0; call + 9 <= callback.length; call++) {
     if (!match(callback, call, [0x33, 0xd2, 0x33, 0xc0, 0xe8])) {continue;}
     const target = callbackVa - pe.imageBase + call + 9 + callback.readInt32LE(call + 5), targetAt = pe.fromRva(target, 4096);
     if (targetAt < 0) {continue;}
     const init = await readEnigma(handle, size, targetAt, 4096, signal), select = find(init, configSection);
-    if (select < 0 || !match(init, select + 17, [0x8b, 0x0d])) {continue;}
-    const tail = init.subarray(select);
-    const legacy = find(tail, packageOffset) >= 0 && find(init, prefixLength) >= 0 && find(init, prefixStart) >= 0 && find(init, packageCount) >= 0;
-    const inline = find(tail, inlinePackageOffset) >= 0 && find(tail, inlineInternalSize) >= 0 && find(tail, inlineCompressed) >= 0 &&
-      find(tail, inlinePackageCount) >= 0 && find(tail, inlinePackageList) >= 0;
-    if ((legacy || inline) && target > initRva) {initRva = target; inlineLayout = inline && !legacy;}
+    if (select < 0 || !match(init, select + 17, [0x8b, 0x0d]) || target <= initRva) {continue;}
+    const prefixMasks = find(init.subarray(select), packageOffset) >= 0 && find(init, prefixLength) >= 0 &&
+      find(init, prefixStart) >= 0 && find(init, packageCount) >= 0;
+    const countedMasks = find(init.subarray(select), fullMaskOffset) >= 0 && find(init, fullMaskSize) >= 0 &&
+      find(init, fullMaskCount) >= 0 && find(init, fullMaskList) >= 0;
+    if (prefixMasks || countedMasks) {initRva = target; fullMasks = countedMasks && !prefixMasks;}
   }
   if (initRva < 0) {return null;}
   const section = pe.sections.at(-2);
-  requireEnigma(section.length >= (inlineLayout ? 160 : 176), "UNSUPPORTED");
+  requireEnigma(section.length >= (fullMasks ? 160 : 176), "UNSUPPORTED");
   const config = await readEnigma(handle, size, section.raw, Math.min(section.length, 64 * 1024), signal);
-  let masks, at, internalOffset, compressed = false;
-  if (inlineLayout) {
-    const flag = config[146];
-    requireEnigma(flag <= 1, "UNSUPPORTED");
-    compressed = Boolean(flag);
-    ({masks, end: at} = parseInlineMasks(config, 160, config.readUInt32LE(152)));
-    internalOffset = config.readUInt32LE(156);
-  } else {
-    const prefixUnits = config.readUInt32LE(156), count = config.readUInt32LE(164);
-    requireEnigma(wide(config, 176, prefixUnits) === defaultFolder + "\\" && count <= 64, "UNSUPPORTED");
-    at = 176 + prefixUnits * 2; masks = [];
-    for (let i = 0; i < count; i++) {
-      const units = enigmaRange(config, at, 2).readUInt16LE(), mask = wide(config, at + 2, units); at += 2 + units * 2;
-      requireEnigma(units > 0 && !/[\\/:%]/u.test(mask) && [...mask].every(c => c.charCodeAt(0) >= 32), "PATH_INVALID");
-      masks.push(mask);
-    }
-    internalOffset = config.readUInt32LE(168);
+  if (fullMasks) {return fullMaskConfiguration(section, config,
+    {tlsCallbackRva: callbackVa - pe.imageBase, loaderRva: initRva, configSection: pe.sections.length - 2});}
+  const prefixUnits = config.readUInt32LE(156), count = config.readUInt32LE(164);
+  requireEnigma(wide(config, 176, prefixUnits) === defaultFolder + "\\" && count <= 64, "UNSUPPORTED");
+  let at = 176 + prefixUnits * 2; const masks = [];
+  for (let i = 0; i < count; i++) {
+    const units = enigmaRange(config, at, 2).readUInt16LE(), mask = wide(config, at + 2, units); at += 2 + units * 2;
+    requireEnigma(units > 0 && !/[\\/:%]/u.test(mask) && [...mask].every(c => c.charCodeAt(0) >= 32), "PATH_INVALID");
+    masks.push(mask);
   }
-  const internalSize = config.readUInt32LE(112);
+  const internalOffset = config.readUInt32LE(168), internalSize = config.readUInt32LE(112);
   requireEnigma(internalOffset >= at && internalSize >= 64 && internalSize <= section.length - internalOffset, "UNSUPPORTED");
-  return {masks, compressed, internal: {base: section.raw + internalOffset, size: internalSize},
-    evidence: {tlsCallbackRva: callbackVa - pe.imageBase, loaderRva: initRva, configSection: pe.sections.length - 2,
-      masks: masks.length, ...(compressed ? {compressed: true} : {})}};
+  return {masks, internal: {base: section.raw + internalOffset, size: internalSize},
+    evidence: {tlsCallbackRva: callbackVa - pe.imageBase, loaderRva: initRva, configSection: pe.sections.length - 2, masks: masks.length}};
 }
 
 async function header(handle, sourceSize, base, size, signal) {
@@ -187,7 +186,7 @@ async function header(handle, sourceSize, base, size, signal) {
 }
 
 /** Layout 3 stores one metadata block followed by payloads addressed from its end. */
-export async function virtualBoxTree(handle, sourceSize, base, size, signal, {compressed = false} = {}) {
+export async function virtualBoxTree(handle, sourceSize, base, size, signal) {
   const head = await header(handle, sourceSize, base, size, signal);
   if (!head) {return null;}
   if (!head.files) {return {...head, rows: [], metadataBytes: 0};}
@@ -218,17 +217,14 @@ export async function virtualBoxTree(handle, sourceSize, base, size, signal, {co
       const action = enigmaRange(metadata, at + 38, 1)[0], target = cstring(metadata, at + 39);
       const offset = enigmaNumber(metadata, target.end), stored = enigmaNumber(metadata, target.end + 8); at = target.end + 16;
       // Registration and redirect actions require their own native evidence.
-      requireEnigma(flags === 0 && registration === 0 && action === 0 && target.text === "" &&
-        (compressed ? sizeBytes === 0 ? stored === 0 : stored >= Math.ceil(sizeBytes / 65536) * 12 : stored === sizeBytes), "UNSUPPORTED");
+      requireEnigma(flags === 0 && registration === 0 && action === 0 && target.text === "", "UNSUPPORTED");
       requireEnigma(sizeBytes <= enigmaLimits.file && (total += sizeBytes) <= enigmaLimits.tree, "LIMIT");
       requireEnigma(offset <= end - payload && stored <= end - payload - offset);
       const key = path.toUpperCase(), previous = seen.get(key);
       requireEnigma(previous === undefined || previous === kind, "CONFLICT");
       // The native tree keeps the first same-kind sibling and skips later records.
-      if (previous === undefined) {
-        seen.set(key, kind);
-        rows.push({name: path, offset: payload + offset, sizeBytes, ...(compressed ? {compressed: true, stored} : {})});
-      }
+      if (previous === undefined) {seen.set(key, kind); rows.push({name: path, offset: payload + offset, sizeBytes,
+        stored, compressed: stored !== sizeBytes});}
     } else {requireEnigma(kind === 0 && !depth, "UNSUPPORTED");}
     if (kind === 3 && depth > 1) {
       const key = path.toUpperCase(), previous = seen.get(key);
@@ -258,8 +254,7 @@ export async function probeVirtualBoxExecutable(context, file) {
   try {
     loader = await virtualBoxPE(handle, source.sizeBytes, context.signal);
     if (loader) {
-      internal = await virtualBoxTree(handle, source.sizeBytes, loader.internal.base, loader.internal.size,
-        context.signal, {compressed: loader.compressed});
+      internal = await virtualBoxTree(handle, source.sizeBytes, loader.internal.base, loader.internal.size, context.signal);
       requireEnigma(internal, "UNSUPPORTED");
     }
   } finally {await handle.close();}
@@ -272,8 +267,7 @@ export async function probeVirtualBoxExecutable(context, file) {
     const locator = requireLocator(context, item), externalHandle = await openContent(locator);
     try {
       // Native enumeration ignores matched files without the package signature.
-      const found = await virtualBoxTree(externalHandle, locator.sizeBytes, 0, locator.sizeBytes,
-        context.signal, {compressed: loader.compressed});
+      const found = await virtualBoxTree(externalHandle, locator.sizeBytes, 0, locator.sizeBytes, context.signal);
       if (!found) {continue;}
       requireEnigma((candidateRows += found.rows.length) <= enigmaLimits.entries &&
         (metadataBytes += found.metadataBytes) <= 32 * 1024 * 1024, "LIMIT");
@@ -301,31 +295,11 @@ async function probe(context) {
   }
   return plans;
 }
-export async function* virtualBoxSlice(handle, sourceSize, row, signal) {
-  if (!row.compressed) {
-    for (let at = 0; at < row.sizeBytes; at += 65536) {
-      yield await readEnigma(handle, sourceSize, row.offset + at, Math.min(65536, row.sizeBytes - at), signal);
-    }
-    return;
-  }
-  if (row.sizeBytes === 0) {requireEnigma(row.stored === 0); return;}
-  const chunks = Math.ceil(row.sizeBytes / 65536), tableBytes = chunks * 12;
-  requireEnigma(tableBytes <= row.stored);
-  const table = await readEnigma(handle, sourceSize, row.offset, tableBytes, signal);
-  let previous = tableBytes;
-  for (let i = 0; i < chunks; i++) {
-    const chunkOffset = enigmaNumber(table, i * 12), packed = table.readUInt32LE(i * 12 + 8);
-    const expanded = Math.min(65536, row.sizeBytes - i * 65536);
-    requireEnigma(chunkOffset === previous && packed > 0 && packed <= 128 * 1024 && packed <= row.stored - chunkOffset);
-    previous += packed;
-    yield enigmaDepack(await readEnigma(handle, sourceSize, row.offset + chunkOffset, packed, signal), expanded, signal);
-  }
-  requireEnigma(previous === row.stored);
-}
 async function convert(context, plan) {
-  const files = await enigmaConvertPlan(context, plan, virtualBoxSlice, "enigma-virtualbox-",
+  const files = await enigmaConvertPlan(context, plan, enigmaResource, "enigma-virtualbox-",
     {packages: plan.sources.map(item => ({logicalKey: item.logicalKey, sha256: item.sha256}))});
   return {files, summary: {archiveCount: plan.sources.length, verifiedEntries: plan.rows.length, details: []}};
 }
 export const enigmaVirtualBox = Object.freeze({id: "enigma-virtualbox", version: 1, phase: "container", priority: 100,
   platforms: ["kirikiri", "artemis"], formats: ["enigma-virtualbox"], probe, convert});
+export {enigmaResource as virtualBoxResource, enigmaResource as virtualBoxSlice};

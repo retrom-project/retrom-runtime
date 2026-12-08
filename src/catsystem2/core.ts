@@ -1,6 +1,7 @@
 import type {CatSystem2File} from "./content.js";
 import type {CatSystem2SaveFile} from "./game-save.js";
 import type {ConvertedMovie} from "./media.js";
+import type {CatSystem2TextEncoding} from "./options.js";
 
 export type CatSystem2Pad = {connected: boolean; axes: readonly number[]; buttons: readonly Pick<GamepadButton, "pressed">[]};
 type KeyboardSample = Pick<KeyboardEvent, "code" | "keyCode" | "isComposing" | "repeat">;
@@ -35,11 +36,13 @@ export type CatSystem2SceneWorkers = {close(): void};
 type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoElement;
   audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean;
   sceneWorkers?: CatSystem2SceneWorkers; frameSource: {now(): number};
+  textEncoding?: CatSystem2TextEncoding;
   reclaimStorage?: (request: {targetBytes: number}) => Promise<unknown>; onClosed(): void};
 
 export type CatSystem2Core = {
   CatSystem2: new (options: EngineOptions) => CatSystem2Engine;
-  GameFiles: new (files: Map<string, CatSystem2File>, options: {identity: string; convertedMovie?: ConvertedMovie}) => Game;
+  GameFiles: new (files: Map<string, CatSystem2File>, options: {identity: string; convertedMovie?: ConvertedMovie;
+    overlayRoots?: string[]; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string}) => Game;
   RangeFile: new (size: number, read: CatSystem2File["read"]) => CatSystem2File;
   prepareBrowserModules?(options: {signal?: AbortSignal; prepareSceneWorkers?: boolean}): Promise<CatSystem2SceneWorkers | undefined>;
 };

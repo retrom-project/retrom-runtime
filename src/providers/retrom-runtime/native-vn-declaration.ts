@@ -26,7 +26,7 @@ function nativeVn(core: NativeVnCore, id: string, displayName: string) {
     inputFilter: true, hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: false,
     inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
     contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)}, fetchPolicy: archiveFetchPolicy,
-    targetOptionsSchema: options, videoModes: ["original", "pixel", "smooth"],
+    targetOptionsSchema: options, videoModes: ["original", "smooth"],
   });
   return {adapter, target};
 }

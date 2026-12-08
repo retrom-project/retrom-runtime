@@ -1,4 +1,4 @@
-import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provider/declarations.js";
+import {defineAdapter, defineTarget, type TargetOptionsSchema, type VideoMode} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 
@@ -16,6 +16,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   textEncodings?: readonly string[];
   resourceOverlay?: boolean;
   targetOptionsSchema?: TargetOptionsSchema;
+  videoModes?: readonly VideoMode[];
 }>;
 
 const emptyOptionsSchema: TargetOptionsSchema = {
@@ -85,7 +86,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
     fetchPolicy: archiveFetchPolicy,
     targetOptionsSchema,
-    videoModes: ["original", "pixel", "smooth"],
+    videoModes: spec.videoModes ?? ["original", "pixel", "smooth"],
   });
   return {adapter, target};
 }

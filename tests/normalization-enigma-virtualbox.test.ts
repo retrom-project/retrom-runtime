@@ -138,3 +138,16 @@ it("leaves disconnected PE32+ executables unchanged and rejects unsupported PE32
   const badPrefix = virtualBoxExecutable64(["video.xp3"], virtualBoxPackage([]), {prefix: "%APPDATA%\\"}).bytes;
   await expect(runNormalization(await input({"run.exe": badPrefix, "video.xp3": virtualBoxPackage(files)}, "artemis"), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_UNSUPPORTED");
 });
+
+it("transcodes mixed GBK/Shift-JIS CSV files emitted from SoftPAL EVB patches to UTF-8", async () => {
+  const gbkCsv = Buffer.concat([Buffer.from('"'), Buffer.from([0xca, 0xa5, 0xb5, 0xee]), Buffer.from('","'), Buffer.from([0x82, 0xa0]), Buffer.from('"\r\n')]);
+  const exe = virtualBoxExecutable([], virtualBoxPackage([
+    {path: "csv/TIPS.CSV", data: gbkCsv},
+    {path: "TITLE.PGD", data: Buffer.from("pgd-bytes")},
+  ])).bytes;
+  const request = await input({"data.pac": Buffer.from("base"), "patch_evb.exe": exe}, "softpal");
+  const result = await runNormalization(request, normalizers);
+  expect(result.normalization?.formatCounts["softpal-evb-patch"]).toBe(1);
+  expect((await read(request, ".retrom/patches/patch_evb/csv/TIPS.CSV")).toString("utf8")).toBe('"圣殿","あ"\r\n');
+  expect(await read(request, ".retrom/patches/patch_evb/TITLE.PGD")).toEqual(Buffer.from("pgd-bytes"));
+});

@@ -25,7 +25,7 @@ function siglusFamilyTarget(
     contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
     fetchPolicy: archiveFetchPolicy,
     targetOptionsSchema,
-    videoModes: ["original", "pixel", "smooth"],
+    videoModes: ["original", "smooth"],
   });
 }
 

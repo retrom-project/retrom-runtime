@@ -66,9 +66,10 @@ describe("TyranoScript isolated Web adapter", () => {
     await expect(adapter.screenshot()).resolves.toEqual(expect.objectContaining({size: 4, type: "image/jpeg"}));
     await adapter.pause();
     await adapter.resume();
+    await adapter.setVideoMode!("original");
     await adapter.setVideoMode!("pixel");
     await adapter.setVideoMode!("smooth");
-    expect(commands.filter((type) => type === "SET_VIDEO_MODE")).toHaveLength(2);
+    expect(commands.filter((type) => type === "SET_VIDEO_MODE")).toHaveLength(3);
     adapter.setVolume?.(0.5);
     await vi.waitFor(() => expect(commands).toContain("SET_VOLUME"));
 

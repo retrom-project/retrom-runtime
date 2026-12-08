@@ -51,7 +51,7 @@ export const systemnnnTarget = defineTarget({
   nativeSettings: false,
   requiresThreads: true,
   targetOptionsSchema: systemnnnOptionsSchema,
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: ["original", "smooth"],
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
   contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
   fetchPolicy: archiveFetchPolicy,

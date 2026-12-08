@@ -29,5 +29,5 @@ export const catsystem2Target = defineTarget({
     overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
     textCodepagePath: {type: "string", format: "safe-path", maxLength: 240},
   }},
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: ["original", "smooth"],
 });

@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireMolebox} from "./molebox-codec.mjs";
-import {inspectMolebox, moleboxResource} from "./molebox-vfs.mjs";
+import {inspectMolebox, moleboxResourceBlocks as resourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
 
 const folded = value => value.toUpperCase();
@@ -83,12 +83,6 @@ async function probe(context) {
       launchDomain: file.logicalKey, file, rows, namespace, evidence: index.evidence});
   }
   return selectNamespaces(context, plans);
-}
-async function *resourceBlocks(input, source, row) {
-  const handle = await openContent(source);
-  try {
-    yield* moleboxResource(handle, source.sizeBytes, row, input.signal);
-  } finally {await handle.close();}
 }
 async function convert(context, plan) {
   const source = requireLocator(context, plan.file);

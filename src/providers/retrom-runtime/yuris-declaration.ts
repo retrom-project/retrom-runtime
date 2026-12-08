@@ -11,4 +11,5 @@ export const {adapter: yurisAdapter, target: yurisTarget} = defineTextEncodedArc
   assetPrefix: "yuris",
   files: ["yuris.mjs", "yuris-worker.mjs", "yuris_bg.wasm", "audio-worklet.mjs", "font.ttf"],
   textEncodings: yurisTextEncodings,
+  videoModes: ["original", "smooth"],
 });

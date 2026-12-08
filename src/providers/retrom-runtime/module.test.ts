@@ -55,6 +55,20 @@ describe("retrom-runtime Provider Module V1", () => {
       expect(style.textContent).not.toContain("image-rendering:pixelated");
     } finally {await player.exit();}
   });
+  it("declares original and smooth video modes without pixel for all visual novel targets", () => {
+    const vnTargets = [
+      "ai5", "artemis", "avg32", "bgi", "catsystem2", "cmvs", "fvp",
+      "kirikiri2-kag", "onscripter-yuri", "reallive", "renpy", "shiina",
+      "siglus", "softpal", "system3", "systemnnn", "tyranoscript",
+      "xsystem35", "xsystem4", "yuris",
+    ];
+    for (const id of vnTargets) {
+      const target = retromRuntimeProviderDefinition.targets.find(entry => entry.id === id);
+      expect(target?.videoModes, id).toEqual(["original", "smooth"]);
+    }
+    const love = retromRuntimeProviderDefinition.targets.find(entry => entry.id === "love2d");
+    expect(love?.videoModes).toEqual(["original", "pixel", "smooth"]);
+  });
   it("leaves a core-owned responsive canvas untouched across buffer and viewport resizes", async () => {
     const frame = document.createElement("iframe"); document.body.append(frame);
     const realm = frame.contentWindow!;

@@ -1,7 +1,9 @@
 import {createHash} from "node:crypto";
 import {crc32} from "node:zlib";
+import {openContent} from "../runtime-host-content.mjs";
 import {safePath} from "../runtime-archive-input.mjs";
-import {moleboxLimits, requireMolebox, moleboxRange, readMoleboxAt, moleboxKey, decodeMolebox, inflateMoleboxBlock, moleboxCRC16} from "./molebox-codec.mjs";
+import {moleboxLimits, requireMolebox, moleboxRange, readMoleboxAt, moleboxKey, decodeMolebox,
+  makeMoleboxBlowfish, inflateMoleboxBlock, moleboxCRC16} from "./molebox-codec.mjs";
 import {readMoleboxLoader, readMoleboxResourceLoader} from "./molebox-pe.mjs";
 
 const folded = name => name.toUpperCase();
@@ -39,7 +41,7 @@ function blocksAt(metadata, offset, count, fileSize, base, dataEnd, spans, budge
   }
   return blocks;
 }
-function treeRows(metadata, rootOffset, listOffset, count, base, dataEnd, key, table, budget, packageIndex, resourceFacts) {
+function treeRows(metadata, rootOffset, listOffset, count, base, dataEnd, decrypt, key, table, budget, packageIndex, resourceFacts) {
   requireMolebox(count > 0 && count <= moleboxLimits.entries, "RUNTIME_MOLEBOX_LIMIT");
   const listed = moleboxRange(metadata, listOffset, count * 4), expected = new Set();
   for (let i = 0; i < count; i++) {expected.add(listed.readUInt32LE(i * 4));}
@@ -75,7 +77,7 @@ function treeRows(metadata, rootOffset, listOffset, count, base, dataEnd, key, t
     } else {
       requireMolebox(length <= moleboxLimits.file && budget.tree + length <= moleboxLimits.tree, "RUNTIME_MOLEBOX_LIMIT");
       budget.tree += length;
-      rows.push({name: path, hash, directory: parent.replace(/\/$/u, ""), sizeBytes: length, flags, key, table, packageIndex,
+      rows.push({name: path, hash, directory: parent.replace(/\/$/u, ""), sizeBytes: length, flags, decrypt, key, table, packageIndex,
         physicalFallback: flags & 0x60,
         blocks: blocksAt(metadata, offset + 52, children, length, base, dataEnd, spans, budget)});
     }
@@ -90,11 +92,18 @@ function treeRows(metadata, rootOffset, listOffset, count, base, dataEnd, key, t
   }));
   return rows;
 }
+function packageCipher(loader, seed) {
+  if (loader.blowfish) {
+    return {decrypt: makeMoleboxBlowfish(loader.blowfish.p, loader.blowfish.s, seed.subarray(0, 15)),
+      marker: Buffer.from("STELPACK"), key: Uint8Array.from(seed.subarray(0, 15)), table: loader.table};
+  }
+  const key = moleboxKey(seed), repeated = Uint8Array.from({length: 60}, (_, i) => seed[i % 15]);
+  const marker = decodeMolebox(decodeMolebox(Buffer.from("STELPACK"), repeated, loader.table, false), repeated, loader.table, false);
+  return {decrypt: (bytes, cbc = true) => decodeMolebox(bytes, key, loader.table, cbc), marker, key, table: loader.table};
+}
 async function packageRows(handle, sourceSize, footerOffset, seed, loader, budget, signal, packageIndex, nativeMetadata) {
-  const key = moleboxKey(seed), encoded = await readMoleboxAt(handle, sourceSize, footerOffset, 48, signal),
-    header = decodeMolebox(encoded, key, loader.table);
-  const repeated = Uint8Array.from({length: 60}, (_, i) => seed[i % 15]), marker = decodeMolebox(
-    decodeMolebox(Buffer.from("STELPACK"), repeated, loader.table, false), repeated, loader.table, false);
+  const {decrypt, marker, key, table} = packageCipher(loader, seed), encoded = await readMoleboxAt(handle, sourceSize, footerOffset, 48, signal),
+    header = decrypt(encoded, true);
   requireMolebox(header.subarray(40, 48).equals(marker), "RUNTIME_MOLEBOX_UNSUPPORTED");
   const metadataOffset = header.readUInt32LE(), length = header.readUInt32LE(4), base = footerOffset - header.readUInt32LE(12);
   requireMolebox(length > 0 && length <= moleboxLimits.metadata && budget.metadata + length <= moleboxLimits.image, "RUNTIME_MOLEBOX_LIMIT");
@@ -105,10 +114,18 @@ async function packageRows(handle, sourceSize, footerOffset, seed, loader, budge
       offset <= metadataOffset && sizeBytes <= metadataOffset - offset);
     if (sizeBytes) {nativeMetadata.push({packageIndex, offset, sizeBytes});}
   } else {requireMolebox(!offset && !sizeBytes, "RUNTIME_MOLEBOX_INJECTION_UNSUPPORTED");}
-  const bytes = await readMoleboxAt(handle, sourceSize, metadataOffset, length, signal), metadata = decodeMolebox(bytes, key, loader.table);
+  const bytes = await readMoleboxAt(handle, sourceSize, metadataOffset, length, signal), metadata = decrypt(bytes, true);
   requireMolebox(crc32(metadata) === header.readUInt32LE(16)); budget.metadata += length;
   return treeRows(metadata, header.readUInt32LE(8), header.readUInt32LE(20), header.readUInt32LE(24),
-    base, metadataOffset, key, loader.table, budget, packageIndex, Boolean(nativeMetadata));
+    base, metadataOffset, decrypt, key, table, budget, packageIndex, Boolean(nativeMetadata));
+}
+
+/** Stream verified blocks for one MoleBox virtual file row. */
+export async function *moleboxResourceBlocks(input, source, row) {
+  const handle = await openContent(source);
+  try {
+    yield* moleboxResource(handle, source.sizeBytes, row, input.signal);
+  } finally {await handle.close();}
 }
 
 /** Inspect one immutable PE slice; named VFS files retain the native mount order.
@@ -131,14 +148,14 @@ export async function inspectMoleboxResources(handle, sourceSize, signal) {
 }
 
 async function inspectPackages(handle, sourceSize, loader, signal, nativeMetadata) {
-  const {catalogOffset, password, table} = loader;
+  const {catalogOffset, password} = loader;
   requireMolebox(catalogOffset >= loader.dataStart + 8);
-  const key = moleboxKey(createHash("md5").update(password).digest()),
-    footer = decodeMolebox(await readMoleboxAt(handle, sourceSize, catalogOffset, 8, signal), key, table, false),
+  const {decrypt} = packageCipher(loader, createHash("md5").update(password).digest()),
+    footer = decrypt(await readMoleboxAt(handle, sourceSize, catalogOffset, 8, signal), false),
     length = footer.readUInt32LE();
   requireMolebox(length > 0 && length <= 65536 && length % 8 === 0, "RUNTIME_MOLEBOX_LIMIT");
   requireMolebox(catalogOffset - length >= loader.dataStart);
-  const encoded = await readMoleboxAt(handle, sourceSize, catalogOffset - length, length, signal), catalog = decodeMolebox(encoded, key, table);
+  const encoded = await readMoleboxAt(handle, sourceSize, catalogOffset - length, length, signal), catalog = decrypt(encoded, true);
   requireMolebox(crc32(catalog) === footer.readUInt32LE(4) && length >= 16);
   const list = catalog.readUInt32LE(), count = catalog.readUInt32LE(4), mounts = catalog.readUInt32LE(8), mountCount = catalog.readUInt32LE(12);
   requireMolebox(count > 0 && count <= moleboxLimits.packages && mountCount === count, "RUNTIME_MOLEBOX_UNSUPPORTED");
@@ -168,7 +185,7 @@ export async function *moleboxResource(handle, sourceSize, row, signal) {
   for (const block of row.blocks) {
     signal?.throwIfAborted();
     let bytes = await readMoleboxAt(handle, sourceSize, block.offset, block.packed, signal);
-    if (block.flags & 4) {bytes = decodeMolebox(bytes, row.key, row.table);}
+    if (block.flags & 4) {bytes = row.decrypt ? row.decrypt(bytes, true) : decodeMolebox(bytes, row.key, row.table);}
     if (block.flags & 2) {bytes = inflateMoleboxBlock(bytes, block.sizeBytes);}
     else {bytes = bytes.subarray(0, block.sizeBytes);}
     requireMolebox(bytes.length === block.sizeBytes && moleboxCRC16(bytes) === block.crc16);

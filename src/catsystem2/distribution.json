@@ -193,6 +193,7 @@
     "src/native/draw-commands.mjs",
     "src/native/draw-task.mjs",
     "src/native/effect-commands.mjs",
+    "src/native/effekseer-commands.mjs",
     "src/native/emote-commands.mjs",
     "src/native/emote-fes.mjs",
     "src/native/emote-owner.mjs",

@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "d34f66853fe2c2c7516f4e73e6dfb04d125bdafb",
+  "commit": "e0e1cca19e7434ae624dc28aa955cef5a02c35dd",
   "files": [
     {
       "filename": "xsystem35-bridge.mjs",
-      "sha256": "82cd96f47091787310476d96bccd2e7c1531b9aeac0308ac763dcfa0c31e68db",
-      "sizeBytes": 16110
+      "sha256": "a84283e59b601191a371ef28a8f000c8f00505ed56428e748affb4a15e5a952b",
+      "sizeBytes": 17188
     },
     {
       "filename": "xsystem35.js",
-      "sha256": "98204b0ac3f39adaa46491d23eec04f4f1da5cdf7f552155caac2dfae81597bb",
-      "sizeBytes": 178683
+      "sha256": "b34d92630a0c35a1e1a4e9517ef89bd83806e89bd0533c2ee24d695772b0abfc",
+      "sizeBytes": 179081
     },
     {
       "filename": "xsystem35.wasm",
-      "sha256": "d052d3ec07157e2f4a697eb79c9b6dd6f46b51cd61e8c6dfb691a1aa67ec877c",
-      "sizeBytes": 1971278
+      "sha256": "9f1413defb2f554a1337085a9b53fe5e2aa2148deabbab51daf26770d6b1cea8",
+      "sizeBytes": 1975642
     },
     {
       "filename": "font.ttf",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "xsystem35-source.tar.gz",
-    "sha256": "719480a3b91d9c7b9aa0028c5254b79a7d4a6f24fb5eb66afc0865028d8ca50a",
-    "sizeBytes": 535369
+    "sha256": "b8a8267bc141d4c3739fa74401570bf5711a81f5a1892bc3286675d53cb52ffe",
+    "sizeBytes": 549882
   },
   "sourceCommits": {
     "engine": "4cabebfdfe97a0aaeffc16acb2c3db112465f5a6"
   },
-  "sourceTreeSha256": "4b99a69f1b36505166e2ac9cbc459897718696008b025f00d4943ef820e0792b",
-  "tag": "retrom-core-g4cabebfdfe97-r1"
+  "sourceTreeSha256": "1b47371894497323ef4c12c9690c0259945088cc8114e88c6fbaeea1547af0d7",
+  "tag": "retrom-core-g4cabebfdfe97-r2"
 }

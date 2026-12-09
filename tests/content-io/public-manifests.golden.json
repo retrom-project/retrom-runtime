@@ -9012,6 +9012,7 @@
           "assets/catsystem2_web/src/native/draw-commands.mjs",
           "assets/catsystem2_web/src/native/draw-task.mjs",
           "assets/catsystem2_web/src/native/effect-commands.mjs",
+          "assets/catsystem2_web/src/native/effekseer-commands.mjs",
           "assets/catsystem2_web/src/native/emote-commands.mjs",
           "assets/catsystem2_web/src/native/emote-fes.mjs",
           "assets/catsystem2_web/src/native/emote-owner.mjs",

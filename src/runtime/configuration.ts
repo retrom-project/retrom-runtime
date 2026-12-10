@@ -2,10 +2,12 @@ import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile
 import {officialRtp, rgssEngine} from "./rpg-rtp.js";
 import {configurationFailure, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 import {rpgEntryFiles} from "./rpg-entry-files.js";
+import {validateSoftpalFiles} from "./native-vn.js";
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
 const entrylessKinds = [
+  "SOFTPAL_PROJECT",
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
   "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
   "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT", "WOLF_PROJECT",
@@ -57,6 +59,7 @@ function parseContent(value: unknown): RuntimeContent {
 }
 
 const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (files: readonly RuntimeContentFile[]) => void>>> = {
+  SOFTPAL_PROJECT: validateSoftpalFiles,
   CATSYSTEM2_PROJECT: validateCatSystem2Files,
   ARTEMIS_PROJECT: validateArtemisFiles,
   YURIS_PROJECT: validateYurisFiles,
@@ -93,9 +96,20 @@ export function validateConfigurationFiles(config: RuntimeConfiguration, files: 
 
 export function validateCatSystem2Files(files: readonly RuntimeContentFile[]): void {
   const keys = files.map(file => file.logicalKey.toLowerCase());
-  if (new Set(keys).size !== keys.length || !files.some(file => file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))) {
+  if (new Set(keys).size !== keys.length) {
     configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");
   }
+  catSystem2ProjectRoot(files);
+}
+
+export function catSystem2ProjectRoot(files: readonly RuntimeContentFile[]): string {
+  const roots = [...new Set(files.filter(file => !isRuntimeOverlayPath(file.logicalKey) &&
+    file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))
+    .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
+  const depth = Math.min(...roots.map(root => root.split("/").length));
+  const shallowest = roots.filter(root => root.split("/").length === depth);
+  if (shallowest.length !== 1) {configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");}
+  return shallowest[0];
 }
 
 export function validateYurisFiles(files: readonly RuntimeContentFile[]): void {

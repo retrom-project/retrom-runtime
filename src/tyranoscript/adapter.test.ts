@@ -66,9 +66,10 @@ describe("TyranoScript isolated Web adapter", () => {
     await expect(adapter.screenshot()).resolves.toEqual(expect.objectContaining({size: 4, type: "image/jpeg"}));
     await adapter.pause();
     await adapter.resume();
+    await adapter.setVideoMode!("original");
     await adapter.setVideoMode!("pixel");
     await adapter.setVideoMode!("smooth");
-    expect(commands.filter((type) => type === "SET_VIDEO_MODE")).toHaveLength(2);
+    expect(commands.filter((type) => type === "SET_VIDEO_MODE")).toHaveLength(3);
     adapter.setVolume?.(0.5);
     await vi.waitFor(() => expect(commands).toContain("SET_VOLUME"));
 
@@ -199,6 +200,56 @@ describe("TyranoScript isolated Web adapter", () => {
     }
     ready();
     expect(connections).toHaveLength(3);
+  });
+
+  it("scopes patched checkpoints to overlayRoot and fails closed on cross-scheme restore", async () => {
+    vi.stubGlobal("MessageChannel", FakeMessageChannel);
+    const receivedRestores: string[] = [];
+    const mountWith = async (overlayRoot: string | null, restorePayload: Uint8Array | null) => {
+      const frame = document.createElement("iframe");
+      document.body.append(frame);
+      const runtimeWindow = frame.contentWindow!;
+      vi.spyOn(runtimeWindow, "postMessage").mockImplementation(((message: unknown, _origin?: string, transfer?: Transferable[]) => {
+        if ((message as {type?: string}).type !== "GAME_RUNTIME_TYRANOSCRIPT_CONNECT") {return;}
+        const connect = message as ConnectEnvelope;
+        const port = transfer?.[0] as unknown as FakePort;
+        port.onmessage = (event) => {
+          const request = event.data as RequestEnvelope;
+          if (request.type === "RESTORE") {
+            receivedRestores.push(new TextDecoder().decode(new Uint8Array(request.body.data as ArrayBuffer)));
+          }
+          port.postMessage(commandResult(request));
+        };
+        port.start();
+        queueMicrotask(() => port.postMessage(eventEnvelope(connect, "READY", {
+          checkpointAvailable: true, engine: "TYRANOSCRIPT",
+        })));
+      }) as typeof runtimeWindow.postMessage);
+      const mounting = mountTyranoScript(
+        {...runtimeConfig(), ...(overlayRoot ? {overlayRoot} : {})},
+        frame,
+        restorePayload,
+      );
+      dispatchRuntimeMessage(runtimeWindow, {protocolVersion: 1, type: "GAME_RUNTIME_TYRANOSCRIPT_BRIDGE_READY"});
+      return mounting;
+    };
+
+    const patchedAdapter = await mountWith(".retrom/patches/chs", null);
+    const patchedSave = await patchedAdapter.checkpoint();
+    expect(JSON.parse(new TextDecoder().decode(patchedSave.bytes))).toEqual({
+      schemaVersion: 1,
+      overlayRoot: ".retrom/patches/chs",
+    });
+    await patchedAdapter.exit();
+
+    const restoredPatched = await mountWith(".retrom/patches/chs", patchedSave.bytes);
+    expect(receivedRestores.at(-1)).toBe("{\"schemaVersion\":1}");
+    await restoredPatched.exit();
+
+    await expect(mountWith(null, patchedSave.bytes)).rejects.toThrow("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
+    await expect(mountWith(".retrom/patches/other", patchedSave.bytes)).rejects.toThrow("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
+    const originalBytes = new TextEncoder().encode("{\"schemaVersion\":1}");
+    await expect(mountWith(".retrom/patches/chs", originalBytes)).rejects.toThrow("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
   });
 });
 

@@ -121,6 +121,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | ShiinaRio (`shiina`) | OpenShiina (`openshiina`) |
 | SiglusEngine (`siglus`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
 | SNES (`snes`) | bsnes (`bsnes`); Snes9x (`snes9x`) |
+| SoftPAL (`softpal`) | sena-rs (SoftPAL) (`softpal`) |
 | SuperGrafx (`supergrafx`) | Beetle PCE (`mednafen_pce`) |
 | Watara Supervision (`supervision`) | Potator (`potator`) |
 | AliceSoft System 1-3 (`system3`) | AliceSoft System 1-3 (system3-sdl2) (`system3`) |
@@ -277,6 +278,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | ScummVM (`scummvm`) | ScummVM (`scummvm`) | `scummvm` | `SCUMMVM_PROJECT` | `GAME_SAVE` |
 | OpenShiina (`openshiina`) | ShiinaRio (OpenShiina) (`shiina`) | `shiina` | `SHIINA_PROJECT` | `GAME_SAVE` |
 | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |
+| sena-rs (SoftPAL) (`softpal`) | SoftPAL / sena-rs (`softpal`) | `softpal` | `SOFTPAL_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 1-3 (system3-sdl2) (`system3`) | AliceSoft System 1-3 (`system3`) | `system3` | `SYSTEM3_PROJECT` | `GAME_SAVE` |
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |

@@ -12,7 +12,7 @@ const file = (logicalKey: string, digest = sha): RuntimeContentFile => ({logical
 const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: ["fceumm", "nestopia"]};
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
-  it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio and WOLF RPG Editor engines", () => {
+  it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 53]);
     expect(runtimeBindings).toHaveLength(128);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
@@ -28,6 +28,7 @@ describe("unified runtime facts", () => {
       capabilities: {contentLoading: "ON_DEMAND_AND_PRELOAD", standardGamepad: true},
       checkpoint: {semantics: "GAME_SAVE", writeFormat: "catsystem2-native-save-v1-storage-v1"}});
     expect(prepared.resources).toEqual([{role: "game", kind: "FILE_TREE", ordinal: 0,
+      indexDigest: contentHash(files, "TREE"),
       files: files.map(file => file.logicalKey), paths: Object.fromEntries(files.map(file => [file.logicalKey, file.logicalKey]))}]);
     expect(() => configureRuntime({platformId: directory.platformId, coreIds: directory.allowedCoreIds, files: files.slice(1)}))
       .toThrow("RUNTIME_CATSYSTEM2_PROJECT_INVALID");

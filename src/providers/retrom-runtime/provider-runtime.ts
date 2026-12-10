@@ -595,7 +595,7 @@ function isAbort(error: unknown) {return error instanceof DOMException && error.
 function stableError(error: unknown) {
   if (isAbort(error)) {return error as DOMException;}
   if (error instanceof RuntimeFailureError && /^[A-Z][A-Z0-9_]{1,127}$/u.test(error.code)) {return error;}
-  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|LOVE|BGI|OPENSHIINA|WOLF)_[A-Z0-9_]+$/u.test(error.message)) {
+  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|LOVE|BGI|OPENSHIINA|SOFTPAL|WOLF)_[A-Z0-9_]+$/u.test(error.message)) {
     return error;
   }
   return new Error("RUNTIME_FAILED");

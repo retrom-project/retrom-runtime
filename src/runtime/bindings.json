@@ -1417,6 +1417,17 @@
     ]
   },
   {
+    "coreId": "softpal",
+    "providerId": "retrom-runtime",
+    "targetId": "softpal",
+    "platformIds": [
+      "softpal"
+    ],
+    "contentKinds": [
+      "SOFTPAL_PROJECT"
+    ]
+  },
+  {
     "coreId": "wolf_web",
     "providerId": "retrom-runtime",
     "targetId": "wolf",

@@ -13,4 +13,5 @@ export const {adapter: openshiinaAdapter, target: shiinaTarget} = defineGameSave
   files: openshiinaBrowserAssets,
   textEncodings: openshiinaTextEncodings,
   resourceOverlay: true,
+  videoModes: ["original", "smooth"],
 });

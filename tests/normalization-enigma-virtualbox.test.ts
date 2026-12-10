@@ -44,6 +44,26 @@ it("materializes an explicitly configured external layout-3 package beside the e
   expect(await read(request, "game/run.exe")).toEqual(exe);
 });
 
+it("reads full-mask PE32 configuration and indexed 64KiB aPLib payload blocks", async () => {
+  const payload = Buffer.from("translated byte stream\n".repeat(7000));
+  const exe = virtualBoxExecutable(["patch.dat"], virtualBoxPackage([
+    {path: "scene/opening.cst", data: payload, compressed: true},
+  ]), {fullMasks: true}).bytes;
+  const request = await input({"run.exe": exe});
+  const result = await runNormalization(request, normalizers);
+  expect(result.files.map(file => file.logicalKey)).toContain("scene/opening.cst");
+  expect(await read(request, "scene/opening.cst")).toEqual(payload);
+  expect(await read(request, "run.exe")).toEqual(exe);
+});
+
+it("rejects malformed indexed aPLib offsets rather than copying compressed bytes", async () => {
+  const pack = virtualBoxPackage([{path: "scene/a.cst", data: Buffer.alloc(70000, 7), compressed: true}]);
+  const metadata = pack.readUInt32LE(64), payload = 68 + metadata;
+  pack.writeBigUInt64LE(0n, payload);
+  const exe = virtualBoxExecutable([], pack).bytes;
+  await expect(runNormalization(await input({"run.exe": exe}), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_INVALID");
+});
+
 it("keeps the newest package first and the first same-name record inside a package", async () => {
   const exe = virtualBoxExecutable(["*.dat"], virtualBoxPackage([{path: "data/a.ks", data: Buffer.from("internal")}], {timestamp: 1})).bytes;
   const older = virtualBoxPackage([{path: "data/a.ks", data: Buffer.from("older")}, {path: "data/b.ks", data: Buffer.from("older b")}], {timestamp: 2});
@@ -117,4 +137,17 @@ it("leaves disconnected PE32+ executables unchanged and rejects unsupported PE32
   expect(res.files.map(file => file.logicalKey).sort()).toEqual(["run.exe", "video.xp3"]);
   const badPrefix = virtualBoxExecutable64(["video.xp3"], virtualBoxPackage([]), {prefix: "%APPDATA%\\"}).bytes;
   await expect(runNormalization(await input({"run.exe": badPrefix, "video.xp3": virtualBoxPackage(files)}, "artemis"), normalizers)).rejects.toThrow("RUNTIME_ENIGMA_UNSUPPORTED");
+});
+
+it("transcodes mixed GBK/Shift-JIS CSV files emitted from SoftPAL EVB patches to UTF-8", async () => {
+  const gbkCsv = Buffer.concat([Buffer.from('"'), Buffer.from([0xca, 0xa5, 0xb5, 0xee]), Buffer.from('","'), Buffer.from([0x82, 0xa0]), Buffer.from('"\r\n')]);
+  const exe = virtualBoxExecutable([], virtualBoxPackage([
+    {path: "csv/TIPS.CSV", data: gbkCsv},
+    {path: "TITLE.PGD", data: Buffer.from("pgd-bytes")},
+  ])).bytes;
+  const request = await input({"data.pac": Buffer.from("base"), "patch_evb.exe": exe}, "softpal");
+  const result = await runNormalization(request, normalizers);
+  expect(result.normalization?.formatCounts["softpal-evb-patch"]).toBe(1);
+  expect((await read(request, ".retrom/patches/patch_evb/csv/TIPS.CSV")).toString("utf8")).toBe('"圣殿","あ"\r\n');
+  expect(await read(request, ".retrom/patches/patch_evb/TITLE.PGD")).toEqual(Buffer.from("pgd-bytes"));
 });

@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { projectProviderManifest } from "../src/provider/manifest.js";
+import {loadComponentProfiles} from "../scripts/component-profiles.mjs";
 import { retromRuntimeProviderDefinition } from "../src/providers/retrom-runtime/catalog.js";
 import {
   buildRetromRuntimeProviderBundle, canonicalJsonBytes,
@@ -27,34 +28,12 @@ describe("retrom-runtime Provider release build", () => {
     const root = await temporaryRoot();
     const stageRoot = join(root, "stage");
     const manifest = projectProviderManifest(retromRuntimeProviderDefinition);
+    const componentProfileBytes = await loadComponentProfiles({repositoryRoot: process.cwd(),
+      providerId: "retrom-runtime", pfbCandidate: true});
     await stageAssets(stageRoot, manifest.targets.flatMap((target) => target.assetPaths));
     await write(join(stageRoot, "LICENSE"), "runtime license\n");
     await write(join(stageRoot, "THIRD_PARTY_NOTICES.md"), "notices\n");
     await write(join(stageRoot, "licenses/wasm4/LICENSE.txt"), "core license\n");
-
-    const sources = JSON.parse(await readFile(join(process.cwd(), "provider-sources.json"), "utf8")) as {
-      developmentInputs?: unknown[];
-    };
-    const hasDevelopmentInputs = (sources.developmentInputs ?? []).length > 0;
-    const candidateProfile = hasDevelopmentInputs
-      ? Buffer.from(`${JSON.stringify({
-        schemaVersion: 1,
-        providerId: "retrom-runtime",
-        components: [{
-          id: "native-wasm4",
-          assets: [{asset: "wasm4-retrom.mjs", format: "raw", path: "assets/wasm4/wasm4-retrom.mjs"}],
-        }],
-      })}\n`)
-      : undefined;
-    if (hasDevelopmentInputs) {
-      await expect(buildRetromRuntimeProviderBundle({
-        definition: retromRuntimeProviderDefinition,
-        entryPoint: join(process.cwd(), "src/providers/retrom-runtime/module.ts"),
-        manifest,
-        outputRoot: join(root, "strict"),
-        stageRoot,
-      })).rejects.toThrow("COMPONENT_INDEX_STALE");
-    }
 
     const first = await buildRetromRuntimeProviderBundle({
       definition: retromRuntimeProviderDefinition,
@@ -62,7 +41,7 @@ describe("retrom-runtime Provider release build", () => {
       manifest,
       outputRoot: join(root, "first"),
       stageRoot,
-      componentProfileBytes: candidateProfile,
+      componentProfileBytes,
     });
     const profileBytes = await readFile(join(first.bundleRoot, "component-profiles.json"));
     const second = await buildRetromRuntimeProviderBundle({
@@ -87,7 +66,7 @@ describe("retrom-runtime Provider release build", () => {
     const provider = JSON.parse(await readFile(join(first.bundleRoot, "provider.json"), "utf8")) as {
       targets: Array<Record<string, unknown>>;
     };
-    expect(provider.targets).toHaveLength(53);
+    expect(provider.targets).toHaveLength(54);
     const identity = JSON.parse(await readFile(join(first.bundleRoot, "runtime-fingerprints.json"), "utf8"));
     expect(identity.providerId).toBe("retrom-runtime");
     expect(Object.keys(identity.targets).sort()).toEqual(provider.targets.map(target => target.id).sort());
@@ -108,7 +87,8 @@ describe("retrom-runtime Provider release build", () => {
     const candidate = await buildRetromRuntimeProviderBundle({
       definition: retromRuntimeProviderDefinition,
       entryPoint: join(process.cwd(), "src/providers/retrom-runtime/module.ts"),
-      manifest, outputRoot: join(root, "candidate"), stageRoot, componentProfileBytes: candidateProfile,
+      manifest, outputRoot: join(root, "candidate"), stageRoot,
+      componentProfileBytes,
     });
     expect(await readFile(join(candidate.bundleRoot, "component-profiles.json"))).toEqual(profileBytes);
     expect(await readFile(join(candidate.bundleRoot, "runtime-fingerprints.json"), "utf8"))

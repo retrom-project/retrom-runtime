@@ -2,6 +2,7 @@
 export function installTyranoBrowserStorage(global) {
     const releases = [];
     const installed = new WeakSet();
+    installElectronRequireShim(global, releases);
     const legacyStorage = {
         getStorage(key) {
             if (!global.localStorage) throw new Error("TYRANOSCRIPT_BROWSER_STORAGE_UNAVAILABLE");
@@ -14,9 +15,34 @@ export function installTyranoBrowserStorage(global) {
             global.localStorage.setItem(key, escape(JSON.stringify(value)));
         }
     };
+    function isDesktopLinuxChrome() {
+        const nav = global.navigator;
+        const ua = nav && typeof nav.userAgent === "string" ? nav.userAgent : "";
+        const platform = nav && typeof nav.platform === "string" ? nav.platform : "";
+        return ua.includes("Chrome") && !ua.includes("Android") && platform.includes("Linux");
+    }
+    function installUserenvFix(library) {
+        const descriptor = Object.getOwnPropertyDescriptor(library, "userenv");
+        if (descriptor && !descriptor.configurable) return;
+        let original = library.userenv;
+        const adapt = fn => typeof fn !== "function" ? fn : function userenvWithDesktopLinuxFix() {
+            const result = fn.apply(this, arguments);
+            return result === "android" && isDesktopLinuxChrome() ? "pc" : result;
+        };
+        let wrapped = adapt(original);
+        const get = () => wrapped;
+        Object.defineProperty(library, "userenv", {configurable: true, enumerable: true,
+            get, set: value => {original = value; wrapped = adapt(value);}});
+        releases.push(() => {
+            if (Object.getOwnPropertyDescriptor(library, "userenv")?.get !== get) return;
+            Object.defineProperty(library, "userenv", {configurable: true, enumerable: descriptor?.enumerable ?? true,
+                writable: true, value: original});
+        });
+    }
     function install(library) {
         if (!library || (typeof library !== "object" && typeof library !== "function") || installed.has(library)) return;
         installed.add(library);
+        installUserenvFix(library);
         for (const [desktop, browser] of [["getStorageFile", "getStorageWeb"], ["setStorageFile", "setStorageWeb"],
             ["getStorage", "getStorageWeb"], ["setStorage", "setStorageWeb"]]) {
             const descriptor = Object.getOwnPropertyDescriptor(library, desktop);
@@ -58,4 +84,40 @@ export function installTyranoBrowserStorage(global) {
         });
     }
     return () => {for (const release of releases.reverse()) release(); releases.length = 0;};
+}
+
+function installElectronRequireShim(global, releases) {
+    if (typeof global.require !== "undefined") return;
+    const ipcRenderer = Object.freeze({
+        send() {},
+        sendSync() { return null; },
+        invoke() { return Promise.resolve(null); },
+        on() { return ipcRenderer; },
+        once() { return ipcRenderer; },
+        off() { return ipcRenderer; },
+        removeListener() { return ipcRenderer; },
+        removeAllListeners() { return ipcRenderer; },
+    });
+    const electronStub = Object.freeze({
+        ipcRenderer,
+        shell: Object.freeze({ openExternal() { return Promise.resolve(); } }),
+        clipboard: Object.freeze({ writeText() {}, readText() { return ""; } }),
+        remote: null,
+    });
+    const shim = function requireFromTyranoBridge(id) {
+        if (id === "electron") return electronStub;
+        const error = new Error(`Cannot find module '${String(id)}'`);
+        error.code = "MODULE_NOT_FOUND";
+        throw error;
+    };
+    try {
+        Object.defineProperty(global, "require", { configurable: true, enumerable: false, writable: true, value: shim });
+    } catch {
+        return;
+    }
+    releases.push(() => {
+        if (global.require === shim) {
+            try { delete global.require; } catch { global.require = undefined; }
+        }
+    });
 }

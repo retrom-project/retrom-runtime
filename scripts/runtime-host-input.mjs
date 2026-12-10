@@ -24,16 +24,23 @@ export async function configureHostInput(input, signal) {
   contentHash(input.files, "TREE");
   const evidence = {...(input.platformId === "kirikiri" ? await withKirikiriEntryEvidence(input, signal) : input).evidence};
   const archiveMembers = {...input.archiveMembers};
+  const tyranoHtmlDirs = input.platformId === "tyranoscript" ? new Set(
+    input.files.filter(file => !file.logicalKey.split("/").some(part => part.toLowerCase() === ".retrom" || part.toLowerCase() === "node_modules") &&
+      /\.html$/iu.test(file.logicalKey)).map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)),
+  ) : null;
   let onsSamples = 0;
   for (const file of input.files) {
     const name = file.logicalKey.split("/").at(-1).toLowerCase();
-    const needsEvidence = input.platformId === "rpgmaker" && ["game.ini", "rpg_rt.ldb"].includes(name);
+    const needsTyranoPackage = tyranoHtmlDirs !== null && name === "package.json" &&
+      !file.logicalKey.split("/").some(part => part.toLowerCase() === ".retrom" || part.toLowerCase() === "node_modules") &&
+      tyranoHtmlDirs.has(file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1));
+    const needsEvidence = input.platformId === "rpgmaker" && ["game.ini", "rpg_rt.ldb"].includes(name) || needsTyranoPackage;
     if (needsEvidence && !evidence[file.logicalKey] && input.locators?.[file.logicalKey]) {
-      const maximum = name === "game.ini" ? 262144 : 24 * 1024 * 1024;
+      const maximum = name === "rpg_rt.ldb" ? 24 * 1024 * 1024 : 262144;
       if (file.sizeBytes > maximum) {throw new Error("RUNTIME_EVIDENCE_TOO_LARGE");}
       const bytes = await readContent(requireLocator(input, file));
       if (bytes.length !== file.sizeBytes || sha256(bytes) !== file.sha256) {throw new Error("RUNTIME_CONTENT_CHANGED");}
-      evidence[file.logicalKey] = name === "game.ini" ? {text: new TextDecoder().decode(bytes)} : {bytesBase64: bytes.toString("base64")};
+      evidence[file.logicalKey] = name === "rpg_rt.ldb" ? {bytesBase64: bytes.toString("base64")} : {text: new TextDecoder().decode(bytes)};
     }
     if (input.platformId === "ons" && onsScriptNames.includes(file.logicalKey.split("/").at(-1)) && !evidence[file.logicalKey] &&
       input.locators?.[file.logicalKey]) {

@@ -6,7 +6,7 @@ export type RuntimeContent =
   | {kind: "SINGLE_FILE" | "ARCADE"; entryFile: string}
   | {kind: "DOS_BUNDLE"; entryFile: string; entryPath?: string}
   | {kind: "RPG_MAKER_PROJECT"; entryFile: string; engine: RPGEngine; rtp?: string}
-  | {kind: "SCUMMVM_PROJECT" | "CATSYSTEM2_PROJECT" | "ARTEMIS_PROJECT" | "YURIS_PROJECT" | "RENPY_PROJECT" | "CMVS_PROJECT" | "SYSTEMNNN_PROJECT" | "REALLIVE_PROJECT" | "AVG32_PROJECT" | "XSYSTEM4_PROJECT" | "XSYSTEM35_PROJECT" | "SYSTEM3_PROJECT" | "FVP_PROJECT" | "AI5WIN_PROJECT" | "LOVE_PROJECT" | "SHIINA_PROJECT" | "WOLF_PROJECT"}
+  | {kind: "SCUMMVM_PROJECT" | "CATSYSTEM2_PROJECT" | "ARTEMIS_PROJECT" | "YURIS_PROJECT" | "RENPY_PROJECT" | "CMVS_PROJECT" | "SYSTEMNNN_PROJECT" | "REALLIVE_PROJECT" | "AVG32_PROJECT" | "XSYSTEM4_PROJECT" | "XSYSTEM35_PROJECT" | "SYSTEM3_PROJECT" | "FVP_PROJECT" | "AI5WIN_PROJECT" | "SOFTPAL_PROJECT" | "LOVE_PROJECT" | "SHIINA_PROJECT" | "WOLF_PROJECT"}
   | {kind: "ONS_PROJECT" | "KIRIKIRI_PROJECT" | "BUTTERSCOTCH_PROJECT" | "TYRANOSCRIPT_PROJECT" |
       "NXENGINE_PROJECT" | "DAPHNE_PROJECT" | "BGI_PROJECT" | "SIGLUS_PROJECT"; entryFile: string};
 export type CoreConfiguration = {parentFiles?: string[]; options?: TargetOptionsV1; romSet?: string};
@@ -31,6 +31,8 @@ export type ResourcePlan = {
   /** Generic host assembly; core selection and project layout remain runtime decisions. */
   encoding?: "ZIP";
   paths?: Record<string, string>;
+  /** Digest of the delivered, mapped FILE_TREE subset, independently of the complete ROM identity. */
+  indexDigest?: string;
 };
 export type RuntimeDraft = {
   userId: string;

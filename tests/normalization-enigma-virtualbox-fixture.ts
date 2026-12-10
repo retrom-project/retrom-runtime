@@ -1,12 +1,13 @@
 // Synthetic PE32 + package builder for the Enigma Virtual Box layout-3 adapter.
 // Contains no real loader code: only the connected instruction shapes the
 // adapter requires as evidence and independently encoded package records.
+import {literals} from "./normalization-enigma-fixture.js";
 const u16 = (n: number) => {const b = Buffer.alloc(2); b.writeUInt16LE(n); return b;};
 const u32 = (n: number) => {const b = Buffer.alloc(4); b.writeUInt32LE(n); return b;};
 const u64 = (n: number) => {const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b;};
 const wide = (s: string) => Buffer.from(s + "\0", "utf16le");
 
-export type VirtualFile = {path: string; data: Buffer; flags?: number; target?: string};
+export type VirtualFile = {path: string; data: Buffer; flags?: number; target?: string; compressed?: boolean};
 type Node = {name: string; kind: number; children: Node[]; file?: VirtualFile};
 
 function tree(files: VirtualFile[], root = "%DEFAULT FOLDER%") {
@@ -31,9 +32,19 @@ export function virtualBoxPackage(files: VirtualFile[], options: {timestamp?: nu
     if (node.kind === 3) {records.push(head, Buffer.alloc(29));}
     else if (node.kind === 2) {
       const file = node.file!;
+      const chunks: Buffer[] = [], indices: Buffer[] = [];
+      let stored = file.data;
+      if (file.compressed) {
+        let at = Math.ceil(file.data.length / 65536) * 12;
+        for (let start = 0; start < file.data.length; start += 65536) {
+          const packed = literals(file.data.subarray(start, start + 65536));
+          indices.push(Buffer.concat([u64(at), u32(packed.length)])); chunks.push(packed); at += packed.length;
+        }
+        stored = Buffer.concat([...indices, ...chunks]);
+      }
       records.push(head, Buffer.from([file.flags ?? 0, 0]), u64(file.data.length), Buffer.alloc(24), u32(32), Buffer.from([0]),
-        wide(file.target ?? ""), u64(position), u64(file.data.length));
-      payloads.push(file.data); position += file.data.length;
+        wide(file.target ?? ""), u64(position), u64(stored.length));
+      payloads.push(stored); position += stored.length;
     } else {records.push(head);}
     for (const child of node.children) {visit(child, level + 1 === 1 ? 2 : level + 1);}
   };
@@ -50,21 +61,28 @@ export function virtualBoxPackage(files: VirtualFile[], options: {timestamp?: nu
 }
 
 /** PE32 with a TLS callback connected to a loader that reads section[n-2] config. */
-export function virtualBoxExecutable(masks: string[], internal: Buffer, options: {disconnect?: boolean; prefix?: string} = {}) {
+export function virtualBoxExecutable(masks: string[], internal: Buffer, options: {disconnect?: boolean; prefix?: string; fullMasks?: boolean} = {}) {
   const imageBase = 0x400000, align = 0x200, sectionRva = (i: number) => 0x1000 * (i + 1);
   // Section 0: headers' TLS directory and callback table; 1: config; 2: loader code.
   const prefix = options.prefix ?? "%DEFAULT FOLDER%\\";
-  const config = Buffer.alloc(176);
-  config.writeUInt32LE(prefix.length, 156); config.writeUInt32LE(masks.length, 164);
-  const names = Buffer.concat([Buffer.from(prefix, "utf16le"), ...masks.map(mask => Buffer.concat([u16(mask.length), Buffer.from(mask, "utf16le")]))]);
+  const config = Buffer.alloc(options.fullMasks ? 160 : 176);
+  if (options.fullMasks) {config.writeUInt32LE(masks.length, 152);}
+  else {config.writeUInt32LE(prefix.length, 156); config.writeUInt32LE(masks.length, 164);}
+  const names = Buffer.concat(options.fullMasks ? masks.map(mask => {
+    const full = prefix + mask; return Buffer.concat([u16(full.length), Buffer.from(full, "utf16le")]);
+  }) : [Buffer.from(prefix, "utf16le"), ...masks.map(mask => Buffer.concat([u16(mask.length), Buffer.from(mask, "utf16le")]))]);
   const internalOffset = config.length + names.length;
-  config.writeUInt32LE(internalOffset, 168); config.writeUInt32LE(internal.length, 112);
+  config.writeUInt32LE(internalOffset, options.fullMasks ? 156 : 168); config.writeUInt32LE(internal.length, 112);
   const configSection = Buffer.concat([config, names, internal]);
   const initRva = sectionRva(2) + 0x100, callbackRva = sectionRva(2);
   const loader = Buffer.alloc(0x1200);
   const callback = Buffer.from([0x55, 0x8b, 0xec, 0x33, 0xd2, 0x33, 0xc0, 0xe8, 0, 0, 0, 0, 0xc3]);
   callback.writeInt32LE(initRva - (callbackRva + 12), 8); callback.copy(loader, 0);
-  const init = Buffer.from([
+  const init = Buffer.from(options.fullMasks ? [
+    0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
+    0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0x9c, 0, 0, 0,
+    0x8b, 0x40, 0x70, 0x8b, 0x80, 0x98, 0, 0, 0, 0x50, 5, 0xa0, 0, 0, 0, 0xc3,
+  ] : [
     0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
     0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0xa8, 0, 0, 0,
     0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70, 5, 0xb0, 0, 0, 0, 0x8b, 0x80, 0xa4, 0, 0, 0, 0x50, 0xc3]);

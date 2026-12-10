@@ -6,7 +6,7 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "6367c9a600bb1ca65a5e2ded2569bb4d712c8cd3",
+  "commit": "fc1e295d5e1e221587f2c327cafaa02a367411f8",
   "files": [
     {
       "filename": "ethornell.mjs",
@@ -20,8 +20,8 @@
     },
     {
       "filename": "ethornell_bg.wasm",
-      "sha256": "bb29efcc07cf96ccc50cafc18d5863c5aded0acabe6b689c31d8c083065fc75a",
-      "sizeBytes": 15438659
+      "sha256": "f4c81f32b3af9468f205a485b19beb4b0bf6d9b19f39fa29890719cffdd81627",
+      "sizeBytes": 15458319
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ethornell-source.tar.gz",
-    "sha256": "fd9d1ea2e3f6e5dede64023825eadb6eec0e0fde3c5b5c80ff2422792a6ce33d",
-    "sizeBytes": 20285882
+    "sha256": "1743d205e34678efae712fa33183de43d59280de70950b12b88d1594e5a01b81",
+    "sizeBytes": 20288216
   },
   "sourceCommits": {
     "engine": "f789215aec8197168f885632f5134f39ca501834"
   },
-  "sourceTreeSha256": "c24ee6087a3d87b922aaf3ad17de9bd06074a61c67fcd0343065efde662aca78",
-  "tag": "retrom-core-gf789215aec81-r1"
+  "sourceTreeSha256": "8deee209fee92c023657cd540dc8bc3a92335f6271ebf553d6218de011e51525",
+  "tag": "retrom-core-gf789215aec81-r2"
 }

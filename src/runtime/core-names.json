@@ -472,6 +472,10 @@
     "displayName": "OpenShiina"
   },
   {
+    "id": "softpal",
+    "displayName": "sena-rs (SoftPAL)"
+  },
+  {
     "id": "wolf_web",
     "displayName": "WOLF RPG Editor (wolf-web)"
   }

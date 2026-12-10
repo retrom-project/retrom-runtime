@@ -20,6 +20,7 @@ import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
+import {softpal} from "./native-vn-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {rfvpAdapter, fvpTarget} from "./fvp-declaration.js";
@@ -74,7 +75,7 @@ const adapters = [
   avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
-  cmvsAdapter,
+  cmvsAdapter, softpal.adapter,
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
@@ -192,7 +193,8 @@ const targets = [
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
-  ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions}),
+  ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
+  videoModes: ["original", "smooth"]}),
   loveTarget,
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,
@@ -205,7 +207,7 @@ const targets = [
     "onscripter-yuri", "ONScripter Yuri", "ons-yuri-web", onsOptionsSchema,
     false, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm"],
-  ), fetchPolicy: archiveFetchPolicy}),
+  ), fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
   target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
   playTarget,
@@ -235,15 +237,23 @@ const targets = [
   scummvmTarget,
   shiinaTarget,
   siglusTarget,
+  softpal.target,
   system3Target,
   systemnnnTarget,
   target("tic80", "TIC-80", "tic80-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     1100, ["assets/tic80/tic80-retrom.mjs", "assets/tic80/tic80-retrom.wasm"]),
   defineTarget({...target(
-    "tyranoscript", "TyranoScript", "tyranoscript-web", noOptionsSchema, false,
+    "tyranoscript", "TyranoScript", "tyranoscript-web", {
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: {
+        overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+      },
+    }, false,
     "ISOLATED_ORIGIN_RESOURCE", "ISOLATED_WEB", 32 * 1024 * 1024,
     ["assets/tyranoscript/bridge.js"],
-  ), coreAssetPaths: []}),
+  ), coreAssetPaths: [], videoModes: ["original", "smooth"]}),
   target(
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],

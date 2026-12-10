@@ -3,10 +3,10 @@
   "build": {
     "emscripten": "6.0.9",
     "esbuild": "0.25.1",
-    "node": "24.19.0",
+    "node": "24.15.0",
     "rust": "1.100.0"
   },
-  "commit": "49696650b26f8132dc3e9f6e199dc781ccf3e1ce",
+  "commit": "c3a08660823762a78e9cd9f75f95a47fdd6b2af7",
   "files": [
     {
       "filename": "artemis.mjs",
@@ -15,8 +15,8 @@
     },
     {
       "filename": "artemis.wasm",
-      "sha256": "465fc3320a8aebec91b7a78a153452aa5cd41c9ed33ebf4dd3428b0fbd57f6e8",
-      "sizeBytes": 4112856
+      "sha256": "76736b438623292238fcefcd4d45b03cff6ec43615f8d08ae22fdb677c7692e9",
+      "sizeBytes": 4185367
     },
     {
       "filename": "font.ttf",
@@ -43,12 +43,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "artemis-source.tar.gz",
-    "sha256": "c90a8960000e361fc18390b04caae6d7df7b84970d20d64a430edb3131ade13d",
-    "sizeBytes": 8376766
+    "sha256": "a7aa0aa63681185deb3dbe5ecd2a67a0050bba52719a8cf74d8bae5ef4f2931b",
+    "sizeBytes": 8384474
   },
   "sourceCommits": {
     "engine": "9c5670d45e993f4633a33132adb633cc5e1e4d3e"
   },
-  "sourceTreeSha256": "b5df4501b02710cb40e1094e341b471804316c0042c3ab7c7d2d4654f1f5abdf",
-  "tag": "retrom-core-g9c5670d45e99-r1"
+  "sourceTreeSha256": "e7274c2d3f3c0f7ad9dfe461b244aeeb1f5e7646c31811458dacfc1c2ea31bdc",
+  "tag": "retrom-core-g9c5670d45e99-r3"
 }

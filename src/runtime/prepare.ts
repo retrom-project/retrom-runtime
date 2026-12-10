@@ -3,6 +3,8 @@ import {pspProjectEntry} from "./psp-content.js";
 import {kirikiriEngineArguments} from "../kirikiri/arguments.js";
 import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
+import {supportsOverlayFontPath} from "./kirikiri-patches.js";
+import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
 import type {TargetOptionsV1} from "../provider/module-api.js";
@@ -10,7 +12,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
@@ -205,7 +207,9 @@ function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclar
 
 function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDeclaration,
   options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
-  if (target.id === "bgi") {
+  if (target.id === "softpal") {
+    validateOverlayPathOptions("softpal", "", options, files);
+  } else if (target.id === "bgi") {
     if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
@@ -221,6 +225,34 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
     validateOverlayPathOptions("wolf_web", wolfProjectRoot(files), options, files);
+  } else if (target.id === "tyranoscript") {
+    if (config.content.kind !== "TYRANOSCRIPT_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+    validateOverlayPathOptions("tyranoscript", root, options, files);
+  } else if (target.id === "catsystem2") {
+    if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
+    const root = catSystem2ProjectRoot(files);
+    validateOverlayPathOptions("catsystem2_web", root, options, files);
+    validateTextCodepageOption(root, options, files);
+    if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
+      isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
+      !files.some(file => file.logicalKey === root + options.enginePath))) {
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
+    }
+    if (typeof options.overlayRoot === "string" && !options.overlayRoot.startsWith(".retrom/patches/")) {
+      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
+    }
+  }
+}
+
+function validateTextCodepageOption(root: string, options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
+  if (options.textCodepagePath === undefined) {return;}
+  if (typeof options.overlayRoot !== "string" || typeof options.textCodepagePath !== "string" ||
+    !options.textCodepagePath.startsWith(`${options.overlayRoot}/`) ||
+    !files.some(file => file.logicalKey === root + options.textCodepagePath && file.sizeBytes === catSystem2TextCodepageBytes)) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
   }
 }
 
@@ -234,6 +266,7 @@ function validateOverlayPathOptions(coreId: string, root: string, options: Targe
   }
   if (options.overlayFontPath !== undefined) {
     if (typeof options.overlayRoot !== "string" || typeof options.overlayFontPath !== "string" ||
+      !supportsOverlayFontPath(coreId, options.overlayFontPath) ||
       !options.overlayFontPath.startsWith(`${options.overlayRoot}/`) ||
       !files.some(file => file.logicalKey === `${root}${options.overlayFontPath as string}`)) {
       configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});
@@ -312,6 +345,7 @@ function arcadeResourcePath(resource: ResourcePlan, config: RuntimeConfiguration
 }
 
 function gameProjectRoot(content: RuntimeConfiguration["content"], files: readonly RuntimeContentFile[]): string {
+  if (content.kind === "CATSYSTEM2_PROJECT") {return catSystem2ProjectRoot(files);}
   if (!("entryFile" in content)) {
     if (content.kind === "SHIINA_PROJECT") {return shiinaProjectRoot(files);}
     if (content.kind === "WOLF_PROJECT") {return wolfProjectRoot(files);}
@@ -328,9 +362,8 @@ function includeProjectFile(
   activeOverlay: string | null,
 ): boolean {
   if (logicalKey.startsWith(root)) {
-    if (content.kind !== "SHIINA_PROJECT" && content.kind !== "WOLF_PROJECT") {return true;}
     const rel = logicalKey.slice(root.length);
-    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay);
+    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length));
   }
   return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
     rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;
@@ -350,6 +383,11 @@ function gameResource(kind: ResourceKind, config: RuntimeConfiguration, files: r
     if (kind === "FILE_TREE" || packed) {
       plan.paths = projectPaths(plan.files, entry ?? "", root);
       if (entry) {plan.entryFile = plan.paths[entry];}
+    }
+    if (kind === "FILE_TREE" && content.kind === "CATSYSTEM2_PROJECT") {
+      const selected = new Set(plan.files);
+      plan.indexDigest = contentHash(files.filter(file => selected.has(file.logicalKey)).map(file => ({...file,
+        logicalKey: plan.paths![file.logicalKey]})), "TREE");
     }
     if (packed) {plan.encoding = "ZIP";}
     return plan;

@@ -9,4 +9,5 @@ export const {adapter: system3Adapter, target: system3Target} = defineGameSaveAr
   saveFormat: "system3-save-files-v1",
   assetPrefix: "system3",
   files: ["system3-bridge.mjs", "system3.js", "system3.wasm", "font.ttf"],
+  videoModes: ["original", "smooth"],
 });

@@ -6,7 +6,7 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "fdf64e02e2d7ba2dc298b490c58664eaccd73ffd",
+  "commit": "589169f38d194d1bebd2bc0bb5dcc76445a1900c",
   "files": [
     {
       "filename": "rfvp.mjs",
@@ -20,8 +20,8 @@
     },
     {
       "filename": "rfvp_bg.wasm",
-      "sha256": "fa7ccf0eddbd13cafd1ac97b8fe0a72573c3770299c4522c02cc4b6e7229deda",
-      "sizeBytes": 5818066
+      "sha256": "804fffd256bc4f082a50317b68932afc5d55f0875c82009f108200451154c6a6",
+      "sizeBytes": 5820894
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "rfvp-source.tar.gz",
-    "sha256": "2db950e760124b47cc995ec67673150c5903282d1e1313fd8108a08b65e58d61",
-    "sizeBytes": 1635480
+    "sha256": "af18d0d5b2ec9bb8d714aee16ea981ad81099a88151fd035f3b2a41895b528af",
+    "sizeBytes": 1643214
   },
   "sourceCommits": {
     "engine": "1f0c2795f26e3a7d705980f7de2a8891a513281c"
   },
-  "sourceTreeSha256": "e2dde28a7eb3cf8daacbdd88132eaf2e7d894185226b56d3fa2dae2d430c4a7c",
-  "tag": "retrom-core-g1f0c2795f26e-r1"
+  "sourceTreeSha256": "947bf3f891d27dcb84002a2adab8d220053d2a46a0546032bdae7f1a967da917",
+  "tag": "retrom-core-g1f0c2795f26e-r2"
 }

@@ -50,5 +50,5 @@ export const renpyTarget = defineTarget({
       engineVersion: {type: "string", enum: renpyEngineVersions},
     },
   },
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: ["original", "smooth"],
 });

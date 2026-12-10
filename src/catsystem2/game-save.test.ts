@@ -15,6 +15,17 @@ it("round-trips original slot and companion bytes and Windows-visible file metad
   expect(() => decodeCatSystem2GameSave(raw.subarray(0, raw.length - 1), identity)).toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
 });
 
+it("isolates native saves by the selected overlay without changing original identities", () => {
+  const patched = `${identity}:.retrom/patches/chs`;
+  const bytes = encodeCatSystem2GameSave(patched, [slot]);
+  expect(decodeCatSystem2GameSave(bytes, patched)).toEqual([slot]);
+  expect(() => decodeCatSystem2GameSave(bytes, identity)).toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
+  expect(() => decodeCatSystem2GameSave(bytes, `${identity}:.retrom/patches/cht`)).toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
+  for (const invalid of [`${identity}:../chs`, `${identity}:.retrom/patches/chs/../cht`, `${identity}:`, `${identity}:locale`]) {
+    expect(() => encodeCatSystem2GameSave(invalid, [slot])).toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
+  }
+});
+
 it.each([
   [global],
   [slot, slot],

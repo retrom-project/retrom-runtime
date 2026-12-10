@@ -5,7 +5,7 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "d1fc8fdfcca2ccf639d537b87cea1102a50daf13",
+  "commit": "105b3ab02eadb462c99a9ac53c5533f9039212d5",
   "files": [
     {
       "filename": "openshiina.mjs",
@@ -19,8 +19,8 @@
     },
     {
       "filename": "openshiina.wasm",
-      "sha256": "43fda2e6f08949a051ae22753cbc36160bc2639affc59850fa21c3ed44f689a8",
-      "sizeBytes": 4256035
+      "sha256": "2390f70d33ed29a9ee9c8034a0af7eb3ff3be374495be6f6b12e2a8eea9203ae",
+      "sizeBytes": 4199185
     },
     {
       "filename": "audio-worklet.mjs",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "openshiina-source.tar.gz",
-    "sha256": "212634d5da47c8fd3c401e54302b4e7930991bd623d34f967767d0aa232eb4b5",
-    "sizeBytes": 2384397
+    "sha256": "16ff28af79142d4f7b6ebd5566179b1806c5ce3e3ef3cec61d294c7e2563bc63",
+    "sizeBytes": 2382665
   },
   "sourceCommits": {
     "engine": "ee7eab118eb3eb7822d1e5407c52d2b0ae95619d"
   },
-  "sourceTreeSha256": "91489b3476ec3bb3123d1fff8f04f513ede699b9aef295abb56c7a95cfff07b9",
-  "tag": "retrom-core-0.9.1.1-r2"
+  "sourceTreeSha256": "01140153bf2e790111fea8deba5eccfb1a54c7d1237a2a544b1ec25d881f527d",
+  "tag": "retrom-core-0.9.1.1-r3"
 }

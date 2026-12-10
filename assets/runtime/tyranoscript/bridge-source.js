@@ -13,7 +13,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
     const MAX_DOM_SCREENSHOT_ELEMENTS = 512;
     const MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024;
     const MAX_DOM_SCREENSHOT_TEXT = 512;
-    const RESTORE_TIMEOUT_MS = 30_000;
+    const RESTORE_TIMEOUT_MS = 60_000;
     inputFilter.onHostShortcut(shortcut => event("HOST_SHORTCUT", {shortcut}));
     const encoder = new TextEncoder();
     const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -43,6 +43,9 @@ export function installTyranoScriptBridge(global, inputFilter) {
     let legacyPlayBgmTag = null;
     let nativeLegacyPlayBgmStart = null;
     let legacyPlayBgmStart = null;
+    let stopBgmovieTag = null;
+    let nativeStopBgmovieStart = null;
+    let wrappedStopBgmovieStart = null;
     let autoplayUnmuteInstalled = false;
     const autoplayAttempts = new WeakSet();
     const autoplayMedia = new Set();
@@ -71,6 +74,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
             typeof kag.menu.loadGameData !== "function") return null;
         installLegacyEventAPI(kag);
         installLegacyMediaFallback(kag);
+        installStopBgmovieFallback(kag);
         return kag;
     }
 
@@ -254,12 +258,43 @@ export function installTyranoScriptBridge(global, inputFilter) {
         if (legacyPlayBgmTag || !tag || typeof tag.start !== "function") return;
         legacyPlayBgmTag = tag;
         nativeLegacyPlayBgmStart = tag.start;
-        legacyPlayBgmStart = function startWithLegacyAutoplayFallback() {
+        legacyPlayBgmStart = function startWithLegacyAutoplayFallback(pm) {
             if (!legacyAutoplayBlocked()) return nativeLegacyPlayBgmStart.apply(this, arguments);
+            // Internal callers (such as loadGameData restoring BGM) pass stop:"true" so
+            // playbgm must not advance the active script order past a stopped [s] tag.
+            if (pm && (pm.stop === "true" || pm.stop === true)) return;
             if (kag.layer && typeof kag.layer.showEventLayer === "function") kag.layer.showEventLayer();
             kag.ftag.nextOrder();
         };
         tag.start = legacyPlayBgmStart;
+    }
+
+    function installStopBgmovieFallback(kag) {
+        const tag = kag.ftag && kag.ftag.master_tag && kag.ftag.master_tag.stop_bgmovie;
+        if (stopBgmovieTag || !tag || typeof tag.start !== "function") return;
+        stopBgmovieTag = tag;
+        nativeStopBgmovieStart = tag.start;
+        wrappedStopBgmovieStart = function startStopBgmovieWithEmptyFallback(pm) {
+            const before = kag.ftag ? kag.ftag.current_order_index : -1;
+            const videos = global.document && typeof global.document.querySelectorAll === "function"
+                ? Array.from(global.document.querySelectorAll("#tyrano_base video, .tyrano_base video")) : [];
+            if (videos.length > 1) {
+                // Legacy Tyrano v4 stop_bgmovie runs jQuery .animate() on every .tyrano_base video
+                // and invokes nextOrder() once per element, skipping past subsequent [s] stops.
+                videos.slice(0, -1).forEach((video) => {
+                    try { if (typeof video.pause === "function") video.pause(); } catch {}
+                    if (typeof video.remove === "function") video.remove();
+                    else if (video.parentNode) video.parentNode.removeChild(video);
+                });
+            }
+            const hadVideo = videos.length > 0;
+            const result = nativeStopBgmovieStart.apply(this, arguments);
+            if (!hadVideo && (!pm || pm.wait !== "false") && kag.ftag && kag.ftag.current_order_index === before) {
+                kag.ftag.nextOrder();
+            }
+            return result;
+        };
+        tag.start = wrappedStopBgmovieStart;
     }
 
     function restoreLegacyMediaFallback() {
@@ -270,6 +305,12 @@ export function installTyranoScriptBridge(global, inputFilter) {
         }
         autoplayUnmuteInstalled = false;
         unmuteAutoplayMedia();
+        if (stopBgmovieTag && stopBgmovieTag.start === wrappedStopBgmovieStart && nativeStopBgmovieStart) {
+            stopBgmovieTag.start = nativeStopBgmovieStart;
+        }
+        stopBgmovieTag = null;
+        nativeStopBgmovieStart = null;
+        wrappedStopBgmovieStart = null;
         if (legacyPlayBgmTag && legacyPlayBgmTag.start === legacyPlayBgmStart && nativeLegacyPlayBgmStart) {
             legacyPlayBgmTag.start = nativeLegacyPlayBgmStart;
         }
@@ -321,6 +362,8 @@ export function installTyranoScriptBridge(global, inputFilter) {
     function stableEngineState(kag) {
         return Boolean(!exited && engineInitialized(kag) && kag.stat && typeof kag.stat.current_scenario === "string" &&
             kag.stat.current_scenario && !kag.stat.is_wait && !kag.stat.is_adding_text &&
+            !kag.stat.is_script && !kag.stat.is_html && !kag.stat.is_trans &&
+            !kag.stat.is_wait_anim && !(kag.tmp && kag.tmp.num_anim > 0) &&
             stableCheckpointTag(kag) && !externalVideoActive());
     }
 
@@ -652,7 +695,12 @@ export function installTyranoScriptBridge(global, inputFilter) {
         return new Promise((resolve, reject) => {
             let completed = false;
             let makeStarted = false;
+            let preLoadArrayTag = null;
             let pollTimer = 0;
+            let stableKey = "";
+            let stableTicks = 0;
+            const skippedIntroVideos = new WeakSet();
+            const endedIntroVideos = new WeakSet();
             const legacyRestore = kag === legacyKag || typeof kag.once !== "function" || typeof kag.on !== "function";
             const deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === true;
             const timer = global.setTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
@@ -670,8 +718,17 @@ export function installTyranoScriptBridge(global, inputFilter) {
             }
             function pollTarget() {
                 if (completed) return;
-                if ((legacyRestore || makeStarted) && kag.stat.current_scenario === targetScenario &&
-                    kag.ftag && kag.ftag.current_order_index === targetOrderIndex) {
+                const callStack = kag.stat && kag.stat.stack && Array.isArray(kag.stat.stack.call) ? kag.stat.stack.call : [];
+                const makeOnStack = callStack.some((frame) => frame && frame.caller && frame.caller.storage === "make.ks");
+                if (kag.stat && kag.stat.current_scenario === "make.ks" || makeOnStack) makeStarted = true;
+                const currentTag = kag.ftag && Array.isArray(kag.ftag.array_tag) ?
+                    kag.ftag.array_tag[kag.ftag.current_order_index] : null;
+                const splicedMakeCall = Boolean(currentTag && currentTag.name === "call" &&
+                    currentTag.pm && currentTag.pm.storage === "make.ks");
+                const arrayReplaced = Boolean(kag.ftag && kag.ftag.array_tag && kag.ftag.array_tag !== preLoadArrayTag);
+                if (!makeOnStack && !splicedMakeCall && kag.stat.current_scenario === targetScenario &&
+                    kag.ftag && kag.ftag.current_order_index === targetOrderIndex &&
+                    (legacyRestore || makeStarted || (arrayReplaced && stableCheckpointTag(kag)))) {
                     finish();
                     return;
                 }
@@ -680,9 +737,33 @@ export function installTyranoScriptBridge(global, inputFilter) {
             function observeRestoreOrder(eventObject) {
                 if (eventObject && eventObject.scenario === "make.ks") makeStarted = true;
             }
+            function advanceBlockingIntroVideo() {
+                if (!engineInitialized(kag) || !kag.ftag || !Array.isArray(kag.ftag.array_tag) ||
+                    !global.document || typeof global.document.querySelectorAll !== "function") return;
+                const tag = kag.ftag.array_tag[kag.ftag.current_order_index];
+                if (!tag || !["movie", "bgmovie", "wait_bgmovie"].includes(tag.name)) return;
+                const videos = Array.from(global.document.querySelectorAll("#tyrano_base video, .tyrano_base video"))
+                    .filter((item) => item && item.isConnected !== false && typeof item.dispatchEvent === "function");
+                if (!videos.length) return;
+                // Wait for stacked bgmovie handoff (which briefly keeps two videos in DOM) before ending the replacement.
+                if (tag.name !== "movie" && videos.length > 1) return;
+                const video = videos[videos.length - 1];
+                if (tag.name === "movie" && tag.pm && tag.pm.skip === "true" && !skippedIntroVideos.has(video)) {
+                    skippedIntroVideos.add(video);
+                    const EventCtor = typeof global.MouseEvent === "function" ? global.MouseEvent : global.Event;
+                    if (typeof EventCtor === "function") video.dispatchEvent(new EventCtor("click", { bubbles: true }));
+                    return;
+                }
+                if (!endedIntroVideos.has(video)) {
+                    endedIntroVideos.add(video);
+                    try { if (typeof video.pause === "function") video.pause(); } catch {}
+                    if (typeof global.Event === "function") video.dispatchEvent(new global.Event("ended"));
+                }
+            }
             function startRestore() {
                 pollTimer = 0;
                 try {
+                    preLoadArrayTag = kag.ftag ? kag.ftag.array_tag : null;
                     if (!legacyRestore) {
                         kag.once("load-complete.retrom-runtime-restore", () => finish());
                         kag.on("nextorder.retrom-runtime-restore", observeRestoreOrder);
@@ -705,8 +786,24 @@ export function installTyranoScriptBridge(global, inputFilter) {
             function waitForStableEngine() {
                 if (completed) return;
                 // A title screen can disable native saving while still allowing a saved game to load.
-                if (stableEngineState(kag)) startRestore();
-                else pollTimer = global.setTimeout(waitForStableEngine, 16);
+                if (stableEngineState(kag)) {
+                    const current = kag.ftag.array_tag[kag.ftag.current_order_index];
+                    const callDepth = kag.stat.stack && Array.isArray(kag.stat.stack.call) ? kag.stat.stack.call.length : 0;
+                    const key = `${kag.stat.current_scenario}#${kag.ftag.current_order_index}`;
+                    stableTicks = key === stableKey ? stableTicks + 1 : 1;
+                    stableKey = key;
+                    const immediateStop = current && current.name !== "text" && callDepth === 0;
+                    if (immediateStop || stableTicks >= 2) {
+                        startRestore();
+                        return;
+                    }
+                    pollTimer = global.setTimeout(waitForStableEngine, 16);
+                    return;
+                }
+                stableKey = "";
+                stableTicks = 0;
+                advanceBlockingIntroVideo();
+                pollTimer = global.setTimeout(waitForStableEngine, 16);
             }
             waitForStableEngine();
         });
@@ -1003,7 +1100,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     send(requestId, "RESUME_RESULT", {});
                     break;
                 case "SET_VIDEO_MODE":
-                    if (!ownKeys(message.body, ["mode"]) || !["pixel", "smooth"].includes(message.body.mode)) {
+                    if (!ownKeys(message.body, ["mode"]) || !["original", "pixel", "smooth"].includes(message.body.mode)) {
                         throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
                     }
                     global.document.documentElement.style.setProperty("image-rendering",

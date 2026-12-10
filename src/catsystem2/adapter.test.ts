@@ -2,7 +2,7 @@ import {afterEach, expect, it, vi} from "vitest";
 import {rangePolicy} from "../provider/content-policies.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
 import {contentHash} from "../runtime/identity.js";
-import {mountCatSystem2} from "./adapter.js";
+import {mountCatSystem2, type CatSystem2Parameters} from "./adapter.js";
 import type {CatSystem2Core, CatSystem2Engine} from "./core.js";
 import {catsystem2GameSaveFormat, decodeCatSystem2GameSave, encodeCatSystem2GameSave} from "./game-save.js";
 import {catSystem2NativeSaves} from "./native-saves.js";
@@ -15,7 +15,7 @@ const slot = {path: "save5000.dat", bytes: Uint8Array.of(0x43, 0x53, 0x53, 0, 15
   modifiedMs: 3, attributes: 0x80};
 const saveControls = {dataKind: "PROGRESS", capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false};
 
-function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
+function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal, parameters: Partial<CatSystem2Parameters> = {}) {
   const target = document.createElement("div");
   document.body.append(target);
   let next: FrameRequestCallback | null = null;
@@ -35,7 +35,8 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
   const prepareBrowserModules = vi.fn(async (): Promise<{close(): void} | undefined> => undefined);
   const openGame = vi.fn(async () => {});
   const construct = vi.fn();
-  const setup = {reportExit: vi.fn(), engine, native, seeded, nativeFiles, prepareBrowserModules, openGame, construct, input, target,
+  const gameConstruct = vi.fn();
+  const setup = {reportExit: vi.fn(), engine, native, seeded, nativeFiles, prepareBrowserModules, openGame, construct, gameConstruct, input, target,
     async tick(time: number) {const callback = next; next = null; callback?.(time); await new Promise(resolve => setTimeout(resolve, 0));},
     modules: {CatSystem2: class {
       constructor(options: {storageNamespace: string}) {
@@ -43,18 +44,33 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal) {
         return {...engine, storageNamespace: scopedCore ? options.storageNamespace : undefined,
           get importedGameSaveRevision() {return seeded.revision;}};
       }
-    }, GameFiles: class {open = openGame;}, RangeFile: class {}, prepareBrowserModules} as unknown as CatSystem2Core,
+    }, GameFiles: class {open = openGame; constructor(...args: unknown[]) {gameConstruct(...args);}}, RangeFile: class {}, prepareBrowserModules} as unknown as CatSystem2Core,
   };
   const audio = {state: "running", close: vi.fn(async () => {})};
   const session = {preloaded, inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
   return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
-    indexURL: "/fixture/index", contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace,
+    indexURL: "/fixture/index", indexDigest: contentDigest, contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace, ...parameters,
   }, target, window, restore, {assetIndex: {}, contentSession: session, signal}, setup.reportExit, {
     load: async () => setup.modules, audio: () => audio as unknown as AudioContext,
   })};
 }
 
 afterEach(() => {document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals();});
+
+it("passes selected overlay resources, engine and font to the core and scopes exported native saves", async () => {
+  const overlayRoot = ".retrom/patches/chs", overlayFontPath = `${overlayRoot}/font.otf`;
+  const textCodepagePath = `${overlayRoot}/metadata/text-codepage.bin`;
+  const f = fixture(true, false, undefined, {overlayRoot, overlayFontPath, textCodepagePath, enginePath: "game.exe", textEncoding: "gbk"});
+  const player = await f.mount();
+  expect(f.gameConstruct.mock.lastCall?.[1]).toMatchObject({identity: contentDigest, overlayRoots: [overlayRoot],
+    overlayFontPath, textCodepagePath, enginePath: "game.exe"});
+  expect(f.construct.mock.lastCall?.[0]).toMatchObject({textEncoding: "gbk"});
+  f.native.progress = true; f.native.revision = "saved";
+  const checkpoint = await player.checkpoint!();
+  expect(decodeCatSystem2GameSave(checkpoint.bytes, `${contentDigest}:${overlayRoot}`)).toEqual([slot]);
+  expect(() => decodeCatSystem2GameSave(checkpoint.bytes, contentDigest)).toThrow("RUNTIME_CATSYSTEM2_SAVE_INVALID");
+  await player.exit();
+});
 
 it("transports actual wait leases on count0 callbacks and suspends only after inflight presentation", async () => {
   const f = fixture();

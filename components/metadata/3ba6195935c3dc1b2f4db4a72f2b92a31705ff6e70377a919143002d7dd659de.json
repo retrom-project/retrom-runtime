@@ -6,7 +6,7 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "4e879036e7b4c889f070b94d330d67631bfa6892",
+  "commit": "b9a18b8cd45c743834fe95f4d3da264ab9339ed0",
   "files": [
     {
       "filename": "cmvs.mjs",
@@ -20,8 +20,8 @@
     },
     {
       "filename": "cmvs_bg.wasm",
-      "sha256": "865660f2004754f2ebad4a30b2c4dae279869aacd0d9a86b16091af453a0895e",
-      "sizeBytes": 7315619
+      "sha256": "cfa0af14f3e73218231457b7983d9a2e8fe7ab3846dbb6f5b03d2681bd2181ea",
+      "sizeBytes": 7320852
     },
     {
       "filename": "audio-worklet.mjs",
@@ -58,12 +58,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "cmvs-source.tar.gz",
-    "sha256": "cfdb08810f5c83ba1030f0178846464e06e5facb74a0cd074eebb0a0f0f6c016",
-    "sizeBytes": 2469998
+    "sha256": "472b210bd1f6e90240adff3068d3624208e4b75bc24df868f59f5b6b321aa550",
+    "sizeBytes": 2474463
   },
   "sourceCommits": {
     "engine": "dae2df5a453807eb7127d5af149ab5ede7190159"
   },
-  "sourceTreeSha256": "25969df5096d45d7c777ee6af38bcf8591922080c106b6a3beff555d0a29e6b0",
-  "tag": "retrom-core-gdae2df5a4538-r1"
+  "sourceTreeSha256": "14917790c0d50c2c9d04315ddd004a687e2e69ff0f2fb3ad7a167dd458118d8b",
+  "tag": "retrom-core-gdae2df5a4538-r2"
 }

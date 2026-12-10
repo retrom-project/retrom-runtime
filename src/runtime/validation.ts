@@ -20,7 +20,7 @@ export function logicalPath(value: unknown, empty = false): value is string {
     !value.includes("\\") && [...value].every(printableCharacter) && value.split("/").every(segment => segment !== "" && segment !== "." && segment !== ".."));
 }
 export function isRuntimeOverlayPath(path: string): boolean {
-  return path.split("/").includes(".retrom");
+  return path.split("/").some(part => part.toLowerCase() === ".retrom");
 }
 function printableCharacter(character: string): boolean {
   const point = character.codePointAt(0)!;

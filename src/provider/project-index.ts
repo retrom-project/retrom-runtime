@@ -3,6 +3,10 @@ import {canonicalPath, exact, integer, isDigest} from "../content-io/source.js";
 export type ProjectIndexFile = {path: string; sizeBytes: number; sha256: string; mediaType: string; url: string};
 export type ProjectIndex = {schemaVersion: 1; files: ProjectIndexFile[]};
 
+export function isRetromMetadataPath(path: string): boolean {
+  return path.split("/").some(part => part.toLowerCase() === ".retrom");
+}
+
 /** The public file tree contains immutable facts, without engine-specific fields. */
 export function parseProjectIndex(value: unknown, maximumFiles: number, casePolicy: "EXACT" | "UNIQUE_FOLDED"): ProjectIndex | null {
   if (!exact(value, ["schemaVersion", "files"]) || value.schemaVersion !== 1 ||

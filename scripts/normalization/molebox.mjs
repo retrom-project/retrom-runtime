@@ -3,8 +3,8 @@ import {mkdir, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
-import {requireMolebox, readMoleboxAt, decodeMolebox, inflateMoleboxBlock, moleboxCRC16} from "./molebox-codec.mjs";
-import {inspectMolebox} from "./molebox-vfs.mjs";
+import {requireMolebox} from "./molebox-codec.mjs";
+import {inspectMolebox, moleboxResourceBlocks as resourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
 
 const folded = value => value.toUpperCase();
@@ -83,22 +83,6 @@ async function probe(context) {
       launchDomain: file.logicalKey, file, rows, namespace, evidence: index.evidence});
   }
   return selectNamespaces(context, plans);
-}
-async function *resourceBlocks(input, source, row) {
-  const handle = await openContent(source);
-  try {
-    let length = 0;
-    for (const block of row.blocks) {
-      input.signal?.throwIfAborted();
-      let bytes = await readMoleboxAt(handle, source.sizeBytes, block.offset, block.packed, input.signal);
-      if (block.flags & 4) {bytes = decodeMolebox(bytes, row.key, row.table);}
-      if (block.flags & 2) {bytes = inflateMoleboxBlock(bytes, block.sizeBytes);}
-      else {bytes = bytes.subarray(0, block.sizeBytes);}
-      requireMolebox(bytes.length === block.sizeBytes && moleboxCRC16(bytes) === block.crc16);
-      length += bytes.length; requireMolebox(length <= row.sizeBytes); yield bytes;
-    }
-    requireMolebox(length === row.sizeBytes);
-  } finally {await handle.close();}
 }
 async function convert(context, plan) {
   const source = requireLocator(context, plan.file);

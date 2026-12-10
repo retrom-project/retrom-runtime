@@ -1,6 +1,6 @@
 import type {AdapterContentOptions} from "./content-inputs.js";
 import {fetchMetadataJson, indexByteBudget} from "./metadata.js";
-import {parseProjectIndex} from "./project-index.js";
+import {isRetromMetadataPath, parseProjectIndex} from "./project-index.js";
 import {checkSignal, combineSignals} from "../content-io/abort.js";
 import {verifiedContentAsset} from "../content-io/bootstrap.js";
 import {ContentIOError} from "../content-io/errors.js";
@@ -102,8 +102,8 @@ export class IndexedProjectContent {
     const policy = session.inputPolicy("game"), files: {path: string; sizeBytes: number}[] = [];
     for (const file of index.files) {
       checkSignal(signal); this.check();
-      if (this.activeOverlayPrefixes !== null && file.path.split("/").includes(".retrom") &&
-        !this.activeOverlayPrefixes.some(prefix => file.path.startsWith(prefix))) {
+      if (this.activeOverlayPrefixes !== null && isRetromMetadataPath(file.path) &&
+        !this.activeOverlayPrefixes.some(prefix => file.path.startsWith(prefix) && !isRetromMetadataPath(file.path.slice(prefix.length)))) {
         continue;
       }
       const url = new URL(file.url, base);

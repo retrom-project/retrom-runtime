@@ -208,6 +208,7 @@ const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["tar
   softpal: {language: "jp", textEncoding: "sjis"},
   ai5: {textEncoding: "auto"},
   shiina: {textEncoding: "auto"},
+  wolf: {textEncoding: "auto"},
   bgi: {textEncoding: "auto"},
   cmvs: {textEncoding: "auto", engineProfile: "auto"},
   yuris: {textEncoding: "auto"},

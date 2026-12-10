@@ -450,5 +450,9 @@
   {
     "id": "softpal",
     "displayName": "SoftPAL"
+  },
+  {
+    "id": "wolf",
+    "displayName": "WOLF RPG Editor"
   }
 ]

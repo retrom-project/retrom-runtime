@@ -212,7 +212,7 @@ test("real released descriptors cover every indexed byte and keep all EmulatorJS
   // coverage in component-profiles.test.mjs.
   const sources = {...await loadProviderSources(new URL("../", import.meta.url)), developmentInputs: []};
   const {references, profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot: root, sources});
-  assert.equal(references.length, 114);
+  assert.equal(references.length, 115);
   assert.equal(references.filter(r => r.descriptor.format === "emulatorjs-component-v1").length, 36);
   const index = JSON.parse(await readFile(join(root, "components/lock.json")));
   for (const provider of index.providers) {

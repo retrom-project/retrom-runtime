@@ -377,6 +377,7 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
 import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
+import {wolfTextEncodings, type WolfParameters} from "../../wolf/adapter.js";
 import {
   cmvsEngineProfiles,
   cmvsTextEncodings,
@@ -531,6 +532,13 @@ function optionalOverlayParameters(envelope: LaunchEnvelopeV1): {overlayRoot?: s
 export function openshiina(envelope: LaunchEnvelopeV1): OpenShiinaParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings),
+    ...optionalOverlayParameters(envelope),
+  };
+}
+
+export function wolf(envelope: LaunchEnvelopeV1): WolfParameters {
+  return {
+    ...textEncodedArchiveParameters(envelope, "wolf_web", wolfTextEncodings),
     ...optionalOverlayParameters(envelope),
   };
 }

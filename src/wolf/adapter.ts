@@ -1,0 +1,103 @@
+import {ContentIOError} from "../content-io/errors.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {RuntimeExitReporter} from "../internal-adapter.js";
+import {loadCoreAsset} from "../provider/core-assets.js";
+import {mountFileSaveCore} from "../provider/file-save-core.js";
+import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {decodeWolfSave, encodeWolfSave, wolfSaveFormat} from "./checkpoint.js";
+import distribution from "./distribution.json" with {type: "json"};
+import {wolfTextEncodings, type WolfTextEncoding} from "./encodings.js";
+
+export {wolfTextEncodings, type WolfTextEncoding};
+
+export type WolfParameters = {
+  projectIndexURL: string;
+  contentDigest: string;
+  runtimeBaseURL: string;
+  textEncoding: WolfTextEncoding;
+  overlayRoot?: string | null;
+  overlayFontPath?: string | null;
+};
+
+const wolfSoundfontAsset = "soundfont.sf2";
+const wolfSoundfontPath = `assets/wolf_web/${wolfSoundfontAsset}`;
+const wolfSoundfontMaxBytes = 32 * 1024 * 1024;
+
+export const wolfBrowserAssets: readonly string[] = distribution.browser;
+export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => name !== wolfSoundfontAsset);
+
+export async function mountWolf(
+  parameters: WolfParameters,
+  target: HTMLElement,
+  frameWindow: Window,
+  restore: Uint8Array | null,
+  content: AdapterContentOptions,
+  reportExit: RuntimeExitReporter,
+) {
+  const overlayRoot = parameters.overlayRoot ?? null;
+  const overlayFontPath = parameters.overlayFontPath ?? null;
+  const overlayRoots = overlayRoot ? [overlayRoot] : [];
+  const soundfontAbort = new AbortController();
+  let soundfontPending: Promise<Uint8Array> | null = null;
+  const loadSoundfont = async (): Promise<Uint8Array> => {
+    if (soundfontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
+    if (!soundfontPending) {
+      const url = new URL(wolfSoundfontAsset, new URL(parameters.runtimeBaseURL, location.href)).href;
+      const activeSignal = content.signal ? AbortSignal.any([soundfontAbort.signal, content.signal]) : soundfontAbort.signal;
+      const request = loadCoreAsset(content, url, wolfSoundfontPath, wolfSoundfontMaxBytes, activeSignal);
+      soundfontPending = request;
+      void request.catch(() => {if (soundfontPending === request) {soundfontPending = null;}});
+    }
+    const bytes = await soundfontPending;
+    if (soundfontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
+    return bytes.slice();
+  };
+  try {
+    const mounted = await mountFileSaveCore({
+      parameters,
+      target,
+      frameWindow,
+      restore,
+      content,
+      reportExit,
+      identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+      project: new IndexedProjectContent(content, "WOLF_PROJECT_INDEX_INVALID", {overlayRoots}),
+      abi: "wolf-host-v1",
+      prefix: "WOLF",
+      displayName: "WOLF RPG Editor",
+      assetDirectory: "assets/wolf_web/",
+      entry: "wolf.mjs",
+      registration: "retromWolf",
+      assets: [...wolfStartupAssets],
+      assetArguments: {
+        wasmURL: "wolf_bg.wasm",
+        workerURL: "wolf-worker.mjs",
+        audioWorkletURL: "audio-worklet.mjs",
+        fontURL: "font.ttf",
+      },
+      coreOptions: {
+        textEncoding: parameters.textEncoding,
+        executionMode: "compat",
+        renderer: "auto",
+        overlayRoots,
+        overlayFontPath,
+        loadSoundfont,
+      },
+      gamepadProtocol: null,
+      touchGamepad: touchGamepadProfiles.action,
+      initialSize: {width: 640, height: 480},
+      codec: {format: wolfSaveFormat, encode: encodeWolfSave, decode: decodeWolfSave},
+    });
+    return {
+      ...mounted,
+      exit: async () => {
+        soundfontAbort.abort();
+        await mounted.exit();
+      },
+    };
+  } catch (error) {
+    soundfontAbort.abort();
+    throw error;
+  }
+}

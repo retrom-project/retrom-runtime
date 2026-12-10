@@ -1,10 +1,11 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, shiinaProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
+import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import type {RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
 
@@ -26,10 +27,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH";
   encodings?: readonly E[];
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
@@ -88,7 +89,16 @@ const tyranoScriptOverlaySpec: OverlayPatchSpec = {
   },
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec];
+const wolfOverlaySpec: OverlayPatchSpec<WolfTextEncoding> = {
+  platformId: "wolf",
+  contentKind: "WOLF_PROJECT",
+  coreId: "wolf_web",
+  manifestKind: "WOLF_RESOURCE_PATCH",
+  encodings: wolfTextEncodings,
+  resolveProjectRoot: input => wolfProjectRoot(input.files),
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -155,6 +165,11 @@ export function tyranoScriptPatchLaunches(input: Input & {configuration: Runtime
   return overlayPatchLaunches(tyranoScriptOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for WOLF RPG Editor projects with verified `.retrom/launches/` manifests. */
+export function wolfPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(wolfOverlaySpec, input);
+}
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -200,6 +215,11 @@ export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {te
 /** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
+}
+
+/** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultWolfPatchOptions(input: Input): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+  return defaultOverlayPatchOptions(wolfOverlaySpec, input);
 }
 
 /** Existing CatSystem2 projects retain automatic engine/text selection when no patch is present. */

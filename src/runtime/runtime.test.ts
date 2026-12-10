@@ -12,10 +12,10 @@ const file = (logicalKey: string, digest = sha): RuntimeContentFile => ({logical
 const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: ["fceumm", "nestopia"]};
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
-  it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE ShiinaRio and SoftPAL engines", () => {
+  it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([76, 53]);
-    expect(runtimeBindings).toHaveLength(128);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([76, 54]);
+    expect(runtimeBindings).toHaveLength(129);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");

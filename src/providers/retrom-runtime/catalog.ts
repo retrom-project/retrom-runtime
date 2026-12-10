@@ -28,6 +28,7 @@ import {renpyAdapter, renpyTarget} from "./renpy-declaration.js";
 import {system3Adapter, system3Target} from "./system3-declaration.js";
 import {xsystem35Adapter, xsystem35Target} from "./xsystem35-declaration.js";
 import {xsystem4Adapter, xsystem4Target} from "./xsystem4-declaration.js";
+import {wolfAdapter, wolfTarget} from "./wolf-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -135,6 +136,7 @@ const adapters = [
   xsystem35Adapter,
   xsystem4Adapter,
   openshiinaAdapter,
+  wolfAdapter,
 ] as const;
 
 const targets = [
@@ -256,6 +258,7 @@ const targets = [
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],
   ),
+  wolfTarget,
   xsystem35Target,
   xsystem4Target,
   yurisTarget,

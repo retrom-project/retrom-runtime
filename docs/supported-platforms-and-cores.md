@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 113 |
-| Bound cores (`coreId`) | 119 |
-| Product bindings | 128 |
-| Bound Provider Targets | 128 |
-| Declared Provider Targets | 129 |
+| Platforms (`platformId`) | 114 |
+| Bound cores (`coreId`) | 120 |
+| Product bindings | 129 |
+| Bound Provider Targets | 129 |
+| Declared Provider Targets | 130 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 53 | 53 |
+| `retrom-runtime` | 54 | 54 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -134,6 +134,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Commodore VIC-20 (`vic20`) | VICE xvic (`vice_xvic`) |
 | Virtual Boy (`virtualboy`) | Beetle VB (`beetle_vb`) |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) |
+| WOLF RPG Editor (`wolf`) | WOLF RPG Editor (wolf-web) (`wolf_web`) |
 | WonderSwan / Color (`wonderswan`) | Beetle WonderSwan (`mednafen_wswan`) |
 | Sharp X68000 (`x68000`) | PX68K (`px68k`) |
 | Atari XEGS (`xegs`) | Atari800 XEGS (`atari800-xegs`) |
@@ -283,6 +284,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) | `wasm4` | `SINGLE_FILE` | `INSTANT` |
+| WOLF RPG Editor (wolf-web) (`wolf_web`) | WOLF RPG Editor (`wolf`) | `wolf` | `WOLF_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 3.x (xsystem35-sdl2) (`xsystem35`) | AliceSoft System 3.x (`xsystem35`) | `xsystem35` | `XSYSTEM35_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 4 (xsystem4) (`xsystem4`) | AliceSoft System 4 (`xsystem4`) | `xsystem4` | `XSYSTEM4_PROJECT` | `GAME_SAVE` |
 | YU-RIS (yuris-kernel) (`yuris`) | YU-RIS (`yuris`) | `yuris` | `YURIS_PROJECT` | `GAME_SAVE` |

@@ -12,7 +12,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {catSystem2ProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles} from "./configuration.js";
+import {catSystem2ProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
@@ -220,6 +220,11 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
       configurationFailure("RUNTIME_ENTRY_INVALID");
     }
     validateOverlayPathOptions("openshiina", shiinaProjectRoot(files), options, files);
+  } else if (target.id === "wolf") {
+    if (config.content.kind !== "WOLF_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    validateOverlayPathOptions("wolf_web", wolfProjectRoot(files), options, files);
   } else if (target.id === "tyranoscript") {
     if (config.content.kind !== "TYRANOSCRIPT_PROJECT") {
       configurationFailure("RUNTIME_ENTRY_INVALID");
@@ -227,18 +232,23 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
     const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
     validateOverlayPathOptions("tyranoscript", root, options, files);
   } else if (target.id === "catsystem2") {
-    if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
-    const root = catSystem2ProjectRoot(files);
-    validateOverlayPathOptions("catsystem2_web", root, options, files);
-    validateTextCodepageOption(root, options, files);
-    if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
-      isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
-      !files.some(file => file.logicalKey === root + options.enginePath))) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
-    }
-    if (typeof options.overlayRoot === "string" && !options.overlayRoot.startsWith(".retrom/patches/")) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
-    }
+    validateCatSystem2OverlayOptions(config, options, files);
+  }
+}
+
+function validateCatSystem2OverlayOptions(config: RuntimeConfiguration, options: TargetOptionsV1,
+  files: readonly RuntimeContentFile[]) {
+  if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
+  const root = catSystem2ProjectRoot(files);
+  validateOverlayPathOptions("catsystem2_web", root, options, files);
+  validateTextCodepageOption(root, options, files);
+  if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
+    isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
+    !files.some(file => file.logicalKey === root + options.enginePath))) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
+  }
+  if (typeof options.overlayRoot === "string" && !options.overlayRoot.startsWith(".retrom/patches/")) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
   }
 }
 
@@ -341,7 +351,11 @@ function arcadeResourcePath(resource: ResourcePlan, config: RuntimeConfiguration
 
 function gameProjectRoot(content: RuntimeConfiguration["content"], files: readonly RuntimeContentFile[]): string {
   if (content.kind === "CATSYSTEM2_PROJECT") {return catSystem2ProjectRoot(files);}
-  if (!("entryFile" in content)) {return content.kind === "SHIINA_PROJECT" ? shiinaProjectRoot(files) : "";}
+  if (!("entryFile" in content)) {
+    if (content.kind === "SHIINA_PROJECT") {return shiinaProjectRoot(files);}
+    if (content.kind === "WOLF_PROJECT") {return wolfProjectRoot(files);}
+    return "";
+  }
   return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)
     : content.entryFile.slice(0, content.entryFile.lastIndexOf("/") + 1);
 }

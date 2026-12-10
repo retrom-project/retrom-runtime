@@ -10,6 +10,7 @@ import {emulatorJsProviderDefinition} from "../src/providers/emulatorjs/catalog.
 import {loadProviderSources} from "../scripts/provider-sources.mjs";
 import {deterministicTarGz} from "../scripts/provider-bundle.mjs";
 import layout from "../src/catsystem2/distribution.json" with {type: "json"};
+import wolfLayout from "../src/wolf/distribution.json" with {type: "json"};
 
 const roots: string[] = [];
 afterEach(async () => {await Promise.all(roots.splice(0).map((root) => rm(root, {recursive: true, force: true})));});
@@ -137,6 +138,30 @@ it("stages the declared LÖVE candidate assets and licenses during a base rebuil
   await writeFile(join(directory, "love.wasm"), "tampered wasm");
   await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "tampered"), {}, new Set(assetPaths)))
     .rejects.toThrow("CORE_CANDIDATE_INVALID");
+});
+
+it("stages the declared wolf_web original distribution candidate only with explicit target assets and verifies every file", async () => {
+  const {root, directory, descriptor} = await kirikiriFixture("wolf_web");
+  const files: [string, Uint8Array][] = [...wolfLayout.browser, ...wolfLayout.support].map(path => [path, Buffer.from(path)]);
+  const manifest = {format: descriptor.adapterAbi, files: files.map(([path, bytes]) => ({path, size: bytes.length, sha256: digest(path)}))};
+  files.push(["build.json", Buffer.from(JSON.stringify(manifest))]);
+  const bytes = deterministicTarGz(files.sort(([left], [right]) => Buffer.from(left).compare(Buffer.from(right))));
+  const name = "wolf-web.tar.gz";
+  await writeFile(join(directory, name), bytes);
+  Object.assign(descriptor.files.find(file => file.filename === name)!,
+    {sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify(descriptor));
+  const allPaths = wolfLayout.browser.map(path => `assets/wolf_web/${path}`);
+  const readFiles = (stage: string, allowed?: ReadonlySet<string>) => readPFBProviderCoreFiles(root, "retrom-runtime", join(root, stage), {}, allowed);
+  await expect(readFiles("loose")).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  await expect(readFiles("undeclared", new Set(allPaths.slice(1)))).rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const staged = await readFiles("rebuild", new Set(allPaths));
+  expect(staged.filter(file => file.path.startsWith("assets/")).map(file => file.path)).toEqual(allPaths);
+  expect(staged.some(file => file.path === "assets/wolf_web/soundfont.sf2")).toBe(true);
+  expect(staged.some(file => file.path === "licenses/wolf_web/distribution/SOUNDFONT-GPL-2.0.txt")).toBe(true);
+  expect(staged.some(file => file.path === "licenses/wolf_web/distribution/wolf-source.tar.gz")).toBe(true);
+  await writeFile(join(directory, "wolf-web-LICENSE.txt"), "tampered license");
+  await expect(readFiles("tampered", new Set(allPaths))).rejects.toThrow("CORE_CANDIDATE_INVALID");
 });
 
 it("stages the declared OpenShiina PFB candidate only with explicit target assets and verifies every file", async () => {

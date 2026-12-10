@@ -12388,6 +12388,83 @@
         "assetPaths": [
           "assets/content-io/sync-client.mjs",
           "assets/content-io/worker.mjs",
+          "assets/wolf_web/audio-worklet.mjs",
+          "assets/wolf_web/font.ttf",
+          "assets/wolf_web/soundfont.sf2",
+          "assets/wolf_web/wolf-worker.mjs",
+          "assets/wolf_web/wolf.mjs",
+          "assets/wolf_web/wolf_bg.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "wolf-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "wolf-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "WOLF RPG Editor",
+        "id": "wolf",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "shift-jis",
+                "utf-8"
+              ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
           "assets/xsystem35/font.ttf",
           "assets/xsystem35/soundfont.sf2",
           "assets/xsystem35/xsystem35-bridge.mjs",

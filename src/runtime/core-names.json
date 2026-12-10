@@ -33,7 +33,7 @@
   },
   {
     "id": "bsnes",
-    "displayName": "bsnes"
+    "displayName": "BSNES"
   },
   {
     "id": "butterscotch",
@@ -157,7 +157,7 @@
   },
   {
     "id": "jsbeeb",
-    "displayName": "jsbeeb"
+    "displayName": "JSBeeb"
   },
   {
     "id": "kirikiri2",
@@ -473,7 +473,7 @@
   },
   {
     "id": "softpal",
-    "displayName": "sena-rs (SoftPAL)"
+    "displayName": "SoftPAL (sena-rs)"
   },
   {
     "id": "wolf_web",

@@ -28,3 +28,17 @@ it("does not expose a partial native menu when the requested panel is absent", (
   expect(menu.open).not.toHaveBeenCalled();
   expect(document.documentElement.classList.contains("retrom-native-settings-open")).toBe(false);
 });
+
+it("themes native settings centered, locks level-1 back navigation, and hides duplicate controls close button", () => {
+  const removeStyle = installEmulatorJsFrameStyle(document);
+  const styleText = document.head.querySelector("style[data-retrom-player-frame='true']")?.textContent ?? "";
+  expect(styleText).toContain("--ejs-primary-color: 120, 97, 223;");
+  expect(styleText).toContain("html.retrom-native-settings-open .ejs_settings_parent");
+  expect(styleText).toContain("position: fixed !important;");
+  expect(styleText).toContain(".ejs_parent_option_div:has(.ejs_settings_main_bar) > .ejs_back_button");
+  expect(styleText).toContain("pointer-events: none !important;");
+  expect(styleText).toContain(".ejs_settings_transition > [hidden]");
+  expect(styleText).toContain(".ejs_setting_menu:not([hidden])");
+  expect(styleText).toContain("html.retrom-native-panel-open .ejs_popup_container > .ejs_button:last-of-type");
+  removeStyle();
+});

@@ -2,6 +2,7 @@ import {PlayerRuntimeError} from "../../provider/errors.js";
 import {retainEmulatorJsDisplayedFrame} from "./displayed-frame.js";
 import {circularDpadStyle, installCircularDpadFeedback} from "./circular-dpad.js";
 import {floatingStickStyle} from "./floating-stick.js";
+import {nativeSettingsStyle} from "./native-settings-style.js";
 import {installEmulatorJsTouchLabels} from "./touch-labels.js";
 const frameStyleText = `
 html,body,#retrom-emulator,.ejs_parent,.ejs_game,.ejs_canvas_parent{width:100%!important;height:100%!important;margin:0!important;overflow:hidden;background:#05060a}
@@ -23,6 +24,7 @@ html.retrom-native-menu-locked.retrom-native-settings-open .ejs_menu_bar>:has(>.
 html.retrom-native-menu-locked.retrom-native-settings-open .ejs_menu_bar .ejs_settings_parent{visibility:visible!important;pointer-events:auto!important}
 ${circularDpadStyle}
 ${floatingStickStyle}
+${nativeSettingsStyle}
 `;
 
 export function installEmulatorJsFrameStyle(frameDocument: Document) {

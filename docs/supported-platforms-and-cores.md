@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 113 |
-| Bound cores (`coreId`) | 119 |
-| Product bindings | 128 |
-| Bound Provider Targets | 128 |
-| Declared Provider Targets | 129 |
+| Platforms (`platformId`) | 114 |
+| Bound cores (`coreId`) | 120 |
+| Product bindings | 129 |
+| Bound Provider Targets | 129 |
+| Declared Provider Targets | 130 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 53 | 53 |
+| `retrom-runtime` | 54 | 54 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 

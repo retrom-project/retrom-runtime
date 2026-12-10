@@ -232,18 +232,23 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
     const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
     validateOverlayPathOptions("tyranoscript", root, options, files);
   } else if (target.id === "catsystem2") {
-    if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
-    const root = catSystem2ProjectRoot(files);
-    validateOverlayPathOptions("catsystem2_web", root, options, files);
-    validateTextCodepageOption(root, options, files);
-    if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
-      isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
-      !files.some(file => file.logicalKey === root + options.enginePath))) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
-    }
-    if (typeof options.overlayRoot === "string" && !options.overlayRoot.startsWith(".retrom/patches/")) {
-      configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
-    }
+    validateCatSystem2OverlayOptions(config, options, files);
+  }
+}
+
+function validateCatSystem2OverlayOptions(config: RuntimeConfiguration, options: TargetOptionsV1,
+  files: readonly RuntimeContentFile[]) {
+  if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
+  const root = catSystem2ProjectRoot(files);
+  validateOverlayPathOptions("catsystem2_web", root, options, files);
+  validateTextCodepageOption(root, options, files);
+  if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
+    isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
+    !files.some(file => file.logicalKey === root + options.enginePath))) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
+  }
+  if (typeof options.overlayRoot === "string" && !options.overlayRoot.startsWith(".retrom/patches/")) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
   }
 }
 

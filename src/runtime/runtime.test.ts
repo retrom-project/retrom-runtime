@@ -13,8 +13,8 @@ const directory = {platformId: "nes", defaultCoreId: "fceumm", allowedCoreIds: [
 const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": fingerprint};
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
-    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 53]);
-    expect(runtimeBindings).toHaveLength(128);
+    expect(runtimeCatalog().providers.map(provider => provider.targets.length)).toEqual([76, 54]);
+    expect(runtimeBindings).toHaveLength(129);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {

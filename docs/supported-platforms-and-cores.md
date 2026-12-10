@@ -47,7 +47,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Acorn Atom (`atom`) | MAME Acorn Atom (`mame_atom`) |
 | Sammy Atomiswave (`atomiswave`) | Flycast Atomiswave (`flycast-atomiswave`) |
 | AVG32 (`avg32`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
-| BBC Micro (`bbc`) | jsbeeb (`jsbeeb`) |
+| BBC Micro (`bbc`) | JSBeeb (`jsbeeb`) |
 | 步步高 RPG (`bbkrpg`) | GAM4980 (`gam4980`) |
 | BGI / Ethornell (`bgi`) | Ethornell (ethornell-rs) (`ethornell`) |
 | GameMaker (`butterscotch`) | Butterscotch (`butterscotch`) |
@@ -120,8 +120,8 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Super Game Boy (`sgb`) | Gearboy (Super Game Boy) (`gearboy`) |
 | ShiinaRio (`shiina`) | OpenShiina (`openshiina`) |
 | SiglusEngine (`siglus`) | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) |
-| SNES (`snes`) | bsnes (`bsnes`); Snes9x (`snes9x`) |
-| SoftPAL (`softpal`) | sena-rs (SoftPAL) (`softpal`) |
+| SNES (`snes`) | BSNES (`bsnes`); Snes9x (`snes9x`) |
+| SoftPAL (`softpal`) | SoftPAL (sena-rs) (`softpal`) |
 | SuperGrafx (`supergrafx`) | Beetle PCE (`mednafen_pce`) |
 | Watara Supervision (`supervision`) | Potator (`potator`) |
 | AliceSoft System 1-3 (`system3`) | AliceSoft System 1-3 (system3-sdl2) (`system3`) |
@@ -160,7 +160,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Atari800 XEGS (`atari800-xegs`) | Atari800-xegs (`atari800-xegs`) | `xegs` | `SINGLE_FILE` | `INSTANT` |
 | Azahar (`azahar`) | Azahar (`azahar`) | `nintendo3ds` | `SINGLE_FILE` | `INSTANT` |
 | Beetle VB (`beetle_vb`) | Beetle VB (`beetle-vb`) | `virtualboy` | `SINGLE_FILE` | `INSTANT` |
-| bsnes (`bsnes`) | bsnes (`bsnes`) | `snes` | `SINGLE_FILE` | `INSTANT` |
+| BSNES (`bsnes`) | bsnes (`bsnes`) | `snes` | `SINGLE_FILE` | `INSTANT` |
 | Caprice32 (`cap32`) | Cap32 (`cap32`) | `amstradcpc`, `gx4000` | `SINGLE_FILE` | `INSTANT` |
 | CrocoDS (`crocods`) | Crocods (`crocods`) | `amstradcpc` | `SINGLE_FILE` | `INSTANT` |
 | Daphne (`daphne`) | Daphne (`daphne`) | `daphne` | `DAPHNE_PROJECT` | `NO_SAVE` |
@@ -237,7 +237,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Apple2JS (`apple2js`) | Apple IIe (Apple2JS) (`apple2-apple2js`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | Artemis Engine (art3m1s-core) (`artemis`) | Artemis Engine (`artemis`) | `artemis` | `ARTEMIS_PROJECT` | `GAME_SAVE` |
 | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | AVG32 (`avg32`) | `avg32` | `AVG32_PROJECT` | `GAME_SAVE` |
-| jsbeeb (`jsbeeb`) | BBC Micro (jsbeeb) (`bbc-jsbeeb`) | `bbc` | `SINGLE_FILE` | `INSTANT` |
+| JSBeeb (`jsbeeb`) | BBC Micro (jsbeeb) (`bbc-jsbeeb`) | `bbc` | `SINGLE_FILE` | `INSTANT` |
 | Ethornell (ethornell-rs) (`ethornell`) | BGI / Ethornell (`bgi`) | `bgi` | `BGI_PROJECT` | `GAME_SAVE` |
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
@@ -277,7 +277,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | ScummVM (`scummvm`) | ScummVM (`scummvm`) | `scummvm` | `SCUMMVM_PROJECT` | `GAME_SAVE` |
 | OpenShiina (`openshiina`) | ShiinaRio (OpenShiina) (`shiina`) | `shiina` | `SHIINA_PROJECT` | `GAME_SAVE` |
 | SiglusEngine / RealLive / AVG32 (siglus_rs) (`siglus`) | SiglusEngine (`siglus`) | `siglus` | `SIGLUS_PROJECT` | `GAME_SAVE` |
-| sena-rs (SoftPAL) (`softpal`) | SoftPAL / sena-rs (`softpal`) | `softpal` | `SOFTPAL_PROJECT` | `GAME_SAVE` |
+| SoftPAL (sena-rs) (`softpal`) | SoftPAL / sena-rs (`softpal`) | `softpal` | `SOFTPAL_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 1-3 (system3-sdl2) (`system3`) | AliceSoft System 1-3 (`system3`) | `system3` | `SYSTEM3_PROJECT` | `GAME_SAVE` |
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |

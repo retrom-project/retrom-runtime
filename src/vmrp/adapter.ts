@@ -8,7 +8,7 @@ import {createVmrpDialogs, decodeUcs2Be, encodeUcs2Be, MR_DIALOG_EVENT, type Dia
 import {createVmrpInputState, installVmrpGamepad, keyboardAction, MR_KEY_PRESS, MR_KEY_RELEASE, MR_MOUSE_DOWN, MR_MOUSE_MOVE, MR_MOUSE_UP, vmrpKeyCodes} from "./input.js";
 import {vmrpNativeSaves} from "./native-saves.js";
 import {decodeSave} from "./save.js";
-import {installVmrpTouchControls} from "./touch-controls.js";
+import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 
 export async function mountVmrp(
   config: VmrpParameters,
@@ -123,9 +123,14 @@ export async function mountVmrp(
   core = loaded.core;
   const saves = vmrpNativeSaves(core.FS, config.game.sha256, vmrpBaseSystemFiles, restorePayload);
 
-  const touch = installVmrpTouchControls(target, frameWindow, inputState.replace, () => canvas.focus({preventScroll: true}));
+  const touch = installPhoneTouchControls(target, frameWindow, inputState.replace, () => canvas.focus({preventScroll: true}));
   const stage = touch?.target ?? target;
   stage.style.position = stage.style.position || "relative";
+  if (touch) {
+    stage.style.display = "flex";
+    stage.style.alignItems = "center";
+    stage.style.justifyContent = "center";
+  }
   stage.append(canvas);
 
   const inputActive = () => !stopped && !paused && !suppressed && !exitReported && !(dialogs?.isOpen());

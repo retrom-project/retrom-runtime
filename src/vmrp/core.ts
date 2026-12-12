@@ -75,14 +75,18 @@ export const vmrpBaseSystemFiles: ReadonlySet<string> = new Set([
   "game.mrp",
 ]);
 
-export async function loadVmrpCore(
+export type VmrpFetchedBundle = {
+  assetBytes: Uint8Array[];
+  mrpBytes: Uint8Array;
+  base: URL;
+};
+
+export async function fetchVmrpBundle(
   config: VmrpParameters,
-  hostCallbacks: VmrpHostCallbacks,
   progress: RuntimeProgressReporter,
   signal?: AbortSignal,
-  loader: ModuleLoader = (url) => import(/* webpackIgnore: true */ /* @vite-ignore */ url),
   session?: AdapterContentSession,
-): Promise<{core: VmrpCore; mrpBytes: Uint8Array}> {
+): Promise<VmrpFetchedBundle> {
   if (!Number.isSafeInteger(config.game.sizeBytes) || config.game.sizeBytes < 240 ||
     config.game.sizeBytes > contentLimits.vmrpFile || !/^[a-f0-9]{64}$/u.test(config.game.sha256)) {
     throw new Error("VMRP_CONTENT_INVALID");
@@ -102,6 +106,18 @@ export async function loadVmrpCore(
   if (mrpBytes.byteLength < 240 || String.fromCharCode(...mrpBytes.subarray(0, 4)) !== "MRPG") {
     throw new Error("VMRP_CONTENT_INVALID");
   }
+  return {assetBytes, mrpBytes, base};
+}
+
+export async function loadVmrpCore(
+  config: VmrpParameters,
+  hostCallbacks: VmrpHostCallbacks,
+  progress: RuntimeProgressReporter,
+  signal?: AbortSignal,
+  loader: ModuleLoader = (url) => import(/* webpackIgnore: true */ /* @vite-ignore */ url),
+  session?: AdapterContentSession,
+): Promise<{core: VmrpCore; mrpBytes: Uint8Array}> {
+  const {assetBytes, mrpBytes, base} = await fetchVmrpBundle(config, progress, signal, session);
   const module = await importVerifiedModule(assetBytes[0], loader, signal);
   if (!module || typeof module !== "object" || !("default" in module) || typeof module.default !== "function") {
     throw new Error("VMRP_CORE_ABI_MISMATCH");

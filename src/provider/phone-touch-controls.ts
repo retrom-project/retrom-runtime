@@ -21,9 +21,9 @@ const styleText = `
  height:100%;width:100%;align-items:center;padding:var(--j2me-pad-block) max(8px,env(safe-area-inset-right)) 16px max(8px,env(safe-area-inset-left));
  font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--j2me-control-ink)}
 .j2me-touch-screen{grid-column:2;grid-row:1;min-width:0;min-height:0;height:100%;width:100%;overflow:hidden}
-/* The stick centre sits 132.5px above the bottom, matching the shared and EmulatorJS touch gamepads. */
-.j2me-touch-stick{grid-column:1;grid-row:1;position:relative;justify-self:center;align-self:end;box-sizing:border-box;
- margin-bottom:calc(66.5px - var(--j2me-pad-block));width:132px;height:132px;border:1px solid var(--j2me-control-line);border-radius:50%;background:var(--j2me-control-surface)}
+/* Centre the joystick vertically alongside the phone keypad in both landscape and portrait layouts. */
+.j2me-touch-stick{grid-column:1;grid-row:1;position:relative;justify-self:center;align-self:center;box-sizing:border-box;
+ margin-bottom:0;width:132px;height:132px;border:1px solid var(--j2me-control-line);border-radius:50%;background:var(--j2me-control-surface)}
 .j2me-touch-stick::before{content:"";position:absolute;inset:18px;border:1px solid var(--j2me-control-line);border-radius:50%;opacity:.5}
 .j2me-touch-knob{position:absolute;left:50%;top:50%;width:60px;height:60px;box-sizing:border-box;
  border:1px solid var(--j2me-control-line);border-radius:50%;background:var(--j2me-control-surface);

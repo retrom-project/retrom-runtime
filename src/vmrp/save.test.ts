@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {decodeSave, encodeSave, isSavePath, saveFormat} from "./save.js";
-import {vmrpNativeSaves, type VmrpFS} from "./native-saves.js";
+import {vmrpNativeSaves, vmrpSaveSnapshotTracker, type VmrpFS} from "./native-saves.js";
 
 const identity = "a".repeat(64);
 
@@ -93,5 +93,17 @@ describe("vmrp save codec & native saves", () => {
     saves2.importBeforeStart();
     expect(fs2.readFile("/mythroad/gshzz/fszombie.dat")).toEqual(Uint8Array.of(42, 43));
     expect(saves2.availability()).toMatchObject({available: false, blocker: "UNCHANGED"});
+
+    let clock2 = 1000;
+    const tracker = vmrpSaveSnapshotTracker(identity, null, {coalesceMs: 1500, now: () => clock2});
+    tracker.update([["system/gb12_uc2.adl", Uint8Array.of(1)]]);
+    expect(tracker.availability()).toMatchObject({available: false, blocker: "NO_SAVE"});
+    tracker.update([["ghdls/save.dat", Uint8Array.of(9, 8)]]);
+    expect(tracker.availability()).toMatchObject({available: false, blocker: "BUSY"});
+    clock2 += 1500;
+    expect(tracker.availability().available).toBe(true);
+    const cp2 = tracker.capture();
+    tracker.acknowledge(cp2);
+    expect(tracker.availability()).toMatchObject({available: false, blocker: "UNCHANGED"});
   });
 });

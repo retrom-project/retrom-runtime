@@ -307,6 +307,11 @@ export function nxengine(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): 
   return {projectIndexUrl: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseUrl: assetBase(envelope, "nxengine"), assetIndex};
 }
 
+export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../vmrp/core.js").VmrpParameters {
+  const game = resource(envelope, "game", "ROM_BLOB");
+  return {game, runtimeBaseUrl: assetBase(envelope, "vmrp"), assetIndex};
+}
+
 export function mame(envelope: LaunchEnvelopeV1): import("../../mame/core.js").MameParameters {
   const target = envelope.runtime.targetId;
   if (target === "mame-arcade") {

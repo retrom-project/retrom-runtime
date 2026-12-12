@@ -4456,7 +4456,51 @@
       }
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "vmrp",
+      "repository": "https://github.com/retrom-project/vmrp",
+      "upstreamCommit": "ffe01e9fc203a830ad55b6b9636500e0fdc971b4",
+      "adapterAbi": "vmrp-host-v1",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/vmrp/LICENSE",
+          "maxSizeBytes": 131072
+        },
+        {
+          "filename": "THIRD_PARTY_NOTICES.md",
+          "output": "licenses/vmrp/THIRD_PARTY_NOTICES.md",
+          "maxSizeBytes": 131072
+        },
+        {
+          "filename": "cfunction.ext",
+          "output": "runtime/vmrp/cfunction.ext",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "gb12.uc2",
+          "output": "runtime/vmrp/gb12.uc2",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "gb16.uc2",
+          "output": "runtime/vmrp/gb16.uc2",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "vmrp.mjs",
+          "output": "runtime/vmrp/vmrp.mjs",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "vmrp.wasm",
+          "output": "runtime/vmrp/vmrp.wasm",
+          "maxSizeBytes": 8388608
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

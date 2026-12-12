@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 114 |
-| Bound cores (`coreId`) | 120 |
-| Product bindings | 129 |
-| Bound Provider Targets | 129 |
-| Declared Provider Targets | 130 |
+| Platforms (`platformId`) | 115 |
+| Bound cores (`coreId`) | 121 |
+| Product bindings | 130 |
+| Bound Provider Targets | 130 |
+| Declared Provider Targets | 131 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 76 | 75 |
-| `retrom-runtime` | 54 | 54 |
+| `retrom-runtime` | 55 | 55 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -80,6 +80,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Mega Drive / Genesis (`megadrive`) | Genesis Plus GX (`genesis_plus_gx`); Genesis Plus GX Wide (`genesis_plus_gx_wide`); PicoDrive (`picodrive`) |
 | Mega Duck (`megaduck`) | SameDuck (`sameduck`) |
 | Sega Model 3 (`model3`) | Supermodel (`supermodel`) |
+| Mythroad (MRP) (`mrp`) | VMRP (`vmrp`) |
 | MSX (`msx`) | WebMSX (`webmsx`) |
 | Multivision (`multivision`) | Genesis Plus GX (`genesis_plus_gx`) |
 | Nintendo 64 (`n64`) | Mupen64Plus-Next (`mupen64plus_next`); ParaLLEl N64 (`parallel_n64`) |
@@ -283,6 +284,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |
+| VMRP (`vmrp`) | Mythroad (VMRP) (`vmrp`) | `mrp` | `ROM` | `GAME_SAVE` |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) | `wasm4` | `SINGLE_FILE` | `INSTANT` |
 | WOLF RPG Editor (wolf-web) (`wolf_web`) | WOLF RPG Editor (`wolf`) | `wolf` | `WOLF_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 3.x (xsystem35-sdl2) (`xsystem35`) | AliceSoft System 3.x (`xsystem35`) | `xsystem35` | `XSYSTEM35_PROJECT` | `GAME_SAVE` |

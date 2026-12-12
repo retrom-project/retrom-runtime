@@ -66,6 +66,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [ScummVM](scummvm.md) | `scummvm` |
 | [Flash](flash-ruffle.md) | `flash-ruffle` |
 | [Java ME](j2me.md) | `j2me` |
+| [Mythroad (VMRP)](vmrp.md) | `vmrp` |
 | [Pokémon Mini](gbe-pokemini.md) | `gbe-pokemini` |
 | [Cave Story](nxengine.md) | `nxengine` |
 | [OpenBOR](openbor.md) | `openbor` |

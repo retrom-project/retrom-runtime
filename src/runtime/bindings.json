@@ -1437,5 +1437,16 @@
     "contentKinds": [
       "WOLF_PROJECT"
     ]
+  },
+  {
+    "coreId": "vmrp",
+    "providerId": "retrom-runtime",
+    "targetId": "vmrp",
+    "platformIds": [
+      "mrp"
+    ],
+    "contentKinds": [
+      "ROM"
+    ]
   }
 ]

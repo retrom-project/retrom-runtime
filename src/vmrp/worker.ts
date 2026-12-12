@@ -224,6 +224,9 @@ export function runVmrpWorker(): void {
     core.FS.mkdirTree("/mythroad/plugins/ose");
     core.FS.writeFile("/cfunction.ext", payload.cfunctionBytes);
     core.FS.writeFile("/mythroad/system/gb12.uc2", payload.gb12Bytes);
+    if (payload.gb12Bytes.byteLength === 1179630) {
+      core.FS.writeFile("/mythroad/system/gb12_uc2.adl", new Uint8Array([0x01, 0x00, 0x00, 0x00, 0xa0, 0xd9, 0x08, 0x00]));
+    }
     core.FS.writeFile("/mythroad/system/gb16.uc2", payload.gb16Bytes);
     core.FS.writeFile("/mythroad/plugins/netpay.mrp", payload.netpayBytes);
     core.FS.writeFile("/mythroad/plugins/flaengine.mrp", payload.flaengineBytes);

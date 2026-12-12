@@ -66,8 +66,14 @@ export const vmrpCoreAssetFiles = [
   "brwcore.mrp",
 ] as const;
 
+// Pre-verified skyfont.ext cache header for the bundled immutable gb12.uc2 (1,179,630 bytes),
+// avoiding a ~3.5s full-file ARM software checksum scan on every cold launch.
+const GB12_EXPECTED_SIZE = 1_179_630;
+const GB12_ADL_BYTES = new Uint8Array([0x01, 0x00, 0x00, 0x00, 0xa0, 0xd9, 0x08, 0x00]);
+
 export const vmrpBaseSystemFiles: ReadonlySet<string> = new Set([
   "system/gb12.uc2",
+  "system/gb12_uc2.adl",
   "system/gb16.uc2",
   "plugins/netpay.mrp",
   "plugins/flaengine.mrp",
@@ -138,6 +144,9 @@ export async function loadVmrpCore(
     core.FS.mkdirTree("/mythroad/plugins/ose");
     core.FS.writeFile("/cfunction.ext", assetBytes[2]);
     core.FS.writeFile("/mythroad/system/gb12.uc2", assetBytes[3]);
+    if (assetBytes[3].byteLength === GB12_EXPECTED_SIZE) {
+      core.FS.writeFile("/mythroad/system/gb12_uc2.adl", GB12_ADL_BYTES);
+    }
     core.FS.writeFile("/mythroad/system/gb16.uc2", assetBytes[4]);
     core.FS.writeFile("/mythroad/plugins/netpay.mrp", assetBytes[5]);
     core.FS.writeFile("/mythroad/plugins/flaengine.mrp", assetBytes[6]);

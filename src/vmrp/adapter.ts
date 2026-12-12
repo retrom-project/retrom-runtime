@@ -54,7 +54,7 @@ export async function mountVmrp(
   const canvas = frameWindow.document.createElement("canvas");
   canvas.width = 240; canvas.height = 320; canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "vmrp game");
-  canvas.style.cssText = "display:block;max-width:100%;max-height:100%;object-fit:contain;";
+  canvas.style.cssText = "display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;";
   const ctx = canvas.getContext("2d", {alpha: false});
   if (!ctx) {throw new Error("VMRP_CANVAS_UNAVAILABLE");}
 

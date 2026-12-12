@@ -217,7 +217,7 @@ export function runVmrpWorker(): void {
       wasmBinary: payload.wasmBytes,
       locateFile: (path: string) => path,
       retromHost,
-      print: (line: string) => console.debug("VMRP", line),
+      print: () => {},
       printErr: (line: string) => console.warn("VMRP", line),
     });
     core.FS.mkdirTree("/mythroad/system");

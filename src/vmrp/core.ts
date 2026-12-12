@@ -134,7 +134,7 @@ export async function loadVmrpCore(
     wasmBinary: assetBytes[1],
     locateFile: (path: string) => new URL(path, base).href,
     retromHost: hostCallbacks,
-    print: (line: string) => console.debug("VMRP", line),
+    print: () => {},
     printErr: (line: string) => console.warn("VMRP", line),
   });
   if (!validCore(value)) {throw new Error("VMRP_CORE_ABI_MISMATCH");}

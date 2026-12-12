@@ -284,7 +284,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) | SystemNNN (`systemnnn`) | `systemnnn` | `SYSTEMNNN_PROJECT` | `GAME_SAVE` |
 | TIC-80 (`tic80`) | TIC-80 (`tic80`) | `tic80` | `SINGLE_FILE` | `GAME_SAVE` |
 | TyranoScript (`tyranoscript`) | TyranoScript (`tyranoscript`) | `tyranoscript` | `TYRANOSCRIPT_PROJECT` | `INSTANT` |
-| VMRP (`vmrp`) | Mythroad (VMRP) (`vmrp`) | `mrp` | `ROM` | `GAME_SAVE` |
+| VMRP (`vmrp`) | Mythroad (VMRP) (`vmrp`) | `mrp` | `SINGLE_FILE` | `GAME_SAVE` |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) | `wasm4` | `SINGLE_FILE` | `INSTANT` |
 | WOLF RPG Editor (wolf-web) (`wolf_web`) | WOLF RPG Editor (`wolf`) | `wolf` | `WOLF_PROJECT` | `GAME_SAVE` |
 | AliceSoft System 3.x (xsystem35-sdl2) (`xsystem35`) | AliceSoft System 3.x (`xsystem35`) | `xsystem35` | `XSYSTEM35_PROJECT` | `GAME_SAVE` |

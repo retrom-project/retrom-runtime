@@ -1446,7 +1446,7 @@
       "mrp"
     ],
     "contentKinds": [
-      "ROM"
+      "SINGLE_FILE"
     ]
   }
 ]

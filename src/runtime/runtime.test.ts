@@ -20,6 +20,16 @@ describe("unified runtime facts", () => {
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
     expect(catalog.cores.find(core => core.id === "softpal")?.displayName).toBe("SoftPAL (sena-rs)");
+    expect(catalog.cores.find(core => core.id === "vmrp")?.displayName).toBe("VMRP");
+  });
+  it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
+    const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};
+    const files = [file("2048.mrp")];
+    const config = configureRuntime({platformId: mrpDir.platformId, coreIds: mrpDir.allowedCoreIds, files});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "2048.mrp"}});
+    const prepared = prepareRuntime({directory: mrpDir, config, files, fingerprints: {"retrom-runtime/vmrp": fingerprint}});
+    expect(prepared.targetId).toBe("vmrp");
+    expect(prepared.providerId).toBe("retrom-runtime");
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {
     const directory = {platformId: "catsystem2", defaultCoreId: "catsystem2_web", allowedCoreIds: ["catsystem2_web"]};

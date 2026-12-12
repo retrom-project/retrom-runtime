@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import {describe, expect, it, vi} from "vitest";
 import {createVmrpInputState, gamepadActions, keyboardAction} from "./input.js";
 import {parseMidi} from "./midi.js";
 import {decodeUcs2Be, encodeUcs2Be} from "./dialogs.js";
+import {installVmrpTouchControls} from "./touch-controls.js";
 
 describe("vmrp input, midi, and dialog helpers", () => {
   it("maps standard gamepad directions and buttons one-to-one without duplicates", () => {
@@ -54,5 +56,26 @@ describe("vmrp input, midi, and dialog helpers", () => {
     expect(parsed?.notes[0].note).toBe(60);
     expect(parseMidi(Uint8Array.of(1, 2, 3))).toBeNull();
     expect(vi.fn()).toBeDefined();
+  });
+
+  it("matches the J2ME touch joystick centre height and 15-key mobile keypad geometry", () => {
+    const origMatch = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({matches: true}) as unknown as MediaQueryList);
+    const target = document.createElement("div");
+    document.body.append(target);
+    try {
+      const touch = installVmrpTouchControls(target, window, () => undefined, () => undefined);
+      expect(touch).not.toBeNull();
+      expect(target.querySelectorAll("[data-vmrp-action]")).toHaveLength(15);
+      const css = [...document.head.querySelectorAll("style")].map(s => s.textContent ?? "").join("\n");
+      expect(css).toContain("--vmrp-pad-block:16px");
+      expect(css).toContain("margin-bottom:calc(66.5px - var(--vmrp-pad-block))");
+      expect(css).toContain("width:132px;height:132px");
+      expect(css).toContain(".vmrp-touch-stick{grid-column:1;grid-row:2;align-self:center;margin-bottom:0}");
+      touch?.dispose();
+    } finally {
+      target.remove();
+      window.matchMedia = origMatch;
+    }
   });
 });

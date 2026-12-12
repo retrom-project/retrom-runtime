@@ -12338,9 +12338,12 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/vmrp/brwcore.mrp",
           "assets/vmrp/cfunction.ext",
+          "assets/vmrp/flaengine.mrp",
           "assets/vmrp/gb12.uc2",
           "assets/vmrp/gb16.uc2",
+          "assets/vmrp/netpay.mrp",
           "assets/vmrp/vmrp.mjs",
           "assets/vmrp/vmrp.wasm"
         ],

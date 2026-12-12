@@ -59,27 +59,37 @@ describe("vmrp save codec & native saves", () => {
     expect(() => encodeSave(identity, [])).toThrow("VMRP_SAVE_INVALID");
   });
 
-  it("tracks baseline changes, captures GAME_SAVE, acknowledges, and restores into new FS", () => {
+  it("ignores Mythroad system/plugin/vld runtime artifacts and debounces burst writes before reporting available", () => {
     const fs = memoryFs();
-    const base = new Set(["system/gb12.uc2", "system/gb16.uc2", "game.mrp"]);
+    const base = new Set(["system/gb12.uc2", "system/gb16.uc2", "plugins/netpay.mrp", "game.mrp"]);
     fs.writeFile("/mythroad/system/gb16.uc2", Uint8Array.of(9));
     fs.writeFile("/mythroad/game.mrp", Uint8Array.of(8));
+    let clock = 1000;
+    const saves = vmrpNativeSaves(fs, identity, base, null, {coalesceMs: 1500, now: () => clock});
 
-    const saves = vmrpNativeSaves(fs, identity, base, null);
-    expect(saves.availability().available).toBe(false);
-    expect(saves.availability().blocker).toBe("NO_SAVE");
+    // System font index, plugin swap dump, downloader dir, and time marker must never create a save.
+    fs.writeFile("/mythroad/system/gb12_uc2.adl", Uint8Array.of(1, 0, 0, 0, 2, 3, 4, 5));
+    fs.writeFile("/mythroad/system/ntp/pyone.sys", Uint8Array.of(1, 2));
+    fs.writeFile("/mythroad/plugins/dump0", Uint8Array.of(3, 4));
+    fs.writeFile("/mythroad/vld/cache.bin", Uint8Array.of(5, 6));
+    fs.writeFile("/mythroad/time.py.sys", Uint8Array.of(7, 8));
+    expect(saves.availability()).toMatchObject({available: false, blocker: "NO_SAVE"});
     expect(() => saves.capture()).toThrow("VMRP_SAVE_UNAVAILABLE");
 
+    // Writing a real game save file first enters BUSY during coalesce window, then becomes available once settled.
     fs.writeFile("/mythroad/gshzz/fszombie.dat", Uint8Array.of(42, 43));
+    expect(saves.availability()).toMatchObject({available: false, blocker: "BUSY"});
+    clock += 1500;
     const avail = saves.availability();
     expect(avail.available).toBe(true);
     const cp = saves.capture();
     expect(cp.format).toBe(saveFormat);
+    expect(decodeSave(cp.bytes, identity)).toEqual([["gshzz/fszombie.dat", Uint8Array.of(42, 43)]]);
     saves.acknowledge(cp);
     expect(saves.availability()).toMatchObject({available: false, blocker: "UNCHANGED"});
 
     const fs2 = memoryFs();
-    const saves2 = vmrpNativeSaves(fs2, identity, base, cp.bytes);
+    const saves2 = vmrpNativeSaves(fs2, identity, base, cp.bytes, {coalesceMs: 0});
     saves2.importBeforeStart();
     expect(fs2.readFile("/mythroad/gshzz/fszombie.dat")).toEqual(Uint8Array.of(42, 43));
     expect(saves2.availability()).toMatchObject({available: false, blocker: "UNCHANGED"});

@@ -130,8 +130,16 @@ describe("mountVmrp", () => {
       expect(core._retrom_event).toHaveBeenCalledWith(0, 20, 0);
       expect(core._retrom_event).toHaveBeenCalledWith(1, 20, 0);
 
-      core.FS.writeFile("/mythroad/slot1.sav", Uint8Array.of(7, 8, 9));
-      expect(adapter.getCheckpointAvailability().available).toBe(true);
+      core.FS.writeFile("/mythroad/system/gb12_uc2.adl", Uint8Array.of(1, 2, 3));
+      expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "NO_SAVE"});
+
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(10_000);
+      try {
+        core.FS.writeFile("/mythroad/slot1.sav", Uint8Array.of(7, 8, 9));
+        expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "BUSY"});
+        nowSpy.mockReturnValue(12_000);
+        expect(adapter.getCheckpointAvailability().available).toBe(true);
+      } finally {nowSpy.mockRestore();}
       const cp = await adapter.checkpoint();
       expect(cp.format).toBe(saveFormat);
       await adapter.acknowledgeCheckpoint?.(cp);

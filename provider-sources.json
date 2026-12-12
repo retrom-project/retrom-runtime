@@ -4474,8 +4474,18 @@
           "maxSizeBytes": 131072
         },
         {
+          "filename": "brwcore.mrp",
+          "output": "runtime/vmrp/brwcore.mrp",
+          "maxSizeBytes": 1048576
+        },
+        {
           "filename": "cfunction.ext",
           "output": "runtime/vmrp/cfunction.ext",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "flaengine.mrp",
+          "output": "runtime/vmrp/flaengine.mrp",
           "maxSizeBytes": 1048576
         },
         {
@@ -4487,6 +4497,11 @@
           "filename": "gb16.uc2",
           "output": "runtime/vmrp/gb16.uc2",
           "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "netpay.mrp",
+          "output": "runtime/vmrp/netpay.mrp",
+          "maxSizeBytes": 1048576
         },
         {
           "filename": "vmrp.mjs",

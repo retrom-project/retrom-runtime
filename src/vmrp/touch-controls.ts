@@ -10,14 +10,17 @@ const keypadItems: readonly (readonly [VmrpInputAction, string])[] = [
 
 const cssText = `
 .vmrp-touch-root{--vmrp-h:44px;--vmrp-gap:8px;--vmrp-r:6px;--vmrp-bg:#191f2e;--vmrp-fg:#edf0f7;--vmrp-bd:#46516a;--vmrp-on:#7861df;--vmrp-hi:#c0afff;
- box-sizing:border-box;display:grid;grid-template-columns:140px minmax(0,1fr) 172px;gap:16px;height:100%;width:100%;align-items:center;
- padding:16px max(8px,env(safe-area-inset-right)) 16px max(8px,env(safe-area-inset-left));color:var(--vmrp-fg);
- font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+ box-sizing:border-box;display:grid;grid-template-columns:140px minmax(0,1fr) 172px;gap:16px;--vmrp-pad-block:16px;
+ height:100%;width:100%;align-items:center;padding:var(--vmrp-pad-block) max(8px,env(safe-area-inset-right)) 16px max(8px,env(safe-area-inset-left));
+ color:var(--vmrp-fg);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .vmrp-touch-stage{grid-column:2;grid-row:1;min-width:0;min-height:0;height:100%;width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
-.vmrp-touch-stick{grid-column:1;grid-row:1;position:relative;justify-self:center;align-self:end;margin-bottom:50px;width:132px;height:132px;
- box-sizing:border-box;border:1px solid var(--vmrp-bd);border-radius:50%;background:var(--vmrp-bg)}
-.vmrp-touch-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;box-sizing:border-box;border:1px solid var(--vmrp-bd);border-radius:50%;
+/* The stick centre sits 132.5px above the bottom, matching J2ME, the shared touch gamepad, and EmulatorJS. */
+.vmrp-touch-stick{grid-column:1;grid-row:1;position:relative;justify-self:center;align-self:end;box-sizing:border-box;
+ margin-bottom:calc(66.5px - var(--vmrp-pad-block));width:132px;height:132px;border:1px solid var(--vmrp-bd);border-radius:50%;background:var(--vmrp-bg)}
+.vmrp-touch-stick::before{content:"";position:absolute;inset:18px;border:1px solid var(--vmrp-bd);border-radius:50%;opacity:.5}
+.vmrp-touch-knob{position:absolute;left:50%;top:50%;width:60px;height:60px;box-sizing:border-box;border:1px solid var(--vmrp-bd);border-radius:50%;
  background:var(--vmrp-bg);transform:translate(calc(-50% + var(--vx,0px)),calc(-50% + var(--vy,0px)))}
+.vmrp-touch-knob::after{content:"";position:absolute;inset:22px;border:1px solid var(--vmrp-bd);border-radius:50%}
 .vmrp-touch-stick[aria-pressed=true] .vmrp-touch-knob{border-color:var(--vmrp-hi)}
 .vmrp-touch-pad{grid-column:3;grid-row:1;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:var(--vmrp-gap)}
 .vmrp-touch-root button{touch-action:none;user-select:none;-webkit-user-select:none;padding:0;color:inherit;font:inherit}
@@ -26,6 +29,8 @@ const cssText = `
 .vmrp-touch-btn[data-vmrp-action^=SOFT_]{font-size:12px}
 .vmrp-touch-btn[data-vmrp-action=FIRE]{border-color:var(--vmrp-hi)}
 .vmrp-touch-btn[aria-pressed=true]{background:var(--vmrp-on)}
+.vmrp-touch-root button:focus-visible{outline:2px solid var(--vmrp-hi);outline-offset:2px}
+.vmrp-touch-root button:disabled{opacity:.5}
 @media(orientation:portrait){
  .vmrp-touch-root{grid-template-columns:132px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:12px 8px;
   padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
@@ -33,6 +38,7 @@ const cssText = `
  .vmrp-touch-stick{grid-column:1;grid-row:2;align-self:center;margin-bottom:0}
  .vmrp-touch-pad{grid-column:2;grid-row:2;justify-self:end;width:min(100%,188px);gap:4px}
 }
+@media(max-height:320px) and (orientation:landscape){.vmrp-touch-root{--vmrp-pad-block:8px;gap:8px;--vmrp-gap:4px}}
 `;
 
 export function installVmrpTouchControls(
@@ -102,7 +108,7 @@ export function installVmrpTouchControls(
     const dx = event.clientX - rect.left - rect.width / 2;
     const dy = event.clientY - rect.top - rect.height / 2;
     const dist = Math.hypot(dx, dy);
-    const travel = Math.max(0, (rect.width - 58) / 2 - 8);
+    const travel = Math.max(0, (rect.width - 60) / 2 - 8);
     const scale = dist > travel ? travel / dist : 1;
     setKnob(dx * scale, dy * scale);
     const dirs: VmrpInputAction[] = [];

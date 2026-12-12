@@ -61,11 +61,17 @@ export const vmrpCoreAssetFiles = [
   "cfunction.ext",
   "gb12.uc2",
   "gb16.uc2",
+  "netpay.mrp",
+  "flaengine.mrp",
+  "brwcore.mrp",
 ] as const;
 
 export const vmrpBaseSystemFiles: ReadonlySet<string> = new Set([
   "system/gb12.uc2",
   "system/gb16.uc2",
+  "plugins/netpay.mrp",
+  "plugins/flaengine.mrp",
+  "plugins/ose/brwcore.mrp",
   "game.mrp",
 ]);
 
@@ -113,9 +119,13 @@ export async function loadVmrpCore(
   const core = value;
   try {
     core.FS.mkdirTree("/mythroad/system");
+    core.FS.mkdirTree("/mythroad/plugins/ose");
     core.FS.writeFile("/cfunction.ext", assetBytes[2]);
     core.FS.writeFile("/mythroad/system/gb12.uc2", assetBytes[3]);
     core.FS.writeFile("/mythroad/system/gb16.uc2", assetBytes[4]);
+    core.FS.writeFile("/mythroad/plugins/netpay.mrp", assetBytes[5]);
+    core.FS.writeFile("/mythroad/plugins/flaengine.mrp", assetBytes[6]);
+    core.FS.writeFile("/mythroad/plugins/ose/brwcore.mrp", assetBytes[7]);
     core.FS.writeFile("/mythroad/game.mrp", mrpBytes);
     signal?.throwIfAborted();
     return {core, mrpBytes};

@@ -215,6 +215,7 @@ export function runVmrpWorker(): void {
     core = await mod.default({
       noInitialRun: true,
       wasmBinary: payload.wasmBytes,
+      locateFile: (path: string) => path,
       retromHost,
       print: (line: string) => console.debug("VMRP", line),
       printErr: (line: string) => console.warn("VMRP", line),

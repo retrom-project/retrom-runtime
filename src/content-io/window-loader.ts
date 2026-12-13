@@ -18,6 +18,7 @@ export class WindowLoader {
     private readonly key: (object: BlockObject, index: number) => string) {}
   async load(object: BlockObject, window: FetchWindow, signal: AbortSignal, origins: ReadOrigin[] = [],
     progress?: ReadProgress): Promise<Uint8Array<ArrayBuffer>> {
+    const initialGeneration = object.state.generation;
     const bytes = new Uint8Array(window.length), present = new Set<number>(), backing = this.store.persistent(object);
     const missingLocal: Array<{n: number; index: number; output: Uint8Array<ArrayBuffer>}> = [];
     for (let n = 0; n < window.blockCount; n++) {
@@ -60,17 +61,50 @@ export class WindowLoader {
         toSave.push({index, length: slice.length, bytes: slice});
       }
     }
-    if (toSave.length > 0) {
-      if (this.store.requirement === "OPTIONAL" && !this.store.isMaterializing) {
-        this.store.scheduleOptionalSave(object, toSave.map(({index, length}) => {
-          const cacheKey = this.key(object, index);
-          return {index, length, read: () => this.cache.get(cacheKey)};
-        }));
-      } else {
-        await this.store.saveBlocks(object, toSave, signal);
-      }
+    if (this.store.requirement === "OPTIONAL" && !this.store.isMaterializing) {
+      await this.cacheAndScheduleOptional(object, window, bytes, toSave, initialGeneration, signal);
+    } else if (toSave.length > 0) {
+      await this.store.saveBlocks(object, toSave, signal);
     }
     return bytes;
+  }
+  private async cacheAndScheduleOptional(
+    object: BlockObject,
+    window: FetchWindow,
+    bytes: Uint8Array<ArrayBuffer>,
+    toSave: ReadonlyArray<{index: number; length: number}>,
+    initialGeneration: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const windowKeys = new Set<string>();
+    for (let n = 0; n < window.blockCount; n++) {windowKeys.add(this.key(object, window.firstBlock + n));}
+    while (object.state.generation === initialGeneration) {
+      const evicting = this.cache.peekEvictions(this.incomingCacheBytes(object, window, bytes), windowKeys);
+      if (!this.store.hasPendingKeys(evicting)) {break;}
+      await this.store.flushPendingKeys(evicting, signal);
+      checkSignal(signal);
+    }
+    if (object.state.generation !== initialGeneration) {return;}
+    for (let n = 0; n < window.blockCount; n++) {
+      const index = window.firstBlock + n;
+      const slice = bytes.subarray(n * BLOCK_BYTES, Math.min((n + 1) * BLOCK_BYTES, bytes.length));
+      this.cache.put(this.key(object, index), slice);
+    }
+    if (toSave.length > 0) {
+      this.store.scheduleOptionalSave(object, toSave.map(({index, length}) => {
+        const cacheKey = this.key(object, index);
+        return {index, length, cacheKey, read: () => this.cache.get(cacheKey)};
+      }));
+    }
+  }
+  private incomingCacheBytes(object: BlockObject, window: FetchWindow, bytes: Uint8Array<ArrayBuffer>): number {
+    let incoming = 0;
+    for (let n = 0; n < window.blockCount; n++) {
+      const index = window.firstBlock + n;
+      const length = Math.min(BLOCK_BYTES, bytes.length - n * BLOCK_BYTES);
+      if (!this.cache.has(this.key(object, index), length)) {incoming += length;}
+    }
+    return incoming;
   }
   private async verifyWholeFile(object: BlockObject, window: FetchWindow, bytes: Uint8Array, present: number,
     backing: PersistentBacking | undefined, signal: AbortSignal) {

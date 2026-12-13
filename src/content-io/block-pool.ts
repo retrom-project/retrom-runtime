@@ -14,6 +14,8 @@ class StorageGenerationChanged extends ContentIOError {constructor(){super("CACH
 type BufferLease = {start?: number; origins?: ReadOrigin[]; bytes: Uint8Array<ArrayBuffer>; release: () => void};
 type ActiveBlockTask = {taskKey: string; window: FetchWindow};
 export type WindowSource = {policy: FetchPolicy; hasLocal?: (object: BlockObject, index: number) => boolean;
+  hasPendingEvict?: (keys: readonly string[]) => boolean;
+  beforeEvict?: (keys: readonly string[], signal?: AbortSignal) => Promise<void>;
   local: (object: BlockObject, index: number, signal?: AbortSignal) => Promise<Uint8Array<ArrayBuffer> | null>;
   load: (object: BlockObject, window: FetchWindow, signal: AbortSignal, origins?: ReadOrigin[], progress?: ReadProgress) => Promise<Uint8Array<ArrayBuffer>>};
 export type BlockLoader = (object: BlockObject, index: number, signal: AbortSignal, progress?: ReadProgress) => Promise<Uint8Array<ArrayBuffer>>;
@@ -186,9 +188,21 @@ export class BlockPool {
       const bytes = await this.windows!.local(object, index, options.signal);
       this.check(object); checkSignal(options.signal); guard();
       if (!bytes) {return false;}
-      this.cache.put(this.key(object, index), bytes); destination.set(bytes.subarray(offset, offset + destination.length));
+      const blockKey = this.key(object, index);
+      await this.flushEvictingLocal(blockKey, bytes.length, guard, options, object);
+      this.cache.put(blockKey, bytes); destination.set(bytes.subarray(offset, offset + destination.length));
       options.copied?.("PERSISTENT", destination.length); return true;
     } finally {release();}
+  }
+  private async flushEvictingLocal(blockKey: string, length: number, guard: () => void, options: ReadOptions, object: BlockObject): Promise<void> {
+    if (!this.windows?.beforeEvict || !this.windows.hasPendingEvict) {return;}
+    const exclude = new Set([blockKey]);
+    while (!this.cache.has(blockKey, length)) {
+      const evicting = this.cache.peekEvictions(length, exclude);
+      if (!this.windows.hasPendingEvict(evicting)) {break;}
+      await this.windows.beforeEvict(evicting, options.signal);
+      this.check(object); checkSignal(options.signal); guard();
+    }
   }
   private async acquire(object: BlockObject, index: number, signal: AbortSignal, window?: FetchWindow, reserved?: () => void,
     progress?: ReadProgress, taskKey?: string): Promise<BufferLease> {
@@ -215,7 +229,9 @@ export class BlockPool {
   private storeAcquiredBlocks(object: BlockObject, key: string, bytes: Uint8Array<ArrayBuffer>, window: FetchWindow | undefined, cached: boolean): void {
     if (window) {
       for (let n = 0; n < window.blockCount; n++) {
-        this.cache.put(this.key(object, window.firstBlock + n), bytes.subarray(n * BLOCK_BYTES, (n + 1) * BLOCK_BYTES));
+        const blockKey = this.key(object, window.firstBlock + n);
+        const slice = bytes.subarray(n * BLOCK_BYTES, (n + 1) * BLOCK_BYTES);
+        if (!this.cache.has(blockKey, slice.length)) {this.cache.put(blockKey, slice);}
       }
     } else if (!cached) {this.cache.put(key, bytes);}
   }

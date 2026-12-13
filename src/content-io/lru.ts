@@ -35,6 +35,16 @@ export class ByteLRU {
     if (this.used + bytes.length > this.budgetBytes) {return false;}
     this.entries.set(key, {bytes: Uint8Array.from(bytes), pins: 0}); this.used += bytes.length; this.peakUsed = Math.max(this.peakUsed, this.used); return true;
   }
+  peekEvictions(incomingBytes: number, excludeKeys?: ReadonlySet<string>): string[] {
+    if (incomingBytes <= 0 || this.used + incomingBytes <= this.budgetBytes) {return [];}
+    const evicted: string[] = [];
+    let projected = this.used;
+    for (const [candidate, entry] of this.entries) {
+      if (projected + incomingBytes <= this.budgetBytes) {break;}
+      if (!entry.pins && !excludeKeys?.has(candidate)) {evicted.push(candidate); projected -= entry.bytes.length;}
+    }
+    return evicted;
+  }
   pin(key: string): (() => void) | null {
     const entry = this.touch(key);
     if (!entry) {return null;}

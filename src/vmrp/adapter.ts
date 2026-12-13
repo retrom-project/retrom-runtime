@@ -249,8 +249,9 @@ async function startWorkerBackend(
   try {
     await client.init({
       mjsBytes: assetBytes[0].slice(), wasmBytes: assetBytes[1].slice(), cfunctionBytes: assetBytes[2].slice(),
-      gb12Bytes: assetBytes[3].slice(), gb16Bytes: assetBytes[4].slice(), netpayBytes: assetBytes[5].slice(),
-      flaengineBytes: assetBytes[6].slice(), brwcoreBytes: assetBytes[7].slice(), mrpBytes: mrpBytes.slice(),
+      gb12Bytes: assetBytes[3].slice(), gb12v2Bytes: assetBytes[4].slice(), gb16Bytes: assetBytes[5].slice(),
+      netpayBytes: assetBytes[6].slice(), flaengineBytes: assetBytes[7].slice(), brwcoreBytes: assetBytes[8].slice(),
+      mrpBytes: mrpBytes.slice(),
       restoredFiles: tracker.restoredFiles.map(([k, v]) => [k, v.slice()] as const),
       heapKb: vmrpHeapKb(config.memoryProfile),
     }, signal);

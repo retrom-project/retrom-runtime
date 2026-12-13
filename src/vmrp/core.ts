@@ -74,20 +74,24 @@ export const vmrpCoreAssetFiles = [
   "vmrp.wasm",
   "cfunction.ext",
   "gb12.uc2",
+  "gb12v2.uc2",
   "gb16.uc2",
   "netpay.mrp",
   "flaengine.mrp",
   "brwcore.mrp",
 ] as const;
 
-// Pre-verified skyfont.ext cache header for the bundled immutable gb12.uc2 (1,179,630 bytes),
-// avoiding a ~3.5s full-file ARM software checksum scan on every cold launch.
+// Pre-verified skyfont.ext cache headers for the bundled immutable gb12.uc2 and gb12v2.uc2
+// (1,179,630 bytes each), avoiding a ~3.5s full-file ARM software checksum scan on every cold launch.
 const GB12_EXPECTED_SIZE = 1_179_630;
 const GB12_ADL_BYTES = new Uint8Array([0x01, 0x00, 0x00, 0x00, 0xa0, 0xd9, 0x08, 0x00]);
+const GB12V2_ADL_BYTES = new Uint8Array([0x02, 0x00, 0x00, 0x00, 0xe4, 0x7a, 0x07, 0x00]);
 
 export const vmrpBaseSystemFiles: ReadonlySet<string> = new Set([
   "system/gb12.uc2",
   "system/gb12_uc2.adl",
+  "system/gb12v2.uc2",
+  "system/gb12v2.adl",
   "system/gb16.uc2",
   "plugins/netpay.mrp",
   "plugins/flaengine.mrp",
@@ -161,10 +165,14 @@ export async function loadVmrpCore(
     if (assetBytes[3].byteLength === GB12_EXPECTED_SIZE) {
       core.FS.writeFile("/mythroad/system/gb12_uc2.adl", GB12_ADL_BYTES);
     }
-    core.FS.writeFile("/mythroad/system/gb16.uc2", assetBytes[4]);
-    core.FS.writeFile("/mythroad/plugins/netpay.mrp", assetBytes[5]);
-    core.FS.writeFile("/mythroad/plugins/flaengine.mrp", assetBytes[6]);
-    core.FS.writeFile("/mythroad/plugins/ose/brwcore.mrp", assetBytes[7]);
+    core.FS.writeFile("/mythroad/system/gb12v2.uc2", assetBytes[4]);
+    if (assetBytes[4].byteLength === GB12_EXPECTED_SIZE) {
+      core.FS.writeFile("/mythroad/system/gb12v2.adl", GB12V2_ADL_BYTES);
+    }
+    core.FS.writeFile("/mythroad/system/gb16.uc2", assetBytes[5]);
+    core.FS.writeFile("/mythroad/plugins/netpay.mrp", assetBytes[6]);
+    core.FS.writeFile("/mythroad/plugins/flaengine.mrp", assetBytes[7]);
+    core.FS.writeFile("/mythroad/plugins/ose/brwcore.mrp", assetBytes[8]);
     core.FS.writeFile("/mythroad/game.mrp", mrpBytes);
     signal?.throwIfAborted();
     return {core, mrpBytes};

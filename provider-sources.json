@@ -4494,6 +4494,11 @@
           "maxSizeBytes": 4194304
         },
         {
+          "filename": "gb12v2.uc2",
+          "output": "runtime/vmrp/gb12v2.uc2",
+          "maxSizeBytes": 4194304
+        },
+        {
           "filename": "gb16.uc2",
           "output": "runtime/vmrp/gb16.uc2",
           "maxSizeBytes": 4194304

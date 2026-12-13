@@ -23,6 +23,7 @@ export type VmrpWorkerInitInput = {
   wasmBytes: Uint8Array;
   cfunctionBytes: Uint8Array;
   gb12Bytes: Uint8Array;
+  gb12v2Bytes: Uint8Array;
   gb16Bytes: Uint8Array;
   netpayBytes: Uint8Array;
   flaengineBytes: Uint8Array;
@@ -64,8 +65,9 @@ export class VmrpWorkerClient {
       this.readyReject = (err) => {signal?.removeEventListener("abort", onAbort); reject(err);};
       const transfer: Transferable[] = [
         input.mjsBytes.buffer, input.wasmBytes.buffer, input.cfunctionBytes.buffer,
-        input.gb12Bytes.buffer, input.gb16Bytes.buffer, input.netpayBytes.buffer,
-        input.flaengineBytes.buffer, input.brwcoreBytes.buffer, input.mrpBytes.buffer,
+        input.gb12Bytes.buffer, input.gb12v2Bytes.buffer, input.gb16Bytes.buffer,
+        input.netpayBytes.buffer, input.flaengineBytes.buffer, input.brwcoreBytes.buffer,
+        input.mrpBytes.buffer,
         ...input.restoredFiles.map(([, b]) => b.buffer),
       ];
       this.worker.postMessage({cmd: "init", payload: input}, transfer);

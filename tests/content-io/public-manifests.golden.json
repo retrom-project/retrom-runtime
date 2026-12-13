@@ -12342,6 +12342,7 @@
           "assets/vmrp/cfunction.ext",
           "assets/vmrp/flaengine.mrp",
           "assets/vmrp/gb12.uc2",
+          "assets/vmrp/gb12v2.uc2",
           "assets/vmrp/gb16.uc2",
           "assets/vmrp/netpay.mrp",
           "assets/vmrp/vmrp.mjs",

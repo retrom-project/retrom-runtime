@@ -36,6 +36,7 @@ export function runVmrpWorker(): void {
     wasmBytes: Uint8Array;
     cfunctionBytes: Uint8Array;
     gb12Bytes: Uint8Array;
+    gb12v2Bytes: Uint8Array;
     gb16Bytes: Uint8Array;
     netpayBytes: Uint8Array;
     flaengineBytes: Uint8Array;
@@ -257,6 +258,10 @@ export function runVmrpWorker(): void {
     core.FS.writeFile("/mythroad/system/gb12.uc2", payload.gb12Bytes);
     if (payload.gb12Bytes.byteLength === 1179630) {
       core.FS.writeFile("/mythroad/system/gb12_uc2.adl", new Uint8Array([0x01, 0x00, 0x00, 0x00, 0xa0, 0xd9, 0x08, 0x00]));
+    }
+    core.FS.writeFile("/mythroad/system/gb12v2.uc2", payload.gb12v2Bytes);
+    if (payload.gb12v2Bytes.byteLength === 1179630) {
+      core.FS.writeFile("/mythroad/system/gb12v2.adl", new Uint8Array([0x02, 0x00, 0x00, 0x00, 0xe4, 0x7a, 0x07, 0x00]));
     }
     core.FS.writeFile("/mythroad/system/gb16.uc2", payload.gb16Bytes);
     core.FS.writeFile("/mythroad/plugins/netpay.mrp", payload.netpayBytes);

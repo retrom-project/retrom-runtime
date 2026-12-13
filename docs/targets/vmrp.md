@@ -7,7 +7,7 @@
 
 ## Content
 
-Provide a single `.mrp` file (`MRPG` header). The core mounts the file under `/mythroad/game.mrp` together with the bundled Mythroad runtime (`cfunction.ext`), UCS2 bitmap fonts (`gb12.uc2`, `gb16.uc2`), and standard Mythroad plugins (`plugins/netpay.mrp`, `plugins/flaengine.mrp`, `plugins/ose/brwcore.mrp`), and starts it directly via `start.mr` without a launcher menu.
+Provide a single `.mrp` file (`MRPG` header). The core mounts the file under `/mythroad/game.mrp` together with the bundled Mythroad runtime (`cfunction.ext`), UCS2 bitmap fonts (`gb12.uc2`, `gb12v2.uc2`, `gb16.uc2`), and standard Mythroad plugins (`plugins/netpay.mrp`, `plugins/flaengine.mrp`, `plugins/ose/brwcore.mrp`), and starts it directly via `start.mr` without a launcher menu.
 
 ## Resolution & Input
 

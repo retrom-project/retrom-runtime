@@ -12456,6 +12456,7 @@
           "assets/wolf_web/audio-worklet.mjs",
           "assets/wolf_web/font.ttf",
           "assets/wolf_web/soundfont.sf2",
+          "assets/wolf_web/wolf-ogv.wasm",
           "assets/wolf_web/wolf-worker.mjs",
           "assets/wolf_web/wolf.mjs",
           "assets/wolf_web/wolf_bg.wasm"

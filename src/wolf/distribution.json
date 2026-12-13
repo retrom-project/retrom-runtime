@@ -3,6 +3,7 @@
     "audio-worklet.mjs",
     "font.ttf",
     "soundfont.sf2",
+    "wolf-ogv.wasm",
     "wolf-worker.mjs",
     "wolf.mjs",
     "wolf_bg.wasm"

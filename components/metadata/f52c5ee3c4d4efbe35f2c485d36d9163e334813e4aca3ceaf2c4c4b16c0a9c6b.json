@@ -1,6 +1,6 @@
 {
   "adapterAbi": "wolf-host-v1",
-  "commit": "3f1773cb24cd056656137d7ab207aa3e2e30f2b0",
+  "commit": "a8e025cb23dee05d195c45548a154ce893d4d4dd",
   "coreId": "wolf_web",
   "files": [
     {
@@ -10,8 +10,8 @@
     },
     {
       "filename": "wolf-web.tar.gz",
-      "sha256": "16c9b0227d6a535386ba6b6f9cc57d283631a2f01a745ed54188163470e4c7d3",
-      "sizeBytes": 19932376
+      "sha256": "dfe87f59236a915375609f7b776acd3f246da610a8baf81e578ecb18fa03c2a6",
+      "sizeBytes": 20519629
     }
   ],
   "kind": "RETROM_CORE_RELEASE_V1",
@@ -20,12 +20,12 @@
   "repository": "https://github.com/retrom-project/wolf-web",
   "reproducibility": {
     "completeBuilds": 2,
-    "tarListingSha256": "1030c4d7936768236b18644b8531101fd72701b28f709e795e6508d567fd1dd4",
+    "tarListingSha256": "5fa42c9e11f552ac8a0594125b8cd43ded170afebf8682aee059fc6353d62dc0",
     "wholeArchiveAndLicenseIdentical": true
   },
   "schemaVersion": 1,
-  "sourceTreeSha256": "67b53d4044fb166e147dff31ce2288fd59d5f0fb9f18c08ebba2c0c86147ffbc",
-  "sourceUrl": "https://github.com/retrom-project/wolf-web/tree/3f1773cb24cd056656137d7ab207aa3e2e30f2b0",
-  "tag": "v0.2.0",
-  "version": "0.2.0"
+  "sourceTreeSha256": "e086e8ceeac5dda56753dcc702146f4ddfe1460324968f527be45a64692a6908",
+  "sourceUrl": "https://github.com/retrom-project/wolf-web/tree/a8e025cb23dee05d195c45548a154ce893d4d4dd",
+  "tag": "v0.3.0",
+  "version": "0.3.0"
 }

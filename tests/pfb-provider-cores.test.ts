@@ -158,6 +158,7 @@ it("stages the declared wolf_web original distribution candidate only with expli
   const staged = await readFiles("rebuild", new Set(allPaths));
   expect(staged.filter(file => file.path.startsWith("assets/")).map(file => file.path)).toEqual(allPaths);
   expect(staged.some(file => file.path === "assets/wolf_web/soundfont.sf2")).toBe(true);
+  expect(staged.some(file => file.path === "assets/wolf_web/wolf-ogv.wasm")).toBe(true);
   expect(staged.some(file => file.path === "licenses/wolf_web/distribution/SOUNDFONT-GPL-2.0.txt")).toBe(true);
   expect(staged.some(file => file.path === "licenses/wolf_web/distribution/wolf-source.tar.gz")).toBe(true);
   await writeFile(join(directory, "wolf-web-LICENSE.txt"), "tampered license");

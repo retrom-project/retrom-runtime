@@ -20,12 +20,46 @@ export type WolfParameters = {
   overlayFontPath?: string | null;
 };
 
+const wolfFontAsset = "font.ttf";
+const wolfFontPath = `assets/wolf_web/${wolfFontAsset}`;
+const wolfFontMaxBytes = 32 * 1024 * 1024;
 const wolfSoundfontAsset = "soundfont.sf2";
 const wolfSoundfontPath = `assets/wolf_web/${wolfSoundfontAsset}`;
 const wolfSoundfontMaxBytes = 32 * 1024 * 1024;
+const wolfOgvDecoderAsset = "wolf-ogv.wasm";
+const wolfOgvDecoderPath = `assets/wolf_web/${wolfOgvDecoderAsset}`;
+const wolfOgvDecoderMaxBytes = 4 * 1024 * 1024;
+const wolfLazyAssets = new Set([wolfFontAsset, wolfSoundfontAsset, wolfOgvDecoderAsset]);
 
 export const wolfBrowserAssets: readonly string[] = distribution.browser;
-export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => name !== wolfSoundfontAsset);
+export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => !wolfLazyAssets.has(name));
+
+function createLazyCoreAssetLoader(
+  runtimeBaseURL: string,
+  assetName: string,
+  assetPath: string,
+  maxBytes: number,
+  content: AdapterContentOptions,
+): {load: () => Promise<Uint8Array>; abort: () => void} {
+  const abortController = new AbortController();
+  let pending: Promise<Uint8Array> | null = null;
+  const load = async (): Promise<Uint8Array> => {
+    if (abortController.signal.aborted) {throw new ContentIOError("ABORTED");}
+    if (!pending) {
+      const url = new URL(assetName, new URL(runtimeBaseURL, location.href)).href;
+      const activeSignal = content.signal
+        ? AbortSignal.any([abortController.signal, content.signal])
+        : abortController.signal;
+      const request = loadCoreAsset(content, url, assetPath, maxBytes, activeSignal);
+      pending = request;
+      void request.catch(() => {if (pending === request) {pending = null;}});
+    }
+    const bytes = await pending;
+    if (abortController.signal.aborted) {throw new ContentIOError("ABORTED");}
+    return bytes.slice();
+  };
+  return {load, abort: () => abortController.abort()};
+}
 
 export async function mountWolf(
   parameters: WolfParameters,
@@ -38,20 +72,19 @@ export async function mountWolf(
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
-  const soundfontAbort = new AbortController();
-  let soundfontPending: Promise<Uint8Array> | null = null;
-  const loadSoundfont = async (): Promise<Uint8Array> => {
-    if (soundfontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
-    if (!soundfontPending) {
-      const url = new URL(wolfSoundfontAsset, new URL(parameters.runtimeBaseURL, location.href)).href;
-      const activeSignal = content.signal ? AbortSignal.any([soundfontAbort.signal, content.signal]) : soundfontAbort.signal;
-      const request = loadCoreAsset(content, url, wolfSoundfontPath, wolfSoundfontMaxBytes, activeSignal);
-      soundfontPending = request;
-      void request.catch(() => {if (soundfontPending === request) {soundfontPending = null;}});
-    }
-    const bytes = await soundfontPending;
-    if (soundfontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
-    return bytes.slice();
+  const fontLoader = createLazyCoreAssetLoader(
+    parameters.runtimeBaseURL, wolfFontAsset, wolfFontPath, wolfFontMaxBytes, content,
+  );
+  const soundfontLoader = createLazyCoreAssetLoader(
+    parameters.runtimeBaseURL, wolfSoundfontAsset, wolfSoundfontPath, wolfSoundfontMaxBytes, content,
+  );
+  const ogvDecoderLoader = createLazyCoreAssetLoader(
+    parameters.runtimeBaseURL, wolfOgvDecoderAsset, wolfOgvDecoderPath, wolfOgvDecoderMaxBytes, content,
+  );
+  const abortLazyLoaders = () => {
+    fontLoader.abort();
+    soundfontLoader.abort();
+    ogvDecoderLoader.abort();
   };
   try {
     const mounted = await mountFileSaveCore({
@@ -74,7 +107,6 @@ export async function mountWolf(
         wasmURL: "wolf_bg.wasm",
         workerURL: "wolf-worker.mjs",
         audioWorkletURL: "audio-worklet.mjs",
-        fontURL: "font.ttf",
       },
       coreOptions: {
         textEncoding: parameters.textEncoding,
@@ -82,7 +114,9 @@ export async function mountWolf(
         renderer: "auto",
         overlayRoots,
         overlayFontPath,
-        loadSoundfont,
+        loadFont: fontLoader.load,
+        loadSoundfont: soundfontLoader.load,
+        loadOgvDecoder: ogvDecoderLoader.load,
       },
       gamepadProtocol: null,
       touchGamepad: touchGamepadProfiles.action,
@@ -92,12 +126,12 @@ export async function mountWolf(
     return {
       ...mounted,
       exit: async () => {
-        soundfontAbort.abort();
+        abortLazyLoaders();
         await mounted.exit();
       },
     };
   } catch (error) {
-    soundfontAbort.abort();
+    abortLazyLoaders();
     throw error;
   }
 }

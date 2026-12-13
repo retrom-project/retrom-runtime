@@ -1140,6 +1140,12 @@
       ],
       "source": "runtime-owned adapter input formats"
     },
+    "vmrp": {
+      "extensions": [
+        "mrp"
+      ],
+      "source": "runtime-owned adapter input formats"
+    },
     "yabause": {
       "extensions": [
         "bin",

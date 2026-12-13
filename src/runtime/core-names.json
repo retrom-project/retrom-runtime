@@ -478,5 +478,9 @@
   {
     "id": "wolf_web",
     "displayName": "WOLF RPG Editor (wolf-web)"
+  },
+  {
+    "id": "vmrp",
+    "displayName": "VMRP"
   }
 ]

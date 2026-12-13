@@ -29,6 +29,7 @@ import {system3Adapter, system3Target} from "./system3-declaration.js";
 import {xsystem35Adapter, xsystem35Target} from "./xsystem35-declaration.js";
 import {xsystem4Adapter, xsystem4Target} from "./xsystem4-declaration.js";
 import {wolfAdapter, wolfTarget} from "./wolf-declaration.js";
+import {vmrpAdapter, vmrpTarget} from "./vmrp-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -136,6 +137,7 @@ const adapters = [
   xsystem35Adapter,
   xsystem4Adapter,
   openshiinaAdapter,
+  vmrpAdapter,
   wolfAdapter,
 ] as const;
 
@@ -254,6 +256,7 @@ const targets = [
     "ISOLATED_ORIGIN_RESOURCE", "ISOLATED_WEB", 32 * 1024 * 1024,
     ["assets/tyranoscript/bridge.js"],
   ), coreAssetPaths: [], videoModes: ["original", "smooth"]}),
+  vmrpTarget,
   target(
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",
     132144, ["assets/wasm4/wasm4-retrom.mjs"],

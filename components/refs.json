@@ -1746,6 +1746,22 @@
       }
     },
     {
+      "id": "native-vmrp",
+      "version": "retrom-core-gffe01e9fc203-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/vmrp",
+          "tag": "retrom-core-gffe01e9fc203-r1",
+          "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 2871,
+        "sha256": "290c50272a297a77fa0cfc526a1095fa42a6c4d115622490fdd60b29cbd4a05a"
+      }
+    },
+    {
       "id": "native-wasm4",
       "version": "retrom-core-gca2600db8de4-r1",
       "descriptor": {

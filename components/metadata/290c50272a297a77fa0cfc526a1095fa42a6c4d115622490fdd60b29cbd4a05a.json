@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/retrom-project/vmrp",
+  "tag": "retrom-core-gffe01e9fc203-r1",
+  "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+  "adapterAbi": "vmrp-host-v1",
+  "upstreams": [
+    {
+      "role": "vmrp",
+      "repository": "https://github.com/vmrp/vmrp",
+      "refType": "COMMIT",
+      "ref": "ffe01e9fc203a830ad55b6b9636500e0fdc971b4",
+      "commit": "ffe01e9fc203a830ad55b6b9636500e0fdc971b4"
+    },
+    {
+      "role": "unicorn-js",
+      "repository": "https://github.com/AlexAltea/unicorn.js",
+      "refType": "COMMIT",
+      "ref": "1220477c7fb0f8fe4b500f4bd211de52f6dfe638",
+      "commit": "1220477c7fb0f8fe4b500f4bd211de52f6dfe638"
+    },
+    {
+      "role": "unicorn",
+      "repository": "https://github.com/unicorn-engine/unicorn",
+      "refType": "COMMIT",
+      "ref": "8028ec436f2d9376525352dd38ed9ed6b9f6be10",
+      "commit": "8028ec436f2d9376525352dd38ed9ed6b9f6be10"
+    }
+  ],
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sizeBytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "filename": "THIRD_PARTY_NOTICES.md",
+      "sizeBytes": 948,
+      "sha256": "ec8dcf46681956c1b6809b89e4b46f04cc2ce24ed0a4d37bd1a938ab8ea597bc"
+    },
+    {
+      "filename": "brwcore.mrp",
+      "sizeBytes": 99357,
+      "sha256": "5f312bce40cad9570a9e49f5d6c6e96561251b7470391a6fe292c5eabfa426c4"
+    },
+    {
+      "filename": "cfunction.ext",
+      "sizeBytes": 332116,
+      "sha256": "8f85e3cf8f0ed4a8e09eb658f9daba566989fbc06c510e4e76cd474dd275cad5"
+    },
+    {
+      "filename": "flaengine.mrp",
+      "sizeBytes": 103214,
+      "sha256": "e8cf02e024c451368f8d2dd8af868a287b4e2aa5f278c231a749c2f1920e5d0d"
+    },
+    {
+      "filename": "gb12.uc2",
+      "sizeBytes": 1179630,
+      "sha256": "f8e9a443e28eecce3a99f0ebf26a197b1ef5e65bab5406054ff7e985d48274b3"
+    },
+    {
+      "filename": "gb12v2.uc2",
+      "sizeBytes": 1179630,
+      "sha256": "728e3c78b4a7ebd11c3cdcec671a4c0c70d2cb03fe5f919ca0b4379ac74533f9"
+    },
+    {
+      "filename": "gb16.uc2",
+      "sizeBytes": 2097152,
+      "sha256": "6a6d819025765b4b967aa9dd5c7efc5c86b06265b73a14db91869b22bf3d2dd5"
+    },
+    {
+      "filename": "netpay.mrp",
+      "sizeBytes": 130221,
+      "sha256": "6f6d7f07d9751860bd77f76e4b844bf60332e6a36af1966ccb86eecdff3cfd4c"
+    },
+    {
+      "filename": "vmrp.mjs",
+      "sizeBytes": 74099,
+      "sha256": "c4b983404b8013b193162ec3212b3f622d037faa4a43711954ce97c31b3d01f5"
+    },
+    {
+      "filename": "vmrp.wasm",
+      "sizeBytes": 780483,
+      "sha256": "d32b1b0e84df835fb9f4a1b7da7034a19afe93a877c8485926e76e3ba820c0da"
+    }
+  ],
+  "sourceFiles": [
+    {
+      "filename": "vmrp-source.tar.gz",
+      "sizeBytes": 3323629,
+      "sha256": "92946ef5317cae3f091b16b5b2970e028b0d9e652b8be25f171c39d82cb83e9b"
+    }
+  ]
+}

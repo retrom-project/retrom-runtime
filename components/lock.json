@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "2ea801a74d08386dc41ab1e751b516b7c8d5d7bc62f711801590f7723db5865a",
+    "providerSourcesSha256": "4529362a6965ecfb72642cfd86b7cefa320607f459e3b87070a2a9b78d5fe6a0",
     "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
   },
   "artifacts": [
@@ -4632,6 +4632,149 @@
       "format": "raw",
       "sizeBytes": 1076,
       "sha256": "79fe3dd28d66eae4b6fc58b278a3ca5e5aa887bd6204adeaaa6505a949c81dbc"
+    },
+    {
+      "id": "native-vmrp-brwcore-mrp-d29eb3557290",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "brwcore.mrp"
+      },
+      "format": "raw",
+      "sizeBytes": 99357,
+      "sha256": "5f312bce40cad9570a9e49f5d6c6e96561251b7470391a6fe292c5eabfa426c4"
+    },
+    {
+      "id": "native-vmrp-cfunction-ext-7c918296cbe2",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "cfunction.ext"
+      },
+      "format": "raw",
+      "sizeBytes": 332116,
+      "sha256": "8f85e3cf8f0ed4a8e09eb658f9daba566989fbc06c510e4e76cd474dd275cad5"
+    },
+    {
+      "id": "native-vmrp-flaengine-mrp-d46adb04b4ff",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "flaengine.mrp"
+      },
+      "format": "raw",
+      "sizeBytes": 103214,
+      "sha256": "e8cf02e024c451368f8d2dd8af868a287b4e2aa5f278c231a749c2f1920e5d0d"
+    },
+    {
+      "id": "native-vmrp-gb12-uc2-6f56c44cbc53",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "gb12.uc2"
+      },
+      "format": "raw",
+      "sizeBytes": 1179630,
+      "sha256": "f8e9a443e28eecce3a99f0ebf26a197b1ef5e65bab5406054ff7e985d48274b3"
+    },
+    {
+      "id": "native-vmrp-gb12v2-uc2-479497c92b43",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "gb12v2.uc2"
+      },
+      "format": "raw",
+      "sizeBytes": 1179630,
+      "sha256": "728e3c78b4a7ebd11c3cdcec671a4c0c70d2cb03fe5f919ca0b4379ac74533f9"
+    },
+    {
+      "id": "native-vmrp-gb16-uc2-51520d471c44",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "gb16.uc2"
+      },
+      "format": "raw",
+      "sizeBytes": 2097152,
+      "sha256": "6a6d819025765b4b967aa9dd5c7efc5c86b06265b73a14db91869b22bf3d2dd5"
+    },
+    {
+      "id": "native-vmrp-license-619af3fab4a5",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "id": "native-vmrp-netpay-mrp-18ae660fe120",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "netpay.mrp"
+      },
+      "format": "raw",
+      "sizeBytes": 130221,
+      "sha256": "6f6d7f07d9751860bd77f76e4b844bf60332e6a36af1966ccb86eecdff3cfd4c"
+    },
+    {
+      "id": "native-vmrp-third-party-notices-md-17d2e78f6c0d",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "THIRD_PARTY_NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 948,
+      "sha256": "ec8dcf46681956c1b6809b89e4b46f04cc2ce24ed0a4d37bd1a938ab8ea597bc"
+    },
+    {
+      "id": "native-vmrp-vmrp-mjs-7d8b81529a98",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "vmrp.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 74099,
+      "sha256": "c4b983404b8013b193162ec3212b3f622d037faa4a43711954ce97c31b3d01f5"
+    },
+    {
+      "id": "native-vmrp-vmrp-wasm-1e7110cc52e5",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/vmrp",
+        "tag": "retrom-core-gffe01e9fc203-r1",
+        "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+        "asset": "vmrp.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 780483,
+      "sha256": "d32b1b0e84df835fb9f4a1b7da7034a19afe93a877c8485926e76e3ba820c0da"
     },
     {
       "id": "native-wasm4-license-txt-9d55bf3230ca",
@@ -16556,6 +16699,78 @@
           "member": null
         },
         {
+          "path": "assets/vmrp/brwcore.mrp",
+          "sizeBytes": 99357,
+          "sha256": "5f312bce40cad9570a9e49f5d6c6e96561251b7470391a6fe292c5eabfa426c4",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-brwcore-mrp-d29eb3557290",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/cfunction.ext",
+          "sizeBytes": 332116,
+          "sha256": "8f85e3cf8f0ed4a8e09eb658f9daba566989fbc06c510e4e76cd474dd275cad5",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-cfunction-ext-7c918296cbe2",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/flaengine.mrp",
+          "sizeBytes": 103214,
+          "sha256": "e8cf02e024c451368f8d2dd8af868a287b4e2aa5f278c231a749c2f1920e5d0d",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-flaengine-mrp-d46adb04b4ff",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/gb12.uc2",
+          "sizeBytes": 1179630,
+          "sha256": "f8e9a443e28eecce3a99f0ebf26a197b1ef5e65bab5406054ff7e985d48274b3",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-gb12-uc2-6f56c44cbc53",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/gb12v2.uc2",
+          "sizeBytes": 1179630,
+          "sha256": "728e3c78b4a7ebd11c3cdcec671a4c0c70d2cb03fe5f919ca0b4379ac74533f9",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-gb12v2-uc2-479497c92b43",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/gb16.uc2",
+          "sizeBytes": 2097152,
+          "sha256": "6a6d819025765b4b967aa9dd5c7efc5c86b06265b73a14db91869b22bf3d2dd5",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-gb16-uc2-51520d471c44",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/netpay.mrp",
+          "sizeBytes": 130221,
+          "sha256": "6f6d7f07d9751860bd77f76e4b844bf60332e6a36af1966ccb86eecdff3cfd4c",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-vmrp-netpay-mrp-18ae660fe120",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/vmrp.mjs",
+          "sizeBytes": 74099,
+          "sha256": "c4b983404b8013b193162ec3212b3f622d037faa4a43711954ce97c31b3d01f5",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-vmrp-vmrp-mjs-7d8b81529a98",
+          "member": null
+        },
+        {
+          "path": "assets/vmrp/vmrp.wasm",
+          "sizeBytes": 780483,
+          "sha256": "d32b1b0e84df835fb9f4a1b7da7034a19afe93a877c8485926e76e3ba820c0da",
+          "mediaType": "application/wasm",
+          "artifactId": "native-vmrp-vmrp-wasm-1e7110cc52e5",
+          "member": null
+        },
+        {
           "path": "assets/wasm4/wasm4-retrom.mjs",
           "sizeBytes": 60451,
           "sha256": "dba11c36c0d8d818e0e7551c31cee19b773942aefffffeae41426ea2db55cce5",
@@ -17737,6 +17952,22 @@
           "sha256": "79fe3dd28d66eae4b6fc58b278a3ca5e5aa887bd6204adeaaa6505a949c81dbc",
           "mediaType": "application/octet-stream",
           "artifactId": "native-tyranoscript-retrom-bridge-license-4b7a06bfe628",
+          "member": null
+        },
+        {
+          "path": "licenses/vmrp/LICENSE",
+          "sizeBytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-vmrp-license-619af3fab4a5",
+          "member": null
+        },
+        {
+          "path": "licenses/vmrp/THIRD_PARTY_NOTICES.md",
+          "sizeBytes": 948,
+          "sha256": "ec8dcf46681956c1b6809b89e4b46f04cc2ce24ed0a4d37bd1a938ab8ea597bc",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-vmrp-third-party-notices-md-17d2e78f6c0d",
           "member": null
         },
         {

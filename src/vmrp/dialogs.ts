@@ -44,9 +44,11 @@ export function createVmrpDialogs(
 ): DialogBridge {
   const doc = hostContainer.ownerDocument;
   const overlay = doc.createElement("div");
-  overlay.style.cssText = "position:absolute;inset:0;display:none;flex-direction:column;background:rgba(16,20,30,0.95);color:#edf0f7;padding:12px;gap:8px;z-index:20;box-sizing:border-box;font-family:sans-serif;font-size:14px;";
+  overlay.style.cssText = "position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,13,20,0.86);color:#edf0f7;padding:56px 16px 16px;z-index:20;box-sizing:border-box;font-family:sans-serif;font-size:14px;";
+  const card = doc.createElement("div");
+  card.style.cssText = "width:min(100%,380px);height:min(100%,320px);display:flex;flex-direction:column;gap:10px;background:#141a29;border:1px solid #354058;border-radius:8px;padding:14px;box-sizing:border-box;";
   const heading = doc.createElement("div");
-  heading.style.cssText = "font-weight:600;text-align:center;border-bottom:1px solid #46516a;padding-bottom:6px;";
+  heading.style.cssText = "font-weight:600;text-align:center;border-bottom:1px solid #354058;padding-bottom:8px;";
   const body = doc.createElement("textarea");
   body.style.cssText = "flex:1;width:100%;resize:none;box-sizing:border-box;background:#101522;color:#edf0f7;border:1px solid #46516a;border-radius:4px;padding:8px;font-size:14px;";
   const footer = doc.createElement("div");
@@ -62,7 +64,8 @@ export function createVmrpDialogs(
   cancelBtn.textContent = "取消";
   cancelBtn.style.cssText = "padding:6px 14px;border:1px solid #46516a;background:#191f2e;color:#edf0f7;border-radius:4px;cursor:pointer;";
   footer.append(okBtn, info, cancelBtn);
-  overlay.append(heading, body, footer);
+  card.append(heading, body, footer);
+  overlay.append(card);
   hostContainer.append(overlay);
 
   let opened = false, editableMode = false, limit = 0;

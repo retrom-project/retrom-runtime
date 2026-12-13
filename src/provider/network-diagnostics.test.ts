@@ -120,6 +120,9 @@ describe("createResourceNetworkObserver", () => {
       inflight: 0,
       retries: 0,
       waiting: false,
+      cacheBackend: null,
+      memoryCacheBytes: null,
+      cacheDegrades: 0,
     });
 
     const imgEntry = {name: "http://run.localhost/cg.png", startTime: 100, transferSize: 50_000, encodedBodySize: 49_500, decodedBodySize: 49_500} as unknown as PerformanceEntry;
@@ -135,6 +138,9 @@ describe("createResourceNetworkObserver", () => {
       inflight: 0,
       retries: 0,
       waiting: false,
+      cacheBackend: null,
+      memoryCacheBytes: null,
+      cacheDegrades: 0,
     });
 
     observer.dispose();
@@ -144,12 +150,15 @@ describe("createResourceNetworkObserver", () => {
 
 describe("RuntimeNetworkDiagnosticsController", () => {
   it("aggregates preload, ContentIO, separate iframe resources, and persists totals across stop/start", () => {
-    const controller = new RuntimeNetworkDiagnosticsController();
+    const controller = new RuntimeNetworkDiagnosticsController(() => "OPFS");
     controller.recordPreloadStats({networkBytes: 1_000_000, cacheHitBytes: 500_000, requests: 4, retries: 1});
     controller.recordContentDiagnostic(diagnostic({
       networkBytes: 256_000,
       memoryHitBytes: 64_000,
       persistentHitBytes: 128_000,
+      cacheBytesL1: 1_000_000,
+      cacheBytesL2: 4_000_000,
+      cacheDegrades: 1,
       rangeRequests: 2,
       wholeRequests: 1,
       inflight: 2,
@@ -174,6 +183,9 @@ describe("RuntimeNetworkDiagnosticsController", () => {
       inflight: 2,
       retries: 1,
       waiting: true,
+      cacheBackend: "OPFS",
+      memoryCacheBytes: 5_000_000,
+      cacheDegrades: 1,
     });
 
     // Stopping handle returns unavailable for that handle without clearing session totals.
@@ -210,6 +222,9 @@ describe("RuntimeNetworkDiagnosticsController", () => {
         inflight: 0,
         retries: 0,
         waiting: false,
+        cacheBackend: null,
+        memoryCacheBytes: null,
+        cacheDegrades: 0,
       }),
       stop,
     }));
@@ -222,6 +237,9 @@ describe("RuntimeNetworkDiagnosticsController", () => {
       inflight: 0,
       retries: 0,
       waiting: false,
+      cacheBackend: null,
+      memoryCacheBytes: null,
+      cacheDegrades: 0,
     });
     expect(combineNetworkSnapshots(unavailableNetworkDiagnosticsSnapshot, handle.read())).toEqual(handle.read());
     handle.stop();

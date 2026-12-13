@@ -86,7 +86,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private state: RuntimeStateV1 = "CREATED";
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
   private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
-  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController();
+  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
   private runtimeWindow: EjsWindow | null = null;
   private instance: EjsInstance | null = null;
   private loader: HTMLScriptElement | null = null;

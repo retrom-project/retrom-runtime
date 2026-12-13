@@ -1341,7 +1341,10 @@
     requests: 0,
     inflight: 0,
     retries: 0,
-    waiting: !1
+    waiting: !1,
+    cacheBackend: null,
+    memoryCacheBytes: null,
+    cacheDegrades: 0
   });
   function nonNegativeInteger(value) {
     return typeof value == "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
@@ -1388,7 +1391,10 @@
           requests,
           inflight: 0,
           retries: 0,
-          waiting: !1
+          waiting: !1,
+          cacheBackend: null,
+          memoryCacheBytes: null,
+          cacheDegrades: 0
         }) : { ...unavailableNetworkDiagnosticsSnapshot };
       },
       dispose() {

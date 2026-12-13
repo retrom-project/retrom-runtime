@@ -1,7 +1,7 @@
 import type {ContentNetworkState} from "../content-io/network-wait.js";
 import type {ContentDiagnostic} from "../content-io/session-diagnostics.js";
 import type {TargetDeclaration} from "./declarations.js";
-import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeResourceV1} from "./module-api.js";
+import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeCacheBackendV1, RuntimeResourceV1} from "./module-api.js";
 import {bootstrapContentSession} from "../content-io/bootstrap.js";
 import type {ContentSessionClient} from "../content-io/client.js";
 import {ContentIOError} from "../content-io/errors.js";
@@ -20,6 +20,7 @@ export class ProviderContentOwner {
     private readonly network: (state: ContentNetworkState) => void = () => {},
     private readonly preloadStats: (stats: PreloadNetworkStats) => void = () => {}) {}
   get signal(): AbortSignal {return this.controller.signal;}
+  get cacheBackend(): RuntimeCacheBackendV1 | null {return this.session ? this.session.stats.backend : null;}
   async start(target: TargetDeclaration, envelope: LaunchEnvelopeV1, index: AssetIndexV1,
     loading: "ON_DEMAND" | "PRELOAD" = "ON_DEMAND", report: PreloadProgress = () => {}, startup?: StartupTasks): Promise<ContentSessionClient | null> {
     const managed = envelope.resources.some(resource => {

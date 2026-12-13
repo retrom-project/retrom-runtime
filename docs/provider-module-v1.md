@@ -252,9 +252,9 @@ Provider Module V1 exposes optional `startNetworkDiagnostics()` with bounded `re
 It passively aggregates cumulative session traffic from managed Content I/O (including preload when enabled),
 same-origin runtime frame resource timings, and isolated web bridge resource timings without altering requests,
 caching, or retry behavior. `read()` reports whether network usage is observable, cumulative `networkBytes`,
-`cacheHitBytes`, `requests`, active `inflight` operations, `retries`, and whether the runtime is currently `waiting`
-for network recovery. Stopping a diagnostic handle does not reset session-lifetime totals; all observers are released
-on runtime exit.
+`cacheHitBytes`, `requests`, active `inflight` operations, `retries`, whether the runtime is currently `waiting`
+for network recovery, and Content I/O cache state (`cacheBackend`, `memoryCacheBytes`, `cacheDegrades`).
+Stopping a diagnostic handle does not reset session-lifetime totals; all observers are released on runtime exit.
 
 ## Startup tasks
 

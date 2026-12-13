@@ -35,7 +35,7 @@ export function createRetromRuntimePlayer(
 }
 
 class RetromRuntimePlayer implements PlayerRuntimeV1 {
-  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController();
+  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
   private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);},
     diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}},

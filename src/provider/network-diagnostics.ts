@@ -1,5 +1,5 @@
 import type {ContentDiagnostic} from "../content-io/session-diagnostics.js";
-import type {RuntimeNetworkDiagnosticsSnapshotV1, RuntimeNetworkDiagnosticsV1} from "./module-api.js";
+import type {RuntimeCacheBackendV1, RuntimeNetworkDiagnosticsSnapshotV1, RuntimeNetworkDiagnosticsV1} from "./module-api.js";
 
 export type PreloadNetworkStats = Readonly<{
   networkBytes: number;
@@ -39,6 +39,9 @@ export const unavailableNetworkDiagnosticsSnapshot: RuntimeNetworkDiagnosticsSna
   inflight: 0,
   retries: 0,
   waiting: false,
+  cacheBackend: null,
+  memoryCacheBytes: null,
+  cacheDegrades: 0,
 });
 
 function nonNegativeInteger(value: unknown): number {
@@ -47,6 +50,10 @@ function nonNegativeInteger(value: unknown): number {
 
 function validIntegerField(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function validCacheBackend(value: unknown): value is RuntimeCacheBackendV1 | null {
+  return value === null || value === "OPFS" || value === "CACHE_BLOCKS" || value === "MEMORY";
 }
 
 export function validNetworkDiagnosticsSnapshot(value: unknown): value is RuntimeNetworkDiagnosticsSnapshotV1 {
@@ -58,7 +65,10 @@ export function validNetworkDiagnosticsSnapshot(value: unknown): value is Runtim
     validIntegerField(record.requests) &&
     validIntegerField(record.inflight) &&
     validIntegerField(record.retries) &&
-    typeof record.waiting === "boolean";
+    typeof record.waiting === "boolean" &&
+    validCacheBackend(record.cacheBackend) &&
+    (record.memoryCacheBytes === null || validIntegerField(record.memoryCacheBytes)) &&
+    validIntegerField(record.cacheDegrades);
 }
 
 export function classifyResourceTransfer(entry: ResourceTransferLike): {
@@ -156,6 +166,9 @@ export function createResourceNetworkObserver(
         inflight: 0,
         retries: 0,
         waiting: false,
+        cacheBackend: null,
+        memoryCacheBytes: null,
+        cacheDegrades: 0,
       };
     },
     dispose() {
@@ -181,7 +194,16 @@ export function combineNetworkSnapshots(
     inflight: base.inflight + extra.inflight,
     retries: base.retries + extra.retries,
     waiting: base.waiting || extra.waiting,
+    cacheBackend: base.cacheBackend ?? extra.cacheBackend,
+    memoryCacheBytes: combineNullableBytes(base.memoryCacheBytes, extra.memoryCacheBytes),
+    cacheDegrades: base.cacheDegrades + extra.cacheDegrades,
   };
+}
+
+function combineNullableBytes(a: number | null, b: number | null): number | null {
+  if (a === null) {return b;}
+  if (b === null) {return a;}
+  return a + b;
 }
 
 /**
@@ -190,13 +212,15 @@ export function combineNetworkSnapshots(
  */
 export class RuntimeNetworkDiagnosticsController {
   private preload: PreloadNetworkStats = {networkBytes: 0, cacheHitBytes: 0, requests: 0, retries: 0};
-  private content = {networkBytes: 0, cacheHitBytes: 0, requests: 0, inflight: 0, retries: 0};
+  private content = {networkBytes: 0, cacheHitBytes: 0, requests: 0, inflight: 0, retries: 0, memoryCacheBytes: 0, cacheDegrades: 0};
   private hasPreload = false;
   private hasContent = false;
   private waiting = false;
   private windowObserver: ResourceNetworkObserver | null = null;
   private activeDelegate: RuntimeNetworkDiagnosticsV1 | null = null;
   private disposed = false;
+
+  constructor(private readonly readCacheBackend: () => RuntimeCacheBackendV1 | null = () => null) {}
 
   observeWindow(win: Window | null | undefined) {
     if (this.disposed || !win || (win as unknown) === globalThis) {return;}
@@ -231,6 +255,8 @@ export class RuntimeNetworkDiagnosticsController {
       ),
       inflight: nonNegativeInteger(counts.inflight),
       retries: Math.max(this.content.retries, nonNegativeInteger(counts.retries)),
+      memoryCacheBytes: nonNegativeInteger(counts.cacheBytesL1) + nonNegativeInteger(counts.cacheBytesL2),
+      cacheDegrades: Math.max(this.content.cacheDegrades, nonNegativeInteger(counts.cacheDegrades)),
     };
   }
 
@@ -240,7 +266,8 @@ export class RuntimeNetworkDiagnosticsController {
 
   private readBase(): RuntimeNetworkDiagnosticsSnapshotV1 {
     const windowSnapshot = this.windowObserver?.read() ?? null;
-    const providerObservable = this.hasPreload || this.hasContent;
+    const cacheBackend = this.readCacheBackend();
+    const providerObservable = this.hasPreload || this.hasContent || cacheBackend !== null;
     const providerSnapshot: RuntimeNetworkDiagnosticsSnapshotV1 = providerObservable
       ? {
           observable: true,
@@ -250,6 +277,9 @@ export class RuntimeNetworkDiagnosticsController {
           inflight: this.content.inflight,
           retries: this.preload.retries + this.content.retries,
           waiting: this.waiting,
+          cacheBackend,
+          memoryCacheBytes: this.hasContent ? this.content.memoryCacheBytes : null,
+          cacheDegrades: this.content.cacheDegrades,
         }
       : {...unavailableNetworkDiagnosticsSnapshot, waiting: this.waiting};
     return combineNetworkSnapshots(providerSnapshot, windowSnapshot);

@@ -59,6 +59,8 @@ export function runVmrpWorker(): void {
   let timerDeadline = 0;
   let saveScanTimer = 0;
   let lastSaveSig = "";
+  let nextMenuHandle = 1;
+  const menuHandles = new Set<number>();
 
   const SYS_PREFIXES = ["system/", "plugins/", "vld/"];
   const SYS_FILES = new Set(["game.mrp", "time.py.sys"]);
@@ -213,6 +215,33 @@ export function runVmrpWorker(): void {
         return 1234;
       },
       editRelease: () => {wself.postMessage({type: "dialogClose"}); return 0;},
+      menuCreate: (t: number, count: number) => {
+        if (!core || count < 0 || count > 256) {return -1;}
+        const handle = nextMenuHandle++;
+        menuHandles.add(handle);
+        wself.postMessage({type: "menuCreate", handle, title: decodeUcs2Be(core.HEAPU8, t), count});
+        return handle;
+      },
+      menuSetItem: (handle: number, textPtr: number, index: number) => {
+        if (!core || !menuHandles.has(handle) || index < 0 || index >= 256) {return -1;}
+        wself.postMessage({type: "menuSetItem", handle, text: decodeUcs2Be(core.HEAPU8, textPtr), index});
+        return 0;
+      },
+      menuShow: (handle: number) => {
+        if (!menuHandles.has(handle)) {return -1;}
+        wself.postMessage({type: "menuShow", handle});
+        return 0;
+      },
+      menuRelease: (handle: number) => {
+        menuHandles.delete(handle);
+        wself.postMessage({type: "menuRelease", handle});
+        return 0;
+      },
+      menuRefresh: (handle: number) => {
+        if (!menuHandles.has(handle)) {return -1;}
+        wself.postMessage({type: "menuRefresh", handle});
+        return 0;
+      },
     };
     core = await mod.default({
       noInitialRun: true,

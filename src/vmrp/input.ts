@@ -2,6 +2,8 @@ export const MR_KEY_PRESS = 0;
 export const MR_KEY_RELEASE = 1;
 export const MR_MOUSE_DOWN = 2;
 export const MR_MOUSE_UP = 3;
+export const MR_MENU_SELECT = 4;
+export const MR_MENU_RETURN = 5;
 export const MR_DIALOG_EVENT = 6;
 export const MR_MOUSE_MOVE = 12;
 

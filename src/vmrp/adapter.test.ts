@@ -3,6 +3,8 @@ import {describe, expect, it, vi} from "vitest";
 import {mountVmrp} from "./adapter.js";
 import type {VmrpCore, VmrpHostCallbacks, VmrpParameters} from "./core.js";
 import {vmrpCoreAssetFiles} from "./core.js";
+import {encodeUcs2Be} from "./dialogs.js";
+import {MR_MENU_RETURN, MR_MENU_SELECT} from "./input.js";
 import {saveFormat} from "./save.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 
@@ -177,6 +179,35 @@ describe("mountVmrp", () => {
         {contentSession: makeContentSession(makeMrpBytes()), assetIndex: config.assetIndex},
       );
       expect(legacyFake.core._retrom_set_heap_kb).toHaveBeenCalledWith(600);
+
+      const writeUcs2 = (heap: Uint8Array, offset: number, text: string) => {
+        const enc = encodeUcs2Be(text);
+        heap.set(enc, offset);
+        heap[offset + enc.byteLength] = 0;
+        heap[offset + enc.byteLength + 1] = 0;
+        return offset;
+      };
+      const host = legacyFake.getHost();
+      const titlePtr = writeUcs2(legacyFake.core.HEAPU8, 256, "主菜单");
+      const item0Ptr = writeUcs2(legacyFake.core.HEAPU8, 320, "开始游戏");
+      const item1Ptr = writeUcs2(legacyFake.core.HEAPU8, 384, "继续游戏");
+      const menuHandle = host.menuCreate(titlePtr, 2);
+      expect(menuHandle).toBeGreaterThan(0);
+      expect(host.menuSetItem(menuHandle, item0Ptr, 0)).toBe(0);
+      expect(host.menuSetItem(menuHandle, item1Ptr, 1)).toBe(0);
+      expect(host.menuShow(menuHandle)).toBe(0);
+      expect(host.menuRefresh(menuHandle)).toBe(0);
+
+      window.dispatchEvent(new KeyboardEvent("keydown", {code: "ArrowDown"}));
+      window.dispatchEvent(new KeyboardEvent("keyup", {code: "ArrowDown"}));
+      window.dispatchEvent(new KeyboardEvent("keydown", {code: "Enter"}));
+      window.dispatchEvent(new KeyboardEvent("keyup", {code: "Enter"}));
+      expect(legacyFake.core._retrom_event).toHaveBeenCalledWith(MR_MENU_SELECT, 1, 0);
+
+      window.dispatchEvent(new KeyboardEvent("keydown", {code: "Escape"}));
+      expect(legacyFake.core._retrom_event).toHaveBeenCalledWith(MR_MENU_RETURN, 0, 0);
+      expect(host.menuRelease(menuHandle)).toBe(0);
+
       await legacyAdapter.exit();
     } finally {
       HTMLCanvasElement.prototype.getContext = origGetContext;

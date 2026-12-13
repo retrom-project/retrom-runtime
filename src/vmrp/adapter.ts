@@ -7,6 +7,7 @@ import {VmrpAudio} from "./audio.js";
 import {fetchVmrpBundle, loadVmrpCore, vmrpBaseSystemFiles, vmrpHeapKb, withCString, type ModuleLoader, type VmrpCore, type VmrpHostCallbacks, type VmrpParameters} from "./core.js";
 import {createVmrpDialogs, decodeUcs2Be, encodeUcs2Be, MR_DIALOG_EVENT, type DialogBridge} from "./dialogs.js";
 import {createVmrpInputState, installVmrpGamepad, keyboardAction, MR_KEY_PRESS, MR_KEY_RELEASE, MR_MOUSE_DOWN, MR_MOUSE_MOVE, MR_MOUSE_UP, vmrpKeyCodes} from "./input.js";
+import {createVmrpMenus, MR_MENU_RETURN, MR_MENU_SELECT, type MenuBridge} from "./menus.js";
 import {vmrpNativeSaves, vmrpSaveSnapshotTracker} from "./native-saves.js";
 import {decodeSave} from "./save.js";
 import {VmrpWorkerClient} from "./worker-client.js";
@@ -47,6 +48,7 @@ export async function mountVmrp(
   let stopped = false, paused = false, suppressed = false, exitReported = false, frames = 0;
   let backend: Backend | null = null;
   let dialogs: DialogBridge | null = null;
+  let menus: MenuBridge | null = null;
 
   const paintFrame = (w: number, h: number, pixels: Uint8Array) => {
     if (stopped) {return;}
@@ -59,9 +61,12 @@ export async function mountVmrp(
   };
 
   const inputState = createVmrpInputState((action, pressed) => {
-    if (!stopped && !paused && !exitReported) {
-      backend?.sendEvent(pressed ? MR_KEY_PRESS : MR_KEY_RELEASE, vmrpKeyCodes[action], 0);
+    if (stopped || paused || exitReported) {return;}
+    if (menus?.isOpen()) {
+      if (pressed) {menus.handleAction(action);}
+      return;
     }
+    backend?.sendEvent(pressed ? MR_KEY_PRESS : MR_KEY_RELEASE, vmrpKeyCodes[action], 0);
   });
 
   const handleExit = () => {
@@ -97,6 +102,17 @@ export async function mountVmrp(
     backend.sendEvent(MR_DIALOG_EVENT, keyCode, 0);
   }, () => syncControls());
 
+  menus = createVmrpMenus(stage, (index) => {
+    if (!backend || stopped) {return;}
+    backend.sendEvent(MR_MENU_SELECT, index, 0);
+  }, () => {
+    if (!backend || stopped) {return;}
+    backend.sendEvent(MR_MENU_RETURN, 0, 0);
+  }, () => {
+    inputState.releaseAll();
+    syncControls();
+  });
+
   const useWorker = !loader && typeof Worker === "function";
   let pointerDown = false;
   const canvasCoords = (e: PointerEvent): [number, number] => {
@@ -121,6 +137,10 @@ export async function mountVmrp(
   };
   const onKey = (e: KeyboardEvent) => {
     if (!inputActive()) {return;}
+    if (menus?.isOpen() && e.code === "Escape") {
+      if (e.type === "keydown") {e.preventDefault(); backend?.sendEvent(MR_MENU_RETURN, 0, 0);}
+      return;
+    }
     const action = keyboardAction(e.code);
     if (!action) {return;}
     audio.unlock(); e.preventDefault();
@@ -135,6 +155,7 @@ export async function mountVmrp(
     gamepad.dispose();
     touch?.dispose();
     dialogs?.dispose();
+    menus?.dispose();
     canvas.removeEventListener("pointerdown", onPointerDown);
     frameWindow.removeEventListener("pointermove", onPointerMove);
     frameWindow.removeEventListener("pointerup", onPointerUp);
@@ -147,8 +168,8 @@ export async function mountVmrp(
 
   try {
     backend = useWorker
-      ? await startWorkerBackend(config, restorePayload, reportProgress, signal, content, audio, dialogs, paintFrame, handleExit, handleFatal)
-      : await startDirectBackend(config, frameWindow, restorePayload, reportProgress, signal, loader, content, audio, dialogs, paintFrame, handleExit, handleFatal);
+      ? await startWorkerBackend(config, restorePayload, reportProgress, signal, content, audio, dialogs, menus, paintFrame, handleExit, handleFatal)
+      : await startDirectBackend(config, frameWindow, restorePayload, reportProgress, signal, loader, content, audio, dialogs, menus, paintFrame, handleExit, handleFatal);
     canvas.addEventListener("pointerdown", onPointerDown);
     frameWindow.addEventListener("pointermove", onPointerMove);
     frameWindow.addEventListener("pointerup", onPointerUp);
@@ -202,6 +223,7 @@ async function startWorkerBackend(
   content: AdapterContentOptions | undefined,
   audio: VmrpAudio,
   dialogs: DialogBridge,
+  menus: MenuBridge,
   paintFrame: (w: number, h: number, pixels: Uint8Array) => void,
   onExit: () => void,
   onFatal: (code: string) => void,
@@ -216,6 +238,11 @@ async function startWorkerBackend(
     onDialogOpen: (t, b, k, ed, max) => {dialogs.open(t, b, k, ed, max);},
     onDialogRefresh: (t, b, k) => {dialogs.refresh(t, b, k);},
     onDialogClose: () => {dialogs.close();},
+    onMenuCreate: (h, t, n) => {menus.create(t, n, h);},
+    onMenuSetItem: (h, t, i) => {menus.setItem(h, t, i);},
+    onMenuShow: h => {menus.show(h);},
+    onMenuRelease: h => {menus.release(h);},
+    onMenuRefresh: h => {menus.refresh(h);},
     onExit,
     onFatal,
   });
@@ -250,6 +277,7 @@ async function startDirectBackend(
   content: AdapterContentOptions | undefined,
   audio: VmrpAudio,
   dialogs: DialogBridge,
+  menus: MenuBridge,
   paintFrame: (w: number, h: number, pixels: Uint8Array) => void,
   onExit: () => void,
   onFatal: (code: string) => void,
@@ -292,6 +320,11 @@ async function startDirectBackend(
     textRefresh: (_h, t, b) => core ? dialogs.refresh(decodeUcs2Be(core.HEAPU8, t), decodeUcs2Be(core.HEAPU8, b), -1) : 0,
     editCreate: (t, b, _et, max) => core ? dialogs.open(decodeUcs2Be(core.HEAPU8, t), decodeUcs2Be(core.HEAPU8, b), 1, true, max) : -1,
     editRelease: () => dialogs.close(),
+    menuCreate: (t, n) => core ? menus.create(decodeUcs2Be(core.HEAPU8, t), n) : -1,
+    menuSetItem: (h, t, i) => core ? menus.setItem(h, decodeUcs2Be(core.HEAPU8, t), i) : -1,
+    menuShow: h => menus.show(h),
+    menuRelease: h => menus.release(h),
+    menuRefresh: h => menus.refresh(h),
   };
   const loaded = await loadVmrpCore(config, callbacks, reportProgress, signal, loader, content?.contentSession);
   core = loaded.core;

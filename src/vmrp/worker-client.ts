@@ -9,6 +9,11 @@ export type VmrpWorkerEvents = {
   onDialogOpen(title: string, text: string, keyType: number, editable: boolean, maxSize: number): void;
   onDialogRefresh(title: string, text: string, keyType: number): void;
   onDialogClose(): void;
+  onMenuCreate(handle: number, title: string, count: number): void;
+  onMenuSetItem(handle: number, text: string, index: number): void;
+  onMenuShow(handle: number): void;
+  onMenuRelease(handle: number): void;
+  onMenuRefresh(handle: number): void;
   onExit(): void;
   onFatal(code: string): void;
 };
@@ -111,17 +116,32 @@ export class VmrpWorkerClient {
       const err = new Error((msg.message as string) || "VMRP_START_FAILED");
       this.readyReject?.(err); this.readyResolve = null; this.readyReject = null; return;
     }
-    if (type === "frame") {this.events.onFrame(msg.width as number, msg.height as number, new Uint8Array(msg.pixels as ArrayBuffer)); return;}
-    if (type === "saves") {this.events.onSaves(msg.files as SaveFile[]); return;}
-    if (type === "savesFlushed") {const r = this.flushWaiters.get(msg.id as number); this.flushWaiters.delete(msg.id as number); r?.(); return;}
-    if (type === "soundPlay") {this.events.onSoundPlay(msg.soundType as number, new Uint8Array(msg.data as ArrayBuffer), Boolean(msg.loop)); return;}
-    if (type === "soundStop") {this.events.onSoundStop(msg.soundType as number); return;}
-    if (type === "dialogOpen") {
-      this.events.onDialogOpen(msg.title as string, msg.text as string, msg.keyType as number, Boolean(msg.editable), msg.maxSize as number); return;
+    if (type === "savesFlushed") {
+      const r = this.flushWaiters.get(msg.id as number);
+      this.flushWaiters.delete(msg.id as number);
+      r?.();
+      return;
     }
-    if (type === "dialogRefresh") {this.events.onDialogRefresh(msg.title as string, msg.text as string, msg.keyType as number); return;}
-    if (type === "dialogClose") {this.events.onDialogClose(); return;}
-    if (type === "exit") {this.events.onExit(); return;}
-    if (type === "fatal") {this.events.onFatal((msg.code as string) || "VMRP_EXECUTION_FAILED");}
+    this.dispatchEvent(type, msg);
+  }
+
+  private dispatchEvent(type: string, msg: Record<string, unknown>): void {
+    const handlers: Readonly<Record<string, () => void>> = {
+      frame: () => this.events.onFrame(msg.width as number, msg.height as number, new Uint8Array(msg.pixels as ArrayBuffer)),
+      saves: () => this.events.onSaves(msg.files as SaveFile[]),
+      soundPlay: () => this.events.onSoundPlay(msg.soundType as number, new Uint8Array(msg.data as ArrayBuffer), Boolean(msg.loop)),
+      soundStop: () => this.events.onSoundStop(msg.soundType as number),
+      dialogOpen: () => this.events.onDialogOpen(msg.title as string, msg.text as string, msg.keyType as number, Boolean(msg.editable), msg.maxSize as number),
+      dialogRefresh: () => this.events.onDialogRefresh(msg.title as string, msg.text as string, msg.keyType as number),
+      dialogClose: () => this.events.onDialogClose(),
+      menuCreate: () => this.events.onMenuCreate(msg.handle as number, msg.title as string, msg.count as number),
+      menuSetItem: () => this.events.onMenuSetItem(msg.handle as number, msg.text as string, msg.index as number),
+      menuShow: () => this.events.onMenuShow(msg.handle as number),
+      menuRelease: () => this.events.onMenuRelease(msg.handle as number),
+      menuRefresh: () => this.events.onMenuRefresh(msg.handle as number),
+      exit: () => this.events.onExit(),
+      fatal: () => this.events.onFatal((msg.code as string) || "VMRP_EXECUTION_FAILED"),
+    };
+    handlers[type]?.();
   }
 }

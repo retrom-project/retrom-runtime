@@ -38,6 +38,11 @@ export type VmrpHostCallbacks = {
   textRefresh(handle: number, titlePtr: number, textPtr: number): number;
   editCreate(titlePtr: number, textPtr: number, editType: number, maxSize: number): number;
   editRelease(handle: number): number;
+  menuCreate(titlePtr: number, count: number): number;
+  menuSetItem(handle: number, textPtr: number, index: number): number;
+  menuShow(handle: number): number;
+  menuRelease(handle: number): number;
+  menuRefresh(handle: number): number;
 };
 
 export type VmrpCore = {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/FBNeo",
-  "tag": "retrom-core-g6e7b7ea6c61a-r1",
-  "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+  "tag": "retrom-core-g6e7b7ea6c61a-r2",
+  "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
   "adapterAbi": "emulatorjs-content-result-v1",
   "files": [
     {
@@ -17,13 +17,13 @@
     },
     {
       "filename": "fbneo-content-pair.json",
-      "sha256": "6ec331af711fa37baa78edf9143da0f6bdebb4bc954744383f68bf6d49adb448",
+      "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028",
       "sizeBytes": 732
     },
     {
       "filename": "fbneo-wasm.data",
-      "sha256": "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8",
-      "sizeBytes": 9222008
+      "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9",
+      "sizeBytes": 9222797
     },
     {
       "filename": "fbneo.json",

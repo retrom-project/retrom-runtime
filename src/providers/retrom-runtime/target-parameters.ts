@@ -372,7 +372,7 @@ export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): i
 function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core.js").MameParameters, {arcade: true}> {
   const machine = envelope.targetOptions.machine;
   if (typeof machine !== "string" || !/^[a-z0-9_]{1,32}$/u.test(machine)) {invalidRequest();}
-  const game = resource(envelope, "game", "ROM_BLOB");
+  const game = resource(envelope, "game", "SEEKABLE_BLOB");
   const parents = optionalResource(envelope, "parent", "EXTERNAL_FILE_SET");
   const external = optionalResource(envelope, "external", "EXTERNAL_FILE_SET");
   const media = optionalResource(envelope, "media", "EXTERNAL_FILE_SET");

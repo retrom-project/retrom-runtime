@@ -24,7 +24,7 @@ it("uses disk identity rather than a source filename and delivers the DAT path",
 });
 it("keeps ordinary ROM-only games independent of disk evidence", () => {
   expect(prepareRuntime({...request, arcadeCatalog: {sample: {...request.arcadeCatalog.sample, disks: []}}}).resources)
-    .toEqual([{role: "game", kind: "ROM_BLOB", ordinal: 0, files: [zip.logicalKey], entryFile: zip.logicalKey}]);
+    .toEqual([{role: "game", kind: "SEEKABLE_BLOB", ordinal: 0, files: [zip.logicalKey], entryFile: zip.logicalKey}]);
 });
 it("inherits clone disks under the selected set and reports each required disk independently", () => {
   const disk = request.arcadeCatalog.sample.disks[0];

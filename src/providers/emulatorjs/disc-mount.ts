@@ -38,13 +38,17 @@ export async function mountNeoCDRange(runtimeWindow: EjsWindow, disc: {url: stri
 }
 
 export async function mountSeekableContentRange(runtimeWindow: EjsWindow, disc: {url: string; sha256: string; sizeBytes: number},
-  signal: AbortSignal, fail: (error: Error) => void, session: AdapterContentSession): Promise<ReturnType<typeof createNeoCDRange>> {
+  signal: AbortSignal, fail: (error: Error) => void, session: AdapterContentSession, prewarmEnds = true): Promise<ReturnType<typeof createNeoCDRange>> {
   const policy = session.inputPolicy("game");
   const reader = await session.open(fileContentSource(disc, policy), policy, signal);
-  const range = new NeoCDRange(disc, reader, fail, contentFileName(disc.url));
-  // The emulator may inspect both ends of a disc before its first frame.
-  try {await Promise.all([range.read(0, 1), range.read(disc.sizeBytes - 1, 1)]);}
-  catch (error) {await range.dispose(); throw error;}
+  let range: NeoCDRange;
+  try {range = new NeoCDRange(disc, reader, fail, contentFileName(disc.url));}
+  catch (error) {await reader.close(); throw error;}
+  // Disc cores may inspect both ends before Asyncify startup; arcade ZIP cores probe on demand.
+  if (prewarmEnds) {
+    try {await Promise.all([range.read(0, 1), range.read(disc.sizeBytes - 1, 1)]);}
+    catch (error) {await range.dispose(); throw error;}
+  }
   const FileConstructor = (runtimeWindow as Window & typeof globalThis).File;
   runtimeWindow.EJS_gameUrl = new FileConstructor(["RETROM_CONTENT_IO_FILE_V1"], range.filename);
   return range;
@@ -136,7 +140,10 @@ export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: L
   if (!seekable) {return {range: null, cleanup: null};}
   const game = resource(envelope, "game", "SEEKABLE_BLOB");
   if (core === "neocd") {return {range: await mountNeoCDRange(runtimeWindow, game, signal, fail, requireContentSession(session)), cleanup: null};}
-  if (core !== "flycast") {return {range: await mountSeekableContentRange(runtimeWindow, game, signal, fail, requireContentSession(session)), cleanup: null};}
+  if (core !== "flycast") {
+    return {range: await mountSeekableContentRange(runtimeWindow, game, signal, fail, requireContentSession(session),
+      !["fbneo", "supermodel"].includes(core)), cleanup: null};
+  }
   const cleanup = installFlycastCompatibility(runtimeWindow);
   try {
     return {range: await mountFlycastRange(runtimeWindow, game, envelope.runtime.targetId,

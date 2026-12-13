@@ -1,5 +1,8 @@
 import {describe, expect, it} from "vitest";
 
+import {BLOCK_BYTES} from "../../content-io/source.js";
+import {contentLimits} from "../../content-io/limits.js";
+import {arcadeZipFetchPolicy} from "../../provider/content-policies.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
 import {validateProviderManifest} from "../../provider/contract.js";
 import {emulatorJsProviderDefinition} from "./catalog.js";
@@ -125,6 +128,33 @@ describe("EmulatorJS Provider declarations", () => {
   it.each(["azahar", "fbneo", "fbalpha"])("requires a native content receipt for %s", (id) => {
     const target = emulatorJsProviderDefinition.targets.find(target => target.id === id);
     expect(target?.implementation.contentAcceptance).toBe("CORE_RESULT_V1");
+  });
+
+  it.each(["fbneo", "supermodel"])("declares %s with seekable Range ZIP inputs and shared adaptive arcade fetchPolicy", (id) => {
+    const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === id)!;
+    const manifest = projectProviderManifest(emulatorJsProviderDefinition).targets.find(entry => entry.id === id)!;
+    expect(target.inputs.find(input => input.role === "game")?.kind).toBe("SEEKABLE_BLOB");
+    for (const role of ["game", "parent", "external"] as const) {
+      expect(target.contentIO[role]).toEqual({
+        mode: "RANGE", bridge: "ASYNC", result: "READER", maxFileBytes: contentLimits.signedDisc,
+        workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT",
+      });
+    }
+    expect(target.fetchPolicy).toEqual(arcadeZipFetchPolicy);
+    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+    expect(manifest.capabilities.contentLoading).toBe("ON_DEMAND_AND_PRELOAD");
+    expect(JSON.stringify(manifest)).not.toContain("fetchPolicy");
+  });
+
+  it("keeps non-migrated EmulatorJS arcade cores on eager ROM_BLOB loading without arcade fetchPolicy", () => {
+    for (const id of ["fbalpha", "mame2003", "mame2003-plus"]) {
+      const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === id)!;
+      expect(target.inputs.find(input => input.role === "game")?.kind).toBe("ROM_BLOB");
+      expect(target.contentIO.game).toMatchObject({mode: "EAGER", result: "BYTES"});
+      expect(target.contentIO.parent).toMatchObject({mode: "EAGER", result: "BLOB"});
+      expect(target.contentIO.external).toMatchObject({mode: "EAGER", result: "BLOB"});
+      expect(target.fetchPolicy).toBeUndefined();
+    }
   });
 
   it("declares the core compatibility report that EmulatorJS loads at runtime", () => {

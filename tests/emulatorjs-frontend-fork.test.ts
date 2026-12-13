@@ -27,11 +27,11 @@ it.each([
   expect(target?.implementation.coreSha256.startsWith(prefix)).toBe(true);
 });
 
-it("pins the verified Supermodel pedal fix with the existing state ABI", () => {
+it("pins the verified Supermodel release with the existing state ABI", () => {
   const target = emulatorJsProviderDefinition.targets.find(target => target.implementation.runtimeCore === "supermodel");
   const fork = emulatorJsSourceCatalog.forks.find(fork => fork.runtimeCore === "supermodel");
-  expect(target?.implementation.coreSha256).toBe("72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4");
-  expect(fork?.tag).toBe("retrom-core-g84bc106b45b2-r2");
+  expect(target?.implementation.coreSha256).toBe("5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9");
+  expect(fork?.tag).toBe("retrom-core-g84bc106b45b2-r3");
   expect(fork?.adapterAbi).toBe("emulatorjs-state-v1");
   expect(fork?.assets.find(asset => asset.filename === "supermodel-wasm.data")?.sha256).toBe(target?.implementation.coreSha256);
 });

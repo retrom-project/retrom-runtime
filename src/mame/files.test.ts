@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {zipSync} from "fflate";
-import {mountFiles} from "./files.js";
+import {mountFiles, planArcadeContent} from "./files.js";
 import {eagerPolicy} from "../provider/content-policies.js";
 import {materializeFileBytes} from "../provider/content-inputs.js";
 vi.mock("../provider/content-inputs.js", async original => ({...await original<typeof import("../provider/content-inputs.js")>(),
@@ -11,26 +11,42 @@ const config = {machine: "apple2p" as const, game: source, runtimeBaseUrl: "/pro
 const content = {assetIndex: {}, contentSession: {inputPolicy: () => eagerPolicy(143360),
   open: async () => {throw new Error("unused");}, materialize: async () => {throw new Error("unused");}, closeFile: async () => {}}};
 function fixture() {return {FS: {mkdirTree: vi.fn(), writeFile: vi.fn(), chmod: vi.fn(), ignorePermissions: true}};}
-it("mounts original parent ZIPs independently even when ROM member names conflict", async () => {
-  const base = zipSync({"shared.bin": Uint8Array.of(1, 2, 3)}), grand = zipSync({"shared.bin": Uint8Array.of(3, 2, 1)});
-  vi.mocked(materializeFileBytes).mockResolvedValueOnce(new Uint8Array(40)).mockResolvedValueOnce(base).mockResolvedValueOnce(grand);
-  const core = fixture(), parent = (name: string, bytes: Uint8Array) => ({...source, url: `/${name}`,
-    logicalName: `stored/${name}`, virtualPath: name, sizeBytes: bytes.length});
-  await mountFiles(core, {arcade: true, machine: "clone", game: {...source, sizeBytes: 40},
-    parents: [parent("base.zip", base), parent("grand.zip", grand)], deviceBios: [], runtimeBaseUrl: "/provider/"}, content);
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/roms/base.zip", base);
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/roms/grand.zip", grand);
+it("plans independent Range-backed game, parent, device BIOS and CHD mounts without materializing bytes", () => {
+  const parent = (name: string, sha: string, sizeBytes: number) => ({url: `/${name}`, sha256: sha, sizeBytes,
+    logicalName: `stored/${name}`, virtualPath: name});
+  const plan = planArcadeContent({
+    arcade: true, machine: "clone",
+    game: {...source, sizeBytes: 256 * 1024 * 1024},
+    parents: [parent("base.zip", "1".repeat(64), 300 * 1024 * 1024), parent("grand.zip", "2".repeat(64), 512 * 1024 * 1024)],
+    deviceBios: [{url: "/bios", sha256: "3".repeat(64), sizeBytes: 200 * 1024 * 1024, logicalName: "segabill.zip", virtualPath: "content/roms/segabill.zip"}],
+    media: [{url: "/disk", sha256: "4".repeat(64), sizeBytes: 4 * 1024 ** 3, logicalName: "disk.chd", virtualPath: "clone/disk.chd"}],
+    runtimeBaseUrl: "/provider/",
+  });
+  expect(materializeFileBytes).not.toHaveBeenCalled();
+  expect(plan.rangeFiles.map(({path, role, purpose, source: s}) => ({path, role, purpose, sizeBytes: s.sizeBytes}))).toEqual([
+    {path: "clone.zip", role: "game", purpose: "GAME", sizeBytes: 256 * 1024 * 1024},
+    {path: "base.zip", role: "parent", purpose: "GAME", sizeBytes: 300 * 1024 * 1024},
+    {path: "grand.zip", role: "parent", purpose: "GAME", sizeBytes: 512 * 1024 * 1024},
+    {path: "segabill.zip", role: "external", purpose: "FIRMWARE", sizeBytes: 200 * 1024 * 1024},
+    {path: "clone/disk.chd", role: "media", purpose: "GAME", sizeBytes: 4 * 1024 ** 3},
+  ]);
+  expect(plan.files).toEqual([{
+    path: "/content/boot.cmd",
+    bytes: new TextEncoder().encode("clone -rompath /content/roms -skip_gameinfo -nothrottle -diff_directory /content/session/diff -nvram_directory /content/session/nvram"),
+  }]);
 });
-it.each([["renegade", "m68705p5"], ["vf2", "segabill"]])("mounts %s device ZIPs in the ROM search directory and rejects collisions", async (machine, firmware) => {
-  const core = fixture(), device = {...source, logicalName: `${firmware}.zip`, virtualPath: `content/roms/${firmware}.zip`, sizeBytes: 200};
+it.each([["renegade", "m68705p5"], ["vf2", "segabill"]])("plans %s device ZIPs in the ROM search directory and rejects collisions", (machine, firmware) => {
+  const device = {...source, logicalName: `${firmware}.zip`, virtualPath: `content/roms/${firmware}.zip`, sizeBytes: 200};
   const arcade = {arcade: true as const, machine, game: source, parents: [],
     deviceBios: [device], runtimeBaseUrl: "/provider/"};
-  await mountFiles(core, arcade, content);
-  expect(core.FS.writeFile).toHaveBeenCalledWith(`/content/roms/${firmware}.zip`, expect.any(Uint8Array));
+  const plan = planArcadeContent(arcade);
+  expect(plan.rangeFiles.map(file => file.path)).toEqual([`${machine}.zip`, `${firmware}.zip`]);
+  expect(plan.files).toEqual([{path: "/content/boot.cmd",
+    bytes: new TextEncoder().encode(`${machine} -rompath /content/roms -skip_gameinfo -nothrottle`)}]);
   for (const bad of [{...device, virtualPath: "../escape"}, {...device, logicalName: `${machine}.zip`, virtualPath: `content/roms/${machine}.zip`}]) {
-    await expect(mountFiles(fixture(), {...arcade, deviceBios: [bad]}, content)).rejects.toThrow("MAME_CONTENT_INVALID");
+    expect(() => planArcadeContent({...arcade, deviceBios: [bad]})).toThrow("MAME_CONTENT_INVALID");
   }
-  await expect(mountFiles(fixture(), {...arcade, deviceBios: [device, device]}, content)).rejects.toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...arcade, deviceBios: [device, device]})).toThrow("MAME_CONTENT_INVALID");
 });
 afterEach(() => {vi.unstubAllGlobals(); vi.mocked(materializeFileBytes).mockReset();
   vi.mocked(materializeFileBytes).mockImplementation(async (_session, file) => new Uint8Array(file.sizeBytes));});
@@ -101,28 +117,14 @@ it("rejects malformed cartridge ZIPs and oversized expanded media", async () => 
       .rejects.toThrow("MAME_CONTENT_INVALID");
   }
 });
-it("mounts a MAME arcade machine with the selected game, parent and BIOS archives", async () => {
-  const parent = zipSync({"rom.bin": new Uint8Array(40)}), bios = zipSync({"bios.bin": new Uint8Array(20)});
-  vi.mocked(materializeFileBytes).mockResolvedValueOnce(new Uint8Array(40)).mockResolvedValueOnce(parent).mockResolvedValueOnce(bios);
-  const fetch = vi.fn(() => {throw new Error("BIOS bypassed Content I/O");});
-  vi.stubGlobal("fetch", fetch);
-  const core = fixture(), arcade = {arcade: true as const, machine: "mspacman", game: {...source, sizeBytes: 40},
-    parents: [{...source, url: "/parent", logicalName: "puckman.zip", virtualPath: "puckman.zip"}],
-    deviceBios: [{...source, url: "/bios", logicalName: "namco51.zip", virtualPath: "content/roms/namco51.zip"}], runtimeBaseUrl: "/provider/"};
-  await mountFiles(core, arcade, content);
-  expect(fetch).not.toHaveBeenCalled();
-  expect(materializeFileBytes).toHaveBeenCalledWith(content.contentSession, arcade.deviceBios[0], expect.any(Object), "FIRMWARE", undefined);
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/roms/mspacman.zip", expect.any(Uint8Array));
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/roms/puckman.zip", expect.any(Uint8Array));
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/roms/namco51.zip", expect.any(Uint8Array));
-  expect(core.FS.writeFile).toHaveBeenCalledWith("/content/boot.cmd",
-    new TextEncoder().encode("mspacman -rompath /content/roms -skip_gameinfo -nothrottle"));
-});
-it("rejects archive names that could escape the MAME ROM directory", async () => {
-  const parent = zipSync({"../escape.zip": new Uint8Array(40)});
-  vi.mocked(materializeFileBytes).mockResolvedValueOnce(new Uint8Array(40)).mockResolvedValueOnce(parent);
-  const core = fixture();
-  await expect(mountFiles(core, {arcade: true, machine: "mspacman", game: {...source, sizeBytes: 40},
-    parents: [{...source, url: "/parent", logicalName: "escape.zip", virtualPath: "../escape.zip"}], deviceBios: [], runtimeBaseUrl: "/provider/"}, content)).rejects.toThrow("MAME_CONTENT_INVALID");
-  expect(core.FS.writeFile).not.toHaveBeenCalled();
+it("rejects archive names, media paths, counts and digests that are invalid for MAME arcade", () => {
+  const base = {arcade: true as const, machine: "mspacman", game: {...source, sizeBytes: 40},
+    parents: [], deviceBios: [], runtimeBaseUrl: "/provider/"};
+  expect(() => planArcadeContent({...base, parents: [{...source, url: "/parent", logicalName: "escape.zip", virtualPath: "../escape.zip"}]})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, media: [{...source, url: "/disk", logicalName: "bad.chd", virtualPath: "../bad.chd"}]})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, game: {...source, sizeBytes: 21}})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, game: {...source, sha256: "bad"}})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, parents: Array.from({length: 33}, (_, i) => ({...source, logicalName: `p${i}.zip`, virtualPath: `p${i}.zip`}))})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, deviceBios: Array.from({length: 65}, (_, i) => ({...source, logicalName: `b${i}.zip`, virtualPath: `content/roms/b${i}.zip`}))})).toThrow("MAME_CONTENT_INVALID");
+  expect(() => planArcadeContent({...base, media: Array.from({length: 32}, (_, i) => ({...source, logicalName: `d${i}.chd`, virtualPath: `mspacman/d${i}.chd`}))})).toThrow("MAME_CONTENT_INVALID");
 });

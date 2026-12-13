@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "0b60b172c6792a2ab873bfd67aa5d6ce6a9de6e52b7f47075f8db6216f15e8f0",
-    "emulatorJsSourceCatalogSha256": "aa601b8278e2fabbc96f199a02d9e8e861903d9dfe6c37bf5681408910e29dd4"
+    "emulatorJsSourceCatalogSha256": "f9fe471c09802a546d4a70d28bda1b9943083b7a8e1ccb9a4b57a24cb91c50ca"
   },
   "artifacts": [
     {
@@ -903,12 +903,12 @@
       "sha256": "20f08be61be895f235312adc107812f53da12ff6b9832bec70f4021a7084299c"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-arcade-dat-e0edd70f1459",
+      "id": "emulatorjs-fbneo-fbneo-arcade-dat-31e97929545c",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r1",
-        "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+        "tag": "retrom-core-g6e7b7ea6c61a-r2",
+        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
         "asset": "fbneo-arcade.dat"
       },
       "format": "raw",
@@ -916,25 +916,25 @@
       "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-content-pair-json-43fbec124158",
+      "id": "emulatorjs-fbneo-fbneo-content-pair-json-8a6cac9a6b42",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r1",
-        "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+        "tag": "retrom-core-g6e7b7ea6c61a-r2",
+        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
         "asset": "fbneo-content-pair.json"
       },
       "format": "raw",
       "sizeBytes": 732,
-      "sha256": "6ec331af711fa37baa78edf9143da0f6bdebb4bc954744383f68bf6d49adb448"
+      "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-json-1535312ac573",
+      "id": "emulatorjs-fbneo-fbneo-json-6ee3eac57770",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r1",
-        "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+        "tag": "retrom-core-g6e7b7ea6c61a-r2",
+        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
         "asset": "fbneo.json"
       },
       "format": "raw",
@@ -942,25 +942,25 @@
       "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-wasm-data-46da30e62542",
+      "id": "emulatorjs-fbneo-fbneo-wasm-data-7fa71498d88f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r1",
-        "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+        "tag": "retrom-core-g6e7b7ea6c61a-r2",
+        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
         "asset": "fbneo-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 9222008,
-      "sha256": "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8"
+      "sizeBytes": 9222797,
+      "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9"
     },
     {
-      "id": "emulatorjs-fbneo-license-ce65f77a2456",
+      "id": "emulatorjs-fbneo-license-1f0b0901eeab",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r1",
-        "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+        "tag": "retrom-core-g6e7b7ea6c61a-r2",
+        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -1540,12 +1540,12 @@
       "sha256": "1e4f1bbc1e0c0d2682fd527047c9e70e3da95711f03974080ef95b4e627a1a4c"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-license-a94303348c6f",
+      "id": "emulatorjs-libretro-supermodel-license-3dc3b919605b",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r2",
-        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+        "tag": "retrom-core-g84bc106b45b2-r3",
+        "commit": "9e89df56a02b466e199e1a0fdbb64c1558ba43d7",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -1553,43 +1553,43 @@
       "sha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-3632c2fd9bec",
+      "id": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-23794ef6e637",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r2",
-        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+        "tag": "retrom-core-g84bc106b45b2-r3",
+        "commit": "9e89df56a02b466e199e1a0fdbb64c1558ba43d7",
         "asset": "rpg-runtime-release.json"
       },
       "format": "raw",
       "sizeBytes": 803,
-      "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810"
+      "sha256": "c23423c72e948e85eb339a563df300064ac7b0ec6cf5868d8b8e6a0081991842"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-source-tar-gz-1d4aca558fd3",
+      "id": "emulatorjs-libretro-supermodel-source-tar-gz-7d3e05057804",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r2",
-        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+        "tag": "retrom-core-g84bc106b45b2-r3",
+        "commit": "9e89df56a02b466e199e1a0fdbb64c1558ba43d7",
         "asset": "source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 3146157,
-      "sha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6"
+      "sizeBytes": 3151505,
+      "sha256": "d50938b1c5dfc2a2e1478f30211bb7cad3fc0c88cf18554fc9336e82f630ad62"
     },
     {
-      "id": "emulatorjs-libretro-supermodel-supermodel-wasm-data-fda1394e6b8e",
+      "id": "emulatorjs-libretro-supermodel-supermodel-wasm-data-6e20b2332182",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Libretro-Supermodel",
-        "tag": "retrom-core-g84bc106b45b2-r2",
-        "commit": "cae766ca8607ca6b6ac7223f4d054283bbdb500c",
+        "tag": "retrom-core-g84bc106b45b2-r3",
+        "commit": "9e89df56a02b466e199e1a0fdbb64c1558ba43d7",
         "asset": "supermodel-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 1365909,
-      "sha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4"
+      "sizeBytes": 1365425,
+      "sha256": "5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9"
     },
     {
       "id": "emulatorjs-libretro-uae-copying-e830d540755b",
@@ -5378,23 +5378,23 @@
           "sizeBytes": 11605505,
           "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-fbneo-fbneo-arcade-dat-e0edd70f1459",
+          "artifactId": "emulatorjs-fbneo-fbneo-arcade-dat-31e97929545c",
           "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/fbneo-content-pair.json",
           "sizeBytes": 732,
-          "sha256": "6ec331af711fa37baa78edf9143da0f6bdebb4bc954744383f68bf6d49adb448",
+          "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-fbneo-content-pair-json-43fbec124158",
+          "artifactId": "emulatorjs-fbneo-fbneo-content-pair-json-8a6cac9a6b42",
           "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/fbneo-wasm.data",
-          "sizeBytes": 9222008,
-          "sha256": "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8",
+          "sizeBytes": 9222797,
+          "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-fbneo-fbneo-wasm-data-46da30e62542",
+          "artifactId": "emulatorjs-fbneo-fbneo-wasm-data-7fa71498d88f",
           "member": null
         },
         {
@@ -5842,7 +5842,7 @@
           "sizeBytes": 117,
           "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-fbneo-json-1535312ac573",
+          "artifactId": "emulatorjs-fbneo-fbneo-json-6ee3eac57770",
           "member": null
         },
         {
@@ -6184,9 +6184,9 @@
         {
           "path": "assets/4.2.3/data/cores/reports/supermodel.json",
           "sizeBytes": 803,
-          "sha256": "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810",
+          "sha256": "c23423c72e948e85eb339a563df300064ac7b0ec6cf5868d8b8e6a0081991842",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-3632c2fd9bec",
+          "artifactId": "emulatorjs-libretro-supermodel-rpg-runtime-release-json-23794ef6e637",
           "member": null
         },
         {
@@ -6319,10 +6319,10 @@
         },
         {
           "path": "assets/4.2.3/data/cores/supermodel-wasm.data",
-          "sizeBytes": 1365909,
-          "sha256": "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4",
+          "sizeBytes": 1365425,
+          "sha256": "5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-supermodel-supermodel-wasm-data-fda1394e6b8e",
+          "artifactId": "emulatorjs-libretro-supermodel-supermodel-wasm-data-6e20b2332182",
           "member": null
         },
         {
@@ -7738,7 +7738,7 @@
           "sizeBytes": 46417,
           "sha256": "85fef85fe2c4b8c14ef25ba7e2f251580dcfa01f8be09cd9781b378cf2cd5af7",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-license-ce65f77a2456",
+          "artifactId": "emulatorjs-fbneo-license-1f0b0901eeab",
           "member": null
         },
         {
@@ -8010,15 +8010,15 @@
           "sizeBytes": 72093,
           "sha256": "315d765e4a4041d07b51ed3b2760fc1a3b3c9fd6fc9782b403005e2f0c5206c7",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-supermodel-license-a94303348c6f",
+          "artifactId": "emulatorjs-libretro-supermodel-license-3dc3b919605b",
           "member": null
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/supermodel/source.tar.gz",
-          "sizeBytes": 3146157,
-          "sha256": "be8aa6366077bc088d462883db24bf8d7d13012d3f8a423937956e895a5c7be6",
+          "sizeBytes": 3151505,
+          "sha256": "d50938b1c5dfc2a2e1478f30211bb7cad3fc0c88cf18554fc9336e82f630ad62",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-supermodel-source-tar-gz-1d4aca558fd3",
+          "artifactId": "emulatorjs-libretro-supermodel-source-tar-gz-7d3e05057804",
           "member": null
         },
         {

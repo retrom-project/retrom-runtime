@@ -1,8 +1,7 @@
 import {emulatorContentRequirements, emulatorArcadeDAT, emulatorRequirementAssets, emulatorROMSetSelection} from "./content-requirements.js";
-import {eagerPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, eagerPolicy, emulatorContentPolicies} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {providerVersion} from "../../provider/version.js";
-import {emulatorContentPolicies} from "../../provider/content-policies.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
 import {
   defineAdapter, defineProvider, defineTarget, type TargetInputDeclaration, type TargetOptionsSchema,
@@ -127,7 +126,7 @@ const cores: readonly CoreSource[] = [
   core("hatarib", "4.2.3", "hatarib-wasm.data", 2530718, "0ceb17f4b4748585e0456fbde3ad23fc91ea5d4bad87e1e8876c5790b72c1e0d", "e07426660c57958568b18addc75034e38bd28cae739148bc7efbcbaf574022ad", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-gcceb40a9c054-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("sameduck", "4.2.3", "sameduck-wasm.data", 859071, "a4e3bc0064e2947119317ce074e4c7b4585e418312e1756705861794e3fc4542", "6c4497a706a8f0d04cdcfbb1d786cded4e9d1d66e21a5664c715f8468fa1771f", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g5619abdb01ce-r1"}),
   core("potator", "4.2.3", "potator-wasm.data", 847829, "30e9c3b6eabe768ae2df0c272463de183bf000f668d1cb3e8c4d207dd3eaa485", "94e8b577640ebb7e86f28682c0f564ce38639b852de68fd35ff2dc8798d4be2e", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g227c5f6f3ce7-r1"}),
-  core("supermodel", "4.2.3", "supermodel-wasm.data", 1365909, "72583938927f7fe8afa6702ad5a17a2136bec53f06e1ebca9976045872306fc4", "9fb66a126864f94c775d3250bf7720b94d4c2c9afac54d01efbb944107c54810", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g84bc106b45b2-r2", defaultOptions: {supermodel_emulation_threading: "single", supermodel_resolution: "half", webgl2Enabled: "enabled"}}),
+  core("supermodel", "4.2.3", "supermodel-wasm.data", 1365425, "5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9", "c23423c72e948e85eb339a563df300064ac7b0ec6cf5868d8b8e6a0081991842", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g84bc106b45b2-r3", defaultOptions: {supermodel_emulation_threading: "single", supermodel_resolution: "half", webgl2Enabled: "enabled"}}),
   core("theodore", "4.2.3", "theodore-wasm.data", 1374537, "82139675dfed5dc13116f3babf3938f814da2e10fcf1bdf32f410289b4e3a474", "facce19b44b59fc3882f2dc50173bfc3ff4eeb997d709b74b7c006b3110809ad", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4d469ce0f71e-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("gam4980", "4.2.3", "gam4980-wasm.data", 852549, "4b05e77e91c28a87fbf3c71880df2d06fa3dd39dacc587147c29ecaec0a9f791", "f2d8aeca9848f86afdec7cd86d06eebeae4194dd30ac725bd1a1a905bce7957c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-geeaa531b55e7-r1", defaultOptions: {gam4980_lcd_color: "grey", gam4980_lcd_ghosting: "0"}}),
   core("neocd", "4.2.3", "neocd-wasm.data", 1080566, "3702540c38faab7d3eadae748791364d61e043b16d937b5bbae05c9c0134ec0c", "ae9dddaebf459deb11ab689c69b4f964efbf560e73a51788d9095cf24f8fec7c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g3118c6901787-r1", defaultOptions: {neocd_region: "Japan", neocd_cdspeedhack: "On", neocd_loadskip: "On"}}),
@@ -151,7 +150,7 @@ const cores: readonly CoreSource[] = [
   core("fbalpha2012_cps1", "4.2.3", "fbalpha2012_cps1-wasm.data", 1031240, "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e", "8e95c25731ad4868449f5bb6f8b238c8fa6ea2352e117817b124764354465da9"),
   core("fbalpha2012_cps2", "4.2.3", "fbalpha2012_cps2-wasm.data", 982195, "b73afff3f7265900f1d5ba7b1ece3982b1931467bcb87187b53058201cb56561", "49337524b4f659313286e136114730ce5b96342b272cd71259dd984a06fa6416", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g3fb5b89d2ab7-r1"}),
   core("fbalpha", "4.2.3", "fbalpha-wasm.data", 4458494, "18ea6e0b352f757323602b856514a4955d99766c4c0a72df7eb2e457120373a4", "498ac8f941f1a46643e160fec07949e94a010c7335a1cf186f459bcfbdf71a86", {artifactFlavor: "OVERRIDE", coreBundleVersion: "0.2.97.44"}),
-  core("fbneo", "4.2.3", "fbneo-wasm.data", 9222008, "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8", "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe"),
+  core("fbneo", "4.2.3", "fbneo-wasm.data", 9222797, "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9", "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe"),
   core("fceumm", "4.2.3", "fceumm-wasm.data", 1054015, "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493", "d1a20a10b27908b6f199ed8d10f7ccf4376065b8a733492aee53b4d4a2c2f26d"),
   core("freeintv", "4.2.3", "freeintv-wasm.data", 1139022, "e5f84b6a322e5b01b077e6e60895f52555af6ddc5838bfc775f946a0d44a8d6e", "9a5045b039305fbc0ed13a679cb6534980f2b2b4e1cb321ba9d109c5cc0c9062"),
   core("fuse", "4.2.3", "fuse-wasm.data", 1218229, "791fe40dfba9ac236c5c14d629d555133c5fe3c36d1dbdc2a48ced487da51373", "0f2dee6ecd4bd57fe793239ec42bd6efa4b4b8696aae4f62a2a469cad2a22f32", {defaultOptions: {keyboardInput: "enabled"}}),
@@ -238,10 +237,9 @@ const targets = cores.map((entry) => {
     contentAcceptance: ["azahar", "fbneo", "fbalpha", "flycast"].includes(entry.id) ? "CORE_RESULT_V1" as const : "START_EVENT" as const,
     startupActions: entry.startupActions,
   },
-  inputs: ["daphne", "dosbox_pure"].includes(entry.id) ? inputs.map(input => input.role === "game" ? {...input, kind: "FILE_TREE" as const} : input) :
-    ["neocd", "genesis_plus_gx_cd", "flycast"].includes(targetId) || entry.id === "flycast"
-      ? inputs.map(input => input.role === "game" ? {...input, kind: "SEEKABLE_BLOB" as const} : input) : inputs,
+  inputs: targetInputs(entry, targetId),
   contentIO: emulatorContentPolicies(targetId),
+  ...targetFetchPolicy(targetId),
   ...(emulatorContentRequirements(targetId) ? {contentRequirements: emulatorContentRequirements(targetId)} : {}),
   ...(emulatorArcadeDAT(targetId) ? {arcadeDAT: emulatorArcadeDAT(targetId)} : {}),
   ...romSetDeclaration(targetId),
@@ -269,6 +267,20 @@ export type EmulatorImplementation = (typeof targets)[number]["implementation"];
 function romSetDeclaration(targetId: string) {
   const romSetSelection = emulatorROMSetSelection(targetId);
   return romSetSelection ? {romSetSelection} : {};
+}
+
+function targetInputs(entry: CoreSource, targetId: string) {
+  if (["daphne", "dosbox_pure"].includes(entry.id)) {
+    return inputs.map(input => input.role === "game" ? {...input, kind: "FILE_TREE" as const} : input);
+  }
+  if (["neocd", "genesis_plus_gx_cd", "flycast", "fbneo", "supermodel"].includes(targetId) || entry.id === "flycast") {
+    return inputs.map(input => input.role === "game" ? {...input, kind: "SEEKABLE_BLOB" as const} : input);
+  }
+  return inputs;
+}
+
+function targetFetchPolicy(targetId: string) {
+  return ["fbneo", "supermodel"].includes(targetId) ? {fetchPolicy: arcadeZipFetchPolicy} : {};
 }
 
 function core(

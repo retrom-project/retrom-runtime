@@ -11,3 +11,12 @@ export function requireBaseContentPairs(
   targets: readonly Pick<import("../src/provider/declarations.js").TargetDeclaration, "contentRequirements" | "arcadeDAT">[],
   files: readonly {path: string; sha256: string}[],
 ): void;
+export function pfbCoreInputOverrides(
+  files: readonly {path: string; sha256: string; sizeBytes: number}[],
+): Record<string, {sha256: string; sizeBytes: number; artifactSetSha256: string}>;
+export function applyRebuiltArcadeDATPairs<
+  Target extends {arcadeDAT?: import("../src/provider/declarations.js").TargetArcadeDAT},
+>(
+  targets: readonly Target[],
+  files: readonly {path: string; sha256: string; contents: Uint8Array}[],
+): Target[];

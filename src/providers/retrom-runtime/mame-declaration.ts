@@ -1,4 +1,4 @@
-import {eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {checkpointFormat, checkpointLimit} from "../../mame/state.js";
@@ -42,13 +42,13 @@ export const mamePV1000Target = defineTarget({...mameAppleTarget, id: "mame-pv10
   inputs: [{role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false}],
   ...mameAssets(["vintage"]),
 });
+const mameArcadeRange = rangePolicy("SYNC_WORKER", contentLimits.indexedFile);
 export const mameArcadeTarget = defineTarget({...mameAppleTarget, id: "mame-arcade", displayName: "MAME Current Arcade",
   requiresThreads: true,
   romSetSelection: {datSHA256: arcadeProvenance.find(source => source.coreId === "mame_arcade")!.sha256, driver: "MACHINE_OPTION"},
-  contentIO: {game: eagerPolicy(128 * 1024 * 1024),
-    external: eagerPolicy(128 * 1024 * 1024),
-    parent: eagerPolicy(128 * 1024 * 1024), media: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
-  inputs: [{role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},
+  contentIO: {game: mameArcadeRange, external: mameArcadeRange, parent: mameArcadeRange, media: mameArcadeRange},
+  fetchPolicy: arcadeZipFetchPolicy,
+  inputs: [{role: "game", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: false},
     {role: "parent", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: true},
     {role: "media", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: true},
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: true}],

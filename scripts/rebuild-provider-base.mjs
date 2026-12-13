@@ -11,7 +11,8 @@ import {buildContentAssets} from "./content-io/build-assets.mjs";
 import {sourceTreeSha256} from "./provider-release.mjs";
 import {execFileSync} from "node:child_process";
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
-import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
+import {additionalPFBProviderCoreAssets, applyRebuiltArcadeDATPairs, pfbCoreInputOverrides, readPFBProviderCoreFiles} from "./pfb-provider-cores.mjs";
+import {selectedPFBProviderDevInput} from "./pfb-provider-dev.mjs";
 import {buildRuntimeHostTool} from "./runtime-host-tool.mjs";
 import {writeRebuiltRuntimeInputs} from "./runtime-inputs.mjs";
 import {assertONSCheckpointCore} from "./ons-core-abi.mjs";
@@ -26,6 +27,7 @@ const active = JSON.parse(await readFile(join(sourceRoot, "active.json"), "utf8"
 const sources = JSON.parse(await readFile(join(root, "provider-sources.json"), "utf8"));
 const generatedRoot = join(outputRoot, "generated");
 const generated = await buildContentAssets(generatedRoot);
+const coreInputProvider = coreInputRoot ? (await selectedPFBProviderDevInput(coreInputRoot)).providerId : null;
 const providers = [];
 const pairedProviders = [];
 const installationProofs = [];
@@ -63,7 +65,8 @@ for (const definition of runtimeProviders) {
   }
   const coreInputs = [];
   const coreLicenses = new Map();
-  if (coreInputRoot && definition.providerId === "retrom-runtime") {
+  let pfbCoreInputs = {};
+  if (coreInputRoot && definition.providerId === coreInputProvider) {
     const selection = JSON.parse(await readFile(join(coreInputRoot, "core-inputs.json"), "utf8"));
     const originalIds = new Set(original.targets.map(target => target.id));
     const targetIds = new Set(manifest.targets.map(target => target.id));
@@ -75,17 +78,22 @@ for (const definition of runtimeProviders) {
     }));
     const coreFiles = await readPFBProviderCoreFiles(coreInputRoot, definition.providerId, join(outputRoot, "core-staging"), index, candidateAssets);
     const corePaths = new Set();
+    const overriddenFiles = [];
     for (const file of coreFiles) {
       if (corePaths.has(file.path)) {throw new Error("RUNTIME_CORE_ASSET_DUPLICATE");}
       corePaths.add(file.path);
       const source = join(outputRoot, "core-overrides", file.path);
       await mkdir(dirname(source), {recursive: true}); await writeFile(source, file.contents);
+      const sha256 = await fileHash(source);
+      overriddenFiles.push({path: file.path, sha256, sizeBytes: file.contents.length, contents: file.contents});
       if (file.path.startsWith("licenses/")) {coreLicenses.set(file.path, source);}
       else {
         if (!declared.has(file.path)) {throw new Error("RUNTIME_CORE_ASSET_UNDECLARED");}
-        assets.set(file.path, source); index[file.path] = {sha256: await fileHash(source), sizeBytes: file.contents.length};
+        assets.set(file.path, source); index[file.path] = {sha256, sizeBytes: file.contents.length};
       }
     }
+    pfbCoreInputs = pfbCoreInputOverrides(overriddenFiles);
+    manifest.targets = applyRebuiltArcadeDATPairs(manifest.targets, overriddenFiles);
     for (const {id, descriptorPath, descriptorSha256} of pendingInputs) {
       const bytes = await readFile(descriptorPath);
       if (createHash("sha256").update(bytes).digest("hex") !== descriptorSha256) {throw new Error("RUNTIME_CORE_CANDIDATE_CHANGED");}
@@ -106,7 +114,7 @@ for (const definition of runtimeProviders) {
   const temporary = join(outputRoot, `${definition.providerId}-input`);
   await mkdir(temporary);
   const client = join(temporary, "client.mjs");
-  await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex: index,
+  await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex: index, pfbCoreInputs,
     entryPoint: join(root, "src/providers", definition.providerId, "module.ts"), outfile: client});
   const identityPath = join(temporary, "runtime-fingerprints.json");
   await writeFile(identityPath, JSON.stringify({schemaVersion: 1, providerId: definition.providerId, targets: fingerprints}));

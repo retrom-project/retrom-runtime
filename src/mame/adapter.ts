@@ -13,7 +13,8 @@ import {mountMameWorker} from "./worker-adapter.js";
 import {mameTouchGamepad} from "./touch-gamepad.js";
 export async function mountMame(config: MameParameters, target: HTMLElement, win: Window,
   restorePayload: Uint8Array | null, content: AdapterContentOptions, loader?: ModuleLoader): Promise<MountedRuntimeAdapter> {
-  if (config.arcade && config.media?.length) {return mountMameWorker(config, target, win, restorePayload, content);}
+  if (config.arcade) {return mountMameWorker(config, target, win, restorePayload, content);}
+  const machine = config.machine;
   const {core, build, diagnostics} = await loadCore(config, content, loader);
   let identity: string;
   try {
@@ -41,8 +42,8 @@ export async function mountMame(config: MameParameters, target: HTMLElement, win
     const rate = core._retrom_mame_sample_rate(), fps = core._retrom_mame_fps(), aspect = core._retrom_mame_aspect_ratio();
     if (!Number.isFinite(aspect) || aspect <= 0 || aspect > 10) {throw new Error("MAME_AV_INVALID");}
     if (!Number.isFinite(fps) || fps < 20 || fps > 120 || !Number.isFinite(rate) || rate < 8000 || rate > 96000) {throw new Error("MAME_AV_INVALID");}
-    const label = config.arcade === true ? `MAME Arcade (${config.machine})` : profiles[config.machine].label;
-    const {canvas, draw} = createVideo(win, core, label), keyboard = installInput(win, core, config.machine, config.arcade === true), audio = new MameAudio(rate, win);
+    const label = profiles[machine].label;
+    const {canvas, draw} = createVideo(win, core, label), keyboard = installInput(win, core, machine, false), audio = new MameAudio(rate, win);
     let stopped = false, paused = false, request = 0, previous = 0, accumulator = 0, frames = 1;
     const active = () => {if (stopped) {throw new Error("MAME_RUNTIME_STOPPED");}};
     const unlock = () => {if (!stopped && !paused) {void audio.resume().catch(() => undefined);}};
@@ -69,7 +70,7 @@ export async function mountMame(config: MameParameters, target: HTMLElement, win
     content.signal?.addEventListener("abort", abort, {once: true}); win.addEventListener("pointerdown", unlock); win.addEventListener("keydown", unlock);
     unlock(); request = win.requestAnimationFrame(tick);
     return {
-      touchGamepad: mameTouchGamepad(config.machine, config.arcade === true),
+      touchGamepad: mameTouchGamepad(machine, false),
       exit, getCanvas: () => stopped ? null : canvas, getFrameCount: () => frames,
       getDisplayAspectRatio: () => core._retrom_mame_aspect_ratio(),
       getCheckpointAvailability: () => {

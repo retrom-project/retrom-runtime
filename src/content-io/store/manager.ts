@@ -9,14 +9,21 @@ import {ContentGC} from "./gc.js";
 import {StoreSelector, type PersistentResources} from "./selector.js";
 type CacheOperation = "CACHE_PROBE" | "CACHE_READ" | "CACHE_WRITE";
 type Binding = {backing: PersistentBacking; release: () => void};
-type PendingOptionalItem = {index: number; length: number; read: () => Uint8Array<ArrayBuffer> | null};
+type PendingOptionalItem = {
+  index: number;
+  length: number;
+  cacheKey?: string;
+  read: () => Uint8Array<ArrayBuffer> | null;
+};
 type PendingOptionalObject = {
   object: BlockObject;
   items: Map<number, PendingOptionalItem>;
 };
-const OPTIONAL_WRITE_OBJECTS_MAX = 16;
-const OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX = 64;
+const OPTIONAL_WRITE_OBJECTS_MAX = 32;
+const OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX = 128;
 const OPTIONAL_WRITE_BATCH_MAX = 16;
+const OPTIONAL_WRITE_PRESSURE_BLOCKS = 36;
+const OPTIONAL_WRITE_PRESSURE_LOW_BLOCKS = 16;
 const OPTIONAL_WRITE_IDLE_MS = 1500;
 export class ContentStoreManager {
   private readonly selector: StoreSelector;
@@ -25,10 +32,15 @@ export class ContentStoreManager {
   private readonly bindings = new Map<string, Binding>();
   private readonly writes = new Set<Promise<void>>();
   private readonly pendingOptionalWrites = new Map<string, PendingOptionalObject>();
+  private readonly pendingByCacheKey = new Map<string, {objectKey: string; index: number}>();
+  private readonly inFlightOptionalKeys = new Map<string, Promise<void>>();
+  private readonly inFlightByObject = new Map<string, Set<Promise<void>>>();
+  private pendingOptionalBlockCount = 0;
   private optionalFlushTimer: ReturnType<typeof setTimeout> | undefined;
   private optionalDraining: Promise<void> | undefined;
-  private optionalDrainingKey: string | null = null;
+  private optionalFlushChain: Promise<void> = Promise.resolve();
   private optionalForceDrain = false;
+  private optionalPressureDraining = false;
   private lastForegroundActivityMs = 0;
   private readonly useLeases = new Set<() => void>();
   private peakLeases = 0;
@@ -125,7 +137,7 @@ export class ContentStoreManager {
     if (!entry) {
       if (this.pendingOptionalWrites.size >= OPTIONAL_WRITE_OBJECTS_MAX) {
         const oldest = this.pendingOptionalWrites.keys().next().value;
-        if (oldest !== undefined) {this.pendingOptionalWrites.delete(oldest);}
+        if (oldest !== undefined) {this.deletePendingObject(oldest);}
       }
       entry = {object, items: new Map()};
       this.pendingOptionalWrites.set(object.key, entry);
@@ -134,19 +146,52 @@ export class ContentStoreManager {
       this.pendingOptionalWrites.delete(object.key);
       this.pendingOptionalWrites.set(object.key, entry);
     }
-    for (const item of items) {
-      if (!entry.items.has(item.index) && entry.items.size >= OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX) {
-        const oldestIndex = entry.items.keys().next().value;
-        if (oldestIndex !== undefined) {entry.items.delete(oldestIndex);}
-      }
-      entry.items.set(item.index, item);
+    for (const item of items) {this.addPendingItem(object.key, entry, item);}
+    if (this.pendingOptionalBlockCount >= OPTIONAL_WRITE_PRESSURE_BLOCKS) {
+      this.optionalPressureDraining = true;
+      this.clearOptionalFlushTimer();
+      this.startOptionalDrain();
+    } else {
+      this.armOptionalFlush();
     }
-    this.armOptionalFlush();
+  }
+  hasPendingKeys(keys: readonly string[]): boolean {
+    if (keys.length === 0 || this.degraded || this.controller.signal.aborted) {return false;}
+    return keys.some(key => this.pendingByCacheKey.has(key) || this.inFlightOptionalKeys.has(key));
+  }
+  async flushPendingKeys(keys: readonly string[], signal?: AbortSignal): Promise<void> {
+    if (keys.length === 0 || this.degraded || this.controller.signal.aborted) {return;}
+    checkSignal(signal);
+    const inFlight = new Set<Promise<void>>();
+    const targetedByObject = new Map<string, Set<number>>();
+    for (const key of keys) {
+      const running = this.inFlightOptionalKeys.get(key);
+      if (running) {inFlight.add(running);}
+      const pending = this.pendingByCacheKey.get(key);
+      if (pending) {
+        let indices = targetedByObject.get(pending.objectKey);
+        if (!indices) {indices = new Set(); targetedByObject.set(pending.objectKey, indices);}
+        indices.add(pending.index);
+      }
+    }
+    const tasks: Promise<void>[] = [...inFlight];
+    for (const [objectKey, indices] of targetedByObject) {
+      const entry = this.pendingOptionalWrites.get(objectKey);
+      if (!entry || entry.items.size === 0) {continue;}
+      const chunks = this.takeTargetedChunks(entry, indices);
+      if (entry.items.size === 0) {this.pendingOptionalWrites.delete(objectKey);}
+      if (chunks.length > 0 && !entry.object.state.revoked) {
+        tasks.push(this.runTrackedChunks(entry.object, chunks));
+      }
+    }
+    if (tasks.length === 0) {return;}
+    await abortable(Promise.allSettled(tasks), signal);
+    checkSignal(signal);
   }
   /** Resets the optional-persistence idle timer when foreground demand reads occur. */
   notifyForegroundActivity(): void {
     this.lastForegroundActivityMs = performance.now();
-    if (!this.optionalForceDrain && this.pendingOptionalWrites.size > 0 && !this.optionalDraining) {
+    if (!this.optionalForceDrain && !this.optionalPressureDraining && this.pendingOptionalWrites.size > 0 && !this.optionalDraining) {
       this.armOptionalFlush();
     }
   }
@@ -159,8 +204,8 @@ export class ContentStoreManager {
     this.optionalForceDrain = true;
     const deadlineAt = performance.now() + timeoutMs;
     try {
-      while (this.pendingOptionalWrites.size > 0 || this.writes.size > 0) {
-        if (this.pendingOptionalWrites.size > 0) {this.startOptionalDrain();}
+      while (this.writes.size > 0 || (!this.degraded && !this.controller.signal.aborted && this.pendingOptionalWrites.size > 0)) {
+        if (!this.degraded && !this.controller.signal.aborted && this.pendingOptionalWrites.size > 0) {this.startOptionalDrain();}
         const pending = [...this.writes];
         if (pending.length === 0) {break;}
         if (!await this.waitUntil(Promise.allSettled(pending), deadlineAt)) {break;}
@@ -170,8 +215,9 @@ export class ContentStoreManager {
   private async drainOptionalObject(objectKey: string, timeoutMs: number): Promise<void> {
     const deadlineAt = performance.now() + timeoutMs;
     while (!this.controller.signal.aborted && !this.degraded) {
-      if (this.optionalDraining && this.optionalDrainingKey === objectKey) {
-        if (!await this.waitUntil(this.optionalDraining, deadlineAt)) {return;}
+      const active = this.inFlightByObject.get(objectKey);
+      if (active && active.size > 0) {
+        if (!await this.waitUntil(Promise.allSettled([...active]), deadlineAt)) {return;}
         continue;
       }
       const entry = this.pendingOptionalWrites.get(objectKey);
@@ -179,12 +225,82 @@ export class ContentStoreManager {
         this.pendingOptionalWrites.delete(objectKey);
         return;
       }
-      this.pendingOptionalWrites.delete(objectKey);
       const chunks = this.takeSortedChunks(entry);
-      const task = this.flushObjectChunks(entry.object, chunks).catch(() => {}).finally(() => {this.writes.delete(task);});
-      this.writes.add(task);
+      this.pendingOptionalWrites.delete(objectKey);
+      if (chunks.length === 0 || entry.object.state.revoked) {return;}
+      const task = this.runTrackedChunks(entry.object, chunks);
       if (!await this.waitUntil(task, deadlineAt)) {return;}
     }
+  }
+  private addPendingItem(objectKey: string, entry: PendingOptionalObject, item: PendingOptionalItem): void {
+    if (entry.items.has(item.index)) {this.removePendingItem(entry, item.index);}
+    else if (entry.items.size >= OPTIONAL_WRITE_BLOCKS_PER_OBJECT_MAX) {
+      const oldestIndex = entry.items.keys().next().value;
+      if (oldestIndex !== undefined) {this.removePendingItem(entry, oldestIndex);}
+    }
+    entry.items.set(item.index, item);
+    this.pendingOptionalBlockCount++;
+    if (item.cacheKey) {this.pendingByCacheKey.set(item.cacheKey, {objectKey, index: item.index});}
+  }
+  private removePendingItem(entry: PendingOptionalObject, index: number): PendingOptionalItem | undefined {
+    const item = entry.items.get(index);
+    if (!item) {return undefined;}
+    entry.items.delete(index);
+    this.pendingOptionalBlockCount = Math.max(0, this.pendingOptionalBlockCount - 1);
+    if (item.cacheKey) {
+      const mapped = this.pendingByCacheKey.get(item.cacheKey);
+      if (mapped && mapped.objectKey === entry.object.key && mapped.index === index) {
+        this.pendingByCacheKey.delete(item.cacheKey);
+      }
+    }
+    return item;
+  }
+  private deletePendingObject(objectKey: string): void {
+    const entry = this.pendingOptionalWrites.get(objectKey);
+    if (!entry) {return;}
+    for (const index of [...entry.items.keys()]) {this.removePendingItem(entry, index);}
+    this.pendingOptionalWrites.delete(objectKey);
+  }
+  private clearPendingOptional(): void {
+    this.pendingOptionalWrites.clear();
+    this.pendingByCacheKey.clear();
+    this.pendingOptionalBlockCount = 0;
+    this.optionalPressureDraining = false;
+  }
+  private enqueueOptionalWork(work: () => Promise<void>): Promise<void> {
+    const run = this.optionalFlushChain.then(work, work);
+    this.optionalFlushChain = run.catch(() => {});
+    return run;
+  }
+  private runTrackedChunks(object: BlockObject, chunks: readonly PendingOptionalItem[][]): Promise<void> {
+    const trackedKeys = chunks.flatMap(chunk => chunk.map(item => item.cacheKey).filter((key): key is string => Boolean(key)));
+    const task = this.enqueueOptionalWork(() => this.flushObjectChunks(object, chunks))
+      .catch(() => {})
+      .finally(() => {
+        this.writes.delete(task);
+        const active = this.inFlightByObject.get(object.key);
+        if (active) {
+          active.delete(task);
+          if (active.size === 0) {this.inFlightByObject.delete(object.key);}
+        }
+        for (const key of trackedKeys) {
+          if (this.inFlightOptionalKeys.get(key) === task) {this.inFlightOptionalKeys.delete(key);}
+        }
+      });
+    this.writes.add(task);
+    let active = this.inFlightByObject.get(object.key);
+    if (!active) {active = new Set(); this.inFlightByObject.set(object.key, active);}
+    active.add(task);
+    for (const key of trackedKeys) {this.inFlightOptionalKeys.set(key, task);}
+    return task;
+  }
+  private shouldContinueOptionalDrain(): boolean {
+    if (this.optionalForceDrain) {return true;}
+    if (this.optionalPressureDraining) {
+      if (this.pendingOptionalBlockCount >= OPTIONAL_WRITE_PRESSURE_LOW_BLOCKS) {return true;}
+      this.optionalPressureDraining = false;
+    }
+    return performance.now() - this.lastForegroundActivityMs >= OPTIONAL_WRITE_IDLE_MS;
   }
   private async waitUntil(pending: Promise<unknown>, deadlineAt: number): Promise<boolean> {
     const remaining = deadlineAt - performance.now();
@@ -196,22 +312,43 @@ export class ContentStoreManager {
     return performance.now() < deadlineAt;
   }
   private takeSortedChunks(entry: PendingOptionalObject): PendingOptionalItem[][] {
-    const sorted = [...entry.items.values()].sort((a, b) => a.index - b.index);
-    entry.items.clear();
-    const chunks: PendingOptionalItem[][] = [];
-    for (let offset = 0; offset < sorted.length; offset += OPTIONAL_WRITE_BATCH_MAX) {
-      chunks.push(sorted.slice(offset, offset + OPTIONAL_WRITE_BATCH_MAX));
+    const items: PendingOptionalItem[] = [];
+    for (const index of [...entry.items.keys()]) {
+      const item = this.removePendingItem(entry, index);
+      if (item) {items.push(item);}
     }
-    return chunks;
+    return this.chunkAscending(items);
   }
   private takeNextChunk(entry: PendingOptionalObject): PendingOptionalItem[] {
-    const indices = [...entry.items.keys()].sort((a, b) => a - b).slice(0, OPTIONAL_WRITE_BATCH_MAX);
     const chunk: PendingOptionalItem[] = [];
-    for (const index of indices) {
-      const item = entry.items.get(index);
-      if (item) {entry.items.delete(index); chunk.push(item);}
+    for (const index of [...entry.items.keys()].slice(0, OPTIONAL_WRITE_BATCH_MAX)) {
+      const item = this.removePendingItem(entry, index);
+      if (item) {chunk.push(item);}
     }
-    return chunk;
+    return chunk.sort((a, b) => a.index - b.index);
+  }
+  private takeTargetedChunks(entry: PendingOptionalObject, targetIndices: ReadonlySet<number>): PendingOptionalItem[][] {
+    const picked: PendingOptionalItem[] = [];
+    for (const index of targetIndices) {
+      const item = this.removePendingItem(entry, index);
+      if (item) {picked.push(item);}
+    }
+    const desired = Math.max(OPTIONAL_WRITE_BATCH_MAX, Math.ceil(picked.length / OPTIONAL_WRITE_BATCH_MAX) * OPTIONAL_WRITE_BATCH_MAX);
+    if (picked.length < desired && entry.items.size > 0) {
+      for (const index of [...entry.items.keys()].slice(0, desired - picked.length)) {
+        const item = this.removePendingItem(entry, index);
+        if (item) {picked.push(item);}
+      }
+    }
+    return this.chunkAscending(picked);
+  }
+  private chunkAscending(items: PendingOptionalItem[]): PendingOptionalItem[][] {
+    items.sort((a, b) => a.index - b.index);
+    const chunks: PendingOptionalItem[][] = [];
+    for (let offset = 0; offset < items.length; offset += OPTIONAL_WRITE_BATCH_MAX) {
+      chunks.push(items.slice(offset, offset + OPTIONAL_WRITE_BATCH_MAX));
+    }
+    return chunks;
   }
   private async flushObjectChunks(object: BlockObject, chunks: readonly PendingOptionalItem[][]): Promise<void> {
     if (object.state.revoked) {return;}
@@ -235,9 +372,7 @@ export class ContentStoreManager {
     this.optionalFlushTimer = setTimeout(() => {
       this.optionalFlushTimer = undefined;
       if (this.controller.signal.aborted || this.degraded || this.pendingOptionalWrites.size === 0) {return;}
-      if (!this.optionalForceDrain && performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS) {
-        this.armOptionalFlush(); return;
-      }
+      if (!this.shouldContinueOptionalDrain()) {this.armOptionalFlush(); return;}
       this.startOptionalDrain();
     }, waitMs);
   }
@@ -248,10 +383,9 @@ export class ContentStoreManager {
     if (this.optionalDraining) {return;}
     const task = this.drainOptionalQueue().catch(() => {}).finally(() => {
       this.optionalDraining = undefined;
-      this.optionalDrainingKey = null;
       this.writes.delete(task);
       if (this.pendingOptionalWrites.size > 0 && !this.controller.signal.aborted && !this.degraded) {
-        if (this.optionalForceDrain) {this.startOptionalDrain();} else {this.armOptionalFlush();}
+        if (this.shouldContinueOptionalDrain()) {this.startOptionalDrain();} else {this.armOptionalFlush();}
       }
     });
     this.optionalDraining = task;
@@ -259,17 +393,14 @@ export class ContentStoreManager {
   }
   private async drainOptionalQueue(): Promise<void> {
     while (this.pendingOptionalWrites.size > 0 && !this.controller.signal.aborted && !this.degraded) {
-      if (!this.optionalForceDrain && performance.now() - this.lastForegroundActivityMs < OPTIONAL_WRITE_IDLE_MS) {return;}
+      if (!this.shouldContinueOptionalDrain()) {return;}
       const first = this.pendingOptionalWrites.entries().next().value;
       if (!first) {return;}
       const [key, entry] = first;
       const chunk = this.takeNextChunk(entry);
       if (entry.items.size === 0) {this.pendingOptionalWrites.delete(key);}
       if (chunk.length === 0 || entry.object.state.revoked) {continue;}
-      this.optionalDrainingKey = key;
-      try {
-        await this.flushObjectChunks(entry.object, [chunk]);
-      } finally {this.optionalDrainingKey = null;}
+      await this.runTrackedChunks(entry.object, [chunk]);
       if (!this.optionalForceDrain && this.pendingOptionalWrites.size > 0) {
         await new Promise<void>(resolve => setTimeout(resolve, 0));
       }
@@ -334,13 +465,13 @@ export class ContentStoreManager {
     this.release(object.key);
   }
   release(key: string): void {
-    this.pendingOptionalWrites.delete(key);
+    this.deletePendingObject(key);
     this.bindings.get(key)?.release();this.bindings.delete(key);this.preparing.delete(key);
     for(const old of this.retired.get(key)??[]){old.release();}this.retired.delete(key);
   }
   close(): void {
     this.clearOptionalFlushTimer();
-    this.pendingOptionalWrites.clear();
+    this.clearPendingOptional();
     this.controller.abort(); this.selector.close();
     for (const release of [...this.useLeases]) {release();}
     for (const binding of this.bindings.values()) {binding.release();}
@@ -475,7 +606,7 @@ export class ContentStoreManager {
     for(const [key,binding] of this.bindings){const old=this.retired.get(key)??[];old.push(binding);this.retired.set(key,old);}
     this.bindings.clear();this.preparing.clear();
     this.diagnostic(cause instanceof ContentIOError ? cause : new ContentIOError("CACHE_UNAVAILABLE"), operation);
-    void this.selector.degrade().then(resources=>{if(!this.controller.signal.aborted){this.degraded=resources===null;}});
+    void this.selector.degrade().then(resources=>{if(!this.controller.signal.aborted){this.degraded=resources===null;if(this.degraded){this.clearPendingOptional();}}});
   }
 
 }

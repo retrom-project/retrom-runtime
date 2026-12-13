@@ -77,3 +77,76 @@ it("releases prepared files when cancelled and rejects duplicate mount paths", a
     .rejects.toThrow("PLAYER_EXTERNAL_FILE_CONFLICT");
   expect(other.release).toHaveBeenCalledOnce();
 });
+
+it("opens Range readers and writes zero-byte placeholders for fbneo parent and BIOS ZIPs without materializing", async () => {
+  const envelope = launchEnvelope();
+  envelope.runtime.targetId = "fbneo";
+  envelope.resources = [
+    {kind: "SEEKABLE_BLOB", role: "game", ordinal: 0, rangeRequired: true, sha256: "a".repeat(64), sizeBytes: 4096, url: "https://host.test/wofj.zip"},
+    {role: "parent", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: [
+      {logicalName: "wof.zip", virtualPath: "wof.zip", url: "https://host.test/wof.zip", sha256: "b".repeat(64), sizeBytes: 16_000_000},
+    ]},
+    {role: "external", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: [
+      {logicalName: "neogeo.zip", virtualPath: "neogeo.zip", url: "https://host.test/neogeo.zip", sha256: "c".repeat(64), sizeBytes: 1_800_000},
+    ]},
+  ];
+  const close = vi.fn(async () => {});
+  const open = vi.fn(async (source: {sizeBytes: number}) => ({
+    abi: "content-io-v1", id: "range", sizeBytes: source.sizeBytes,
+    tryReadInto: vi.fn(() => null), readInto: vi.fn(async (_pos: number, out: Uint8Array) => out.byteLength), close,
+  } as never));
+  const materialize = vi.fn(() => {throw new Error("EAGER_MATERIALIZE_UNEXPECTED");});
+  const session = targetContentFixture({open, materialize, closeFile: close}, "fbneo");
+  const runtimeWindow = {} as EjsWindow;
+  const write = vi.fn();
+  class Manager {
+    writeFile(path: string, bytes: Uint8Array) {write(path, bytes);}
+    async loadExternalFiles() {throw new Error("Upstream extraction must not run");}
+  }
+  const rangeFiles: Array<{path: string; range: {sizeBytes: number; filename: string}}> = [];
+  const cleanup = await prepareExternalContent(runtimeWindow, envelope, session, new AbortController().signal, undefined, {
+    onRangeFile: entry => rangeFiles.push(entry),
+  });
+  expect(materialize).not.toHaveBeenCalled();
+  expect(open).toHaveBeenCalledTimes(2);
+  expect(open.mock.calls.map(args => (args as unknown as [{purpose: string; transport: string}])[0])).toEqual([
+    expect.objectContaining({purpose: "GAME", transport: "RANGE_REQUIRED"}),
+    expect.objectContaining({purpose: "FIRMWARE", transport: "RANGE_REQUIRED"}),
+  ]);
+  expect(rangeFiles.map(entry => ({path: entry.path, sizeBytes: entry.range.sizeBytes}))).toEqual([
+    {path: "/wof.zip", sizeBytes: 16_000_000},
+    {path: "/neogeo.zip", sizeBytes: 1_800_000},
+  ]);
+  Reflect.set(runtimeWindow, "EJS_GameManager", Manager);
+  await new Manager().loadExternalFiles();
+  expect(write.mock.calls).toEqual([["/wof.zip", new Uint8Array(0)], ["/neogeo.zip", new Uint8Array(0)]]);
+  expect(close).not.toHaveBeenCalled();
+  await cleanup();
+  expect(close).toHaveBeenCalledTimes(2);
+  expect(Reflect.has(runtimeWindow, "EJS_GameManager")).toBe(false);
+});
+
+it("closes already-opened Range readers when a later external Range file fails to open", async () => {
+  const envelope = launchEnvelope();
+  envelope.runtime.targetId = "fbneo";
+  envelope.resources = [
+    {kind: "SEEKABLE_BLOB", role: "game", ordinal: 0, rangeRequired: true, sha256: "a".repeat(64), sizeBytes: 4096, url: "https://host.test/wofj.zip"},
+    {role: "parent", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: [
+      {logicalName: "wof.zip", virtualPath: "wof.zip", url: "https://host.test/wof.zip", sha256: "b".repeat(64), sizeBytes: 16_000_000},
+    ]},
+    {role: "external", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: [
+      {logicalName: "neogeo.zip", virtualPath: "neogeo.zip", url: "https://host.test/neogeo.zip", sha256: "c".repeat(64), sizeBytes: 1_800_000},
+    ]},
+  ];
+  const close = vi.fn(async () => {});
+  const open = vi.fn()
+    .mockResolvedValueOnce({abi: "content-io-v1", id: "r1", sizeBytes: 16_000_000, tryReadInto: () => null, readInto: vi.fn(), close} as never)
+    .mockRejectedValueOnce(new Error("CONTENT_IO_NETWORK_FAILED"));
+  const session = targetContentFixture({open, materialize: vi.fn(), closeFile: close}, "fbneo");
+  const rangeFiles: unknown[] = [];
+  await expect(prepareExternalContent({} as EjsWindow, envelope, session, new AbortController().signal, undefined, {
+    onRangeFile: entry => rangeFiles.push(entry),
+  })).rejects.toThrow("CONTENT_IO_NETWORK_FAILED");
+  expect(rangeFiles).toHaveLength(0);
+  expect(close).toHaveBeenCalledOnce();
+});

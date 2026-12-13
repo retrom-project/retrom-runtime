@@ -172,3 +172,16 @@ it.each(["play-ps2", "ppsspp"] as const)(
     expect(target.fetchPolicy).toBeUndefined();
   },
 );
+
+it("declares and forwards arcadeZipFetchPolicy when bootstrapping mame-arcade", async () => {
+  sessionFixture();
+  const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === "mame-arcade")!;
+  const expected = {smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES};
+  expect(target.fetchPolicy).toEqual(expected);
+  const owner = new ProviderContentOwner(vi.fn());
+  const envelope = wasmEnvelope();
+  await owner.start(target, {...envelope, resources: [{role: "game", ordinal: 0, kind: "SEEKABLE_BLOB",
+    url: "https://example.test/mspacman.zip", sizeBytes: 4 * 1024 * 1024, sha256: "a".repeat(64), rangeRequired: true}]}, {});
+  expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: expected}));
+  await owner.close();
+});

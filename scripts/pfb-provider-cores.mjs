@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {lstat, readFile} from "node:fs/promises";
-import {isAbsolute, join} from "node:path";
+import {dirname, isAbsolute, join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.ts";
 import {developmentForkFiles, developmentForkSource, stageDevelopmentForks} from "./emulatorjs-development-forks.mjs";
@@ -86,6 +86,45 @@ export function requireBaseContentPairs(targets, files) {
       }
     }
   }
+}
+
+export function pfbCoreInputOverrides(files) {
+  return Object.fromEntries(files.filter((file) => file.path.endsWith("-wasm.data"))
+    .map((file) => {
+      const id = file.path.split("/").at(-1).replace(/(?:-thread)?-wasm\.data$/u, "");
+      const report = files.find((entry) => entry.path === `${dirname(file.path)}/reports/${id}.json`);
+      if (!report) {throw new Error("PFB_PROVIDER_CORE_INPUT_INVALID:report");}
+      return [id, {sha256: file.sha256, sizeBytes: file.sizeBytes, artifactSetSha256: report.sha256}];
+    }));
+}
+
+export function applyRebuiltArcadeDATPairs(targets, files) {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  return targets.map((target) => {
+    const dat = target.arcadeDAT;
+    if (!dat) {return target;}
+    const asset = byPath.get(dat.asset.path);
+    const core = byPath.get(dat.core.path);
+    const provenance = byPath.get(dat.provenance.path);
+    if (!asset && !core && !provenance) {return target;}
+    if (asset && asset.sha256 !== dat.asset.sha256) {throw new Error("RUNTIME_CORE_ARCADE_DAT_MISMATCH");}
+    if (!core || !provenance) {throw new Error("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");}
+    let pair;
+    try {pair = JSON.parse(Buffer.from(provenance.contents).toString("utf8"));}
+    catch {throw new Error("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");}
+    if (pair?.kind !== "CORE_DAT_PAIR" || pair.schemaVersion !== 1 ||
+      pair.core?.sha256 !== core.sha256 || pair.dat?.sha256 !== dat.asset.sha256) {
+      throw new Error("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");
+    }
+    return {
+      ...target,
+      arcadeDAT: {
+        ...dat,
+        core: {...dat.core, sha256: core.sha256},
+        provenance: {...dat.provenance, sha256: provenance.sha256},
+      },
+    };
+  });
 }
 
 async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {

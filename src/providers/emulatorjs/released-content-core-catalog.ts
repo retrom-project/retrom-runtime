@@ -40,8 +40,8 @@ export const emulatorJsContentCoreForks = [
   },
   {
     "repository": "https://github.com/retrom-project/FBNeo",
-    "tag": "retrom-core-g6e7b7ea6c61a-r1",
-    "commit": "35ce6528f243ec537e5dc3a187d45c7ad073c768",
+    "tag": "retrom-core-g6e7b7ea6c61a-r2",
+    "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
     "adapterAbi": "emulatorjs-content-result-v1",
     "runtimeCore": "fbneo",
     "assets": [
@@ -49,37 +49,37 @@ export const emulatorJsContentCoreForks = [
         "filename": "LICENSE",
         "sha256": "85fef85fe2c4b8c14ef25ba7e2f251580dcfa01f8be09cd9781b378cf2cd5af7",
         "sizeBytes": 46417,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/LICENSE"
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/LICENSE"
       },
       {
         "filename": "fbneo-arcade.dat",
         "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9",
         "sizeBytes": 11605505,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/fbneo-arcade.dat"
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/fbneo-arcade.dat"
       },
       {
         "filename": "fbneo-content-pair.json",
-        "sha256": "6ec331af711fa37baa78edf9143da0f6bdebb4bc954744383f68bf6d49adb448",
+        "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028",
         "sizeBytes": 732,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/fbneo-content-pair.json"
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/fbneo-content-pair.json"
       },
       {
         "filename": "fbneo-wasm.data",
-        "sha256": "6cf6dcde0dd230415706d49e9b20ffcf3f58666cbd118e66c00d497ab5f5bfb8",
-        "sizeBytes": 9222008,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/fbneo-wasm.data"
+        "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9",
+        "sizeBytes": 9222797,
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/fbneo-wasm.data"
       },
       {
         "filename": "fbneo.json",
         "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe",
         "sizeBytes": 117,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/fbneo.json"
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/fbneo.json"
       },
       {
         "filename": "rpg-runtime-release.json",
-        "sha256": "e573fdb7ff08526894422297ec8b6a03fea67ada3e7c5da5197f72e456340350",
+        "sha256": "e8e31eb74cec2826517f81f177d72837a26391dbcbf406509cb9c5d03e304fd8",
         "sizeBytes": 1038,
-        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r1/rpg-runtime-release.json"
+        "url": "https://github.com/retrom-project/FBNeo/releases/download/retrom-core-g6e7b7ea6c61a-r2/rpg-runtime-release.json"
       }
     ]
   },

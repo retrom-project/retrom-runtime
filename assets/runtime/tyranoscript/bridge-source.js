@@ -1,6 +1,7 @@
 import {installTyranoBrowserStorage} from "./browser-storage.js";
 import {touchGamepadProfiles} from "../../../src/provider/touch-gamepad-layout.ts";
 import {createRuntimeAudioObserver} from "../../../src/provider/audio-diagnostics.ts";
+import {createTyranoViewportController} from "../../../src/tyranoscript/viewport.ts";
 
 export function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
@@ -8,6 +9,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
     const releaseBrowserStorage = installTyranoBrowserStorage(global);
     const audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
+    const viewport = createTyranoViewportController(global);
     let audioDiagnosticsEnabled = false;
     const PROTOCOL_VERSION = 1;
     const CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1";
@@ -79,6 +81,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
         installLegacyEventAPI(kag);
         installLegacyMediaFallback(kag);
         installStopBgmovieFallback(kag);
+        viewport.attach(kag);
         return kag;
     }
 
@@ -1157,6 +1160,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                 case "CLEANUP":
                     audioDiagnosticsEnabled = false;
                     audioObserver.dispose();
+                    viewport.dispose();
                     inputFilter.stop();
                     releaseBrowserStorage();
                     exited = true;

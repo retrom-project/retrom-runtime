@@ -1333,12 +1333,165 @@
     }
   }
 
+  // src/tyranoscript/viewport.ts
+  var RESIZE_FOLLOWUP_DELAYS_MS = [140, 450], CENTER_TOLERANCE_PX = 2;
+  function createTyranoViewportController(global) {
+    let win = global, attachedKag = null, disposed = !1, cleanups = [], timers = /* @__PURE__ */ new Set();
+    function clearTimers() {
+      for (let timer of timers)
+        win.clearTimeout(timer);
+      timers.clear();
+    }
+    function scheduleFollowups(kag) {
+      clearTimers();
+      for (let delay of RESIZE_FOLLOWUP_DELAYS_MS) {
+        let timer = win.setTimeout(() => {
+          timers.delete(timer), !disposed && attachedKag === kag && applyViewportFit(win, kag);
+        }, delay);
+        timers.add(timer);
+      }
+    }
+    function sync(kag) {
+      disposed || attachedKag !== kag || (applyViewportFit(win, kag), scheduleFollowups(kag));
+    }
+    function attach(kag) {
+      if (disposed || !kag || attachedKag === kag || !shouldNormalizeViewport(kag.config))
+        return;
+      attachedKag = kag;
+      let configRestore = enableNativeCentering(kag.config);
+      configRestore && cleanups.push(configRestore);
+      let base = win.tyrano?.base;
+      if (base) {
+        let fitRestore = wrapBaseMethod(base, "fitBaseSize", () => sync(kag));
+        fitRestore && cleanups.push(fitRestore);
+        let internalRestore = wrapBaseMethod(base, "_fitBaseSize", () => sync(kag));
+        internalRestore && cleanups.push(internalRestore);
+      }
+      let onResize = () => sync(kag);
+      win.addEventListener("resize", onResize), cleanups.push(() => win.removeEventListener("resize", onResize)), sync(kag);
+    }
+    function dispose() {
+      if (!disposed) {
+        disposed = !0, attachedKag = null, clearTimers();
+        for (let cleanup of cleanups.splice(0).reverse())
+          try {
+            cleanup();
+          } catch {
+          }
+      }
+    }
+    return { attach, dispose };
+  }
+  function shouldNormalizeViewport(config) {
+    if (!config)
+      return !1;
+    let width = positiveNumber(config.scWidth), height = positiveNumber(config.scHeight);
+    return !(!width || !height || String(config.vchat ?? "").toLowerCase() === "true" || String(config.ScreenRatio ?? "").toLowerCase() === "fit");
+  }
+  function enableNativeCentering(config) {
+    if (!config || config.ScreenCentering === "true")
+      return null;
+    let hadOwn = Object.prototype.hasOwnProperty.call(config, "ScreenCentering"), previous = config.ScreenCentering;
+    try {
+      config.ScreenCentering = "true";
+    } catch {
+      return null;
+    }
+    return () => {
+      try {
+        hadOwn ? config.ScreenCentering = previous : delete config.ScreenCentering;
+      } catch {
+      }
+    };
+  }
+  function wrapBaseMethod(base, methodName, afterCall) {
+    let original = base[methodName];
+    if (typeof original != "function")
+      return null;
+    let wrapped = function(...args) {
+      let result = Reflect.apply(original, this, args);
+      return afterCall(), result;
+    };
+    try {
+      base[methodName] = wrapped;
+    } catch {
+      return null;
+    }
+    return () => {
+      base[methodName] === wrapped && (base[methodName] = original);
+    };
+  }
+  function applyViewportFit(win, kag) {
+    if (!shouldNormalizeViewport(kag.config))
+      return;
+    let baseEl = win.document?.getElementById("tyrano_base");
+    if (!baseEl)
+      return;
+    let scWidth = positiveNumber(kag.config?.scWidth), scHeight = positiveNumber(kag.config?.scHeight);
+    if (!scWidth || !scHeight)
+      return;
+    let viewWidth = positiveNumber(win.innerWidth) ?? positiveNumber(win.document.documentElement?.clientWidth), viewHeight = positiveNumber(win.innerHeight) ?? positiveNumber(win.document.documentElement?.clientHeight);
+    if (!viewWidth || !viewHeight)
+      return;
+    let scale = Math.min(viewWidth / scWidth, viewHeight / scHeight), scaledWidth = scWidth * scale, scaledHeight = scHeight * scale, offsetLeft = Math.max(0, Math.round((viewWidth - scaledWidth) / 2)), offsetTop = Math.max(0, Math.round((viewHeight - scaledHeight) / 2)), useMarginCentering = typeof win.tyrano?.base?.updateScreenInfo == "function";
+    isAlreadyCentered(baseEl, offsetLeft, offsetTop, scaledWidth, scaledHeight) || (baseEl.style.margin = "0px", baseEl.style.transformOrigin = "0 0", useMarginCentering ? (baseEl.style.left = "0px", baseEl.style.top = "0px", baseEl.style.marginLeft = `${offsetLeft}px`, baseEl.style.marginTop = `${offsetTop}px`) : (baseEl.style.position = "absolute", baseEl.style.left = `${offsetLeft}px`, baseEl.style.top = `${offsetTop}px`), baseEl.style.transform = `scale(${scale})`), syncEngineScreenState(win, kag, {
+      scale,
+      offsetLeft,
+      offsetTop,
+      scWidth,
+      scHeight,
+      viewWidth,
+      viewHeight,
+      scaledWidth,
+      scaledHeight
+    });
+  }
+  function isAlreadyCentered(element, expectedLeft, expectedTop, expectedWidth, expectedHeight) {
+    if (typeof element.getBoundingClientRect != "function")
+      return !1;
+    let rect = element.getBoundingClientRect();
+    return rect.width <= 0 || rect.height <= 0 ? !1 : Math.abs(rect.left - expectedLeft) <= CENTER_TOLERANCE_PX && Math.abs(rect.top - expectedTop) <= CENTER_TOLERANCE_PX && Math.abs(rect.width - expectedWidth) <= CENTER_TOLERANCE_PX && Math.abs(rect.height - expectedHeight) <= CENTER_TOLERANCE_PX;
+  }
+  function syncEngineScreenState(win, kag, metrics) {
+    if (!kag.tmp || typeof kag.tmp != "object")
+      return;
+    kag.tmp.base_scale = metrics.scale;
+    let screenInfo = kag.tmp.screen_info;
+    if (!screenInfo || typeof screenInfo != "object")
+      return;
+    let updated = {
+      scale_x: metrics.scale,
+      scale_y: metrics.scale,
+      top: metrics.offsetTop,
+      left: metrics.offsetLeft,
+      original_width: Math.round(metrics.scWidth),
+      original_height: Math.round(metrics.scHeight),
+      viewport_width: Math.round(metrics.viewWidth),
+      viewport_height: Math.round(metrics.viewHeight),
+      width: metrics.scaledWidth,
+      height: metrics.scaledHeight,
+      right: metrics.offsetLeft + metrics.scaledWidth,
+      bottom: metrics.offsetTop + metrics.scaledHeight
+    };
+    if (typeof win.tyrano?.base?.updateScreenInfo == "function")
+      try {
+        win.tyrano.base.updateScreenInfo(updated);
+        return;
+      } catch {
+      }
+    Object.assign(screenInfo, updated);
+  }
+  function positiveNumber(value) {
+    let num = typeof value == "string" ? Number.parseFloat(value) : value;
+    return typeof num == "number" && Number.isFinite(num) && num > 0 ? num : null;
+  }
+
   // assets/runtime/tyranoscript/bridge-source.js
   function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
     let releaseBrowserStorage = installTyranoBrowserStorage(global), audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
-    let audioDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
+    let viewport = createTyranoViewportController(global), audioDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: !0 }), nativeClose = typeof global.close == "function" ? global.close.bind(global) : function() {
     }, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
@@ -1360,7 +1513,7 @@
     }
     function engine() {
       let kag = global.TYRANO && global.TYRANO.kag;
-      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), kag);
+      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), viewport.attach(kag), kag);
     }
     function engineInitialized(kag) {
       return !!(kag && kag.menu && kag.menu.kag === kag && kag.ftag && kag.ftag.kag === kag && kag.layer && kag.layer.kag === kag && kag.key_mouse && kag.key_mouse.kag === kag && kag.event && kag.event.kag === kag && (kag.chara ? kag.chara.kag === kag : legacyKag === kag));
@@ -2021,7 +2174,7 @@
             });
             break;
           case "CLEANUP":
-            audioDiagnosticsEnabled = !1, audioObserver.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
+            audioDiagnosticsEnabled = !1, audioObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
             break;
           default:
             throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");

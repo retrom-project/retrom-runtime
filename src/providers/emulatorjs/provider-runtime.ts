@@ -5,7 +5,7 @@ import {EmulatorPlayerInput} from "./player-input.js";
 import {installEmulatorJsNativeObservation} from "./content-acceptance.js";
 import {createRuntimeFailure} from "../../provider/failure.js";
 import {disableEmulatorDownloadCache, retireEmulatorDownloadCaches} from "./download-cache.js";
-import {prepareExternalContent} from "./external-content.js";
+import {mountExternalVirtualContent} from "./external-content.js";
 import {prepareEagerBIOS} from "./eager-resources.js";
 import {scheduleStartupActions} from "./startup-actions.js";
 import {loadStartupRestore} from "../../provider/startup-restore.js";
@@ -31,7 +31,7 @@ import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {emulatorJsProviderDefinition, type EmulatorImplementation} from "./catalog.js";
 import {installAsyncRangeStartup} from "./async-range-startup.js";
-import {registerSeekableContentFS, type VirtualContentFile} from "./virtual-content-fs.js";
+import {registerSeekableContentFS, type VirtualContentFile, type VirtualContentFiles} from "./virtual-content-fs.js";
 import {asyncRangeCore, configureContentDisc, emulatorJsDisableCue, gameResourceURL, hasSeekableGame, mountRangeFS} from "./disc-mount.js";
 import {configureDOSContentDisc, dosCheckpointAvailability, observeDOSCheckpointAvailability} from "./dosbox-range.js";
 import {installDOSMenuInput} from "./dosbox-menu-input.js";
@@ -95,7 +95,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private exitPromise: Promise<void> | null = null;
   private pspRestore: ReturnType<typeof installPspRestoreObserver> | null = null;
   private cleanupArchiveWorker: (() => void) | null = null;
-  private discRange: VirtualContentFile | null = null;
+  private discRange: VirtualContentFile | VirtualContentFiles | null = null;
   private daphneProject: DaphneProject | null = null;
   private cleanupDaphneProject: (() => void) | null = null;
   private cleanupFlycast: (() => void) | null = null;
@@ -338,8 +338,13 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}), this.implementation.release);
       this.checkMountActive();
       this.installPreloaderCompatibility(runtimeWindow);
-      this.cleanupExternalContent = await prepareExternalContent(runtimeWindow, this.envelope, this.contentSession, this.host.signal,
-        (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
+      const external = await mountExternalVirtualContent(runtimeWindow, this.envelope, this.contentSession, this.implementation.runtimeCore,
+        this.discRange, this.host.signal, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}),
+        error => this.fail(error.message, error), {
+          onSuspendStart: () => {if (this.state === "MOUNTING") {this.startupObserver?.beginContentTransfer();}},
+          onSuspendEnd: () => this.startupObserver?.endContentTransfer(),
+        });
+      this.cleanupExternalContent = external.cleanup; this.discRange = external.content;
       this.checkMountActive();
       this.startupObserver = observeEmulatorJsStartup(runtimeWindow, this.host.signal,
         this.implementation.runtimeCore, this.restorePayload !== null, error => this.fail(error.code, error));
@@ -366,14 +371,12 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     }
   }
 
-  private prepareContentDisc(runtimeWindow: EjsWindow) {
+  private async prepareContentDisc(runtimeWindow: EjsWindow) {
     const fail = (error: Error) => this.fail(error.message, error);
-    if (this.implementation.runtimeCore === "dosbox_pure") {
-      return configureDOSContentDisc(runtimeWindow, this.envelope, requireContentSession(this.contentSession), this.host.signal, fail);
-    }
-    return configureContentDisc(runtimeWindow, this.envelope, this.implementation.runtimeCore, this.host.signal,
-      this.contentSession, fail, this.eagerDiskMount,
-      (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
+    return this.implementation.runtimeCore === "dosbox_pure"
+      ? configureDOSContentDisc(runtimeWindow, this.envelope, requireContentSession(this.contentSession), this.host.signal, fail)
+      : configureContentDisc(runtimeWindow, this.envelope, this.implementation.runtimeCore, this.host.signal,
+        this.contentSession, fail, this.eagerDiskMount, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
   }
 
   private configure(runtimeWindow: EjsWindow) {
@@ -579,14 +582,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     return this.instance;
   }
 
-  private stopInputDiagnostics() {
-    this.inputDiagnostics?.stop();
-    this.inputDiagnostics = null;
-  }
-
-  private stopNativeObservation() {
-    this.nativeObservation?.cleanup(); this.nativeObservation = null;
-  }
+  private stopInputDiagnostics() {this.inputDiagnostics?.stop(); this.inputDiagnostics = null;}
+  private stopNativeObservation() {this.nativeObservation?.cleanup(); this.nativeObservation = null;}
 
   private cleanupSurface() {
     this.stopNativeObservation();

@@ -1909,7 +1909,7 @@
           }
         },
         "capabilities": {
-          "contentLoading": "PRELOAD_ONLY",
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1941,7 +1941,7 @@
         "inputs": [
           {
             "cardinality": "ONE",
-            "kind": "ROM_BLOB",
+            "kind": "SEEKABLE_BLOB",
             "optional": false,
             "role": "game",
             "maxFileBytes": 2147483647
@@ -7072,7 +7072,7 @@
           "assets/content-io/worker.mjs"
         ],
         "capabilities": {
-          "contentLoading": "PRELOAD_ONLY",
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7104,7 +7104,7 @@
         "inputs": [
           {
             "cardinality": "ONE",
-            "kind": "ROM_BLOB",
+            "kind": "SEEKABLE_BLOB",
             "optional": false,
             "role": "game",
             "maxFileBytes": 2147483647
@@ -10218,17 +10218,17 @@
         "inputs": [
           {
             "role": "game",
-            "kind": "ROM_BLOB",
+            "kind": "SEEKABLE_BLOB",
             "cardinality": "ONE",
             "optional": false,
-            "maxFileBytes": 134217728
+            "maxFileBytes": 9007199254740991
           },
           {
             "role": "parent",
             "kind": "EXTERNAL_FILE_SET",
             "cardinality": "ONE",
             "optional": true,
-            "maxFileBytes": 134217728
+            "maxFileBytes": 9007199254740991
           },
           {
             "role": "media",
@@ -10242,7 +10242,7 @@
             "kind": "EXTERNAL_FILE_SET",
             "cardinality": "ONE",
             "optional": true,
-            "maxFileBytes": 134217728
+            "maxFileBytes": 9007199254740991
           }
         ],
         "targetOptionsSchema": {

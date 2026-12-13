@@ -1,8 +1,7 @@
 import {emulatorContentRequirements, emulatorArcadeDAT, emulatorRequirementAssets, emulatorROMSetSelection} from "./content-requirements.js";
-import {eagerPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, eagerPolicy, emulatorContentPolicies} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {providerVersion} from "../../provider/version.js";
-import {emulatorContentPolicies} from "../../provider/content-policies.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
 import {
   defineAdapter, defineProvider, defineTarget, type TargetInputDeclaration, type TargetOptionsSchema,
@@ -238,10 +237,9 @@ const targets = cores.map((entry) => {
     contentAcceptance: ["azahar", "fbneo", "fbalpha", "flycast"].includes(entry.id) ? "CORE_RESULT_V1" as const : "START_EVENT" as const,
     startupActions: entry.startupActions,
   },
-  inputs: ["daphne", "dosbox_pure"].includes(entry.id) ? inputs.map(input => input.role === "game" ? {...input, kind: "FILE_TREE" as const} : input) :
-    ["neocd", "genesis_plus_gx_cd", "flycast"].includes(targetId) || entry.id === "flycast"
-      ? inputs.map(input => input.role === "game" ? {...input, kind: "SEEKABLE_BLOB" as const} : input) : inputs,
+  inputs: targetInputs(entry, targetId),
   contentIO: emulatorContentPolicies(targetId),
+  ...targetFetchPolicy(targetId),
   ...(emulatorContentRequirements(targetId) ? {contentRequirements: emulatorContentRequirements(targetId)} : {}),
   ...(emulatorArcadeDAT(targetId) ? {arcadeDAT: emulatorArcadeDAT(targetId)} : {}),
   ...romSetDeclaration(targetId),
@@ -269,6 +267,20 @@ export type EmulatorImplementation = (typeof targets)[number]["implementation"];
 function romSetDeclaration(targetId: string) {
   const romSetSelection = emulatorROMSetSelection(targetId);
   return romSetSelection ? {romSetSelection} : {};
+}
+
+function targetInputs(entry: CoreSource, targetId: string) {
+  if (["daphne", "dosbox_pure"].includes(entry.id)) {
+    return inputs.map(input => input.role === "game" ? {...input, kind: "FILE_TREE" as const} : input);
+  }
+  if (["neocd", "genesis_plus_gx_cd", "flycast", "fbneo", "supermodel"].includes(targetId) || entry.id === "flycast") {
+    return inputs.map(input => input.role === "game" ? {...input, kind: "SEEKABLE_BLOB" as const} : input);
+  }
+  return inputs;
+}
+
+function targetFetchPolicy(targetId: string) {
+  return ["fbneo", "supermodel"].includes(targetId) ? {fetchPolicy: arcadeZipFetchPolicy} : {};
 }
 
 function core(

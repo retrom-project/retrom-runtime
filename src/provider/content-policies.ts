@@ -21,6 +21,12 @@ export const mkxpFetchPolicy: FetchPolicy = Object.freeze({
   networkWindowBytes: 2 * BLOCK_BYTES,
 });
 
+/** Adaptive 256 KiB-base Range fetch policy for arcade ROM/BIOS ZIP archives. */
+export const arcadeZipFetchPolicy: FetchPolicy = Object.freeze({
+  smallFileThresholdBytes: 2 * BLOCK_BYTES,
+  networkWindowBytes: BLOCK_BYTES,
+});
+
 export const contentBoundaries = Object.freeze({
   "j2me-loader": "src/j2me/adapter.ts",
 });
@@ -67,9 +73,15 @@ export function runtimeGamePolicy(id: string): ContentInputPolicyV1 {
   return {...policy};
 }
 export function emulatorContentPolicies(core: string): Readonly<Record<string, ContentInputPolicyV1>> {
-  const game = ["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure"].includes(core) || core.startsWith("flycast") ? rangePolicy("ASYNC", limits.signedDisc) :
-    eagerPolicy(limits.signedDisc);
-  return {game, bios: eagerPolicy(limits.signedDisc),
-    parent: eagerPolicy(limits.signedDisc, {result: "BLOB"}), "game-files": core.startsWith("flycast")
-      ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}), external: eagerPolicy(limits.signedDisc, {result: "BLOB"})};
+  const arcadeZip = core === "fbneo" || core === "supermodel";
+  const game = ["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure"].includes(core) || core.startsWith("flycast") || arcadeZip
+    ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc);
+  return {
+    game,
+    bios: eagerPolicy(limits.signedDisc),
+    parent: arcadeZip ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
+    "game-files": core.startsWith("flycast")
+      ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
+    external: arcadeZip ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
+  };
 }

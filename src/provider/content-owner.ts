@@ -1,11 +1,12 @@
 import type {ContentNetworkState} from "../content-io/network-wait.js";
 import type {ContentDiagnostic} from "../content-io/session-diagnostics.js";
 import type {TargetDeclaration} from "./declarations.js";
-import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeResourceV1} from "./module-api.js";
+import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeCacheBackendV1, RuntimeResourceV1} from "./module-api.js";
 import {bootstrapContentSession} from "../content-io/bootstrap.js";
 import type {ContentSessionClient} from "../content-io/client.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {ProviderContentPreload, type PreloadProgress} from "./content-preload.js";
+import type {PreloadNetworkStats} from "./network-diagnostics.js";
 import {preloadSources} from "./preload-sources.js";
 import {withStartupTask, type StartupTasks} from "./startup.js";
 /** Provider lifecycle owns the service; adapters own only file/consumer references. */
@@ -16,8 +17,10 @@ export class ProviderContentOwner {
   private stopped = false;
   private closing: Promise<void> | undefined;
   constructor(private readonly failure: (error: Error) => void, private readonly diagnostic: (diagnostic: ContentDiagnostic) => void = () => {},
-    private readonly network: (state: ContentNetworkState) => void = () => {}) {}
+    private readonly network: (state: ContentNetworkState) => void = () => {},
+    private readonly preloadStats: (stats: PreloadNetworkStats) => void = () => {}) {}
   get signal(): AbortSignal {return this.controller.signal;}
+  get cacheBackend(): RuntimeCacheBackendV1 | null {return this.session ? this.session.stats.backend : null;}
   async start(target: TargetDeclaration, envelope: LaunchEnvelopeV1, index: AssetIndexV1,
     loading: "ON_DEMAND" | "PRELOAD" = "ON_DEMAND", report: PreloadProgress = () => {}, startup?: StartupTasks): Promise<ContentSessionClient | null> {
     const managed = envelope.resources.some(resource => {
@@ -37,7 +40,7 @@ export class ProviderContentOwner {
         const sources = await preloadSources(target, envelope, index, context, this.controller.signal);
         this.preload = new ProviderContentPreload();
         await withStartupTask(startup, "GAME_CONTENT", task => this.preload!.prepare(sources, context, runtimeBaseURL, index, this.controller.signal,
-          (loaded, total) => {task?.progress(loaded, total); report(loaded, total);}));
+          (loaded, total) => {task?.progress(loaded, total); report(loaded, total);}, this.preloadStats));
       }
       session = await withStartupTask(startup, "ENVIRONMENT", () => bootstrapContentSession({runtimeBaseURL, assetIndex: index, storageOrigin: location.origin,
         allowedOrigins: [...origins], ...(target.fetchPolicy ? {fetchPolicy: target.fetchPolicy} : {}), signal: this.controller.signal, onFailure: this.failure, onDiagnostic: this.diagnostic,

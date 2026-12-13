@@ -42,7 +42,7 @@ export async function mountMame(config: MameParameters, target: HTMLElement, win
     if (!Number.isFinite(aspect) || aspect <= 0 || aspect > 10) {throw new Error("MAME_AV_INVALID");}
     if (!Number.isFinite(fps) || fps < 20 || fps > 120 || !Number.isFinite(rate) || rate < 8000 || rate > 96000) {throw new Error("MAME_AV_INVALID");}
     const label = config.arcade === true ? `MAME Arcade (${config.machine})` : profiles[config.machine].label;
-    const {canvas, draw} = createVideo(win, core, label), keyboard = installInput(win, core, config.machine, config.arcade === true), audio = new MameAudio(rate);
+    const {canvas, draw} = createVideo(win, core, label), keyboard = installInput(win, core, config.machine, config.arcade === true), audio = new MameAudio(rate, win);
     let stopped = false, paused = false, request = 0, previous = 0, accumulator = 0, frames = 1;
     const active = () => {if (stopped) {throw new Error("MAME_RUNTIME_STOPPED");}};
     const unlock = () => {if (!stopped && !paused) {void audio.resume().catch(() => undefined);}};

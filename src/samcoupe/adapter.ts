@@ -1,4 +1,5 @@
 import {installCoreAssetFetch} from "../provider/core-asset-fetch.js";
+import {createRuntimeAudioObserver} from "../provider/audio-diagnostics.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {sha256} from "@noble/hashes/sha2.js";
 
@@ -31,6 +32,8 @@ export async function mountSamCoupe(config: SamCoupeParameters, target: HTMLElem
   let observedDisk = new Uint8Array(checkpointBaseline);
   let observedRevision: string | null = null;
   const {iframe, realm, canvas} = createFrame(target, frameWindow);
+  const audioObserver = createRuntimeAudioObserver();
+  audioObserver.observeWindow(realm);
   const base = new URL(config.runtimeBaseUrl, frameWindow.document.baseURI);
   const restoreFetch = installCoreAssetFetch(realm, content, new URL("../../", base).href, signal);
   const ByteArray = realm.Uint8Array;
@@ -48,6 +51,7 @@ export async function mountSamCoupe(config: SamCoupeParameters, target: HTMLElem
     stopped = true;
     signal?.removeEventListener("abort", abort);
     input?.dispose();
+    audioObserver.dispose();
     restoreFetch();
     iframe.remove();
   };
@@ -117,6 +121,7 @@ export async function mountSamCoupe(config: SamCoupeParameters, target: HTMLElem
     getCheckpointAvailability: availability,
     getCanvas: () => stopped ? null : canvas,
     getFrameCount: () => null,
+    startAudioDiagnostics: () => audioObserver.startSession(),
     pause: async () => {input?.pause(); active().ccall("EMS_SetOption", null, ["string", "number"], ["pause", 1]);},
     resume: async () => {active().ccall("EMS_SetOption", null, ["string", "number"], ["pause", 0]); input?.resume();},
     screenshot: async () => {

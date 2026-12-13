@@ -29,7 +29,7 @@ export async function mountFantasyConsole(config: FantasyParameters, target: HTM
   const graphics = canvas.getContext("2d", {alpha: false, willReadFrequently: true});
   if (!graphics) {core._retrom_stop(); throw new Error("FANTASY_CANVAS_UNAVAILABLE");}
   const keys = installKeyboard(frameWindow);
-  const audio = new FantasyAudio(config.core === "tic80" ? 44100 : 22050);
+  const audio = new FantasyAudio(config.core === "tic80" ? 44100 : 22050, frameWindow);
   let stopped = false, paused = false, frames = 0, request = 0, previous = 0, accumulator = 0;
   const draw = () => {
     const pointer = core._retrom_pixels(), size = canvas.width * canvas.height * 4;

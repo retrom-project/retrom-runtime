@@ -5,6 +5,8 @@ import {inGameSave} from "../rpgmaker/game-saves.js";
 import type {CheckpointAvailability, RuntimeCheckpoint} from "../contract.js";
 import type {RuntimeHostShortcutV1, RuntimeTouchGamepadV1, RuntimeTouchStickModeV1, RuntimeTouchStickV1} from "../provider/module-api.js";
 import {NativeInputDiagnostics} from "./input-diagnostics.js";
+import {BridgeAudioDiagnostics} from "../provider/bridge-audio-diagnostics.js";
+import {BridgeNetworkDiagnostics} from "../provider/bridge-network-diagnostics.js";
 import {createNativeGameEditor} from "./editor.js";
 import {nativeReadyDeadline, type NativeReadyOptions} from "./startup-timeout.js";
 import {
@@ -94,6 +96,8 @@ export async function mountNativeRpg(
     getCheckpointAvailability: () => channel.checkpointAvailability(),
     getFrameCount: () => channel.frames(),
     startInputDiagnostics: () => channel.inputDiagnostics.start(),
+    startAudioDiagnostics: () => channel.audioDiagnostics.start(),
+    startNetworkDiagnostics: () => channel.networkDiagnostics.start(),
     setHostShortcutPolicy: async (policy, report) => {
       channel.reportHostShortcut = report;
       const reply = await channel.request("SET_HOST_SHORTCUT_POLICY", {policy}, 5_000);
@@ -117,6 +121,8 @@ export async function mountNativeRpg(
 export class NativeChannel {
   reportHostShortcut: ((shortcut: RuntimeHostShortcutV1) => void) | null = null;
   readonly inputDiagnostics = new NativeInputDiagnostics((type, body) => this.request(type, body));
+  readonly audioDiagnostics = new BridgeAudioDiagnostics((type, body) => this.request(type, body));
+  readonly networkDiagnostics = new BridgeNetworkDiagnostics((type, body) => this.request(type, body));
   private readonly config: NativeRpgParameters;
   private readonly nonce = randomNonce();
   private readonly port = new MessageChannel();
@@ -239,12 +245,15 @@ export class NativeChannel {
           this.availability = readAvailability(reply.body.availability);
           this.updateFrames(reply.body.frameCount);
           this.inputDiagnostics.update(reply.body.inputDiagnostics);
+          this.audioDiagnostics.update(reply.body.audioDiagnostics);
+          this.networkDiagnostics.update(reply.body.networkDiagnostics);
         }
       } catch {
         this.availability = {available: false, blocker: "NOT_READY", save: inGameSave};
       }
       if (this.statusActive) {
-        this.statusTimer = window.setTimeout(() => { void poll(); }, 500);
+        const fast = this.audioDiagnostics.active || this.networkDiagnostics.active;
+        this.statusTimer = window.setTimeout(() => { void poll(); }, fast ? 250 : 500);
       }
     };
     void poll();
@@ -268,6 +277,8 @@ export class NativeChannel {
 
   close() {
     this.inputDiagnostics.stop();
+    this.audioDiagnostics.stop();
+    this.networkDiagnostics.stop();
     this.closed = true;
     this.reportHostShortcut = null;
     this.stopStatusLoop();

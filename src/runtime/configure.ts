@@ -59,6 +59,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   shiina: {openshiina: {options: {textEncoding: "auto"}}},
   love2d: {love: {options: {engineVersion: "auto"}}},
   wolf: {wolf_web: {options: {textEncoding: "auto"}}},
+  mrp: {vmrp: {options: {memoryProfile: "standard"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {

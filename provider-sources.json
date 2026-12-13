@@ -4454,6 +4454,105 @@
         "manifest": "build.json",
         "maxExpandedBytes": 201326592
       }
+    },
+    {
+      "id": "vmrp",
+      "repository": "https://github.com/retrom-project/vmrp",
+      "upstreamCommit": "ffe01e9fc203a830ad55b6b9636500e0fdc971b4",
+      "adapterAbi": "vmrp-host-v1",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/vmrp/LICENSE",
+          "maxSizeBytes": 131072,
+          "sizeBytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/LICENSE"
+        },
+        {
+          "filename": "THIRD_PARTY_NOTICES.md",
+          "output": "licenses/vmrp/THIRD_PARTY_NOTICES.md",
+          "maxSizeBytes": 131072,
+          "sizeBytes": 948,
+          "sha256": "ec8dcf46681956c1b6809b89e4b46f04cc2ce24ed0a4d37bd1a938ab8ea597bc",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/THIRD_PARTY_NOTICES.md"
+        },
+        {
+          "filename": "brwcore.mrp",
+          "output": "runtime/vmrp/brwcore.mrp",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 99357,
+          "sha256": "5f312bce40cad9570a9e49f5d6c6e96561251b7470391a6fe292c5eabfa426c4",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/brwcore.mrp"
+        },
+        {
+          "filename": "cfunction.ext",
+          "output": "runtime/vmrp/cfunction.ext",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 332116,
+          "sha256": "8f85e3cf8f0ed4a8e09eb658f9daba566989fbc06c510e4e76cd474dd275cad5",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/cfunction.ext"
+        },
+        {
+          "filename": "flaengine.mrp",
+          "output": "runtime/vmrp/flaengine.mrp",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 103214,
+          "sha256": "e8cf02e024c451368f8d2dd8af868a287b4e2aa5f278c231a749c2f1920e5d0d",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/flaengine.mrp"
+        },
+        {
+          "filename": "gb12.uc2",
+          "output": "runtime/vmrp/gb12.uc2",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 1179630,
+          "sha256": "f8e9a443e28eecce3a99f0ebf26a197b1ef5e65bab5406054ff7e985d48274b3",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/gb12.uc2"
+        },
+        {
+          "filename": "gb12v2.uc2",
+          "output": "runtime/vmrp/gb12v2.uc2",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 1179630,
+          "sha256": "728e3c78b4a7ebd11c3cdcec671a4c0c70d2cb03fe5f919ca0b4379ac74533f9",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/gb12v2.uc2"
+        },
+        {
+          "filename": "gb16.uc2",
+          "output": "runtime/vmrp/gb16.uc2",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 2097152,
+          "sha256": "6a6d819025765b4b967aa9dd5c7efc5c86b06265b73a14db91869b22bf3d2dd5",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/gb16.uc2"
+        },
+        {
+          "filename": "netpay.mrp",
+          "output": "runtime/vmrp/netpay.mrp",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 130221,
+          "sha256": "6f6d7f07d9751860bd77f76e4b844bf60332e6a36af1966ccb86eecdff3cfd4c",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/netpay.mrp"
+        },
+        {
+          "filename": "vmrp.mjs",
+          "output": "runtime/vmrp/vmrp.mjs",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 74099,
+          "sha256": "c4b983404b8013b193162ec3212b3f622d037faa4a43711954ce97c31b3d01f5",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/vmrp.mjs"
+        },
+        {
+          "filename": "vmrp.wasm",
+          "output": "runtime/vmrp/vmrp.wasm",
+          "maxSizeBytes": 8388608,
+          "sizeBytes": 780483,
+          "sha256": "d32b1b0e84df835fb9f4a1b7da7034a19afe93a877c8485926e76e3ba820c0da",
+          "url": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/vmrp.wasm"
+        }
+      ],
+      "tag": "retrom-core-gffe01e9fc203-r1",
+      "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
+      "metadataUrl": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/rpg-runtime-release.json"
     }
   ],
   "developmentInputs": [],

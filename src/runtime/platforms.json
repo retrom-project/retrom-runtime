@@ -176,6 +176,10 @@
     "displayName": "Sega Model 3"
   },
   {
+    "id": "mrp",
+    "displayName": "Mythroad (MRP)"
+  },
+  {
     "id": "msx",
     "displayName": "MSX"
   },

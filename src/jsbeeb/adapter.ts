@@ -1,5 +1,6 @@
 import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter} from "../internal-adapter.js";
+import {createRuntimeAudioObserver} from "../provider/audio-diagnostics.js";
 
 type File = {url: string; sha256: string; sizeBytes: number};
 type BiosFile = File & {logicalName: string; virtualPath: string};
@@ -51,10 +52,12 @@ export async function mountJsbeeb(config: JsbeebParameters, target: HTMLElement,
   let bridge: Bridge;
   let exited = false;
   let siteDocument: Document | null = null;
+  const audioObserver = createRuntimeAudioObserver();
   const focusGame = () => iframe.focus();
   const cleanup = () => {
     if (exited) {return;}
     exited = true;
+    audioObserver.dispose();
     try {bridge?.stop();} finally {
       siteDocument?.removeEventListener("pointerdown", focusGame, true);
       iframe.remove();
@@ -67,6 +70,7 @@ export async function mountJsbeeb(config: JsbeebParameters, target: HTMLElement,
     iframe.src = entry.href;
     target.replaceChildren(iframe);
     bridge = await ready(iframe, signal);
+    audioObserver.observeWindow(iframe.contentWindow);
     if (restore) {await bridge.restore(new Uint8Array(restore));}
     signal?.throwIfAborted();
     siteDocument = iframe.contentDocument;
@@ -88,6 +92,7 @@ export async function mountJsbeeb(config: JsbeebParameters, target: HTMLElement,
     getCheckpointAvailability: () => exited ? {available: false, blocker: "NOT_READY"} : {available: true, blocker: null},
     getCanvas: () => exited ? null : bridge.canvas,
     getFrameCount: () => null,
+    startAudioDiagnostics: () => audioObserver.startSession(),
     pause: async () => {active(); bridge.pause();},
     resume: async () => {active(); bridge.resume(); focusGame();},
     screenshot: async () => {

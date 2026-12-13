@@ -9,6 +9,8 @@ import {retromRuntimeProviderDefinition} from "./catalog.js";
 import {ContentIOError} from "../../content-io/errors.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} from "../../provider/checkpoint-storage.js";
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
+import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
+import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter, RuntimeExitReporter} from "../../internal-adapter.js";
 import type {RuntimeCheckpoint} from "../../contract.js";
@@ -33,8 +35,11 @@ export function createRetromRuntimePlayer(
 }
 
 class RetromRuntimePlayer implements PlayerRuntimeV1 {
-  private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);}, diagnostic => this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)}),
-    state => {if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}});
+  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
+  private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}},
+    stats => this.networkDiagnostics.recordPreloadStats(stats));
   private readonly startup: StartupTasks;
   private readonly startupInteraction = new StartupInteraction(event => this.emit(event));
   private readonly listeners = new Set<(event: RuntimeEventV1) => void>();
@@ -47,6 +52,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private availabilityTimer: number | null = null;
   private lastAvailability: RuntimeCheckpointAvailabilityV1 = {available: false, reason: "NOT_READY"};
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
+  private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private readonly hostShortcuts: RuntimeHostShortcuts;
   private shortcutPolicy: RuntimeHostShortcutPolicyV1 | null = null;
   private runtimeWindow: Window | null = null;
@@ -83,7 +89,11 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.assertActive();
       const runtimeWindow = frame?.contentWindow as Window | undefined ?? window;
       this.runtimeWindow = runtimeWindow;
-      if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {this.hostShortcuts.bind(runtimeWindow);}
+      if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
+        this.audioDiagnostics.observe(runtimeWindow);
+        this.networkDiagnostics.observeWindow(runtimeWindow);
+        this.hostShortcuts.bind(runtimeWindow);
+      }
       const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
         ? (this.frameSurface = installRuntimeFrameSurface(runtimeWindow, () => this.adapter?.getCanvas() ?? null,
           () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null,
@@ -386,6 +396,9 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     return this.inputDiagnostics;
   }
 
+  startAudioDiagnostics() {return this.audioDiagnostics.start(this.adapter?.startAudioDiagnostics);}
+  startNetworkDiagnostics() {return this.networkDiagnostics.start(this.adapter?.startNetworkDiagnostics);}
+
   subscribe(listener: (event: RuntimeEventV1) => void) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -464,6 +477,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.touchGamepad = null;
       this.frameSurface?.cleanup();
       this.frameSurface = null;
+      this.audioDiagnostics.dispose();
+      this.networkDiagnostics.dispose();
       this.runtimeWindow = null;
       await this.finalSnapshotPromise;
       this.cleanupCoreFetch?.(); this.cleanupCoreFetch = null;
@@ -595,7 +610,7 @@ function isAbort(error: unknown) {return error instanceof DOMException && error.
 function stableError(error: unknown) {
   if (isAbort(error)) {return error as DOMException;}
   if (error instanceof RuntimeFailureError && /^[A-Z][A-Z0-9_]{1,127}$/u.test(error.code)) {return error;}
-  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|LOVE|BGI|OPENSHIINA|SOFTPAL|WOLF)_[A-Z0-9_]+$/u.test(error.message)) {
+  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|VMRP|LOVE|BGI|OPENSHIINA|SOFTPAL|WOLF)_[A-Z0-9_]+$/u.test(error.message)) {
     return error;
   }
   return new Error("RUNTIME_FAILED");

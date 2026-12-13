@@ -58,6 +58,7 @@ const gamePolicies: Readonly<Record<string, ContentInputPolicyV1>> = {
   "rpgmaker-xp": mkxp,
   tic80: eagerPolicy(limits.fantasyFile),
   tyranoscript: rangePolicy("ASYNC", limits.indexedFile),
+  vmrp: eagerPolicy(limits.vmrpFile),
   wasm4: eagerPolicy(limits.wasm4Cart),
 };
 export function runtimeGamePolicy(id: string): ContentInputPolicyV1 {

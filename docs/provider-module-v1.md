@@ -236,6 +236,26 @@ remain unavailable and `coreRead` is always false: an input API call is not evid
 EmulatorJS delivery observation applies to single-player; MV/MZ use the existing isolated bridge STATUS cadence.
 Other inaccessible isolated frames explicitly remain unavailable. Sessions are cleaned up on disable and exit.
 
+## Optional Audio Diagnostics
+
+Provider Module V1 exposes optional `startAudioDiagnostics()` with bounded `read()` and idempotent `stop()`.
+It passively observes live `AudioContext` instances created in the runtime realm (including isolated bridges) without
+creating, resuming, mutating or interrupting audio playback. `read()` reports whether Web Audio is observable, the
+effective context state (`running`, `suspended`, `closed`, `interrupted` or `UNINITIALIZED`), sample rate, channel
+count, live context count, RMS/peak/dBFS output levels, clipping state and browser-reported latency when available.
+OfflineAudioContext instances are excluded. Unobservable environments explicitly report `observable: false`. All hooks
+are restored on runtime exit.
+
+## Optional Network Diagnostics
+
+Provider Module V1 exposes optional `startNetworkDiagnostics()` with bounded `read()` and idempotent `stop()`.
+It passively aggregates cumulative session traffic from managed Content I/O (including preload when enabled),
+same-origin runtime frame resource timings, and isolated web bridge resource timings without altering requests,
+caching, or retry behavior. `read()` reports whether network usage is observable, cumulative `networkBytes`,
+`cacheHitBytes`, `requests`, active `inflight` operations, `retries`, whether the runtime is currently `waiting`
+for network recovery, and Content I/O cache state (`cacheBackend`, `memoryCacheBytes`, `cacheDegrades`).
+Stopping a diagnostic handle does not reset session-lifetime totals; all observers are released on runtime exit.
+
 ## Startup tasks
 
 A core can request a choice before mount completes by emitting `STARTUP_INTERACTION` with an invocation-local `id`, a `title`, and unique `{id, label}` choices. The Provider remains `MOUNTING`; the Host presents these choices and calls the optional `respondToStartupInteraction(id, choiceId)` operation. Invalid or stale answers fail instead of selecting another entry. An event with `interaction: null` clears the question. `exit()` cancels the pending question and releases the startup session without waiting for application startup to return. Selection readiness is not game readiness: regular input and checkpoints keep their normal state restrictions. A core may suspend its execution deadline only while a published choice is actionable; loading and selected application startup remain bounded.

@@ -10,6 +10,7 @@ export const contentLimits = Object.freeze({
   fantasyFile: 8 * 1024 * 1024,
   wasm4Cart: 65536,
   nxengineFile: 32 * 1024 * 1024,
+  vmrpFile: 32 * 1024 * 1024,
   pspAsset: 128 * 1024 * 1024,
   indexedFile: Number.MAX_SAFE_INTEGER,
 });

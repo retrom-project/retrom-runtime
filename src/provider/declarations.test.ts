@@ -38,6 +38,7 @@ const targetIds = [
   "systemnnn",
   "tic80",
   "tyranoscript",
+  "vmrp",
   "wasm4",
   "wolf",
   "xsystem35",
@@ -75,6 +76,7 @@ const sameOriginFrameTargetIds = [
   "system3",
   "systemnnn",
   "tic80",
+  "vmrp",
   "wasm4",
   "wolf",
   "xsystem35",
@@ -86,7 +88,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(44);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(45);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

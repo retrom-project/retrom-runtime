@@ -107,10 +107,21 @@ it("mounts game, parent and device BIOS over one sync group, preserves non-CHD v
   ]);
   expect(fake.boot?.assetBaseURL).toBe("https://provider.test/assets/mame/");
 
-  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "ArrowLeft", key: "ArrowLeft", bubbles: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "KeyA", key: "a", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "KeyJ", key: "j", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Digit5", key: "5", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Digit1", key: "1", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Escape", key: "Escape", bubbles: true, cancelable: true}));
   tick(17); await vi.waitFor(() => expect(fake.requests.some(item => item.command === "STEP")).toBe(true));
   const step = fake.requests.find(item => item.command === "STEP")!.payload as {events: unknown[]};
-  expect(step.events.length).toBeGreaterThan(0);
+  expect(step.events).toEqual([
+    ["_retrom_mame_button", 6, 1],
+    ["_retrom_mame_button", 0, 1],
+    ["_retrom_mame_button", 2, 1],
+    ["_retrom_mame_button", 3, 1],
+    ["_retrom_mame_axis", 0, 0],
+    ["_retrom_mame_axis", 1, 0],
+  ]);
 
   // Non-CHD arcade checkpoints write raw native bytes for v1 backwards compatibility.
   const checkpoint = await adapter.checkpoint!();

@@ -7,10 +7,18 @@ import type {RuntimeProgressReporter} from "../internal-adapter.js";
 import type {AssetIndexV1} from "../provider/module-api.js";
 import type {VmrpFS} from "./native-saves.js";
 
+export const vmrpMemoryProfiles = ["legacy600k", "standard"] as const;
+export type VmrpMemoryProfile = (typeof vmrpMemoryProfiles)[number];
+
+export function vmrpHeapKb(profile?: VmrpMemoryProfile): number {
+  return profile === "legacy600k" ? 600 : 4096;
+}
+
 export type VmrpParameters = {
   game: {url: string; sizeBytes: number; sha256: string};
   runtimeBaseUrl: string;
   assetIndex: AssetIndexV1;
+  memoryProfile?: VmrpMemoryProfile;
 };
 
 export type VmrpHostCallbacks = {
@@ -40,6 +48,7 @@ export type VmrpCore = {
   UTF8ToString(ptr: number): string;
   _malloc(size: number): number;
   _free(ptr: number): void;
+  _retrom_set_heap_kb?(heapKb: number): void;
   _retrom_init(mrpFilenamePtr: number, extNamePtr: number): number;
   _retrom_shutdown(): void;
   _retrom_event(code: number, p0: number, p1: number): number;

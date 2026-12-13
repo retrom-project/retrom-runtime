@@ -1,6 +1,6 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {runtimeGamePolicy} from "../../provider/content-policies.js";
-import {vmrpCoreAssetFiles} from "../../vmrp/core.js";
+import {vmrpCoreAssetFiles, vmrpMemoryProfiles} from "../../vmrp/core.js";
 import {maximumSaveBytes, saveFormat} from "../../vmrp/save.js";
 
 const assets = vmrpCoreAssetFiles.map(name => `assets/vmrp/${name}`);
@@ -40,5 +40,12 @@ export const vmrpTarget = defineTarget({
   nativeSettings: false,
   requiresThreads: false,
   videoModes: ["original", "pixel", "smooth"],
-  targetOptionsSchema: {type: "object", additionalProperties: false, properties: {}, required: []},
+  targetOptionsSchema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      memoryProfile: {type: "string", enum: [...vmrpMemoryProfiles]},
+    },
+    required: [],
+  },
 });

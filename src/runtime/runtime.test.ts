@@ -26,10 +26,18 @@ describe("unified runtime facts", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};
     const files = [file("2048.mrp")];
     const config = configureRuntime({platformId: mrpDir.platformId, coreIds: mrpDir.allowedCoreIds, files});
-    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "2048.mrp"}});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "2048.mrp"}, cores: {vmrp: {options: {memoryProfile: "standard"}}}});
     const prepared = prepareRuntime({directory: mrpDir, config, files, fingerprints: {"retrom-runtime/vmrp": fingerprint}});
     expect(prepared.targetId).toBe("vmrp");
     expect(prepared.providerId).toBe("retrom-runtime");
+    expect(prepared.targetOptions).toEqual({memoryProfile: "standard"});
+    const legacy = prepareRuntime({
+      directory: mrpDir,
+      config: {content: {kind: "SINGLE_FILE", entryFile: "2048.mrp"}, cores: {vmrp: {options: {memoryProfile: "legacy600k"}}}},
+      files,
+      fingerprints: {"retrom-runtime/vmrp": fingerprint},
+    });
+    expect(legacy.targetOptions).toEqual({memoryProfile: "legacy600k"});
   });
   it("binds a prepared CatSystem2 project to its complete tree, shared loading modes and native GAME_SAVE", () => {
     const directory = {platformId: "catsystem2", defaultCoreId: "catsystem2_web", allowedCoreIds: ["catsystem2_web"]};

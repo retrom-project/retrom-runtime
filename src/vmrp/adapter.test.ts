@@ -50,6 +50,7 @@ function makeFakeCore(): {core: VmrpCore; getHost: () => VmrpHostCallbacks; trig
     UTF8ToString: () => "VMRP_FATAL",
     _malloc: () => 64,
     _free: () => undefined,
+    _retrom_set_heap_kb: vi.fn(),
     _retrom_init: () => 0,
     _retrom_shutdown: vi.fn(),
     _retrom_event: vi.fn((c, p0, p1) => {events.push([c, p0, p1]); return 0;}),
@@ -151,9 +152,32 @@ describe("mountVmrp", () => {
       expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "NOT_READY"});
 
       await adapter.exit();
+      expect(core._retrom_set_heap_kb).toHaveBeenCalledWith(4096);
       expect(core._retrom_shutdown).toHaveBeenCalledTimes(1);
       expect(adapter.getCanvas()).toBeNull();
       expect(onFail).not.toHaveBeenCalled();
+
+      const legacyFake = makeFakeCore();
+      const legacyLoader = async () => ({
+        default: async (opts: {retromHost: VmrpHostCallbacks}) => {
+          (legacyFake.core as unknown as {__setHost: (h: VmrpHostCallbacks) => void}).__setHost(opts.retromHost);
+          return legacyFake.core;
+        },
+      });
+      const legacyAdapter = await mountVmrp(
+        {...config, memoryProfile: "legacy600k"},
+        target,
+        window,
+        null,
+        () => undefined,
+        vi.fn(),
+        vi.fn(),
+        undefined,
+        legacyLoader,
+        {contentSession: makeContentSession(makeMrpBytes()), assetIndex: config.assetIndex},
+      );
+      expect(legacyFake.core._retrom_set_heap_kb).toHaveBeenCalledWith(600);
+      await legacyAdapter.exit();
     } finally {
       HTMLCanvasElement.prototype.getContext = origGetContext;
     }

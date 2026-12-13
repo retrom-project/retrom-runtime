@@ -19,6 +19,7 @@ export function runVmrpWorker(): void {
     UTF8ToString(ptr: number): string;
     _malloc(n: number): number;
     _free(p: number): void;
+    _retrom_set_heap_kb?(kb: number): void;
     _retrom_init(f: number, e: number): number;
     _retrom_shutdown(): void;
     _retrom_event(c: number, p0: number, p1: number): number;
@@ -41,6 +42,7 @@ export function runVmrpWorker(): void {
     brwcoreBytes: Uint8Array;
     mrpBytes: Uint8Array;
     restoredFiles: readonly (readonly [string, Uint8Array])[];
+    heapKb: number;
   };
 
   const wself = globalThis as unknown as {
@@ -239,6 +241,7 @@ export function runVmrpWorker(): void {
       if (slash > 0) {core.FS.mkdirTree(target.slice(0, slash));}
       core.FS.writeFile(target, data);
     }
+    core._retrom_set_heap_kb?.(payload.heapKb);
     const p1 = allocCString(core, "game.mrp");
     const p2 = allocCString(core, "start.mr");
     let rc = -1;

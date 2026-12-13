@@ -309,7 +309,9 @@ export function nxengine(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): 
 
 export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../vmrp/core.js").VmrpParameters {
   const game = resource(envelope, "game", "ROM_BLOB");
-  return {game, runtimeBaseUrl: assetBase(envelope, "vmrp"), assetIndex};
+  const profile = envelope.targetOptions.memoryProfile;
+  if (profile !== undefined && profile !== "standard" && profile !== "legacy600k") {invalidRequest();}
+  return {game, runtimeBaseUrl: assetBase(envelope, "vmrp"), assetIndex, ...(profile ? {memoryProfile: profile} : {})};
 }
 
 export function mame(envelope: LaunchEnvelopeV1): import("../../mame/core.js").MameParameters {

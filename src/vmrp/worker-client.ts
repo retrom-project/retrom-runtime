@@ -24,6 +24,7 @@ export type VmrpWorkerInitInput = {
   brwcoreBytes: Uint8Array;
   mrpBytes: Uint8Array;
   restoredFiles: readonly SaveFile[];
+  heapKb: number;
 };
 
 export class VmrpWorkerClient {

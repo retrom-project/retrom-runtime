@@ -4,7 +4,7 @@ import type {CheckpointAvailability, RuntimeCheckpoint} from "../contract.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 import {VmrpAudio} from "./audio.js";
-import {fetchVmrpBundle, loadVmrpCore, vmrpBaseSystemFiles, withCString, type ModuleLoader, type VmrpCore, type VmrpHostCallbacks, type VmrpParameters} from "./core.js";
+import {fetchVmrpBundle, loadVmrpCore, vmrpBaseSystemFiles, vmrpHeapKb, withCString, type ModuleLoader, type VmrpCore, type VmrpHostCallbacks, type VmrpParameters} from "./core.js";
 import {createVmrpDialogs, decodeUcs2Be, encodeUcs2Be, MR_DIALOG_EVENT, type DialogBridge} from "./dialogs.js";
 import {createVmrpInputState, installVmrpGamepad, keyboardAction, MR_KEY_PRESS, MR_KEY_RELEASE, MR_MOUSE_DOWN, MR_MOUSE_MOVE, MR_MOUSE_UP, vmrpKeyCodes} from "./input.js";
 import {vmrpNativeSaves, vmrpSaveSnapshotTracker} from "./native-saves.js";
@@ -225,6 +225,7 @@ async function startWorkerBackend(
       gb12Bytes: assetBytes[3].slice(), gb16Bytes: assetBytes[4].slice(), netpayBytes: assetBytes[5].slice(),
       flaengineBytes: assetBytes[6].slice(), brwcoreBytes: assetBytes[7].slice(), mrpBytes: mrpBytes.slice(),
       restoredFiles: tracker.restoredFiles.map(([k, v]) => [k, v.slice()] as const),
+      heapKb: vmrpHeapKb(config.memoryProfile),
     }, signal);
   } catch (err) {client.terminate(); throw err;}
   return {
@@ -296,6 +297,7 @@ async function startDirectBackend(
   core = loaded.core;
   const saves = vmrpNativeSaves(core.FS, config.game.sha256, vmrpBaseSystemFiles, restorePayload);
   saves.importBeforeStart();
+  core._retrom_set_heap_kb?.(vmrpHeapKb(config.memoryProfile));
   const rc = withCString(core, "game.mrp", p1 => withCString(core!, "start.mr", p2 => core!._retrom_init(p1, p2)));
   if (rc !== 0) {core._retrom_shutdown(); throw new Error("VMRP_START_FAILED");}
   renderIfDirty();

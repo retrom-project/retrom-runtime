@@ -12385,10 +12385,18 @@
           }
         ],
         "targetOptionsSchema": {
-          "type": "object",
           "additionalProperties": false,
-          "properties": {},
-          "required": []
+          "properties": {
+            "memoryProfile": {
+              "enum": [
+                "legacy600k",
+                "standard"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
         }
       },
       {

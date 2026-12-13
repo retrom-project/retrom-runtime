@@ -107,30 +107,28 @@ export function runVmrpWorker(): void {
     const files: [string, Uint8Array][] = [];
     let total = 0;
     const sigParts: string[] = [];
-    const walk = (dir: string, prefix: string): void => {
-      let entries: string[];
-      try {entries = fs.readdir(dir);} catch {return;}
-      for (const name of entries.sort()) {
-        if (name === "." || name === "..") {continue;}
-        const full = `${dir}/${name}`;
+    const queue: [string, string][] = [["/mythroad", ""]];
+    while (queue.length > 0 && files.length < 256) {
+      const [dir, prefix] = queue.shift()!;
+      let names: string[];
+      try {names = fs.readdir(dir).filter(n => n !== "." && n !== "..").sort();} catch {continue;}
+      for (const name of names) {
         const rel = prefix ? `${prefix}/${name}` : name;
+        const full = `${dir}/${name}`;
         const st = fs.stat(full);
         if (fs.isDir(st.mode)) {
-          if (SYS_PREFIXES.includes(`${rel.toLowerCase()}/`)) {continue;}
-          walk(full, rel);
-          continue;
+          if (!SYS_PREFIXES.includes(`${rel.toLowerCase()}/`)) {queue.push([full, rel]);}
+        } else if (fs.isFile(st.mode) && !isIgnored(rel) && total + st.size <= 8 * 1024 * 1024) {
+          const data = Uint8Array.from(fs.readFile(full));
+          total += data.byteLength;
+          let h = 2166136261;
+          for (let i = 0; i < data.byteLength; i++) {h ^= data[i]; h = Math.imul(h, 16777619);}
+          sigParts.push(`${rel}:${data.byteLength}:${h >>> 0}`);
+          files.push([rel, data]);
+          if (files.length >= 256) {break;}
         }
-        if (!fs.isFile(st.mode) || isIgnored(rel)) {continue;}
-        if (files.length >= 256 || total + st.size > 8 * 1024 * 1024) {return;}
-        const data = Uint8Array.from(fs.readFile(full));
-        total += data.byteLength;
-        let h = 2166136261;
-        for (let i = 0; i < data.byteLength; i++) {h ^= data[i]; h = Math.imul(h, 16777619);}
-        sigParts.push(`${rel}:${data.byteLength}:${h >>> 0}`);
-        files.push([rel, data]);
       }
-    };
-    walk("/mythroad", "");
+    }
     const sig = sigParts.join("|");
     if (sig === lastSaveSig) {return;}
     lastSaveSig = sig;

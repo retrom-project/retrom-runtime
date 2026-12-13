@@ -1,3 +1,5 @@
+import {createActionInputState, installGamepadPoller} from "../provider/phone-input.js";
+
 export const MR_KEY_PRESS = 0;
 export const MR_KEY_RELEASE = 1;
 export const MR_MOUSE_DOWN = 2;
@@ -117,37 +119,7 @@ export function gamepadActions(pad: Gamepad | undefined): Set<VmrpInputAction> {
 
 /** Each input source owns its held actions; releasing one source preserves others. */
 export function createVmrpInputState(send: (action: VmrpInputAction, pressed: boolean) => void) {
-  const sources = new Map<string, Set<VmrpInputAction>>();
-  const held = new Set<VmrpInputAction>();
-  const sync = () => {
-    const desired = new Set<VmrpInputAction>();
-    for (const set of sources.values()) {
-      for (const action of set) {desired.add(action);}
-    }
-    for (const action of [...held]) {
-      if (!desired.has(action)) {held.delete(action); send(action, false);}
-    }
-    for (const action of desired) {
-      if (!held.has(action)) {held.add(action); send(action, true);}
-    }
-  };
-  return {
-    replace(source: string, actions: Iterable<VmrpInputAction>) {
-      const next = new Set(actions);
-      if (next.size) {sources.set(source, next);} else {sources.delete(source);}
-      sync();
-    },
-    set(source: string, action: VmrpInputAction, pressed: boolean) {
-      const next = new Set(sources.get(source) ?? []);
-      if (pressed) {next.add(action);} else {next.delete(action);}
-      if (next.size) {sources.set(source, next);} else {sources.delete(source);}
-      sync();
-    },
-    releaseAll() {
-      sources.clear();
-      sync();
-    },
-  };
+  return createActionInputState<VmrpInputAction>(send);
 }
 
 export function installVmrpGamepad(
@@ -157,30 +129,5 @@ export function installVmrpGamepad(
 ) {
   const nav = realm.navigator;
   const source = typeof nav.getGamepads === "function" ? nav.getGamepads.bind(nav) : () => [];
-  let paused = true, stopped = false, frame = 0;
-  const release = () => replace([]);
-  const hidden = () => {if (realm.document.hidden) {release();}};
-  const tick = () => {
-    if (stopped) {return;}
-    const pad = !paused && active() && realm.document.hasFocus() && !realm.document.hidden
-      ? Array.from(source()).find(item => item?.connected && item.mapping === "standard") ?? undefined
-      : undefined;
-    replace(gamepadActions(pad));
-    frame = realm.requestAnimationFrame(tick);
-  };
-  realm.addEventListener("blur", release);
-  realm.document.addEventListener("visibilitychange", hidden);
-  frame = realm.requestAnimationFrame(tick);
-  return {
-    pause() {paused = true; release();},
-    resume() {paused = false;},
-    dispose() {
-      if (stopped) {return;}
-      stopped = true;
-      realm.cancelAnimationFrame(frame);
-      realm.removeEventListener("blur", release);
-      realm.document.removeEventListener("visibilitychange", hidden);
-      release();
-    },
-  };
+  return installGamepadPoller(realm, source, pad => replace(gamepadActions(pad)), active);
 }

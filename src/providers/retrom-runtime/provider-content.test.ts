@@ -176,7 +176,7 @@ it.each(["play-ps2", "ppsspp"] as const)(
 it("declares and forwards arcadeZipFetchPolicy when bootstrapping mame-arcade", async () => {
   sessionFixture();
   const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === "mame-arcade")!;
-  const expected = {smallFileThresholdBytes: 2 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES};
+  const expected = {smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES};
   expect(target.fetchPolicy).toEqual(expected);
   const owner = new ProviderContentOwner(vi.fn());
   const envelope = wasmEnvelope();

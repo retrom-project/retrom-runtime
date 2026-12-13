@@ -141,7 +141,7 @@ describe("EmulatorJS Provider declarations", () => {
       });
     }
     expect(target.fetchPolicy).toEqual(arcadeZipFetchPolicy);
-    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 2 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
     expect(manifest.capabilities.contentLoading).toBe("ON_DEMAND_AND_PRELOAD");
     expect(JSON.stringify(manifest)).not.toContain("fetchPolicy");
   });

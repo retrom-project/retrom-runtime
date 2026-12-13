@@ -21,9 +21,9 @@ export const mkxpFetchPolicy: FetchPolicy = Object.freeze({
   networkWindowBytes: 2 * BLOCK_BYTES,
 });
 
-/** Adaptive 256 KiB-base Range fetch policy for arcade ROM/BIOS ZIP archives. */
+/** Adaptive 256 KiB-base Range fetch policy (1 MiB whole-file threshold) for arcade ROM/BIOS ZIP archives. */
 export const arcadeZipFetchPolicy: FetchPolicy = Object.freeze({
-  smallFileThresholdBytes: 2 * BLOCK_BYTES,
+  smallFileThresholdBytes: 4 * BLOCK_BYTES,
   networkWindowBytes: BLOCK_BYTES,
 });
 

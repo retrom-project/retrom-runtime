@@ -4,7 +4,7 @@ import {mkdtemp, mkdir, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect, it} from "vitest";
-import {readPFBProviderCoreFiles, requireBaseContentPairs} from "../scripts/pfb-provider-cores.mjs";
+import {applyRebuiltArcadeDATPairs, pfbCoreInputOverrides, readPFBProviderCoreFiles, requireBaseContentPairs} from "../scripts/pfb-provider-cores.mjs";
 import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.js";
 import {emulatorJsCoreInputs} from "../scripts/emulatorjs-core-candidate.mjs";
 
@@ -44,4 +44,84 @@ it("keeps a base DAT and cartridge catalog paired with their exact core bytes", 
     expect(() => requireBaseContentPairs(targets, [{...reference, sha256: "f".repeat(64)}]))
       .toThrow("PFB_PROVIDER_CONTENT_PAIR_REQUIRES_BASE_UPDATE");
   }
+});
+
+it("derives pfbCoreInputOverrides from core wasm and report files", () => {
+  const coreSha = "1".repeat(64), reportSha = "2".repeat(64), threadSha = "3".repeat(64), threadReport = "4".repeat(64);
+  expect(pfbCoreInputOverrides([
+    {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: coreSha, sizeBytes: 9_196_292},
+    {path: "assets/4.2.3/data/cores/reports/fbneo.json", sha256: reportSha, sizeBytes: 117},
+    {path: "assets/4.2.3/data/cores/azahar-thread-wasm.data", sha256: threadSha, sizeBytes: 4_035_286},
+    {path: "assets/4.2.3/data/cores/reports/azahar.json", sha256: threadReport, sizeBytes: 120},
+    {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: "5".repeat(64), sizeBytes: 100},
+  ])).toEqual({
+    fbneo: {sha256: coreSha, sizeBytes: 9_196_292, artifactSetSha256: reportSha},
+    azahar: {sha256: threadSha, sizeBytes: 4_035_286, artifactSetSha256: threadReport},
+  });
+  expect(() => pfbCoreInputOverrides([
+    {path: "assets/4.2.3/data/cores/supermodel-wasm.data", sha256: coreSha, sizeBytes: 1_365_425},
+  ])).toThrow("PFB_PROVIDER_CORE_INPUT_INVALID:report");
+});
+
+it("updates arcadeDAT core and provenance only when the DAT matches and provenance verifies the pair", () => {
+  const datSha = "a".repeat(64), oldCoreSha = "b".repeat(64), oldPairSha = "c".repeat(64);
+  const newCoreSha = "d".repeat(64), untouchedCoreSha = "e".repeat(64);
+  const targets = [
+    {
+      id: "fbneo",
+      arcadeDAT: {
+        format: "ARCADE_XML" as const,
+        asset: {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: datSha},
+        core: {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: oldCoreSha},
+        provenance: {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: oldPairSha},
+      },
+    },
+    {
+      id: "fbalpha",
+      arcadeDAT: {
+        format: "ARCADE_XML" as const,
+        asset: {path: "assets/4.2.3/data/cores/fbalpha-arcade.dat", sha256: "1".repeat(64)},
+        core: {path: "assets/4.2.3/data/cores/fbalpha-wasm.data", sha256: untouchedCoreSha},
+        provenance: {path: "assets/4.2.3/data/cores/fbalpha-content-pair.json", sha256: "2".repeat(64)},
+      },
+    },
+  ];
+  const validPair = Buffer.from(JSON.stringify({
+    kind: "CORE_DAT_PAIR", schemaVersion: 1,
+    core: {filename: "fbneo-wasm.data", sha256: newCoreSha},
+    dat: {filename: "fbneo-arcade.dat", sha256: datSha},
+  }));
+  const validPairSha = createHash("sha256").update(validPair).digest("hex");
+  const updated = applyRebuiltArcadeDATPairs(targets, [
+    {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: datSha, contents: Buffer.from("dat")},
+    {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha, contents: Buffer.from("core")},
+    {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: validPairSha, contents: validPair},
+  ]);
+  expect(updated[0]!.arcadeDAT).toEqual({
+    format: "ARCADE_XML",
+    asset: {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: datSha},
+    core: {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha},
+    provenance: {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: validPairSha},
+  });
+  expect(updated[1]).toBe(targets[1]);
+
+  expect(() => applyRebuiltArcadeDATPairs(targets, [
+    {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: "9".repeat(64), contents: Buffer.from("changed")},
+    {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha, contents: Buffer.from("core")},
+    {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: validPairSha, contents: validPair},
+  ])).toThrow("RUNTIME_CORE_ARCADE_DAT_MISMATCH");
+
+  expect(() => applyRebuiltArcadeDATPairs(targets, [
+    {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha, contents: Buffer.from("core")},
+  ])).toThrow("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");
+
+  const wrongCorePair = Buffer.from(JSON.stringify({
+    kind: "CORE_DAT_PAIR", schemaVersion: 1,
+    core: {filename: "fbneo-wasm.data", sha256: oldCoreSha},
+    dat: {filename: "fbneo-arcade.dat", sha256: datSha},
+  }));
+  expect(() => applyRebuiltArcadeDATPairs(targets, [
+    {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha, contents: Buffer.from("core")},
+    {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: "8".repeat(64), contents: wrongCorePair},
+  ])).toThrow("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");
 });

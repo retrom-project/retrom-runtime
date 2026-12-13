@@ -7,7 +7,7 @@ import {build} from "esbuild";
 
 import {fingerprintProvider} from "./runtime-fingerprints.mjs";
 import {buildProviderClient} from "./provider-client-build.mjs";
-import {readPFBProviderCoreFiles, requireBaseContentPairs} from "./pfb-provider-cores.mjs";
+import {applyRebuiltArcadeDATPairs, pfbCoreInputOverrides, readPFBProviderCoreFiles, requireBaseContentPairs} from "./pfb-provider-cores.mjs";
 import {providerMediaType} from "./provider-bundle.mjs";
 
 const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,13 +43,7 @@ export async function buildPFBProviderDev(input) {
     const coreFiles = (await readPFBProviderCoreFiles(input.outputRoot, providerId, staging, baseFileIndex))
       .map(({path, contents}) => fileDescriptor(path, contents));
     requireBaseContentPairs(manifest.targets, coreFiles);
-    const pfbCoreInputs = Object.fromEntries(coreFiles.filter((file) => file.path.endsWith("-wasm.data"))
-      .map((file) => {
-        const id = file.path.split("/").at(-1).replace(/(?:-thread)?-wasm\.data$/u, "");
-        const report = coreFiles.find((entry) => entry.path === `${dirname(file.path)}/reports/${id}.json`);
-        if (!report) {throw new Error("PFB_PROVIDER_CORE_INPUT_INVALID:report");}
-        return [id, {sha256: file.sha256, sizeBytes: file.sizeBytes, artifactSetSha256: report.sha256}];
-      }));
+    const pfbCoreInputs = pfbCoreInputOverrides(coreFiles);
     const files = [...coreFiles];
     const generatedRoot=join(staging,"content-io"), generated=await buildContentAssets(generatedRoot);
     const declared=new Set(manifest.targets.flatMap(target=>target.assetPaths));
@@ -80,9 +74,14 @@ export async function buildPFBProviderDev(input) {
     const {runtimeProviders, projectProviderManifest} = await currentDeclarations();
     const definition = runtimeProviders.find(item => item.providerId === providerId);
     const targetIdentities = await fingerprintProvider(definition, assetIndex);
+    const projectedManifest = projectProviderManifest(definition);
     const descriptor = {
       targetFingerprints: Object.fromEntries(Object.entries(targetIdentities).map(([id, item]) => [id, item.fingerprint])),
-      providerManifest: {...projectProviderManifest(definition), providerVersion: manifest.providerVersion},
+      providerManifest: {
+        ...projectedManifest,
+        providerVersion: manifest.providerVersion,
+        targets: applyRebuiltArcadeDATPairs(projectedManifest.targets, coreFiles),
+      },
       schemaVersion: 1,
       providerId,
       baseBundleSha256: provider.bundleSha256,

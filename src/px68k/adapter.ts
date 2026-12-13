@@ -17,7 +17,7 @@ export async function mountPx68k(config: Px68kParameters, target: HTMLElement, f
   canvas.tabIndex = 0; canvas.setAttribute("aria-label", "px68k game");
   const graphics = canvas.getContext("2d", {alpha: false});
   if (!graphics) {core._retrom_stop(); throw new Error("PX68K_CANVAS_UNAVAILABLE");}
-  const audio = new Px68kAudio(44100), keyboardKeys = new Set<string>();
+  const audio = new Px68kAudio(44100, frameWindow), keyboardKeys = new Set<string>();
   let stopped = false, paused = false, frames = restored?.frames ?? 0;
   const requireActive = () => {if (stopped) {throw new Error("PX68K_RUNTIME_STOPPED");}};
   const draw = () => {

@@ -9,6 +9,7 @@ import {retromRuntimeProviderDefinition} from "./catalog.js";
 import {ContentIOError} from "../../content-io/errors.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} from "../../provider/checkpoint-storage.js";
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
+import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter, RuntimeExitReporter} from "../../internal-adapter.js";
 import type {RuntimeCheckpoint} from "../../contract.js";
@@ -47,6 +48,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private availabilityTimer: number | null = null;
   private lastAvailability: RuntimeCheckpointAvailabilityV1 = {available: false, reason: "NOT_READY"};
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
+  private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private readonly hostShortcuts: RuntimeHostShortcuts;
   private shortcutPolicy: RuntimeHostShortcutPolicyV1 | null = null;
   private runtimeWindow: Window | null = null;
@@ -83,7 +85,10 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.assertActive();
       const runtimeWindow = frame?.contentWindow as Window | undefined ?? window;
       this.runtimeWindow = runtimeWindow;
-      if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {this.hostShortcuts.bind(runtimeWindow);}
+      if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
+        this.audioDiagnostics.observe(runtimeWindow);
+        this.hostShortcuts.bind(runtimeWindow);
+      }
       const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
         ? (this.frameSurface = installRuntimeFrameSurface(runtimeWindow, () => this.adapter?.getCanvas() ?? null,
           () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null,
@@ -386,6 +391,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     return this.inputDiagnostics;
   }
 
+  startAudioDiagnostics() {return this.audioDiagnostics.start(this.adapter?.startAudioDiagnostics);}
+
   subscribe(listener: (event: RuntimeEventV1) => void) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -464,6 +471,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.touchGamepad = null;
       this.frameSurface?.cleanup();
       this.frameSurface = null;
+      this.audioDiagnostics.dispose();
       this.runtimeWindow = null;
       await this.finalSnapshotPromise;
       this.cleanupCoreFetch?.(); this.cleanupCoreFetch = null;

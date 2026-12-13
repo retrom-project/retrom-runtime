@@ -19,7 +19,7 @@ export async function mountNXEngine(config: NXEngineParameters, target: HTMLElem
   canvas.tabIndex = 0; canvas.setAttribute("aria-label", "nxengine game");
   const graphics = canvas.getContext("2d", {alpha: false});
   if (!graphics) {core._retrom_stop(); throw new Error("NXENGINE_CANVAS_UNAVAILABLE");}
-  const audio = new NXEngineAudio(22050), keyboardKeys = new Set<string>();
+  const audio = new NXEngineAudio(22050, frameWindow), keyboardKeys = new Set<string>();
   let stopped = false, paused = false, frames = 0;
   const requireActive = () => {if (stopped) {throw new Error("NXENGINE_RUNTIME_STOPPED");}};
   const draw = () => {

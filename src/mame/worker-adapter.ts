@@ -59,7 +59,7 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
     state = await withStartupTask(content.startup, "CORE_INITIALIZATION", () => client.request<MameFrame>("BOOT", payload,
       [...new Set(buffers), offscreen, ...media.map(file => file.channel.port)]));
     validateFrame(state);
-    audio = new MameAudio(state.rate);
+    audio = new MameAudio(state.rate, win);
     input = installInput(win, {
       _retrom_mame_key: (id, down) => events.push(["_retrom_mame_key", id, down]),
       _retrom_mame_button: (id, down) => events.push(["_retrom_mame_button", id, down]),

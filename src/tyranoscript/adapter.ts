@@ -1,4 +1,5 @@
 import {completeChannelReply} from "../provider/channel-reply.js";
+import {BridgeAudioDiagnostics} from "../provider/bridge-audio-diagnostics.js";
 import type {RuntimeHostShortcutV1, RuntimeTouchGamepadV1, RuntimeTouchStickModeV1, RuntimeTouchStickV1} from "../provider/module-api.js";
 import type { CheckpointAvailability } from "../contract.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-adapter.js";
@@ -74,6 +75,7 @@ export async function mountTyranoScript(
       ? { available: true, blocker: null }
       : { available: false, blocker: "BUSY" },
     getFrameCount: () => channel.frames(),
+    startAudioDiagnostics: () => channel.audioDiagnostics.start(),
     setHostShortcutPolicy: async (policy, report) => {
       channel.reportHostShortcut = report;
       const reply = await channel.request("SET_HOST_SHORTCUT_POLICY", {policy}, 5_000);
@@ -96,6 +98,7 @@ export async function mountTyranoScript(
 
 class TyranoScriptChannel {
   reportHostShortcut: ((shortcut: RuntimeHostShortcutV1) => void) | null = null;
+  readonly audioDiagnostics = new BridgeAudioDiagnostics((type, body) => this.request(type, body));
   disposeBootstrap: () => void = () => undefined;
   private nonce = randomNonce();
   private messageChannel: MessageChannel;
@@ -241,6 +244,7 @@ class TyranoScriptChannel {
     this.closed = true;
     this.disposeBootstrap();
     this.controls.clear();
+    this.audioDiagnostics.stop();
     this.reportHostShortcut = null;
     this.available = false;
     this.stopProbeLoop();
@@ -315,11 +319,13 @@ class TyranoScriptChannel {
   }
 
   private updateProbe(body: Record<string, unknown>) {
-    if (!ownKeys(body, ["checkpointAvailable", "continuousFrames"]) ||
+    const withAudio = ownKeys(body, ["audioDiagnostics", "checkpointAvailable", "continuousFrames"]);
+    if ((!withAudio && !ownKeys(body, ["checkpointAvailable", "continuousFrames"])) ||
       typeof body.checkpointAvailable !== "boolean" || !Number.isSafeInteger(body.continuousFrames) ||
       Number(body.continuousFrames) < 0) {return;}
     this.available = body.checkpointAvailable;
     this.frameCount = Number(body.continuousFrames);
+    if (withAudio) {this.audioDiagnostics.update(body.audioDiagnostics);}
   }
 }
 

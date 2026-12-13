@@ -18,6 +18,7 @@ import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {ContentIOError} from "../../content-io/errors.js";
 import {installNativeExit, stopNativeInstance} from "./native-exit.js";
 import {startEmulatorInputDiagnostics} from "./input-diagnostics.js";
+import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1,
@@ -83,6 +84,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private readonly listeners = new Set<(event: RuntimeEventV1) => void>();
   private state: RuntimeStateV1 = "CREATED";
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
+  private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private runtimeWindow: EjsWindow | null = null;
   private instance: EjsInstance | null = null;
   private loader: HTMLScriptElement | null = null;
@@ -258,6 +260,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.inputDiagnostics?.stop();
     return this.inputDiagnostics = startEmulatorInputDiagnostics(this.runtimeWindow, this.instance, () => this.getCanvas());
   }
+  startAudioDiagnostics() {return this.audioDiagnostics.start();}
 
   subscribe(listener: (event: RuntimeEventV1) => void) {this.listeners.add(listener); return () => this.listeners.delete(listener);}
 
@@ -292,6 +295,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       }
       const runtimeWindow = frame.contentWindow as EjsWindow;
       this.runtimeWindow = runtimeWindow;
+      this.audioDiagnostics.observe(runtimeWindow);
       this.cleanupWakeLocks = ownEmulatorJsWakeLocks(runtimeWindow, () => this.host.reportDiagnostic({
         code: "OPTIONAL_WAKE_LOCK_UNAVAILABLE", message: "Screen wake lock is unavailable; game execution continues."}));
       this.input.bind(runtimeWindow);
@@ -533,6 +537,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.dosboxCompatibility?.cleanup();
     this.dosboxCompatibility = null;
     this.stopInputDiagnostics();
+    this.audioDiagnostics.dispose();
     this.cleanupRetroArchConfig();
     this.cleanupRetroArchConfig = () => undefined;
     this.input.stop();

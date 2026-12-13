@@ -1,10 +1,14 @@
 import {installTyranoBrowserStorage} from "./browser-storage.js";
 import {touchGamepadProfiles} from "../../../src/provider/touch-gamepad-layout.ts";
+import {createRuntimeAudioObserver} from "../../../src/provider/audio-diagnostics.ts";
 
 export function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
 
     const releaseBrowserStorage = installTyranoBrowserStorage(global);
+    const audioObserver = createRuntimeAudioObserver();
+    audioObserver.observeWindow(global);
+    let audioDiagnosticsEnabled = false;
     const PROTOCOL_VERSION = 1;
     const CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1";
     const MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024;
@@ -1136,10 +1140,23 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     inputFilter.setHostShortcutPolicy(message.body.policy);
                     send(requestId, "SET_HOST_SHORTCUT_POLICY_RESULT", {});
                     break;
+                case "AUDIO_DIAGNOSTICS":
+                    if (!ownKeys(message.body, ["enabled"]) || typeof message.body.enabled !== "boolean") {
+                        throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+                    }
+                    audioDiagnosticsEnabled = message.body.enabled;
+                    send(requestId, "AUDIO_DIAGNOSTICS_RESULT", {});
+                    break;
                 case "PROBE":
-                    send(requestId, "PROBE_RESULT", { checkpointAvailable: checkpointAvailable(), continuousFrames: frameCount });
+                    send(requestId, "PROBE_RESULT", {
+                        checkpointAvailable: checkpointAvailable(),
+                        continuousFrames: frameCount,
+                        ...(audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {}),
+                    });
                     break;
                 case "CLEANUP":
+                    audioDiagnosticsEnabled = false;
+                    audioObserver.dispose();
                     inputFilter.stop();
                     releaseBrowserStorage();
                     exited = true;

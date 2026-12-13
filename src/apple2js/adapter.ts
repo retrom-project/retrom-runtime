@@ -1,6 +1,7 @@
 import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import {checkpointSize} from "../provider/checkpoint-compression.js";
 import {startInputDiagnostics} from "../provider/input-diagnostics.js";
+import {createRuntimeAudioObserver} from "../provider/audio-diagnostics.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter} from "../internal-adapter.js";
 
 type File = {url: string; sha256: string; sizeBytes: number};
@@ -40,11 +41,13 @@ export async function mountApple2(config: Apple2Parameters, target: HTMLElement,
   let session: Awaited<ReturnType<Bridge["mount"]>> | undefined;
   let canvas: HTMLCanvasElement | null = null;
   let exited = false;
+  const audioObserver = createRuntimeAudioObserver();
   const focus = () => iframe.focus();
-  const cleanup = () => {if (exited) {return;} exited = true; session?.exit(); iframe.remove();};
+  const cleanup = () => {if (exited) {return;} exited = true; audioObserver.dispose(); session?.exit(); iframe.remove();};
   try {
     target.replaceChildren(iframe);
     const bridge = await ready(iframe, signal);
+    audioObserver.observeWindow(iframe.contentWindow);
     canvas = iframe.contentDocument?.querySelector("canvas") ?? null;
     if (!canvas) {invalid();}
     canvas.setAttribute("aria-label", "Apple II game");
@@ -75,6 +78,7 @@ export async function mountApple2(config: Apple2Parameters, target: HTMLElement,
       active();
       return startInputDiagnostics(iframe.contentWindow!, () => exited ? null : canvas);
     },
+    startAudioDiagnostics: () => audioObserver.startSession(),
     pause: async () => {active(); session!.pause();},
     resume: async () => {active(); session!.resume(); focus();},
     screenshot: async () => {

@@ -7,11 +7,13 @@ export class StereoPcmAudio {
   private sources = new Set<AudioBufferSourceNode>();
 
   constructor(private readonly rate: number, private readonly maximumSamples: number,
-    private readonly errorCode: string) {}
+    private readonly errorCode: string, private readonly audioWindow?: Window) {}
 
   async resume() {
     if (!this.context) {
-      this.context = new AudioContext();
+      const target = this.audioWindow as (Window & {AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext}) | undefined;
+      const Constructor = target?.AudioContext ?? target?.webkitAudioContext ?? AudioContext;
+      this.context = new Constructor();
       this.gain = this.context.createGain();
       this.gain.gain.value = this.volume;
       this.gain.connect(this.context.destination);

@@ -12,8 +12,8 @@ export function startContentPreload(value: unknown, scope: {postMessage(value: u
   const context = {storageOrigin: value.storageOrigin, allowedOrigins: value.allowedOrigins as string[]};
   const sources = value.sources.map(source => validateSource(source, context));
   const loader = new ContentPreloader(context);
-  void loader.prepare(sources, (loadedBytes, totalBytes) => scope.postMessage({type: "PROGRESS", loadedBytes, totalBytes}))
-    .then(() => scope.postMessage({type: "COMPLETE"}), error => {
+  void loader.prepare(sources, (loadedBytes, totalBytes) => scope.postMessage({type: "PROGRESS", loadedBytes, totalBytes, stats: loader.stats}))
+    .then(() => scope.postMessage({type: "COMPLETE", stats: loader.stats}), error => {
       loader.close();
       scope.postMessage({type: "ERROR", code: toContentIOError(error).code});
       scope.close();

@@ -1760,6 +1760,326 @@
     return new Error("RPG_GAME_EDITOR_INVALID");
   }
 
+  // src/provider/audio-diagnostics.ts
+  var SILENCE_RMS_THRESHOLD = 3162277660168379e-20, CLIPPING_THRESHOLD = 0.995, VALID_STATES = /* @__PURE__ */ new Set(["running", "suspended", "closed", "interrupted"]), unavailableAudioDiagnosticsSnapshot = Object.freeze({
+    observable: !1,
+    state: "UNINITIALIZED",
+    sampleRate: null,
+    channelCount: null,
+    activeContexts: 0,
+    rms: null,
+    peak: null,
+    db: null,
+    clipping: !1,
+    latencyMs: null
+  });
+  function createRuntimeAudioObserver() {
+    let tracked = [], seenContexts = /* @__PURE__ */ new WeakSet(), destinationTaps = /* @__PURE__ */ new WeakMap(), observedWindows = /* @__PURE__ */ new Set(), windowCleanups = [], observable = !1, sawClosed = !1, disposed = !1;
+    function registerContext(context, win, nativeConnect) {
+      if (disposed || seenContexts.has(context) || typeof win.OfflineAudioContext == "function" && context instanceof win.OfflineAudioContext)
+        return;
+      seenContexts.add(context), pruneClosed(tracked, () => {
+        sawClosed = !0;
+      }), tracked.length >= 16 && tracked.shift();
+      let tap = createContextTap(context, nativeConnect);
+      tap.analyser && context.destination && destinationTaps.set(context.destination, tap.analyser), tracked.push(tap);
+    }
+    function observeWindow(target) {
+      if (disposed || !target || observedWindows.has(target))
+        return () => {
+        };
+      let win = target, cleanups = attachWindowAudioHooks(win, destinationTaps, (context, nativeConnect) => {
+        registerContext(context, win, nativeConnect);
+      });
+      if (!cleanups)
+        return () => {
+        };
+      observedWindows.add(target), observable = !0;
+      let cleaned = !1, cleanup = () => {
+        if (!cleaned) {
+          cleaned = !0, observedWindows.delete(target);
+          for (let release of cleanups.reverse())
+            safeCall(release);
+        }
+      };
+      return windowCleanups.push(cleanup), cleanup;
+    }
+    function read() {
+      return disposed || !observable ? { ...unavailableAudioDiagnosticsSnapshot } : (pruneClosed(tracked, () => {
+        sawClosed = !0;
+      }), buildSnapshot(tracked, sawClosed));
+    }
+    function startSession() {
+      let active = !disposed;
+      return {
+        read: () => active && !disposed ? read() : { ...unavailableAudioDiagnosticsSnapshot },
+        stop: () => {
+          active = !1;
+        }
+      };
+    }
+    function dispose() {
+      if (!disposed) {
+        disposed = !0;
+        for (let cleanup of windowCleanups.splice(0).reverse())
+          safeCall(cleanup);
+        tracked.length = 0;
+      }
+    }
+    return { observeWindow, read, startSession, dispose };
+  }
+  function attachWindowAudioHooks(win, destinationTaps, onConstruct) {
+    let primary = typeof win.AudioContext == "function" ? win.AudioContext : null, legacy = typeof win.webkitAudioContext == "function" ? win.webkitAudioContext : null;
+    if (!primary && !legacy)
+      return null;
+    let cleanups = [], nodePatch = patchAudioNodePrototype(win, destinationTaps);
+    nodePatch.cleanup && cleanups.push(nodePatch.cleanup);
+    let register = (context) => onConstruct(context, nodePatch.nativeConnect), wrappedPrimary = primary ? wrapAudioContext(primary, register) : null, wrappedLegacy = legacy ? legacy === primary && wrappedPrimary ? wrappedPrimary : wrapAudioContext(legacy, register) : null, primaryRestore = wrappedPrimary ? installProperty(win, "AudioContext", wrappedPrimary) : null, legacyRestore = wrappedLegacy ? installProperty(win, "webkitAudioContext", wrappedLegacy) : null;
+    if (primaryRestore && cleanups.push(primaryRestore), legacyRestore && cleanups.push(legacyRestore), !primaryRestore && !legacyRestore) {
+      for (let cleanup of cleanups.reverse())
+        safeCall(cleanup);
+      return null;
+    }
+    return cleanups;
+  }
+  function wrapAudioContext(Original, onConstruct) {
+    let Wrapped = new Proxy(Original, {
+      construct(target, args, newTarget) {
+        let context = Reflect.construct(target, args, newTarget === Wrapped ? target : newTarget);
+        try {
+          onConstruct(context);
+        } catch {
+        }
+        return context;
+      }
+    });
+    return Wrapped;
+  }
+  function createContextTap(context, nativeConnect) {
+    let analyser = null, buffer = null;
+    if (typeof context.createAnalyser == "function" && context.destination)
+      try {
+        let node = context.createAnalyser();
+        node.fftSize = 1024, node.smoothingTimeConstant = 0, nativeConnect ? Reflect.apply(nativeConnect, node, [context.destination]) : node.connect(context.destination), analyser = node, buffer = new Float32Array(new ArrayBuffer(node.fftSize * Float32Array.BYTES_PER_ELEMENT));
+      } catch {
+        analyser = null, buffer = null;
+      }
+    return { context, analyser, buffer };
+  }
+  function patchAudioNodePrototype(win, destinationTaps) {
+    let proto = win.AudioNode?.prototype;
+    if (!proto || typeof proto.connect != "function")
+      return { nativeConnect: null, cleanup: null };
+    let nativeConnect = proto.connect, nativeDisconnect = typeof proto.disconnect == "function" ? proto.disconnect : null, connectRestore = installProperty(proto, "connect", function(...args) {
+      let destination = args[0], tap = isAudioNodeTarget(destination) ? destinationTaps.get(destination) : void 0;
+      return tap && this !== tap ? (Reflect.apply(nativeConnect, this, [tap, ...args.slice(1)]), destination) : Reflect.apply(nativeConnect, this, args);
+    });
+    if (!connectRestore)
+      return { nativeConnect, cleanup: null };
+    let disconnectRestore = null;
+    return nativeDisconnect && (disconnectRestore = installProperty(proto, "disconnect", function(...args) {
+      let destination = args[0], tap = isAudioNodeTarget(destination) ? destinationTaps.get(destination) : void 0;
+      if (tap && this !== tap)
+        try {
+          return Reflect.apply(nativeDisconnect, this, [tap, ...args.slice(1)]);
+        } catch {
+        }
+      return Reflect.apply(nativeDisconnect, this, args);
+    })), {
+      nativeConnect,
+      cleanup: () => {
+        disconnectRestore && safeCall(disconnectRestore), safeCall(connectRestore);
+      }
+    };
+  }
+  function installProperty(target, key, replacement) {
+    let descriptor = Object.getOwnPropertyDescriptor(target, key);
+    if (descriptor && !descriptor.configurable)
+      return null;
+    try {
+      Object.defineProperty(target, key, {
+        configurable: !0,
+        enumerable: descriptor?.enumerable ?? !1,
+        writable: !0,
+        value: replacement
+      });
+    } catch {
+      return null;
+    }
+    return () => {
+      Object.getOwnPropertyDescriptor(target, key)?.value === replacement && (descriptor ? Object.defineProperty(target, key, descriptor) : Reflect.deleteProperty(target, key));
+    };
+  }
+  function pruneClosed(tracked, onClosed) {
+    for (let index = tracked.length - 1; index >= 0; index -= 1)
+      readContextState(tracked[index].context) === "closed" && (tracked.splice(index, 1), onClosed());
+  }
+  function buildSnapshot(tracked, sawClosed) {
+    if (tracked.length === 0)
+      return {
+        observable: !0,
+        state: sawClosed ? "closed" : "UNINITIALIZED",
+        sampleRate: null,
+        channelCount: null,
+        activeContexts: 0,
+        rms: null,
+        peak: null,
+        db: null,
+        clipping: !1,
+        latencyMs: null
+      };
+    let running = tracked.filter((entry) => readContextState(entry.context) === "running"), primary = pickPrimaryContext(tracked, running), state = readContextState(primary.context), levels = running.length > 0 ? sampleRunningLevels(running) : null;
+    return {
+      observable: !0,
+      state,
+      sampleRate: positiveInteger(primary.context.sampleRate),
+      channelCount: positiveInteger(primary.context.destination?.channelCount),
+      activeContexts: tracked.length,
+      rms: levels ? levels.rms : null,
+      peak: levels ? levels.peak : null,
+      db: levels ? levels.db : null,
+      clipping: levels ? levels.clipping : !1,
+      latencyMs: readLatencyMs(primary.context)
+    };
+  }
+  function pickPrimaryContext(tracked, running) {
+    return running.length > 0 ? running[running.length - 1] : tracked.find((entry) => readContextState(entry.context) === "interrupted") ?? tracked[tracked.length - 1];
+  }
+  function sampleRunningLevels(running) {
+    let measured = !1, sumRmsSq = 0, maxPeak = 0;
+    for (let entry of running) {
+      let level = readEntryLevel(entry);
+      level && (measured = !0, sumRmsSq += level.rms * level.rms, level.peak > maxPeak && (maxPeak = level.peak));
+    }
+    if (!measured)
+      return null;
+    let rms = Math.min(1, Math.sqrt(sumRmsSq)), peak = Math.min(1, maxPeak), db = rms > SILENCE_RMS_THRESHOLD ? Math.max(-90, Math.min(0, Math.round(20 * Math.log10(rms) * 10) / 10)) : -90;
+    return {
+      rms: Math.round(rms * 1e4) / 1e4,
+      peak: Math.round(peak * 1e4) / 1e4,
+      db,
+      clipping: peak >= CLIPPING_THRESHOLD
+    };
+  }
+  function readEntryLevel(entry) {
+    if (!entry.analyser || !entry.buffer || typeof entry.analyser.getFloatTimeDomainData != "function")
+      return null;
+    try {
+      entry.analyser.getFloatTimeDomainData(entry.buffer);
+    } catch {
+      return null;
+    }
+    let sumSq = 0, peak = 0;
+    for (let index = 0; index < entry.buffer.length; index += 1) {
+      let sample = Math.abs(entry.buffer[index]);
+      Number.isFinite(sample) && (sumSq += sample * sample, sample > peak && (peak = sample));
+    }
+    return { rms: Math.sqrt(sumSq / entry.buffer.length), peak };
+  }
+  function readContextState(context) {
+    let raw = String(context.state ?? "suspended");
+    return VALID_STATES.has(raw) ? raw : "suspended";
+  }
+  function readLatencyMs(context) {
+    let extended = context, base = nonNegativeFinite(extended.baseLatency), output = nonNegativeFinite(extended.outputLatency);
+    if (base === null && output === null)
+      return null;
+    let totalSeconds = (base ?? 0) + (output ?? 0);
+    return totalSeconds <= 0 ? null : Math.round(totalSeconds * 1e3 * 10) / 10;
+  }
+  function isAudioNodeTarget(value) {
+    return !!value && typeof value == "object";
+  }
+  function positiveInteger(value) {
+    return typeof value == "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+  }
+  function nonNegativeFinite(value) {
+    return typeof value == "number" && Number.isFinite(value) && value >= 0 ? value : null;
+  }
+  function safeCall(fn) {
+    try {
+      fn();
+    } catch {
+    }
+  }
+
+  // src/provider/network-diagnostics.ts
+  var unavailableNetworkDiagnosticsSnapshot = Object.freeze({
+    observable: !1,
+    networkBytes: 0,
+    cacheHitBytes: 0,
+    requests: 0,
+    inflight: 0,
+    retries: 0,
+    waiting: !1,
+    cacheBackend: null,
+    memoryCacheBytes: null,
+    cacheDegrades: 0
+  });
+  function nonNegativeInteger(value) {
+    return typeof value == "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+  function classifyResourceTransfer(entry) {
+    let url = typeof entry.name == "string" ? entry.name : "";
+    if (!/^https?:\/\//iu.test(url))
+      return { counted: !1, networkBytes: 0, cacheHitBytes: 0 };
+    let transferSize = nonNegativeInteger(entry.transferSize), encodedBodySize = nonNegativeInteger(entry.encodedBodySize), decodedBodySize = nonNegativeInteger(entry.decodedBodySize);
+    return transferSize === 0 && (encodedBodySize > 0 || decodedBodySize > 0) ? { counted: !0, networkBytes: 0, cacheHitBytes: encodedBodySize || decodedBodySize } : transferSize > 0 && encodedBodySize > 0 && transferSize < encodedBodySize ? { counted: !0, networkBytes: transferSize, cacheHitBytes: encodedBodySize } : { counted: !0, networkBytes: transferSize, cacheHitBytes: 0 };
+  }
+  function createResourceNetworkObserver(global, options = {}) {
+    let perf = global.performance, includeNavigation = options.includeNavigation === !0, minStartTime = options.minStartTime ?? -1 / 0, matchUrl = options.matchUrl, canGetEntries = !!(perf && typeof perf.getEntriesByType == "function"), winWithObserver = global, ObserverCtor = typeof winWithObserver.PerformanceObserver == "function" ? winWithObserver.PerformanceObserver : null, observable = !!(canGetEntries || ObserverCtor), seen = /* @__PURE__ */ new WeakSet(), networkBytes = 0, cacheHitBytes = 0, requests = 0, navigationRecorded = !includeNavigation, resourceObserver = null, disposed = !1, consume = (entries, markNavigation = !1) => {
+      for (let entry of entries) {
+        if (seen.has(entry) || (seen.add(entry), markNavigation && (navigationRecorded = !0), typeof entry.startTime == "number" && entry.startTime < minStartTime) || matchUrl && !matchUrl(entry.name))
+          continue;
+        let result = classifyResourceTransfer(entry);
+        result.counted && (networkBytes += result.networkBytes, cacheHitBytes += result.cacheHitBytes, requests += 1);
+      }
+    }, scanEntries = (type) => {
+      if (!(!canGetEntries || !perf))
+        try {
+          consume(perf.getEntriesByType(type), type === "navigation");
+        } catch {
+        }
+    };
+    if (includeNavigation && scanEntries("navigation"), ObserverCtor)
+      try {
+        let observer = new ObserverCtor((list) => {
+          disposed || consume(list.getEntries());
+        });
+        observer.observe({ type: "resource", buffered: !0 }), resourceObserver = observer;
+      } catch {
+        resourceObserver = null, scanEntries("resource");
+      }
+    else
+      scanEntries("resource");
+    return {
+      read() {
+        return observable ? (disposed || (includeNavigation && !navigationRecorded && scanEntries("navigation"), resourceObserver || scanEntries("resource")), {
+          observable: !0,
+          networkBytes,
+          cacheHitBytes,
+          requests,
+          inflight: 0,
+          retries: 0,
+          waiting: !1,
+          cacheBackend: null,
+          memoryCacheBytes: null,
+          cacheDegrades: 0
+        }) : { ...unavailableNetworkDiagnosticsSnapshot };
+      },
+      dispose() {
+        if (!disposed) {
+          disposed = !0;
+          try {
+            resourceObserver?.disconnect();
+          } catch {
+          }
+          resourceObserver = null;
+        }
+      }
+    };
+  }
+
   // assets/runtime/native/bridge-source.js
   function installRpgRuntimeNativeBridge(global, inputFilter) {
     "use strict";
@@ -1792,7 +2112,9 @@
       ["luk", "\u5E78\u8FD0"]
     ]);
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
-    let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
+    let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver = createRuntimeAudioObserver();
+    audioObserver.observeWindow(global);
+    let networkDiagnosticsEnabled = !1, networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
       () => global.$gameVariables,
       (id) => Number.isSafeInteger(id) && id > 0 && id < (global.$dataSystem?.variables?.length || 0)
     );
@@ -2292,8 +2614,16 @@
           return { type: "STATUS_RESULT", body: {
             availability: await nativeSaves.availability(),
             frameCount,
-            ...inputDiagnostics ? { inputDiagnostics: inputDiagnostics.read() } : {}
+            ...inputDiagnostics ? { inputDiagnostics: inputDiagnostics.read() } : {},
+            ...audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {},
+            ...networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {}
           } };
+        case "AUDIO_DIAGNOSTICS":
+          if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+          return audioDiagnosticsEnabled = message.body.enabled, { type: "AUDIO_DIAGNOSTICS_RESULT", body: {} };
+        case "NETWORK_DIAGNOSTICS":
+          if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+          return networkDiagnosticsEnabled = message.body.enabled, { type: "NETWORK_DIAGNOSTICS_RESULT", body: networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {} };
         case "INPUT_DIAGNOSTICS":
           if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
           return inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = message.body.enabled ? startInputDiagnostics() : null, { type: "INPUT_DIAGNOSTICS_RESULT", body: {} };
@@ -2340,7 +2670,7 @@
         case "EDITOR_SELF_SWITCH_SET":
           return { type: "EDITOR_SELF_SWITCH_SET_RESULT", body: await editorSetSelfSwitch(message.body) };
         case "CLEANUP":
-          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, { type: "CLEANUP_RESULT", body: {} };
+          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), { type: "CLEANUP_RESULT", body: {} };
         default:
           throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       }

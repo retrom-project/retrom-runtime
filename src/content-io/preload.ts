@@ -15,6 +15,7 @@ export class ContentPreloader {
   private readonly pool: BlockPool;
   private readonly store: ContentStoreManager;
   private readonly materializer: ContentMaterializer;
+  private completedCacheBytes = 0;
   private started = false;
 
   constructor(private readonly context: SourceContext) {
@@ -54,6 +55,16 @@ export class ContentPreloader {
     this.pool.close();
   }
 
+  get stats() {
+    const s = this.store.stats;
+    return {
+      networkBytes: s.networkBytes,
+      cacheHitBytes: s.cacheBytes + this.completedCacheBytes,
+      requests: s.rangeRequests + s.wholeRequests + s.headRequests,
+      retries: s.retries,
+    };
+  }
+
   close(): void {
     this.controller.abort();
     this.materializer.close();
@@ -66,7 +77,11 @@ export class ContentPreloader {
     await this.store.prepare(object, signal);
     const backing = this.store.persistent(object);
     if (!backing) {fail("CACHE_UNAVAILABLE");}
-    if (await completedBacking(backing, signal)) {report(object.source.sizeBytes); return;}
+    if (await completedBacking(backing, signal)) {
+      this.completedCacheBytes += object.source.sizeBytes;
+      report(object.source.sizeBytes);
+      return;
+    }
     await this.materializer.prepare(object, {
       kind: "SINK", maxBytes: object.source.sizeBytes,
       createSink: async () => ({

@@ -127,7 +127,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private cleanupBIOS?: () => void;
   private coreAssets: EmulatorCoreAssets | null = null;
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
-    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;

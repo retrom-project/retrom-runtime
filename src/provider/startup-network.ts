@@ -51,8 +51,9 @@ export function observeStartupNetwork(frame: Window, deadline: StartupDeadline, 
 function observeResponse(response: Response, transfer: StartupTransfer, task: StartupTask | undefined): Response {
   if (!response.body) {transfer.complete(); task?.complete(); return response;}
   const reader = response.body.getReader();
+  const encoding = response.headers.get("Content-Encoding")?.toLowerCase() ?? null;
   const length = Number(response.headers.get("Content-Length"));
-  const total = Number.isSafeInteger(length) && length > 0 ? length : null;
+  const total = (encoding === null || encoding === "identity") && Number.isSafeInteger(length) && length > 0 ? length : null;
   let loaded = 0;
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {

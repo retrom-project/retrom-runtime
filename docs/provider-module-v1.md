@@ -269,7 +269,9 @@ BIOS, parent and restore inputs create their corresponding tasks.
 
 An operation completes only when its preparation promise returns, including cache
 commit, extraction, native mounting or restore work at that boundary. A byte counter
-at 100 percent is still RUNNING. Unknown totals remain indeterminate. Parallel tasks
+at 100 percent is still RUNNING. Unknown totals remain indeterminate; when total size
+is unknown (such as on-demand Range reads during startup), `progress` may report
+monotonic downloaded bytes with `totalBytes: null` while keeping the step indeterminate. Parallel tasks
 keep independent identities. Failure never reports completion; aborted or exited
 instances suppress late events while retaining cleanup ownership of late resources.
 Task reporting stops after startup and does not observe ordinary gameplay reads.

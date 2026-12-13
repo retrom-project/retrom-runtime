@@ -284,6 +284,47 @@ describe("EmulatorJS arcade ZIP Range lifecycle", () => {
     await player.exit();
     expect(closePreload).toHaveBeenCalledOnce();
   });
+
+  it("streams Content I/O Range networkBytes into EmulatorJS startup tasks during cold arcade mount and stops at RUNNING", async () => {
+    const {envelope, assets} = arcadeEnvelope("fbneo");
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow as Window & Record<string, unknown>;
+    runtimeWindow.fetch = vi.fn(async () => new Response("{}"));
+    const host: RuntimeHostV1 = {
+      signal: new AbortController().signal, reportDiagnostic: vi.fn(),
+      mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}),
+      loadRestore: async () => null,
+    };
+    const player = await createEmulatorJsPlayer(envelope, host, assets);
+    const taskEvents: Array<{kind: string; state: string; progress: {loadedBytes: number; totalBytes: number | null} | null}> = [];
+    player.subscribe(event => {if (event.type === "LOAD_TASK") {taskEvents.push(event.task);}});
+    const mounting = player.mount(document.createElement("div"));
+    await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+
+    const onDiagnostic = vi.mocked(bootstrapContentSession).mock.calls.at(-1)?.[0].onDiagnostic;
+    const emitNetwork = (networkBytes: number) => onDiagnostic?.({
+      sessionId: "s", operation: "READ", codeNumber: 0, counts: {networkBytes} as never,
+    });
+
+    emitNetwork(524_288);
+    emitNetwork(1_572_864);
+    expect(taskEvents.slice(-2)).toEqual([
+      expect.objectContaining({kind: "GAME_START", state: "RUNNING", progress: {loadedBytes: 524_288, totalBytes: null}}),
+      expect.objectContaining({kind: "GAME_START", state: "RUNNING", progress: {loadedBytes: 1_572_864, totalBytes: null}}),
+    ]);
+
+    runtimeWindow.EJS_Runtime = async () => ({_retrom_content_load_result: () => 1});
+    await (runtimeWindow.EJS_Runtime as (config: object) => Promise<unknown>)({});
+    runtimeWindow.EJS_emulator = {on: vi.fn(), gameManager: {getState: () => new Uint8Array([1])}};
+    (runtimeWindow.EJS_ready as () => void)();
+    (runtimeWindow.EJS_onGameStart as () => void)();
+    await mounting;
+    const countAtRunning = taskEvents.length;
+    emitNetwork(4_194_304);
+    expect(taskEvents.length).toBe(countAtRunning);
+    await player.exit();
+  });
 });
 
 vi.mock("../../content-io/bootstrap.js", () => ({bootstrapContentSession: vi.fn(async () => ({

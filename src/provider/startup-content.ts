@@ -25,6 +25,7 @@ export function startupContent(session: ContentSessionAccess, tasks: StartupTask
         return tasks.runPreparation(contentKind(source), () => session.materialize(id, request, signal, report));
       }
       return tasks.run(contentKind(source), task => session.materialize(id, request, signal, progress => {
+        tasks.acknowledgeNetworkBytes(progress.networkBytes);
         task.progress(progress.readyBytes, progress.totalBytes);
         report?.(progress);
       }));

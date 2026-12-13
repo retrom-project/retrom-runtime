@@ -1,7 +1,7 @@
 {
   "authorityPath": "api/runtime-provider/v1",
   "authorityRepository": "https://github.com/retrom-project/retrom",
-  "contractSha256": "31ba10127b00a36430c0dadd92107fc7df0f33bb0e3d135915c39b4139ed809a",
+  "contractSha256": "58077bef39cd42e31e2f93e2cb360a84363435cc67f91215f30cb2ef6e9f834d",
   "contractVersion": "runtime-provider-v1",
   "files": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "path": "api/runtime-provider/v1/provider-module-v1.d.ts",
-      "sha256": "a2ee0785b7503a621d7b1a8092ecbe64a461520dff40617c3187f6dff6e5534d"
+      "sha256": "a5c6dc3099688ad0c494dc13ca1d9edff0a1e1c5ad694c32122d4ae0e657d5db"
     },
     {
       "path": "api/runtime-provider/v1/runtime-resource.schema.json",

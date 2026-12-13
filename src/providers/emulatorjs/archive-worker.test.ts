@@ -47,12 +47,12 @@ describe("EmulatorJS archive worker compatibility", () => {
     } finally {cleanup();}
   });
 
-  it("rewrites the 4.3 response worker without eval and restores fetch", async () => {
+  it("rewrites the 4.3 response worker without eval, strips encoding headers, and restores fetch", async () => {
     const runtimeWindow = window as Window & {fetch: typeof fetch};
     const original = vi.fn(async () => new Response([
       'eval("_"+_0x222174)',
       "eval(_0x370f8c)",
-    ].join(";")));
+    ].join(";"), {headers: {"content-encoding": "br", "content-length": "12", etag: '"v1"'}}));
     runtimeWindow.fetch = original;
     const cleanup = installArchiveWorkerCompatibility(
       runtimeWindow,
@@ -62,6 +62,9 @@ describe("EmulatorJS archive worker compatibility", () => {
     const response = await runtimeWindow.fetch(
       "/runtime/providers/emulatorjs/digest/assets/4.2.3/data/compression/extract7z.js",
     );
+    expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(response.headers.get("etag")).toBeNull();
     expect(await response.text()).not.toContain("eval(");
     cleanup();
     expect(runtimeWindow.fetch).toBe(original);

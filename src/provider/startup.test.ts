@@ -98,3 +98,95 @@ it("does not complete cancelled grouped work when its last read returns late", a
   abort.abort(); tasks.stop(); pending.resolve({}); await result; tasks.completePreparations();
   expect(emit.mock.calls.map(([event]) => event.task.state)).toEqual(["RUNNING"]);
 });
+
+it("reports monotonic indeterminate bytes for Range startup tasks without emitting 0 B on warm hits", () => {
+  const emit = vi.fn(), tasks = new StartupTasks(emit, new AbortController().signal);
+  const summary = tasks.begin("GAME_START", {summary: true});
+  tasks.reportNetworkBytes(0);
+  expect(emit).toHaveBeenCalledTimes(1);
+  expect(emit.mock.calls[0][0].task).toMatchObject({kind: "GAME_START", state: "RUNNING", progress: null, summary: true});
+
+  const boot = tasks.begin("CORE_INITIALIZATION");
+  tasks.reportNetworkBytes(262_144);
+  tasks.reportNetworkBytes(262_144);
+  tasks.reportNetworkBytes(1_048_576);
+  boot.complete();
+  const bootEvents = emit.mock.calls.map(([event]) => event.task).filter(task => task.kind === "CORE_INITIALIZATION");
+  expect(bootEvents.map(task => [task.state, task.progress])).toEqual([
+    ["RUNNING", null],
+    ["RUNNING", {loadedBytes: 262_144, totalBytes: null}],
+    ["RUNNING", {loadedBytes: 1_048_576, totalBytes: null}],
+    ["COMPLETED", {loadedBytes: 1_048_576, totalBytes: null}],
+  ]);
+
+  // Subsequent Range bytes fall back to the active summary span with per-task delta only.
+  tasks.reportNetworkBytes(1_572_864);
+  summary.complete();
+  const summaryEvents = emit.mock.calls.map(([event]) => event.task).filter(task => task.kind === "GAME_START");
+  expect(summaryEvents.map(task => [task.state, task.progress])).toEqual([
+    ["RUNNING", null],
+    ["RUNNING", {loadedBytes: 524_288, totalBytes: null}],
+    ["COMPLETED", {loadedBytes: 524_288, totalBytes: null}],
+  ]);
+
+  tasks.stop();
+  const countAfterStop = emit.mock.calls.length;
+  tasks.reportNetworkBytes(4_194_304);
+  expect(emit).toHaveBeenCalledTimes(countAfterStop);
+});
+
+it("does not bleed determinate CORE_ASSETS bytes into summary spans or subsequent Range steps", async () => {
+  const emit = vi.fn(), tasks = new StartupTasks(emit, new AbortController().signal);
+  const summary = tasks.begin("GAME_START", {summary: true});
+  const pending = deferred<never>();
+  let progressCallback: ((value: {readyBytes: number; totalBytes: number; networkBytes: number; attempt: 0 | 1; committed: boolean}) => void) | undefined;
+  const raw = {
+    open: vi.fn(async () => ({id: "wasm", close: vi.fn()})),
+    closeFile: vi.fn(),
+    materialize: vi.fn<ContentSessionAccess["materialize"]>((_id, _request, _signal, progress) => {
+      progressCallback = progress;
+      progress?.({readyBytes: 0, totalBytes: 20_000_000, networkBytes: 0, attempt: 0, committed: false});
+      return pending.promise;
+    }),
+  };
+  const session = startupContent(raw as never, tasks);
+  await session.open({purpose: "CORE_ASSET"} as never, {mode: "EAGER"} as never);
+  const coreLoad = session.materialize("wasm", {kind: "BYTES", maxBytes: 20_000_000});
+
+  // Mid-download diagnostic ticks while determinate CORE_ASSETS runs must not leak onto GAME_START.
+  tasks.reportNetworkBytes(10_000_000);
+  progressCallback?.({readyBytes: 20_000_000, totalBytes: 20_000_000, networkBytes: 20_000_000, attempt: 0, committed: true});
+  pending.resolve({kind: "BYTES", bytes: new Uint8Array(0)} as never);
+  await coreLoad;
+
+  // Next step starts with warm OPFS cache; a delayed diagnostic carrying the final WASM total must stay 0 B (null).
+  const boot = tasks.begin("CORE_INITIALIZATION");
+  tasks.reportNetworkBytes(20_000_000);
+  expect(emit.mock.calls.filter(([event]) => event.task.kind === "GAME_START").every(([event]) => event.task.progress === null)).toBe(true);
+  expect(emit.mock.calls.filter(([event]) => event.task.kind === "CORE_INITIALIZATION").every(([event]) => event.task.progress === null)).toBe(true);
+
+  // Only new Range bytes beyond 20 MB count toward CORE_INITIALIZATION.
+  tasks.reportNetworkBytes(20_524_288);
+  expect(emit.mock.calls.at(-1)?.[0].task).toMatchObject({kind: "CORE_INITIALIZATION", progress: {loadedBytes: 524_288, totalBytes: null}});
+  boot.complete();
+  summary.complete();
+});
+
+it("accepts direct indeterminate progress updates monotonically and ignores invalid values", () => {
+  const emit = vi.fn(), tasks = new StartupTasks(emit, new AbortController().signal);
+  const task = tasks.begin("CORE_ASSETS");
+  task.progress(0, null);
+  task.progress(-1, null);
+  task.progress(1.5, null);
+  expect(emit).toHaveBeenCalledTimes(1);
+  task.progress(4096, null);
+  task.progress(4096, null);
+  task.progress(2048, null);
+  task.progress(8192, null);
+  expect(emit.mock.calls.map(([event]) => event.task.progress)).toEqual([
+    null,
+    {loadedBytes: 4096, totalBytes: null},
+    {loadedBytes: 8192, totalBytes: null},
+  ]);
+  task.complete();
+});

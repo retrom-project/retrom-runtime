@@ -62,7 +62,6 @@ function fixture(exportExtra?: {screenshot?: Blob | "UNCHANGED"; screenshotUncha
       "wolf_bg.wasm": "blob:verified-wolf-wasm",
       "wolf-worker.mjs": "blob:verified-wolf-worker",
       "audio-worklet.mjs": "blob:verified-wolf-audio",
-      "font.ttf": "blob:verified-wolf-font",
     },
     close: closeModule,
   });
@@ -86,6 +85,8 @@ function fixture(exportExtra?: {screenshot?: Blob | "UNCHANGED"; screenshotUncha
 it("restores native WOLF saves before boot, uses native gamepad without pointer dual-mapping, and cleans up on exit", async () => {
   const f = fixture(), adapter = await f.mount(encodeWolfSave(snapshot(), snapshot().scope));
   try {
+    expect(wolfBrowserAssets).toContain("font.ttf");
+    expect(wolfStartupAssets).not.toContain("font.ttf");
     expect(wolfBrowserAssets).toContain("soundfont.sf2");
     expect(wolfStartupAssets).not.toContain("soundfont.sf2");
     expect(vi.mocked(loadCoreModule).mock.calls[0]?.[0].files).toEqual([...wolfStartupAssets]);
@@ -95,13 +96,14 @@ it("restores native WOLF saves before boot, uses native gamepad without pointer 
       wasmURL: "blob:verified-wolf-wasm",
       workerURL: "blob:verified-wolf-worker",
       audioWorkletURL: "blob:verified-wolf-audio",
-      fontURL: "blob:verified-wolf-font",
       textEncoding: "auto",
       executionMode: "compat",
       renderer: "auto",
       overlayRoots: [],
       overlayFontPath: null,
     });
+    expect(f.create.mock.calls[0]?.[0].fontURL).toBeUndefined();
+    expect(typeof f.create.mock.calls[0]?.[0].loadFont).toBe("function");
     expect(typeof f.create.mock.calls[0]?.[0].loadSoundfont).toBe("function");
     // Native Gamepad API is polled directly by wolf.mjs: adapter must NOT install gamepadCursor (no dual-mapping).
     expect(adapter.gamepadCursor).toBeUndefined();
@@ -300,4 +302,37 @@ it("lazy-loads soundfont.sf2 via verified Content I/O only on demand, retries on
   await adapter.exit();
   expect(signalPassed?.aborted).toBe(true);
   await expect(loadSoundfont()).rejects.toThrow("CONTENT_IO_ABORTED");
+});
+
+it("lazy-loads font.ttf via verified Content I/O only on demand, retries on error, and aborts on exit", async () => {
+  const f = fixture();
+  const adapter = await f.mount();
+  const loadFont = f.create.mock.calls[0]?.[0].loadFont as () => Promise<Uint8Array>;
+  expect(loadCoreAsset).not.toHaveBeenCalled();
+
+  vi.mocked(loadCoreAsset).mockRejectedValueOnce(new Error("CONTENT_IO_NETWORK_FAILED"));
+  await expect(loadFont()).rejects.toThrow("CONTENT_IO_NETWORK_FAILED");
+  expect(loadCoreAsset).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(loadCoreAsset).mock.calls[0]?.slice(0, 4)).toEqual([
+    f.content,
+    "http://localhost/core/font.ttf",
+    "assets/wolf_web/font.ttf",
+    32 * 1024 * 1024,
+  ]);
+
+  const ttf = Uint8Array.of(0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x80);
+  vi.mocked(loadCoreAsset).mockResolvedValueOnce(ttf);
+  const first = await loadFont();
+  const second = await loadFont();
+  expect(loadCoreAsset).toHaveBeenCalledTimes(2);
+  expect(Array.from(first)).toEqual(Array.from(ttf));
+  expect(Array.from(second)).toEqual(Array.from(ttf));
+  first[0] = 0xff;
+  expect(second[0]).toBe(0x00);
+
+  const signalPassed = vi.mocked(loadCoreAsset).mock.calls[1]?.[4];
+  expect(signalPassed?.aborted).toBe(false);
+  await adapter.exit();
+  expect(signalPassed?.aborted).toBe(true);
+  await expect(loadFont()).rejects.toThrow("CONTENT_IO_ABORTED");
 });

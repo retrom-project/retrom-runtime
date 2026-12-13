@@ -20,12 +20,16 @@ export type WolfParameters = {
   overlayFontPath?: string | null;
 };
 
+const wolfFontAsset = "font.ttf";
+const wolfFontPath = `assets/wolf_web/${wolfFontAsset}`;
+const wolfFontMaxBytes = 32 * 1024 * 1024;
 const wolfSoundfontAsset = "soundfont.sf2";
 const wolfSoundfontPath = `assets/wolf_web/${wolfSoundfontAsset}`;
 const wolfSoundfontMaxBytes = 32 * 1024 * 1024;
+const wolfLazyAssets = new Set([wolfFontAsset, wolfSoundfontAsset]);
 
 export const wolfBrowserAssets: readonly string[] = distribution.browser;
-export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => name !== wolfSoundfontAsset);
+export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => !wolfLazyAssets.has(name));
 
 export async function mountWolf(
   parameters: WolfParameters,
@@ -38,6 +42,21 @@ export async function mountWolf(
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
+  const fontAbort = new AbortController();
+  let fontPending: Promise<Uint8Array> | null = null;
+  const loadFont = async (): Promise<Uint8Array> => {
+    if (fontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
+    if (!fontPending) {
+      const url = new URL(wolfFontAsset, new URL(parameters.runtimeBaseURL, location.href)).href;
+      const activeSignal = content.signal ? AbortSignal.any([fontAbort.signal, content.signal]) : fontAbort.signal;
+      const request = loadCoreAsset(content, url, wolfFontPath, wolfFontMaxBytes, activeSignal);
+      fontPending = request;
+      void request.catch(() => {if (fontPending === request) {fontPending = null;}});
+    }
+    const bytes = await fontPending;
+    if (fontAbort.signal.aborted) {throw new ContentIOError("ABORTED");}
+    return bytes.slice();
+  };
   const soundfontAbort = new AbortController();
   let soundfontPending: Promise<Uint8Array> | null = null;
   const loadSoundfont = async (): Promise<Uint8Array> => {
@@ -74,7 +93,6 @@ export async function mountWolf(
         wasmURL: "wolf_bg.wasm",
         workerURL: "wolf-worker.mjs",
         audioWorkletURL: "audio-worklet.mjs",
-        fontURL: "font.ttf",
       },
       coreOptions: {
         textEncoding: parameters.textEncoding,
@@ -82,6 +100,7 @@ export async function mountWolf(
         renderer: "auto",
         overlayRoots,
         overlayFontPath,
+        loadFont,
         loadSoundfont,
       },
       gamepadProtocol: null,
@@ -92,11 +111,13 @@ export async function mountWolf(
     return {
       ...mounted,
       exit: async () => {
+        fontAbort.abort();
         soundfontAbort.abort();
         await mounted.exit();
       },
     };
   } catch (error) {
+    fontAbort.abort();
     soundfontAbort.abort();
     throw error;
   }

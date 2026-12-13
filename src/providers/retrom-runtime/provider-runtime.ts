@@ -10,6 +10,7 @@ import {ContentIOError} from "../../content-io/errors.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} from "../../provider/checkpoint-storage.js";
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
 import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
+import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter, RuntimeExitReporter} from "../../internal-adapter.js";
 import type {RuntimeCheckpoint} from "../../contract.js";
@@ -34,8 +35,11 @@ export function createRetromRuntimePlayer(
 }
 
 class RetromRuntimePlayer implements PlayerRuntimeV1 {
-  private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);}, diagnostic => this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)}),
-    state => {if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}});
+  private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController();
+  private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}},
+    stats => this.networkDiagnostics.recordPreloadStats(stats));
   private readonly startup: StartupTasks;
   private readonly startupInteraction = new StartupInteraction(event => this.emit(event));
   private readonly listeners = new Set<(event: RuntimeEventV1) => void>();
@@ -87,6 +91,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.runtimeWindow = runtimeWindow;
       if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
         this.audioDiagnostics.observe(runtimeWindow);
+        this.networkDiagnostics.observeWindow(runtimeWindow);
         this.hostShortcuts.bind(runtimeWindow);
       }
       const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
@@ -392,6 +397,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   }
 
   startAudioDiagnostics() {return this.audioDiagnostics.start(this.adapter?.startAudioDiagnostics);}
+  startNetworkDiagnostics() {return this.networkDiagnostics.start(this.adapter?.startNetworkDiagnostics);}
 
   subscribe(listener: (event: RuntimeEventV1) => void) {
     this.listeners.add(listener);
@@ -472,6 +478,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.frameSurface?.cleanup();
       this.frameSurface = null;
       this.audioDiagnostics.dispose();
+      this.networkDiagnostics.dispose();
       this.runtimeWindow = null;
       await this.finalSnapshotPromise;
       this.cleanupCoreFetch?.(); this.cleanupCoreFetch = null;

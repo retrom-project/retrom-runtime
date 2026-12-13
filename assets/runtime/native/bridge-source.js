@@ -3,6 +3,7 @@ import {createRpgPluginFiles} from "../../../src/native-web/plugin-files.ts";
 import {installRpgPluginTextXhr} from "../../../src/native-web/plugin-text-xhr.ts";
 import {createRpgVariableEditor, pageEditorEntries} from "../../../src/native-web/editor-variables.ts";
 import {createRuntimeAudioObserver} from "../../../src/provider/audio-diagnostics.ts";
+import {createResourceNetworkObserver} from "../../../src/provider/network-diagnostics.ts";
 
 export function installRpgRuntimeNativeBridge(global, inputFilter) {
   "use strict";
@@ -48,6 +49,8 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   let audioDiagnosticsEnabled = false;
   const audioObserver = createRuntimeAudioObserver();
   audioObserver.observeWindow(global);
+  let networkDiagnosticsEnabled = false;
+  const networkObserver = createResourceNetworkObserver(global, {includeNavigation: true});
   let restoreViewport = null;
   const editorMapCache = new Map();
   const variableEditor = createRpgVariableEditor(() => global.$gameVariables,
@@ -659,11 +662,16 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
       return {type: "SET_HOST_SHORTCUT_POLICY_RESULT", body: {}};
     case "STATUS": return { type: "STATUS_RESULT", body: { availability: await nativeSaves.availability(), frameCount,
       ...(inputDiagnostics ? {inputDiagnostics: inputDiagnostics.read()} : {}),
-      ...(audioDiagnosticsEnabled ? {audioDiagnostics: audioObserver.read()} : {}) } };
+      ...(audioDiagnosticsEnabled ? {audioDiagnostics: audioObserver.read()} : {}),
+      ...(networkDiagnosticsEnabled ? {networkDiagnostics: networkObserver.read()} : {}) } };
     case "AUDIO_DIAGNOSTICS":
       if (typeof message.body.enabled !== "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       audioDiagnosticsEnabled = message.body.enabled;
       return {type: "AUDIO_DIAGNOSTICS_RESULT", body: {}};
+    case "NETWORK_DIAGNOSTICS":
+      if (typeof message.body.enabled !== "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+      networkDiagnosticsEnabled = message.body.enabled;
+      return {type: "NETWORK_DIAGNOSTICS_RESULT", body: networkDiagnosticsEnabled ? {networkDiagnostics: networkObserver.read()} : {}};
     case "INPUT_DIAGNOSTICS":
       if (typeof message.body.enabled !== "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       if (inputDiagnostics) inputDiagnostics.stop();
@@ -714,6 +722,8 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
       inputDiagnostics = null;
       audioDiagnosticsEnabled = false;
       audioObserver.dispose();
+      networkDiagnosticsEnabled = false;
+      networkObserver.dispose();
       return { type: "CLEANUP_RESULT", body: {} };
     default: throw new Error("RPG_NATIVE_MESSAGE_INVALID");
     }

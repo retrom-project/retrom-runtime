@@ -2003,6 +2003,77 @@
     }
   }
 
+  // src/provider/network-diagnostics.ts
+  var unavailableNetworkDiagnosticsSnapshot = Object.freeze({
+    observable: !1,
+    networkBytes: 0,
+    cacheHitBytes: 0,
+    requests: 0,
+    inflight: 0,
+    retries: 0,
+    waiting: !1
+  });
+  function nonNegativeInteger(value) {
+    return typeof value == "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+  function classifyResourceTransfer(entry) {
+    let url = typeof entry.name == "string" ? entry.name : "";
+    if (!/^https?:\/\//iu.test(url))
+      return { counted: !1, networkBytes: 0, cacheHitBytes: 0 };
+    let transferSize = nonNegativeInteger(entry.transferSize), encodedBodySize = nonNegativeInteger(entry.encodedBodySize), decodedBodySize = nonNegativeInteger(entry.decodedBodySize);
+    return transferSize === 0 && (encodedBodySize > 0 || decodedBodySize > 0) ? { counted: !0, networkBytes: 0, cacheHitBytes: encodedBodySize || decodedBodySize } : transferSize > 0 && encodedBodySize > 0 && transferSize < encodedBodySize ? { counted: !0, networkBytes: transferSize, cacheHitBytes: encodedBodySize } : { counted: !0, networkBytes: transferSize, cacheHitBytes: 0 };
+  }
+  function createResourceNetworkObserver(global, options = {}) {
+    let perf = global.performance, includeNavigation = options.includeNavigation === !0, minStartTime = options.minStartTime ?? -1 / 0, matchUrl = options.matchUrl, canGetEntries = !!(perf && typeof perf.getEntriesByType == "function"), winWithObserver = global, ObserverCtor = typeof winWithObserver.PerformanceObserver == "function" ? winWithObserver.PerformanceObserver : null, observable = !!(canGetEntries || ObserverCtor), seen = /* @__PURE__ */ new WeakSet(), networkBytes = 0, cacheHitBytes = 0, requests = 0, navigationRecorded = !includeNavigation, resourceObserver = null, disposed = !1, consume = (entries, markNavigation = !1) => {
+      for (let entry of entries) {
+        if (seen.has(entry) || (seen.add(entry), markNavigation && (navigationRecorded = !0), typeof entry.startTime == "number" && entry.startTime < minStartTime) || matchUrl && !matchUrl(entry.name))
+          continue;
+        let result = classifyResourceTransfer(entry);
+        result.counted && (networkBytes += result.networkBytes, cacheHitBytes += result.cacheHitBytes, requests += 1);
+      }
+    }, scanEntries = (type) => {
+      if (!(!canGetEntries || !perf))
+        try {
+          consume(perf.getEntriesByType(type), type === "navigation");
+        } catch {
+        }
+    };
+    if (includeNavigation && scanEntries("navigation"), ObserverCtor)
+      try {
+        let observer = new ObserverCtor((list) => {
+          disposed || consume(list.getEntries());
+        });
+        observer.observe({ type: "resource", buffered: !0 }), resourceObserver = observer;
+      } catch {
+        resourceObserver = null, scanEntries("resource");
+      }
+    else
+      scanEntries("resource");
+    return {
+      read() {
+        return observable ? (disposed || (includeNavigation && !navigationRecorded && scanEntries("navigation"), resourceObserver || scanEntries("resource")), {
+          observable: !0,
+          networkBytes,
+          cacheHitBytes,
+          requests,
+          inflight: 0,
+          retries: 0,
+          waiting: !1
+        }) : { ...unavailableNetworkDiagnosticsSnapshot };
+      },
+      dispose() {
+        if (!disposed) {
+          disposed = !0;
+          try {
+            resourceObserver?.disconnect();
+          } catch {
+          }
+          resourceObserver = null;
+        }
+      }
+    };
+  }
+
   // assets/runtime/native/bridge-source.js
   function installRpgRuntimeNativeBridge(global, inputFilter) {
     "use strict";
@@ -2037,7 +2108,7 @@
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
-    let restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
+    let networkDiagnosticsEnabled = !1, networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
       () => global.$gameVariables,
       (id) => Number.isSafeInteger(id) && id > 0 && id < (global.$dataSystem?.variables?.length || 0)
     );
@@ -2538,11 +2609,15 @@
             availability: await nativeSaves.availability(),
             frameCount,
             ...inputDiagnostics ? { inputDiagnostics: inputDiagnostics.read() } : {},
-            ...audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {}
+            ...audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {},
+            ...networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {}
           } };
         case "AUDIO_DIAGNOSTICS":
           if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
           return audioDiagnosticsEnabled = message.body.enabled, { type: "AUDIO_DIAGNOSTICS_RESULT", body: {} };
+        case "NETWORK_DIAGNOSTICS":
+          if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+          return networkDiagnosticsEnabled = message.body.enabled, { type: "NETWORK_DIAGNOSTICS_RESULT", body: networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {} };
         case "INPUT_DIAGNOSTICS":
           if (typeof message.body.enabled != "boolean") throw new Error("RPG_NATIVE_MESSAGE_INVALID");
           return inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = message.body.enabled ? startInputDiagnostics() : null, { type: "INPUT_DIAGNOSTICS_RESULT", body: {} };
@@ -2589,7 +2664,7 @@
         case "EDITOR_SELF_SWITCH_SET":
           return { type: "EDITOR_SELF_SWITCH_SET_RESULT", body: await editorSetSelfSwitch(message.body) };
         case "CLEANUP":
-          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver.dispose(), { type: "CLEANUP_RESULT", body: {} };
+          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), { type: "CLEANUP_RESULT", body: {} };
         default:
           throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       }

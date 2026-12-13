@@ -1333,6 +1333,77 @@
     }
   }
 
+  // src/provider/network-diagnostics.ts
+  var unavailableNetworkDiagnosticsSnapshot = Object.freeze({
+    observable: !1,
+    networkBytes: 0,
+    cacheHitBytes: 0,
+    requests: 0,
+    inflight: 0,
+    retries: 0,
+    waiting: !1
+  });
+  function nonNegativeInteger(value) {
+    return typeof value == "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+  function classifyResourceTransfer(entry) {
+    let url = typeof entry.name == "string" ? entry.name : "";
+    if (!/^https?:\/\//iu.test(url))
+      return { counted: !1, networkBytes: 0, cacheHitBytes: 0 };
+    let transferSize = nonNegativeInteger(entry.transferSize), encodedBodySize = nonNegativeInteger(entry.encodedBodySize), decodedBodySize = nonNegativeInteger(entry.decodedBodySize);
+    return transferSize === 0 && (encodedBodySize > 0 || decodedBodySize > 0) ? { counted: !0, networkBytes: 0, cacheHitBytes: encodedBodySize || decodedBodySize } : transferSize > 0 && encodedBodySize > 0 && transferSize < encodedBodySize ? { counted: !0, networkBytes: transferSize, cacheHitBytes: encodedBodySize } : { counted: !0, networkBytes: transferSize, cacheHitBytes: 0 };
+  }
+  function createResourceNetworkObserver(global, options = {}) {
+    let perf = global.performance, includeNavigation = options.includeNavigation === !0, minStartTime = options.minStartTime ?? -1 / 0, matchUrl = options.matchUrl, canGetEntries = !!(perf && typeof perf.getEntriesByType == "function"), winWithObserver = global, ObserverCtor = typeof winWithObserver.PerformanceObserver == "function" ? winWithObserver.PerformanceObserver : null, observable = !!(canGetEntries || ObserverCtor), seen = /* @__PURE__ */ new WeakSet(), networkBytes = 0, cacheHitBytes = 0, requests = 0, navigationRecorded = !includeNavigation, resourceObserver = null, disposed = !1, consume = (entries, markNavigation = !1) => {
+      for (let entry of entries) {
+        if (seen.has(entry) || (seen.add(entry), markNavigation && (navigationRecorded = !0), typeof entry.startTime == "number" && entry.startTime < minStartTime) || matchUrl && !matchUrl(entry.name))
+          continue;
+        let result = classifyResourceTransfer(entry);
+        result.counted && (networkBytes += result.networkBytes, cacheHitBytes += result.cacheHitBytes, requests += 1);
+      }
+    }, scanEntries = (type) => {
+      if (!(!canGetEntries || !perf))
+        try {
+          consume(perf.getEntriesByType(type), type === "navigation");
+        } catch {
+        }
+    };
+    if (includeNavigation && scanEntries("navigation"), ObserverCtor)
+      try {
+        let observer = new ObserverCtor((list) => {
+          disposed || consume(list.getEntries());
+        });
+        observer.observe({ type: "resource", buffered: !0 }), resourceObserver = observer;
+      } catch {
+        resourceObserver = null, scanEntries("resource");
+      }
+    else
+      scanEntries("resource");
+    return {
+      read() {
+        return observable ? (disposed || (includeNavigation && !navigationRecorded && scanEntries("navigation"), resourceObserver || scanEntries("resource")), {
+          observable: !0,
+          networkBytes,
+          cacheHitBytes,
+          requests,
+          inflight: 0,
+          retries: 0,
+          waiting: !1
+        }) : { ...unavailableNetworkDiagnosticsSnapshot };
+      },
+      dispose() {
+        if (!disposed) {
+          disposed = !0;
+          try {
+            resourceObserver?.disconnect();
+          } catch {
+          }
+          resourceObserver = null;
+        }
+      }
+    };
+  }
+
   // src/tyranoscript/viewport.ts
   var RESIZE_FOLLOWUP_DELAYS_MS = [140, 450], CENTER_TOLERANCE_PX = 2;
   function createTyranoViewportController(global) {
@@ -1491,7 +1562,7 @@
     "use strict";
     let releaseBrowserStorage = installTyranoBrowserStorage(global), audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
-    let viewport = createTyranoViewportController(global), audioDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
+    let networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), viewport = createTyranoViewportController(global), audioDiagnosticsEnabled = !1, networkDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: !0 }), nativeClose = typeof global.close == "function" ? global.close.bind(global) : function() {
     }, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
@@ -2166,15 +2237,25 @@
               throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
             audioDiagnosticsEnabled = message.body.enabled, send(requestId, "AUDIO_DIAGNOSTICS_RESULT", {});
             break;
+          case "NETWORK_DIAGNOSTICS":
+            if (!ownKeys(message.body, ["enabled"]) || typeof message.body.enabled != "boolean")
+              throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+            networkDiagnosticsEnabled = message.body.enabled, send(
+              requestId,
+              "NETWORK_DIAGNOSTICS_RESULT",
+              networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {}
+            );
+            break;
           case "PROBE":
             send(requestId, "PROBE_RESULT", {
               checkpointAvailable: checkpointAvailable(),
               continuousFrames: frameCount,
-              ...audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {}
+              ...audioDiagnosticsEnabled ? { audioDiagnostics: audioObserver.read() } : {},
+              ...networkDiagnosticsEnabled ? { networkDiagnostics: networkObserver.read() } : {}
             });
             break;
           case "CLEANUP":
-            audioDiagnosticsEnabled = !1, audioObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
+            audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
             break;
           default:
             throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");

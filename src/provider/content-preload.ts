@@ -4,8 +4,15 @@ import type {SourceContext} from "../content-io/source.js";
 import {integer, record} from "../content-io/source.js";
 import {verifiedContentAsset} from "../content-io/bootstrap.js";
 import {checkSignal} from "../content-io/abort.js";
+import type {PreloadNetworkStats} from "./network-diagnostics.js";
 
 export type PreloadProgress = (loadedBytes: number, totalBytes: number) => void;
+
+function readPreloadStats(value: unknown): PreloadNetworkStats | null {
+  if (!record(value)) {return null;}
+  if (!integer(value.networkBytes) || !integer(value.cacheHitBytes) || !integer(value.requests) || !integer(value.retries)) {return null;}
+  return {networkBytes: value.networkBytes, cacheHitBytes: value.cacheHitBytes, requests: value.requests, retries: value.retries};
+}
 
 /** Holds the private preparation worker's leases; its Reader consumers use the same persistent namespace. */
 export class ProviderContentPreload {
@@ -14,7 +21,7 @@ export class ProviderContentPreload {
   private closed = false;
 
   async prepare(sources: ContentSourceV1[], context: SourceContext, runtimeBaseURL: string,
-    assetIndex: AssetIndexV1, signal: AbortSignal, report: PreloadProgress): Promise<void> {
+    assetIndex: AssetIndexV1, signal: AbortSignal, report: PreloadProgress, onStats?: (stats: PreloadNetworkStats) => void): Promise<void> {
     const blob = await verifiedContentAsset(runtimeBaseURL, assetIndex, "worker.mjs", signal);
     checkSignal(signal);
     if (this.closed) {throw new DOMException("Aborted", "AbortError");}
@@ -31,9 +38,14 @@ export class ProviderContentPreload {
         worker.onmessageerror = () => reject(new Error("CONTENT_IO_PRELOAD_FAILED"));
         worker.onmessage = ({data}: MessageEvent<unknown>) => {
           if (!record(data)) {reject(new Error("CONTENT_IO_PRELOAD_FAILED")); return;}
-          if (data.type === "COMPLETE") {resolve();}
-          else if (data.type === "ERROR") {reject(new Error(typeof data.code === "string" ? data.code : "CONTENT_IO_PRELOAD_FAILED"));}
+          if (data.type === "COMPLETE") {
+            const stats = readPreloadStats(data.stats);
+            if (stats) {onStats?.(stats);}
+            resolve();
+          } else if (data.type === "ERROR") {reject(new Error(typeof data.code === "string" ? data.code : "CONTENT_IO_PRELOAD_FAILED"));}
           else if (data.type === "PROGRESS" && integer(data.loadedBytes) && integer(data.totalBytes) && data.loadedBytes <= data.totalBytes) {
+            const stats = readPreloadStats(data.stats);
+            if (stats) {onStats?.(stats);}
             report(data.loadedBytes, data.totalBytes);
           } else {reject(new Error("CONTENT_IO_PRELOAD_FAILED"));}
         };

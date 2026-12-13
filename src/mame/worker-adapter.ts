@@ -1,11 +1,10 @@
 import type {MountedRuntimeAdapter} from "../internal-adapter.js";
-import type {ContentSessionClient} from "../content-io/client.js";
 import type {ContentReaderV1} from "../../contracts/content-io/v1/content-io.js";
 import {verifiedContentAsset} from "../content-io/bootstrap.js";
 import {fileContentSource, type AdapterContentOptions} from "../provider/content-inputs.js";
 import {withStartupTask} from "../provider/startup.js";
 import {prepareMameCore, type MameParameters} from "./core.js";
-import {prepareArcadeFiles} from "./files.js";
+import {planArcadeContent} from "./files.js";
 import {installInput} from "./input.js";
 import {mameTouchGamepad} from "./touch-gamepad.js";
 import {MameAudio} from "./audio.js";
@@ -15,49 +14,74 @@ import {MameWorkerClient} from "./worker-client.js";
 import {decodeWorkerState, encodeWorkerState, type MameWorkerState} from "./worker-state.js";
 import type {MameFrame, MameInputEvent, MameWorkerBoot} from "./worker.js";
 
+const workerBootTimeoutMs = 300000;
+
 export async function mountMameWorker(config: Extract<MameParameters, {arcade: true}>, target: HTMLElement, win: Window,
   restorePayload: Uint8Array | null, content: AdapterContentOptions): Promise<MountedRuntimeAdapter> {
-  const session = content.contentSession as AdapterContentOptions["contentSession"] & Partial<Pick<ContentSessionClient, "createSyncChannel">>;
-  if (!session.createSyncChannel || !config.media?.length || config.media.length > 8) {throw new Error("MAME_CONTENT_INVALID");}
+  const session = content.contentSession;
+  if (!session.createSyncChannelGroup) {throw new Error("MAME_CONTENT_INVALID");}
+  const plan = planArcadeContent(config);
   content.signal?.throwIfAborted();
+  const hasMedia = Boolean(config.media?.length);
   const readers: ContentReaderV1[] = [], urls: string[] = [];
+  let pendingPort: MessagePort | null = null;
   const client = new MameWorkerClient(), canvas = win.document.createElement("canvas");
   canvas.tabIndex = 0; canvas.setAttribute("aria-label", `MAME Arcade (${config.machine})`);
   let audio: MameAudio | undefined, input: ReturnType<typeof installInput> | undefined;
   let stopped = false, paused = false, animation = 0, frameCount = 1, lastTime = 0, accumulator = 0;
-  let state: MameFrame, identity: string, build: string;
+  let state: MameFrame, build: string;
+  let exitPromise: Promise<void> | undefined;
+  const identity = plan.identity;
   const events: MameInputEvent[] = [];
   const active = () => {if (stopped) {throw new Error("MAME_RUNTIME_STOPPED");}};
   const unlock = () => {if (!stopped && !paused) {void audio?.resume().catch(() => undefined);}};
-  const exit = async () => {
-    if (stopped) {return;} stopped = true; win.cancelAnimationFrame(animation); input?.stop();
+  const exit = () => exitPromise ??= (async () => {
+    stopped = true; win.cancelAnimationFrame(animation); input?.stop();
     content.signal?.removeEventListener("abort", abort); win.removeEventListener("pointerdown", unlock); win.removeEventListener("keydown", unlock);
-    await Promise.allSettled(readers.map(reader => reader.close()));
+    pendingPort?.close(); pendingPort = null;
+    await Promise.allSettled(readers.splice(0).map(reader => reader.close()));
     try {await client.request("STOP", null, [], 2000);} catch { /* Closing content already wakes blocked native reads. */ }
     client.close(); for (const url of urls.splice(0)) {URL.revokeObjectURL(url);} canvas.remove(); await audio?.stop();
-  };
+  })();
   const abort = () => {void exit();};
+  content.signal?.addEventListener("abort", abort, {once: true});
   try {
     const core = await prepareMameCore(config, content);
     build = core.manifest.build;
-    const prepared = await prepareArcadeFiles(config, content); identity = prepared.identity;
-    const media: MameWorkerBoot["media"] = [];
-    for (const file of config.media) {
-      const policy = session.inputPolicy("media");
-      const reader = await session.open(fileContentSource(file, policy), policy, content.signal); readers.push(reader);
-      media.push({path: file.virtualPath, size: file.sizeBytes, channel: await session.createSyncChannel(reader.id)});
-    }
+    const restore = restorePayload ? await (async () => {
+      const decoded = await decodeState(identity, build, restorePayload);
+      return hasMedia ? decodeWorkerState(decoded) : {native: decoded, files: []};
+    })() : null;
+    const contentMount = await withStartupTask(content.startup, "CONTENT_MOUNT", async () => {
+      const mounted: {fileId: string; path: string; size: number}[] = [];
+      for (const entry of plan.rangeFiles) {
+        content.signal?.throwIfAborted();
+        const policy = session.inputPolicy(entry.role);
+        const reader = await session.open(fileContentSource(entry.source, policy, entry.purpose), policy, content.signal);
+        if (stopped) {await reader.close(); throw new DOMException("Aborted", "AbortError");}
+        readers.push(reader);
+        mounted.push({fileId: reader.id, path: entry.path, size: entry.source.sizeBytes});
+      }
+      content.signal?.throwIfAborted();
+      const channel = await session.createSyncChannelGroup!(mounted.map(file => file.fileId));
+      if (stopped) {channel.port.close(); throw new DOMException("Aborted", "AbortError");}
+      pendingPort = channel.port;
+      return {channel, files: mounted};
+    });
     const syncURL = URL.createObjectURL(await verifiedContentAsset(new URL(config.runtimeBaseUrl, globalThis.location?.href).href,
-      content.assetIndex, "sync-client.mjs", content.signal)); urls.push(syncURL);
+      content.assetIndex, "sync-client.mjs", content.signal));
+    if (stopped) {URL.revokeObjectURL(syncURL); throw new DOMException("Aborted", "AbortError");}
+    urls.push(syncURL);
     const offscreen = canvas.transferControlToOffscreen();
-    const restore = restorePayload ? decodeWorkerState(await decodeState(identity, build, restorePayload)) : null;
     const payload: MameWorkerBoot = {code: core.loaded[0], wasm: core.loaded[1], family: core.loaded[2], build, assetBaseURL: core.base.href,
-      files: prepared.files, canvas: offscreen, syncClientURL: syncURL, media, restore, maxStateBytes: checkpointLimit - 108};
-    const buffers = [...core.loaded, ...prepared.files.map(file => file.bytes), ...(restore ? [restore.native, ...restore.files.map(file => file.bytes)] : [])].map(bytes => bytes.buffer as ArrayBuffer);
+      files: plan.files, canvas: offscreen, syncClientURL: syncURL, content: contentMount,
+      sessionState: hasMedia, restore, maxStateBytes: checkpointLimit - 108};
+    const buffers = [...core.loaded, ...plan.files.map(file => file.bytes), ...(restore ? [restore.native, ...restore.files.map(file => file.bytes)] : [])].map(bytes => bytes.buffer as ArrayBuffer);
     content.signal?.throwIfAborted(); active();
-    content.signal?.addEventListener("abort", abort, {once: true});
+    const transferPort = contentMount.channel.port;
+    pendingPort = null;
     state = await withStartupTask(content.startup, "CORE_INITIALIZATION", () => client.request<MameFrame>("BOOT", payload,
-      [...new Set(buffers), offscreen, ...media.map(file => file.channel.port)]));
+      [...new Set(buffers), offscreen, transferPort], workerBootTimeoutMs));
     validateFrame(state);
     audio = new MameAudio(state.rate, win);
     input = installInput(win, {
@@ -89,7 +113,8 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
     getCheckpointAvailability: () => stopped ? {available: false, blocker: "NOT_READY"} : state.checkpointSize > 0 && state.checkpointSize <= checkpointLimit - 108
       ? {available: true, blocker: null} : {available: false, blocker: "UNSUPPORTED"},
     checkpoint: async () => {active(); const snapshot = await client.request<MameWorkerState>("SAVE");
-      const bytes = await encodeState(identity, build, encodeWorkerState(snapshot)); active(); return {bytes, format: checkpointFormat};},
+      const payload = hasMedia ? encodeWorkerState(snapshot) : snapshot.native;
+      const bytes = await encodeState(identity, build, payload); active(); return {bytes, format: checkpointFormat};},
     pause: async () => {active(); paused = true; win.cancelAnimationFrame(animation); input!.input.clear();
       await client.request("STEP", {count: 0, events: events.splice(0)}); await audio!.pause();},
     resume: async () => {active(); if (!paused) {return;} paused = false; lastTime = 0; accumulator = 0; unlock();

@@ -6,7 +6,8 @@ import {CoreDiagnostics} from "../provider/core-diagnostics.js";
 import {RuntimeFailureError} from "../provider/failure.js";
 import {installTouchGamepad} from "../provider/touch-gamepad.js";
 const diagnostics = new CoreDiagnostics();
-const state = vi.hoisted(() => ({core: null as unknown as MameCore}));
+const state = vi.hoisted(() => ({core: null as unknown as MameCore, worker: vi.fn()}));
+vi.mock("./worker-adapter.js", () => ({mountMameWorker: state.worker}));
 vi.mock("./core.js", async original => ({...await original<typeof import("./core.js")>(),
   loadCore: async () => ({core: state.core, build: "build", diagnostics})}));
 vi.mock("./files.js", () => ({mountFiles: async () => "identity"}));
@@ -19,6 +20,7 @@ const content = {assetIndex: {}, contentSession: {inputPolicy: () => eagerPolicy
   open: async () => {throw Error("unused");}, materialize: async () => {throw Error("unused");}, closeFile: async () => {}}};
 beforeEach(() => {
   diagnostics.clear();
+  state.worker.mockReset();
   state.core = {HEAPU8: new Uint8Array(1024), _malloc: vi.fn(() => 16), _free: vi.fn(),
     _retrom_mame_start: vi.fn(() => 1), _retrom_mame_step: vi.fn(() => 1), _retrom_mame_stop: vi.fn(),
     _retrom_mame_restore: vi.fn(() => 1), _retrom_mame_save_size: vi.fn(() => 8), _retrom_mame_save: vi.fn(() => 1),
@@ -32,7 +34,6 @@ it.each([
   {machine: "pv1000", arcade: false, index: 9, label: "Start", keys: [], buttons: [3]},
   {machine: "sg1000", arcade: false, index: 9, label: "暂停", keys: [49], buttons: []},
   {machine: "coleco", arcade: false, index: 9, label: "1", keys: [257], buttons: []},
-  {machine: "1942", arcade: true, index: 8, label: "投币", keys: [], buttons: [2]},
   {machine: "apple2p", arcade: false, index: 3, label: "Enter", keys: [13], buttons: []},
   {machine: "apple2e", arcade: false, index: 3, label: "Enter", keys: [13], buttons: []},
   {machine: "atom", arcade: false, index: 8, label: "Esc", keys: [27], buttons: []},
@@ -96,4 +97,14 @@ it("allows native checkpoints at the exact declared payload boundary", async () 
   expect(state.core._retrom_mame_save).toHaveBeenCalledWith(16, 916);
   await adapter.exit();
   expect(adapter.getCheckpointAvailability?.()).toEqual({available: false, blocker: "NOT_READY"});
+});
+it("routes all MAME arcade launches to the worker Range path with or without CHD media", async () => {
+  const mounted = {exit: vi.fn(async () => {})};
+  state.worker.mockResolvedValue(mounted);
+  const noMedia = {arcade: true as const, machine: "1942", game, parents: [], deviceBios: [], runtimeBaseUrl: "/"};
+  const withMedia = {...noMedia, media: [{...game, logicalName: "disk.chd", virtualPath: "1942/disk.chd"}]};
+  await expect(mountMame(noMedia, document.body, window, null, content)).resolves.toBe(mounted);
+  await expect(mountMame(withMedia, document.body, window, null, content)).resolves.toBe(mounted);
+  expect(state.worker).toHaveBeenCalledTimes(2);
+  expect(state.core._retrom_mame_start).not.toHaveBeenCalled();
 });

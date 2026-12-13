@@ -1,12 +1,29 @@
 import {sha256} from "@noble/hashes/sha2.js";
 import {bytesToHex} from "@noble/hashes/utils.js";
 import {materializeFileBytes, type AdapterContentOptions} from "../provider/content-inputs.js";
-import type {MameCore, MameParameters} from "./core.js";
+import type {FileSource, MameCore, MameParameters} from "./core.js";
 import {profiles, validGameSize, validateGame} from "./profiles.js";
 import {parentStateIdentity} from "./state.js";
 import {unzipSync} from "fflate";
-export async function mountFiles(core: Pick<MameCore, "FS">, config: MameParameters, content: AdapterContentOptions) {
-  if (config.arcade) {return mountArcadeFiles(core, config, content);}
+
+export type ArcadeRangeEntry = {
+  path: string;
+  role: "game" | "parent" | "external" | "media";
+  purpose: "GAME" | "FIRMWARE";
+  source: FileSource;
+};
+
+export type PlannedArcadeContent = {
+  files: {path: string; bytes: Uint8Array}[];
+  rangeFiles: ArcadeRangeEntry[];
+  identity: string;
+};
+
+const sha256Pattern = /^[0-9a-f]{64}$/u;
+const archiveNamePattern = /^[a-z0-9_]{1,32}\.zip$/u;
+const mediaPathPattern = /^[a-z0-9_]{1,32}\/[^/\\]+\.chd$/iu;
+
+export async function mountFiles(core: Pick<MameCore, "FS">, config: Extract<MameParameters, {arcade?: false}>, content: AdapterContentOptions) {
   const profile = profiles[config.machine];
   if (!validGameSize(config.machine, config.game.sizeBytes) || config.bios.length !== profile.firmware.length ||
     !profile.firmware.every(bios => config.bios.filter(file => file.logicalName === bios.name && file.sizeBytes === bios.size).length === 1)) {throw new Error("MAME_CONTENT_INVALID");}
@@ -50,56 +67,45 @@ function cartridgeBytes(machine: string, bytes: Uint8Array): Uint8Array {
   return game;
 }
 
-async function mountArcadeFiles(core: Pick<MameCore, "FS">, config: Extract<MameParameters, {arcade: true}>, content: AdapterContentOptions) {
-  const prepared = await prepareArcadeFiles(config, content);
-  for (const file of prepared.files) {
-    core.FS.mkdirTree(file.path.slice(0, file.path.lastIndexOf("/")));
-    core.FS.writeFile(file.path, file.bytes);
-  }
-  return prepared.identity;
+function validSource(file: FileSource, minSize: number) {
+  return Number.isSafeInteger(file.sizeBytes) && file.sizeBytes >= minSize && sha256Pattern.test(file.sha256);
 }
 
-export async function prepareArcadeFiles(config: Extract<MameParameters, {arcade: true}>, content: AdapterContentOptions) {
-  if (!/^[a-z0-9_]{1,32}$/u.test(config.machine) || config.game.sizeBytes < 22 || config.game.sizeBytes > 128 * 1024 * 1024) {
+function addEntry(mounted: Set<string>, rangeFiles: ArcadeRangeEntry[], entry: ArcadeRangeEntry, minSize: number) {
+  if (mounted.has(entry.path) || !validSource(entry.source, minSize)) {throw new Error("MAME_CONTENT_INVALID");}
+  mounted.add(entry.path);
+  rangeFiles.push(entry);
+}
+
+export function planArcadeContent(config: Extract<MameParameters, {arcade: true}>): PlannedArcadeContent {
+  const media = config.media ?? [];
+  if (!/^[a-z0-9_]{1,32}$/u.test(config.machine) ||
+    config.parents.length > 32 || config.deviceBios.length > 64 || media.length > 31) {
     throw new Error("MAME_CONTENT_INVALID");
   }
-  const firmwarePaths = new Set<string>();
-  if (config.deviceBios.length > 64 || config.deviceBios.some(file => {
-    const zip = /^[a-z0-9_]{1,32}\.zip$/u.test(file.logicalName) && file.virtualPath === `content/roms/${file.logicalName}` &&
-      file.sizeBytes >= 22 && file.sizeBytes <= 128 * 1024 * 1024;
-    if (!zip || firmwarePaths.has(file.virtualPath)) {return true;}
-    firmwarePaths.add(file.virtualPath); return false;
-  })) {
-    throw new Error("MAME_CONTENT_INVALID");
-  }
-  const game = await materializeFileBytes(content.contentSession, config.game, content.contentSession.inputPolicy("game"),
-    "GAME", content.signal);
-  const archives = new Map<string, Uint8Array>([[`${config.machine}.zip`, game]]);
-  const parentEntries: Record<string, Uint8Array> = {};
-  if (config.parents.length > 32) {throw new Error("MAME_CONTENT_INVALID");}
+  const mounted = new Set<string>(), rangeFiles: ArcadeRangeEntry[] = [];
+  addEntry(mounted, rangeFiles, {path: `${config.machine}.zip`, role: "game", purpose: "GAME", source: config.game}, 22);
+  const parentDigests: Record<string, string> = {};
   for (const file of config.parents) {
-    const name = file.virtualPath;
-    if (!/^[a-z0-9_]{1,32}\.zip$/u.test(name) || archives.has(name) ||
-      file.sizeBytes < 1 || file.sizeBytes > 128 * 1024 * 1024) {throw new Error("MAME_CONTENT_INVALID");}
-    const bytes = await materializeFileBytes(content.contentSession, file, content.contentSession.inputPolicy("parent"),
-      "GAME", content.signal, progress => content.reportProgress?.({phase: "PROJECT_CONTENT",
-        loadedBytes: progress.readyBytes, totalBytes: progress.totalBytes}));
-    parentEntries[name] = bytes;
-    archives.set(name, bytes);
+    if (!archiveNamePattern.test(file.virtualPath)) {throw new Error("MAME_CONTENT_INVALID");}
+    addEntry(mounted, rangeFiles, {path: file.virtualPath, role: "parent", purpose: "GAME", source: file}, 1);
+    parentDigests[file.virtualPath] = file.sha256;
   }
-  const parentIdentity = config.parents.length ? parentStateIdentity(parentEntries) : "";
-  const files = [...archives].map(([name, bytes]) => ({path: `/content/roms/${name}`, bytes}));
   for (const file of config.deviceBios) {
-    if (archives.has(file.logicalName)) {throw new Error("MAME_CONTENT_INVALID");}
-    const bytes = await materializeFileBytes(content.contentSession, file, content.contentSession.inputPolicy("external"),
-      "FIRMWARE", content.signal);
-    const path = `/${file.virtualPath}`;
-    files.push({path, bytes});
+    if (!archiveNamePattern.test(file.logicalName) || file.virtualPath !== `content/roms/${file.logicalName}`) {
+      throw new Error("MAME_CONTENT_INVALID");
+    }
+    addEntry(mounted, rangeFiles, {path: file.logicalName, role: "external", purpose: "FIRMWARE", source: file}, 22);
   }
-  const writable = config.media?.length ? " -diff_directory /content/session/diff -nvram_directory /content/session/nvram" : "";
-  files.push({path: "/content/boot.cmd", bytes: new TextEncoder().encode(`${config.machine} -rompath /content/roms -skip_gameinfo -nothrottle${writable}`)});
-  const mediaIdentity = (config.media ?? []).map(file => `${file.virtualPath}:${file.sha256}`).sort().join("\n");
+  for (const file of media) {
+    if (!mediaPathPattern.test(file.virtualPath) || file.virtualPath.includes("..")) {throw new Error("MAME_CONTENT_INVALID");}
+    addEntry(mounted, rangeFiles, {path: file.virtualPath, role: "media", purpose: "GAME", source: file}, 1);
+  }
+  const parentIdentity = config.parents.length ? parentStateIdentity(parentDigests) : "";
+  const writable = media.length ? " -diff_directory /content/session/diff -nvram_directory /content/session/nvram" : "";
+  const files = [{path: "/content/boot.cmd", bytes: new TextEncoder().encode(`${config.machine} -rompath /content/roms -skip_gameinfo -nothrottle${writable}`)}];
+  const mediaIdentity = media.map(file => `${file.virtualPath}:${file.sha256}`).sort().join("\n");
   const identity = [config.machine, config.game.sha256, parentIdentity, mediaIdentity,
     ...config.deviceBios.map(file => `${file.virtualPath}:${file.sha256}`).sort()].join("\n");
-  return {files, identity: bytesToHex(sha256(new TextEncoder().encode(identity)))};
+  return {files, rangeFiles, identity: bytesToHex(sha256(new TextEncoder().encode(identity)))};
 }

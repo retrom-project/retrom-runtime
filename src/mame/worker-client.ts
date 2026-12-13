@@ -16,7 +16,10 @@ export class MameWorkerClient {
     this.worker.onmessage = ({data}: MessageEvent<{id: number; result?: unknown; error?: string; messages?: string[]}>) => {
       const item = this.pending.get(data.id); if (!item) {return;}
       this.pending.delete(data.id); clearTimeout(item.timer);
-      if (data.error) {item.reject(new RuntimeFailureError(data.error, "CORE", data.messages));} else {item.resolve(data.result);}
+      if (data.error) {
+        const category = data.error === "MAME_BOOT_FAILED" || data.error.startsWith("CONTENT_IO_") ? "CONTENT" : "CORE";
+        item.reject(new RuntimeFailureError(data.error, category, data.messages));
+      } else {item.resolve(data.result);}
     };
     this.worker.onerror = event => {event.preventDefault(); this.close(new Error(event.message || "MAME_WORKER_FAILED"));};
     this.worker.onmessageerror = () => this.close(new Error("MAME_WORKER_FAILED"));

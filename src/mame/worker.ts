@@ -3,10 +3,11 @@ import type {MameCore} from "./core.js";
 import type {ContentSessionClient} from "../content-io/client.js";
 import type {MameMediaFS, mountMameMedia} from "./media-fs.js";
 
+export type MameSyncChannelGroup = Awaited<ReturnType<ContentSessionClient["createSyncChannelGroup"]>>;
 export type MameWorkerBoot = {code: Uint8Array; wasm: Uint8Array; family: Uint8Array; build: string; assetBaseURL: string;
   files: {path: string; bytes: Uint8Array}[]; canvas: OffscreenCanvas; syncClientURL: string;
-  media: {path: string; size: number; channel: Awaited<ReturnType<ContentSessionClient["createSyncChannel"]>>}[];
-  restore: MameWorkerState | null; maxStateBytes: number};
+  content: {channel: MameSyncChannelGroup; files: {fileId: string; path: string; size: number}[]};
+  sessionState: boolean; restore: MameWorkerState | null; maxStateBytes: number};
 export type MameFrame = {audio: Int16Array[]; fps: number; rate: number; aspect: number; checkpointSize: number};
 export type MameInputEvent = ["_retrom_mame_key" | "_retrom_mame_button" | "_retrom_mame_axis", number, number];
 
@@ -14,7 +15,7 @@ export type MameInputEvent = ["_retrom_mame_key" | "_retrom_mame_button" | "_ret
 export function runMameWorker(mountMedia: typeof mountMameMedia) {
   const scope = globalThis as unknown as {onmessage: (event: MessageEvent) => void; postMessage(value: unknown, transfer?: Transferable[]): void};
   let core: MameCore | undefined, canvas: OffscreenCanvas, graphics: OffscreenCanvasRenderingContext2D,
-    bitmap: ImageData | undefined, maxState = 0;
+    bitmap: ImageData | undefined, maxState = 0, useSessionState = false;
   const readers: {close(): void}[] = [], messages: string[] = [];
   const record = (message: string) => {messages.push(message.slice(0, 512)); if (messages.length > 20) {messages.shift();}};
   const memory = <T>(size: number, use: (pointer: number) => T): T => {
@@ -58,10 +59,12 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
   const saveSize = () => {
     const native = core!._retrom_mame_save_size();
     if (!native) {return 0;}
+    if (!useSessionState) {return native <= maxState ? native : 0;}
     try {const size = native + sessionFiles().total; return size <= maxState ? size : 0;} catch {return 0;}
   };
   const frame = (audio: Int16Array[] = []): MameFrame => ({audio, fps: core!._retrom_mame_fps(), rate: core!._retrom_mame_sample_rate(),
     aspect: core!._retrom_mame_aspect_ratio(), checkpointSize: saveSize()});
+  const stop = () => {core?._retrom_mame_stop(); for (const reader of readers.splice(0)) {reader.close();} core = undefined;};
   const boot = async (input: MameWorkerBoot) => {
     const codeURL = URL.createObjectURL(new Blob([Uint8Array.from(input.code)], {type: "text/javascript"}));
     const familyURL = URL.createObjectURL(new Blob([Uint8Array.from(input.family)], {type: "application/wasm"}));
@@ -75,15 +78,23 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
       for (const file of input.files) {
         core.FS.mkdirTree(file.path.slice(0, file.path.lastIndexOf("/"))); core.FS.writeFile(file.path, file.bytes);
       }
-      for (const directory of ["diff", "nvram"]) {core.FS.mkdirTree(`/content/session/${directory}`);}
-      for (const file of input.restore?.files ?? []) {
-        const path = `/content/session/${file.path}`;
-        core.FS.mkdirTree(path.slice(0, path.lastIndexOf("/"))); core.FS.writeFile(path, file.bytes);
+      useSessionState = input.sessionState;
+      if (useSessionState) {
+        for (const directory of ["diff", "nvram"]) {core.FS.mkdirTree(`/content/session/${directory}`);}
+        for (const file of input.restore?.files ?? []) {
+          const path = `/content/session/${file.path}`;
+          core.FS.mkdirTree(path.slice(0, path.lastIndexOf("/"))); core.FS.writeFile(path, file.bytes);
+        }
       }
       const sync = await import(/* webpackIgnore: true */ /* @vite-ignore */ input.syncClientURL);
-      for (const media of input.media) {
-        const reader = sync.createSyncContentReader(media.channel) as {readInto(offset: number, bytes: Uint8Array): number; close(): void};
-        readers.push(reader); mountMedia(core.FS as unknown as MameMediaFS, media.path, media.size, reader);
+      const group = sync.createSyncGroupContentReader(input.content.channel) as {
+        readInto(fileId: string, offset: number, bytes: Uint8Array): number; close(): void;
+      };
+      readers.push(group);
+      for (const file of input.content.files) {
+        mountMedia(core.FS as unknown as MameMediaFS, file.path, file.size, {
+          readInto: (offset, bytes) => group.readInto(file.fileId, offset, bytes),
+        });
       }
       canvas = input.canvas;
       const context = canvas.getContext("2d", {alpha: false});
@@ -98,7 +109,8 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
         if (restored !== 1) {throw new Error("MAME_CHECKPOINT_RESTORE_FAILED");}
       }
       draw(); return frame();
-    } finally {URL.revokeObjectURL(codeURL); URL.revokeObjectURL(familyURL);}
+    } catch (error) {stop(); throw error;}
+    finally {URL.revokeObjectURL(codeURL); URL.revokeObjectURL(familyURL);}
   };
   const step = (input: {events: MameInputEvent[]; count: number}) => {
     if (!Number.isInteger(input.count) || input.count < 0 || input.count > 6 || input.events.length > 256) {throw new Error("MAME_INPUT_INVALID");}
@@ -120,11 +132,11 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
       if (core!._retrom_mame_save(pointer, size) !== 1) {throw new Error("MAME_CHECKPOINT_UNAVAILABLE");}
       return core!.HEAPU8.slice(pointer, pointer + size);
     });
+    if (!useSessionState) {return {native, files: []};}
     const snapshot = sessionFiles();
     if (size + snapshot.total > maxState) {throw new Error("MAME_CHECKPOINT_UNAVAILABLE");}
     return {native, files: snapshot.files.map(file => ({path: file.path, bytes: snapshot.fs.readFile(`/content/session/${file.path}`)}))};
   };
-  const stop = () => {core?._retrom_mame_stop(); for (const reader of readers.splice(0)) {reader.close();} core = undefined;};
   let pending = Promise.resolve();
   scope.onmessage = ({data}: MessageEvent<{id: number; command: string; payload: unknown}>) => {
     pending = pending.then(async () => {

@@ -22,9 +22,9 @@
   },
   {
     "coreId": "mame_arcade",
-    "sha256": "0da3eec9b9f761c7c2019ac53c3223af5e4bedaf9923a066be5eb87a099158ef",
-    "source": "https://github.com/retrom-project/mame/tree/1d46caba340f54bb7241e93a6d74033385a7cd83",
-    "commit": "1d46caba340f54bb7241e93a6d74033385a7cd83",
+    "sha256": "d95d45d7d168e26c856614e3f899d6c8bee5d1fe91acd26f99490c5d1e9a157f",
+    "source": "https://github.com/retrom-project/mame/tree/dbd68b364b070663311705d15907755044ce3260",
+    "commit": "dbd68b364b070663311705d15907755044ce3260",
     "assetPath": "mame-arcade.xml"
   },
   {

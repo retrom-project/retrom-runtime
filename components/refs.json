@@ -1411,18 +1411,18 @@
     },
     {
       "id": "native-mame",
-      "version": "retrom-core-gf65d5ba9bc42-r6",
+      "version": "retrom-core-gf65d5ba9bc42-r7",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/mame",
-          "tag": "retrom-core-gf65d5ba9bc42-r6",
-          "commit": "1d46caba340f54bb7241e93a6d74033385a7cd83",
+          "tag": "retrom-core-gf65d5ba9bc42-r7",
+          "commit": "dbd68b364b070663311705d15907755044ce3260",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
-        "sizeBytes": 19798,
-        "sha256": "1f960ff44389a00b7601dbc0fb44575d07609786f2a143a3ffc4bc5b628542c6"
+        "sizeBytes": 19813,
+        "sha256": "e96290dffa29e20faba21a21590503106a6bdb030c37cf87d62eda57cf8eb82a"
       }
     },
     {

@@ -10,6 +10,7 @@ import {prepareEagerROM} from "./eager-resources.js";
 import type {EjsWindow} from "./emulator-instance.js";
 import {contentFileName} from "./content-filename.js";
 import {FlycastFiles} from "./flycast-files.js";
+import {emulatorDiscRangeCores} from "../../provider/content-policies.js";
 import {optionalResource} from "./resources.js";
 
 export function emulatorJsDisableCue(core: string): boolean {
@@ -118,7 +119,9 @@ export function gameResourceURL(envelope: LaunchEnvelopeV1, core: string, seekab
     resource(envelope, "game", seekable ? "SEEKABLE_BLOB" : "ROM_BLOB").url;
 }
 
-export function asyncRangeCore(core: string) {return ["neocd", "flycast", "daphne", "dosbox_pure"].includes(core);}
+export function asyncRangeCore(core: string) {
+  return ["neocd", "flycast", "daphne", "dosbox_pure"].includes(core) || emulatorDiscRangeCores.has(core);
+}
 
 export function mountRangeFS(core: string, seekable: boolean, eager: boolean, daphne: boolean) {
   return (seekable || eager || daphne || core === "dosbox_pure") && !["neocd", "flycast"].includes(core);
@@ -142,7 +145,7 @@ export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: L
   if (core === "neocd") {return {range: await mountNeoCDRange(runtimeWindow, game, signal, fail, requireContentSession(session)), cleanup: null};}
   if (core !== "flycast") {
     return {range: await mountSeekableContentRange(runtimeWindow, game, signal, fail, requireContentSession(session),
-      !["fbneo", "supermodel"].includes(core)), cleanup: null};
+      core === "genesis_plus_gx"), cleanup: null};
   }
   const cleanup = installFlycastCompatibility(runtimeWindow);
   try {

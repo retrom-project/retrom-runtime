@@ -430,7 +430,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       if (mountRangeFS(this.implementation.runtimeCore, seekable, this.eagerDiskMount, !!this.daphneProject) && this.discRange) {
         try {this.cleanupSeekableFS = registerSeekableContentFS(instance, this.discRange,
           error => this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error),
-          ["daphne", "dosbox_pure"].includes(this.implementation.runtimeCore));}
+          ["daphne", "dosbox_pure", "azahar"].includes(this.implementation.runtimeCore));}
         catch (error) {this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error); return;}
       }
       this.cleanupDaphneProject = maybeInstallDaphneProject(instance, this.daphneProject,

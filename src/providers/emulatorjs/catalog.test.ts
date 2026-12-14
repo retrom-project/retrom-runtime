@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 
 import {BLOCK_BYTES} from "../../content-io/source.js";
 import {contentLimits} from "../../content-io/limits.js";
-import {arcadeZipFetchPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, discRangeFetchPolicy} from "../../provider/content-policies.js";
+import {asyncRangeCore} from "./disc-mount.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
 import {validateProviderManifest} from "../../provider/contract.js";
 import {emulatorJsProviderDefinition} from "./catalog.js";
@@ -120,9 +121,34 @@ describe("EmulatorJS Provider declarations", () => {
     expect(ppsspp?.implementation.startupActions).toHaveLength(2);
     expect(yabause?.implementation.contentKinds).toEqual(["SINGLE_FILE"]);
     expect(yabause?.inputs.map((input) => input.kind)).toEqual([
-      "ROM_BLOB", "BIOS_BUNDLE", "EXTERNAL_FILE_SET",
+      "SEEKABLE_BLOB", "BIOS_BUNDLE", "EXTERNAL_FILE_SET",
       "EXTERNAL_FILE_SET", "EXTERNAL_FILE_SET",
     ]);
+  });
+
+  it.each([
+    "same-cdi", "pcsx-rearmed", "mednafen-psx-hw", "yabause", "opera",
+    "mednafen-pce", "mednafen-pcfx", "azahar", "desmume", "desmume2015",
+  ])("declares %s with seekable on-demand Range game + game-files inputs and adaptive fetchPolicy", (id) => {
+    const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === id)!;
+    const manifest = projectProviderManifest(emulatorJsProviderDefinition).targets.find(entry => entry.id === id)!;
+    expect(target.inputs.find(input => input.role === "game")?.kind).toBe("SEEKABLE_BLOB");
+    for (const role of ["game", "game-files"] as const) {
+      expect(target.contentIO[role]).toEqual({
+        mode: "RANGE", bridge: "ASYNC", result: "READER", maxFileBytes: contentLimits.signedDisc,
+        workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT",
+      });
+    }
+    expect(target.fetchPolicy).toEqual(discRangeFetchPolicy);
+    expect(manifest.capabilities.contentLoading).toBe("ON_DEMAND_AND_PRELOAD");
+    expect(asyncRangeCore(target.implementation.runtimeCore)).toBe(true);
+  });
+
+  it("pins cdimagecache disabled on mednafen_pce and mednafen_pcfx", () => {
+    expect(emulatorJsProviderDefinition.targets.find(entry => entry.id === "mednafen-pce")?.implementation.defaultOptions)
+      .toMatchObject({pce_cdimagecache: "disabled"});
+    expect(emulatorJsProviderDefinition.targets.find(entry => entry.id === "mednafen-pcfx")?.implementation.defaultOptions)
+      .toMatchObject({pcfx_cdimagecache: "disabled"});
   });
 
   it.each(["azahar", "fbneo", "fbalpha"])("requires a native content receipt for %s", (id) => {

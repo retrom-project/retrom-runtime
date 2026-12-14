@@ -85,7 +85,10 @@ for (const definition of runtimeProviders) {
       const source = join(outputRoot, "core-overrides", file.path);
       await mkdir(dirname(source), {recursive: true}); await writeFile(source, file.contents);
       const sha256 = await fileHash(source);
-      overriddenFiles.push({path: file.path, sha256, sizeBytes: file.contents.length, contents: file.contents});
+      overriddenFiles.push({
+        path: file.path, sha256, sizeBytes: file.contents.length, contents: file.contents,
+        ...(file.switchesFromThreaded ? {switchesFromThreaded: true} : {}),
+      });
       if (file.path.startsWith("licenses/")) {coreLicenses.set(file.path, source);}
       else {
         if (!declared.has(file.path)) {throw new Error("RUNTIME_CORE_ASSET_UNDECLARED");}

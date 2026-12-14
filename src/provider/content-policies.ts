@@ -27,6 +27,14 @@ export const arcadeZipFetchPolicy: FetchPolicy = Object.freeze({
   networkWindowBytes: BLOCK_BYTES,
 });
 
+/** Adaptive 256 KiB-base Range fetch policy (1 MiB whole-file threshold) for on-demand disc/cartridge/PAK Range cores. */
+export const discRangeFetchPolicy: FetchPolicy = arcadeZipFetchPolicy;
+
+export const emulatorDiscRangeCores: ReadonlySet<string> = new Set([
+  "same_cdi", "pcsx_rearmed", "mednafen_psx_hw", "yabause", "opera",
+  "mednafen_pce", "mednafen_pcfx", "azahar", "desmume", "desmume2015",
+]);
+
 export const contentBoundaries = Object.freeze({
   "j2me-loader": "src/j2me/adapter.ts",
 });
@@ -53,7 +61,7 @@ const gamePolicies: Readonly<Record<string, ContentInputPolicyV1>> = {
   "msx-webmsx": eagerPolicy(limits.webmsxMedia),
   nxengine: eagerPolicy(limits.nxengineFile),
   "onscripter-yuri": rangePolicy("ASYNC", limits.indexedFile),
-  openbor: eagerPolicy(limits.openborPak),
+  openbor: rangePolicy("ASYNC", limits.openborPak),
   samcoupe: eagerPolicy(16 * 1024 * 1024),
   "rpgmaker-2000": eagerPolicy(limits.indexedFile, {mode: "ON_OPEN"}),
   "rpgmaker-2003": eagerPolicy(limits.indexedFile, {mode: "ON_OPEN"}),
@@ -74,13 +82,14 @@ export function runtimeGamePolicy(id: string): ContentInputPolicyV1 {
 }
 export function emulatorContentPolicies(core: string): Readonly<Record<string, ContentInputPolicyV1>> {
   const arcadeZip = core === "fbneo" || core === "supermodel";
-  const game = ["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure"].includes(core) || core.startsWith("flycast") || arcadeZip
+  const discRange = emulatorDiscRangeCores.has(core);
+  const game = ["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure"].includes(core) || core.startsWith("flycast") || arcadeZip || discRange
     ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc);
   return {
     game,
     bios: eagerPolicy(limits.signedDisc),
     parent: arcadeZip ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
-    "game-files": core.startsWith("flycast")
+    "game-files": core.startsWith("flycast") || discRange
       ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
     external: arcadeZip ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc, {result: "BLOB"}),
   };

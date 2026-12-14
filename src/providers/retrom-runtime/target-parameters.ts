@@ -269,13 +269,13 @@ function assetBase(envelope: LaunchEnvelopeV1, directory: string) {
 function invalidRequest(): never {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
 
 export function np2kai(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): NP2Parameters {
-  const game = resource(envelope, "game", "ROM_BLOB");
+  const game = resource(envelope, "game", "SEEKABLE_BLOB");
   return {disk: {url: game.url, sha256: game.sha256, sizeBytes: game.sizeBytes},
     runtimeBaseUrl: assetBase(envelope, "np2kai"), assetIndex};
 }
 
 export function openbor(envelope: LaunchEnvelopeV1): OpenBORParameters {
-  const game = resource(envelope, "game", "ROM_BLOB");
+  const game = resource(envelope, "game", "SEEKABLE_BLOB");
   return {pak: {url: game.url, sizeBytes: game.sizeBytes, sha256: game.sha256}, runtimeBaseUrl: assetBase(envelope, "openbor")};
 }
 

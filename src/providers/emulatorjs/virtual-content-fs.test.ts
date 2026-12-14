@@ -281,4 +281,58 @@ describe("shared EmulatorJS content FS", () => {
     await vi.waitFor(() => expect([...module.HEAPU8.slice(8, 12)]).toEqual([41, 42, 43, 44]));
     cleanup();
   });
+
+  it("handles concurrent stateless retromContentFdPread calls for Azahar pthreads without mutating stream.position", async () => {
+    const source = Uint8Array.from({length: 32}, (_, idx) => idx + 100);
+    const node = {usedBytes: 0, stream_ops: {}};
+    const stream = {node, position: 7};
+    const fs = {
+      streams: [null, stream],
+      writeFile(_path: string, data: Uint8Array) {node.usedBytes = data.byteLength;},
+      lookupPath() {return {node};},
+    };
+    const heap = new Uint8Array(new SharedArrayBuffer(128));
+    const view = new DataView(heap.buffer);
+    // Call 1: iov @ 0 -> ptr=64, len=4; pnum @ 48; offset=20
+    view.setUint32(0, 64, true); view.setUint32(4, 4, true);
+    // Call 2: iov @ 16 -> ptr=80, len=6; pnum @ 52; offset=2
+    view.setUint32(16, 80, true); view.setUint32(20, 6, true);
+    const releases: Array<() => void> = [];
+    let active = 0;
+    const file: VirtualContentFile = {
+      filename: "game.cci", sizeBytes: source.length, canSuspend: true,
+      read(position: number, length: number) {
+        return new Promise<Uint8Array>(resolve => {
+          releases.push(() => resolve(source.slice(position, position + length)));
+        });
+      },
+      begin() {active++;}, end() {active--;}, fail(error: Error) {throw error;},
+      idle: async () => {}, dispose: async () => {},
+    };
+    const module = {
+      FS: fs, HEAPU8: heap,
+      retromContentIOAsyncify: () => ({state: 0, State: {Normal: 0, Rewinding: 2}, handleSleep: () => 0}),
+      retromContentFdPread: undefined as ((fd: number, iov: number, iovcnt: number, offset: number, pnum: number) => Promise<number | null>) | undefined,
+    };
+    const cleanup = installSeekableContentFS({Module: module}, file, true);
+    fs.writeFile("/game.cci", new Uint8Array(0));
+    expect(await module.retromContentFdPread!(99, 0, 1, 0, 48)).toBeNull();
+    const p1 = module.retromContentFdPread!(1, 0, 1, 20, 48);
+    const p2 = module.retromContentFdPread!(1, 16, 1, 2, 52);
+    expect(active).toBe(2);
+    expect(releases).toHaveLength(2);
+    // Release out-of-order (p2 before p1) to prove full stateless concurrency
+    releases[1]!();
+    releases[0]!();
+    expect(await p1).toBe(0);
+    expect(await p2).toBe(0);
+    expect([...heap.slice(64, 68)]).toEqual([120, 121, 122, 123]);
+    expect([...heap.slice(80, 86)]).toEqual([102, 103, 104, 105, 106, 107]);
+    expect(view.getUint32(48, true)).toBe(4);
+    expect(view.getUint32(52, true)).toBe(6);
+    expect(stream.position).toBe(7);
+    expect(active).toBe(0);
+    cleanup();
+    expect(module.retromContentFdPread).toBeUndefined();
+  });
 });

@@ -1,3 +1,13 @@
+import type {AsyncifyRuntime} from "../provider/asyncify-content-read.js";
+
+export type OpenBORVirtualNode = {
+  usedBytes: number;
+  stream_ops: {
+    read?: (stream: unknown, buffer: Uint8Array, offset: number, length: number, position: number) => number;
+    [key: string]: unknown;
+  };
+};
+
 export type SaveFS = {
   mkdirTree(path: string): void;
   writeFile(path: string, bytes: Uint8Array): void;
@@ -5,13 +15,18 @@ export type SaveFS = {
   readdir(path: string): string[];
   stat(path: string): {size: number; mode: number};
   isFile(mode: number): boolean;
+  lookupPath?(path: string): {node: OpenBORVirtualNode};
 };
+
 export type OpenBOR = {
-  FS: SaveFS; retromAbi: string; retromFrames: number; retromKeys: number[]; retromStopped: boolean;
+  FS: SaveFS; HEAPU8?: Uint8Array; retromAbi: string; retromFrames: number; retromKeys: number[]; retromStopped: boolean;
   retromStop(): void; retromDispose(): Promise<void>;
   retromSetPaused(paused: boolean): Promise<void>;
+  retromContentIOAsyncify?: () => AsyncifyRuntime;
+  retromWhenAsyncifyDone?: () => Promise<unknown>;
   callMain(args: string[]): unknown;
 };
+
 export type Factory = (options: Record<string, unknown>) => Promise<OpenBOR>;
 export async function loadModule(url: string, realm: Window, signal?: AbortSignal): Promise<Factory> {
   const registered = () => (realm as Window & {__RETROM_OPENBOR_MODULE_V1__?: Factory}).__RETROM_OPENBOR_MODULE_V1__;

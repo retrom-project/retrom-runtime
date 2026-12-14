@@ -125,3 +125,55 @@ it("updates arcadeDAT core and provenance only when the DAT matches and provenan
     {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: "8".repeat(64), contents: wrongCorePair},
   ])).toThrow("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");
 });
+
+it("loads development fork candidates for historical EmulatorJS components and switches mednafen_psx_hw to single-thread WASM", async () => {
+  const root = await mkdtemp(join(tmpdir(), "pfb-dev-fork-"));
+  try {
+    const psxDir = join(root, "mednafen_psx_hw");
+    await mkdir(psxDir);
+    const wasmBytes = Buffer.from("single-thread-psx-core");
+    const licenseBytes = Buffer.from("GPLv2");
+    const sourceBytes = Buffer.from("source-tar-gz");
+    const files = [
+      {filename: "COPYING", sizeBytes: licenseBytes.length, sha256: createHash("sha256").update(licenseBytes).digest("hex")},
+      {filename: "mednafen_psx_hw-wasm.data", sizeBytes: wasmBytes.length, sha256: createHash("sha256").update(wasmBytes).digest("hex")},
+      {filename: "source.tar.gz", sizeBytes: sourceBytes.length, sha256: createHash("sha256").update(sourceBytes).digest("hex")},
+    ];
+    await writeFile(join(psxDir, "COPYING"), licenseBytes);
+    await writeFile(join(psxDir, "mednafen_psx_hw-wasm.data"), wasmBytes);
+    await writeFile(join(psxDir, "source.tar.gz"), sourceBytes);
+    const descriptorBytes = Buffer.from(JSON.stringify({
+      schemaVersion: 1, kind: "RETROM_CORE_CANDIDATE_V1", coreId: "mednafen_psx_hw",
+      repository: "https://github.com/retrom-project/beetle-psx-libretro",
+      adapterAbi: "emulatorjs-state-v1", branch: "feat/on-demand-range", commit: "c".repeat(40),
+      dirty: false, sourceTreeSha256: "d".repeat(64), files,
+    }));
+    await writeFile(join(psxDir, "retrom-core-candidate.json"), descriptorBytes);
+    await writeFile(join(root, "core-inputs.json"), JSON.stringify({
+      schemaVersion: 1, cores: [{id: "mednafen_psx_hw", directory: psxDir}],
+    }));
+    const baseIndex: Record<string, {sha256: string; sizeBytes: number}> = {
+      "assets/4.2.3/data/cores/mednafen_psx_hw-thread-wasm.data": {sha256: "0".repeat(64), sizeBytes: 1273844},
+      "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json": {sha256: "1".repeat(64), sizeBytes: 152},
+    };
+    const staged = await readPFBProviderCoreFiles(root, "emulatorjs", join(root, "stage"), baseIndex);
+    const wasmFile = staged.find(file => file.path === "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data");
+    const reportFile = staged.find(file => file.path === "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json");
+    expect(wasmFile?.switchesFromThreaded).toBe(true);
+    expect(reportFile).toBeDefined();
+    const overrides = pfbCoreInputOverrides(staged.map(file => ({
+      path: file.path,
+      sizeBytes: file.contents.length,
+      sha256: createHash("sha256").update(file.contents).digest("hex"),
+      switchesFromThreaded: file.switchesFromThreaded,
+    })));
+    expect(overrides.mednafen_psx_hw).toEqual({
+      sha256: createHash("sha256").update(wasmBytes).digest("hex"),
+      sizeBytes: wasmBytes.length,
+      artifactSetSha256: createHash("sha256").update(descriptorBytes).digest("hex"),
+      asset: "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data",
+      requiresThreads: false,
+      artifactFlavor: "OVERRIDE",
+    });
+  } finally {await rm(root, {recursive: true, force: true});}
+});

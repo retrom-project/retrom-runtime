@@ -1,5 +1,9 @@
 type Manager = {
-  Module?: {_retrom_state_load_begin?: () => void; _retrom_state_load_result?: () => number};
+  Module?: {
+    _retrom_state_load_begin?: () => void;
+    _retrom_state_load_result?: () => number;
+    retromWhenAsyncifyDone?: () => Promise<unknown>;
+  };
   FS?: {writeFile(path: string, bytes: Uint8Array): void; unlink(path: string): void};
   functions?: {loadState(path: string, slot: number): unknown};
   getFrameNum?: () => number;
@@ -46,6 +50,7 @@ export function installAzaharStateRestore(realm: Window) {
         this.toggleMainLoop(true);
         await wait(() => this.getFrameNum!() > 0, deadline);
         this.toggleMainLoop(false);
+        await module.retromWhenAsyncifyDone?.();
         fs.writeFile("/game.state", new Uint8Array(bytes));
         module._retrom_state_load_begin();
         load.call(this.functions, "game.state", 0);

@@ -1,5 +1,5 @@
 import {emulatorContentRequirements, emulatorArcadeDAT, emulatorRequirementAssets, emulatorROMSetSelection} from "./content-requirements.js";
-import {arcadeZipFetchPolicy, eagerPolicy, emulatorContentPolicies} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, discRangeFetchPolicy, eagerPolicy, emulatorContentPolicies, emulatorDiscRangeCores} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {providerVersion} from "../../provider/version.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
@@ -111,7 +111,12 @@ type CoreSource = {
 // Replaced with an empty object by formal builds. PFB supplies only verified,
 // already-declared candidates; this cannot add targets or change public contracts.
 declare const __RETROM_PFB_CORE_INPUTS__: Readonly<Record<string, {
-  sha256: string; sizeBytes: number; artifactSetSha256: string;
+  sha256: string;
+  sizeBytes: number;
+  artifactSetSha256: string;
+  asset?: string;
+  requiresThreads?: boolean;
+  artifactFlavor?: "WASM" | "THREAD_WASM" | "OVERRIDE";
 }>>;
 
 const atari800 = core("atari800", "4.2.3", "atari800-wasm.data", 996285, "6bb6df1de70f4b71e3b382a0a238522b6d0fe7bb860c7e8e8292f055ed46fda5", "716cfb25c012e2ce682608f532b543a423514f7e029027b291fb6b48df189c47", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4e7fbc73765c-r1", defaultOptions: {keyboardInput: "enabled", atari800_system: "800XL (64K)", atari800_os_xl: "AltirraOS"}});
@@ -166,8 +171,8 @@ const cores: readonly CoreSource[] = [
   core("mame2003", "4.2.3", "mame2003-wasm.data", 5029085, "55101c1e658b06b07c14734165e1f1d991cb7ca82087ad36985118f5e6473993", "e0111a90ea0a03615b5017f246156bc84d522f4697ee147bafa758f07e87b001", {artifactFlavor: "OVERRIDE", canvasResizePolicy: "ON_GAME_START_TO_CSS_PIXELS", coreBundleVersion: "retrom-core-gb6c6d52d8d63-r1"}),
   core("mame2003_plus", "4.2.3", "mame2003_plus-wasm.data", 5417111, "26e6f5bf72b7225a67ff0c0798d603cc3adf57a5c9463aeb8b8197f6673fef26", "7a54c1af75784bce49c021972018300dde6ccb26ad23e26fc5d251f1250cda2f", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g09e84fe55799-r1"}),
   core("mednafen_ngp", "4.2.3", "mednafen_ngp-wasm.data", 871904, "cdfe377bd380e418507dccda50d8664eecb06ebe1d2e5fbf5f397be859d1c83d", "9705cd898514bb807cfad0db67473e6f1e2db98152da802dad024a3d7243f0c5"),
-  core("mednafen_pce", "4.2.3", "mednafen_pce-wasm.data", 994844, "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3", "e53f98ae4711886d3a6baf7072804145d4dbba265b598e726a7835c7d0fafdd0"),
-  core("mednafen_pcfx", "4.2.3", "mednafen_pcfx-wasm.data", 953008, "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e", "3f4cc068607aab63cb9391842bdd1403c658503a7ee0de9624840178e89c6da6"),
+  core("mednafen_pce", "4.2.3", "mednafen_pce-wasm.data", 994844, "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3", "e53f98ae4711886d3a6baf7072804145d4dbba265b598e726a7835c7d0fafdd0", {defaultOptions: {pce_cdimagecache: "disabled"}}),
+  core("mednafen_pcfx", "4.2.3", "mednafen_pcfx-wasm.data", 953008, "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e", "3f4cc068607aab63cb9391842bdd1403c658503a7ee0de9624840178e89c6da6", {defaultOptions: {pcfx_cdimagecache: "disabled"}}),
   core("mednafen_psx_hw", "4.2.3", "mednafen_psx_hw-thread-wasm.data", 1273844, "6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304", "97a56622113bcf94ba635097eb487d9d4720b9113cf9dc8e0314f07944413a03", {defaultOptions: {beetle_psx_hw_renderer: "software"}}),
   core("mednafen_wswan", "4.2.3", "mednafen_wswan-wasm.data", 879301, "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626", "9464c4678de89cf1f9a22e8b6d46fc1b9c39b942e8cac7a637562b49799c12ea"),
   core("melonds", "4.2.3", "melonds-wasm.data", 1194723, "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb", "a49a496144b36878d44947a042a229a31b91aa59bda98c8b5e9e3f38cbe2a9c2", {inputMode: "POINTER"}),
@@ -273,14 +278,16 @@ function targetInputs(entry: CoreSource, targetId: string) {
   if (["daphne", "dosbox_pure"].includes(entry.id)) {
     return inputs.map(input => input.role === "game" ? {...input, kind: "FILE_TREE" as const} : input);
   }
-  if (["neocd", "genesis_plus_gx_cd", "flycast", "fbneo", "supermodel"].includes(targetId) || entry.id === "flycast") {
+  if (["neocd", "genesis_plus_gx_cd", "flycast", "fbneo", "supermodel"].includes(targetId) ||
+    entry.id === "flycast" || emulatorDiscRangeCores.has(targetId)) {
     return inputs.map(input => input.role === "game" ? {...input, kind: "SEEKABLE_BLOB" as const} : input);
   }
   return inputs;
 }
 
 function targetFetchPolicy(targetId: string) {
-  return ["fbneo", "supermodel"].includes(targetId) ? {fetchPolicy: arcadeZipFetchPolicy} : {};
+  if (["fbneo", "supermodel"].includes(targetId)) {return {fetchPolicy: arcadeZipFetchPolicy};}
+  return emulatorDiscRangeCores.has(targetId) ? {fetchPolicy: discRangeFetchPolicy} : {};
 }
 
 function core(
@@ -310,8 +317,15 @@ function core(
     sizeBytes,
     startupActions: [],
     ...overrides,
-    ...(candidate ? {sha256: candidate.sha256, sizeBytes: candidate.sizeBytes,
-      artifactSetSha256: candidate.artifactSetSha256, coreBundleVersion: `pfb-${candidate.artifactSetSha256}`} : {}),
+    ...(candidate ? {
+      sha256: candidate.sha256,
+      sizeBytes: candidate.sizeBytes,
+      artifactSetSha256: candidate.artifactSetSha256,
+      coreBundleVersion: `pfb-${candidate.artifactSetSha256}`,
+      ...(candidate.asset ? {asset: candidate.asset} : {}),
+      ...(candidate.requiresThreads !== undefined ? {requiresThreads: candidate.requiresThreads} : {}),
+      ...(candidate.artifactFlavor ? {artifactFlavor: candidate.artifactFlavor} : {}),
+    } : {}),
     defaultOptions: {webgl2Enabled: "enabled", ...overrides.defaultOptions},
   };
 }

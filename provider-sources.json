@@ -3366,11 +3366,11 @@
       "id": "catsystem2_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/catsystem2-web",
-      "tag": "v0.8.0",
-      "commit": "4bc426fda134ce5962af1bd3295adaaf1e04a10c",
+      "tag": "v0.9.0",
+      "commit": "4ccde636a71dcafde0b0bf7ea7afbbe42390c6b5",
       "adapterAbi": "catsystem2-web-standalone",
       "metadataFilename": "catsystem2-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.8.0/catsystem2-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.9.0/catsystem2-web-release.json",
       "assets": [
         {
           "filename": "catsystem2-web-LICENSE.txt",
@@ -3378,15 +3378,15 @@
           "sizeBytes": 16726,
           "output": "licenses/catsystem2_web/catsystem2-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.8.0/catsystem2-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.9.0/catsystem2-web-LICENSE.txt"
         },
         {
           "filename": "catsystem2-web.tar.gz",
-          "sha256": "d4130bac0f62a8a9d64e5202775dc3c92e8f25fd87749c03ccac7c54abb1aca4",
-          "sizeBytes": 13816453,
+          "sha256": "a73c5fdab9e3c0a8bbc113f3e0a593cb2c13d65cdfcbf1600bff0877dfd955b1",
+          "sizeBytes": 13846073,
           "output": "runtime/catsystem2_web/catsystem2-web.tar.gz",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.8.0/catsystem2-web.tar.gz"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.9.0/catsystem2-web.tar.gz"
         }
       ],
       "distribution": {

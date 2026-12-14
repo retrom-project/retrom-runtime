@@ -15,6 +15,8 @@ import {decodeWorkerState, encodeWorkerState, type MameWorkerState} from "./work
 import type {MameFrame, MameInputEvent, MameWorkerBoot} from "./worker.js";
 
 const workerBootTimeoutMs = 300000;
+const maxDeltaMs = 100;
+const maxLagFrames = 3;
 
 export async function mountMameWorker(config: Extract<MameParameters, {arcade: true}>, target: HTMLElement, win: Window,
   restorePayload: Uint8Array | null, content: AdapterContentOptions): Promise<MountedRuntimeAdapter> {
@@ -28,7 +30,8 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
   const client = new MameWorkerClient(), canvas = win.document.createElement("canvas");
   canvas.tabIndex = 0; canvas.setAttribute("aria-label", `MAME Arcade (${config.machine})`);
   let audio: MameAudio | undefined, input: ReturnType<typeof installInput> | undefined;
-  let stopped = false, paused = false, animation = 0, frameCount = 1, lastTime = 0, accumulator = 0;
+  let pacer: ReturnType<typeof createStepPacer> | undefined;
+  let stopped = false, paused = false, frameCount = 1;
   let state: MameFrame, build: string;
   let exitPromise: Promise<void> | undefined;
   const identity = plan.identity;
@@ -36,7 +39,7 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
   const active = () => {if (stopped) {throw new Error("MAME_RUNTIME_STOPPED");}};
   const unlock = () => {if (!stopped && !paused) {void audio?.resume().catch(() => undefined);}};
   const exit = () => exitPromise ??= (async () => {
-    stopped = true; win.cancelAnimationFrame(animation); input?.stop();
+    stopped = true; pacer?.stop(); input?.stop();
     content.signal?.removeEventListener("abort", abort); win.removeEventListener("pointerdown", unlock); win.removeEventListener("keydown", unlock);
     pendingPort?.close(); pendingPort = null;
     await Promise.allSettled(readers.splice(0).map(reader => reader.close()));
@@ -91,22 +94,23 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
     }, config.machine, true);
     active(); target.append(canvas); canvas.focus();
     win.addEventListener("pointerdown", unlock); win.addEventListener("keydown", unlock); unlock();
-    animation = win.requestAnimationFrame(time => {void tick(time);});
+    pacer = createStepPacer({
+      win,
+      fps: () => state.fps,
+      step: () => {
+        input!.input.poll(win.document.hidden ? [] : Array.from(win.navigator.getGamepads?.() ?? []));
+        return client.request<MameFrame>("STEP", {count: 1, events: events.splice(0)});
+      },
+      onFrame: next => {
+        state = next; frameCount += 1;
+        for (const samples of state.audio) {audio!.pushSamples(samples);}
+      },
+      onError: async error => {
+        if (!stopped) {await exit(); content.onFailure?.(error instanceof Error ? error : new Error("MAME_EXECUTION_FAILED"));}
+      },
+    });
+    pacer.start();
   } catch (error) {await exit(); throw error;}
-  async function tick(time: number) {
-    if (stopped || paused) {return;}
-    accumulator += Math.min(100, lastTime ? time - lastTime : 1000 / state.fps); lastTime = time;
-    const count = Math.min(6, Math.floor(accumulator * state.fps / 1000)); accumulator -= count * 1000 / state.fps;
-    try {
-      input!.input.poll(win.document.hidden ? [] : Array.from(win.navigator.getGamepads?.() ?? []));
-      state = await client.request<MameFrame>("STEP", {count, events: events.splice(0)});
-      if (stopped || paused) {return;} frameCount += count;
-      for (const samples of state.audio) {audio!.pushSamples(samples);}
-      animation = win.requestAnimationFrame(value => {void tick(value);});
-    } catch (error) {
-      if (!stopped) {await exit(); content.onFailure?.(error instanceof Error ? error : new Error("MAME_EXECUTION_FAILED"));}
-    }
-  }
   return {
     touchGamepad: mameTouchGamepad(config.machine, true),
     exit, getCanvas: () => stopped ? null : canvas, getFrameCount: () => frameCount, getDisplayAspectRatio: () => state.aspect,
@@ -115,12 +119,74 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
     checkpoint: async () => {active(); const snapshot = await client.request<MameWorkerState>("SAVE");
       const payload = hasMedia ? encodeWorkerState(snapshot) : snapshot.native;
       const bytes = await encodeState(identity, build, payload); active(); return {bytes, format: checkpointFormat};},
-    pause: async () => {active(); paused = true; win.cancelAnimationFrame(animation); input!.input.clear();
+    pause: async () => {active(); paused = true; await pacer!.pause(); active(); input!.input.clear();
       await client.request("STEP", {count: 0, events: events.splice(0)}); await audio!.pause();},
-    resume: async () => {active(); if (!paused) {return;} paused = false; lastTime = 0; accumulator = 0; unlock();
-      animation = win.requestAnimationFrame(time => {void tick(time);});},
+    resume: async () => {active(); if (!paused) {return;} paused = false; unlock(); pacer!.resume();},
     screenshot: async () => {active(); return captureVideo(canvas, state.aspect);},
     setVolume: value => audio!.setVolume(value),
+  };
+}
+
+type StepPacerOptions = {
+  win: Window;
+  fps: () => number;
+  step: () => Promise<MameFrame>;
+  onFrame: (next: MameFrame) => void;
+  onError: (error: unknown) => Promise<void>;
+};
+
+function createStepPacer(options: StepPacerOptions) {
+  let active = true, paused = false, animation = 0, generation = 0;
+  let lastTime: number | null = null, accumulator = 0;
+  let stepping = false, inFlight: Promise<void> = Promise.resolve();
+  const frameMs = () => 1000 / options.fps();
+  const schedule = () => {
+    if (!active || paused || animation) {return;}
+    animation = options.win.requestAnimationFrame(onAnimationFrame);
+  };
+  const onAnimationFrame = (time: number) => {
+    animation = 0;
+    if (!active || paused) {return;}
+    const duration = frameMs();
+    const delta = lastTime === null ? duration : Math.max(0, Math.min(maxDeltaMs, time - lastTime));
+    lastTime = time;
+    accumulator = Math.min(accumulator + delta, duration * maxLagFrames);
+    schedule();
+    pump();
+  };
+  const pump = () => {
+    if (!active || paused || stepping) {return;}
+    const duration = frameMs();
+    if (accumulator < duration - Math.min(2, duration * 0.12)) {return;}
+    accumulator -= duration;
+    stepping = true;
+    const token = generation;
+    inFlight = options.step().then(next => {
+      stepping = false;
+      if (!active || paused || token !== generation) {return;}
+      options.onFrame(next);
+      pump();
+    }, async error => {
+      stepping = false;
+      if (active) {await options.onError(error);}
+    });
+  };
+  return {
+    start: () => schedule(),
+    pause: async () => {
+      paused = true; generation += 1;
+      options.win.cancelAnimationFrame(animation); animation = 0;
+      await inFlight;
+    },
+    resume: () => {
+      if (!active || !paused) {return;}
+      paused = false; lastTime = null; accumulator = 0;
+      schedule();
+    },
+    stop: () => {
+      active = false; paused = true; generation += 1;
+      options.win.cancelAnimationFrame(animation); animation = 0;
+    },
   };
 }
 

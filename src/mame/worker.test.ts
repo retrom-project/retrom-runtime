@@ -16,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function createWorkerHarness(options: {bootResult?: number; sessionFiles?: Record<string, Uint8Array>} = {}) {
+function createWorkerHarness(options: {bootResult?: number; sessionFiles?: Record<string, Uint8Array>; pixelPointer?: number} = {}) {
   const replies: {id: number; result?: unknown; error?: string; messages?: string[]}[] = [];
   Reflect.set(globalThis, "postMessage", (message: {id: number; result?: unknown; error?: string; messages?: string[]}) => {
     replies.push(message);
@@ -85,7 +85,7 @@ function createWorkerHarness(options: {bootResult?: number; sessionFiles?: Recor
     _retrom_mame_axis: vi.fn(),
     _retrom_mame_width: () => 2,
     _retrom_mame_height: () => 2,
-    _retrom_mame_pixels: () => 1024,
+    _retrom_mame_pixels: () => options.pixelPointer ?? 1024,
     _retrom_mame_audio: () => 0,
     _retrom_mame_audio_count: () => 0,
     _retrom_mame_fps: () => 60,
@@ -110,11 +110,12 @@ function createWorkerHarness(options: {bootResult?: number; sessionFiles?: Recor
   Reflect.set(globalThis, "__testMameCore", core);
   Reflect.set(globalThis, "__testSyncClient", {createSyncGroupContentReader});
   const syncClientURL = "data:text/javascript,export const createSyncGroupContentReader = (...a) => globalThis.__testSyncClient.createSyncGroupContentReader(...a);";
+  const putImageData = vi.fn();
   const canvas = {
     width: 0, height: 0,
     getContext: () => ({
       createImageData: (w: number, h: number) => ({data: new Uint8ClampedArray(w * h * 4)}),
-      putImageData: vi.fn(),
+      putImageData,
     }),
   } as unknown as OffscreenCanvas;
 
@@ -145,7 +146,7 @@ function createWorkerHarness(options: {bootResult?: number; sessionFiles?: Recor
     },
     sessionState, restore: null, maxStateBytes: 1024,
   });
-  return {send, bootPayload, createSyncGroupContentReader, groupReadInto, groupClose, core, stop, fsNodes};
+  return {send, bootPayload, createSyncGroupContentReader, groupReadInto, groupClose, core, stop, fsNodes, putImageData};
 }
 
 it("mounts all arcade ZIPs on one sync group reader, skips session files when non-CHD and cleans up on STOP", async () => {
@@ -181,8 +182,44 @@ it("captures diff and nvram files when sessionState is enabled for CHD launches"
 
 it("immediately cleans up core and sync group reader if BOOT fails", async () => {
   const h = createWorkerHarness({bootResult: 0});
-  const failed = await h.send(1, "BOOT", h.bootPayload(false));
-  expect(failed.error).toBe("MAME_BOOT_FAILED");
+  await expect(h.send(1, "BOOT", h.bootPayload(false))).resolves.toMatchObject({error: "MAME_BOOT_FAILED"});
   expect(h.stop).toHaveBeenCalledOnce();
   expect(h.groupClose).toHaveBeenCalledOnce();
+});
+
+it("swizzles XRGB8888 BGRA pixels to exact RGBA bytes with opaque alpha for both aligned and unaligned pointers and skips draw on STEP(0)", async () => {
+  // 4 test pixels in little-endian XRGB8888 memory [B, G, R, X]:
+  // pure red (X=0x00), pure green (X=0x7f), pure blue (X=0xff high bit set), mixed (R=0x12, G=0x34, B=0x56, X=0x80)
+  const bgra = Uint8Array.of(
+    0x00, 0x00, 0xff, 0x00,
+    0x00, 0xff, 0x00, 0x7f,
+    0xff, 0x00, 0x00, 0xff,
+    0x56, 0x34, 0x12, 0x80,
+  );
+  const expectedRgba = Uint8ClampedArray.of(
+    0xff, 0x00, 0x00, 0xff,
+    0x00, 0xff, 0x00, 0xff,
+    0x00, 0x00, 0xff, 0xff,
+    0x12, 0x34, 0x56, 0xff,
+  );
+  for (const pixelPointer of [1024, 1025]) {
+    const h = createWorkerHarness({pixelPointer});
+    h.core.HEAPU8.set(bgra, pixelPointer);
+    const booted = await h.send(1, "BOOT", h.bootPayload(false));
+    expect(booted.error).toBeUndefined();
+    expect(h.putImageData).toHaveBeenCalledTimes(1);
+    const bootedImage = h.putImageData.mock.calls[0]![0] as {data: Uint8ClampedArray};
+    expect(Array.from(bootedImage.data)).toEqual(Array.from(expectedRgba));
+
+    // STEP(count=0) flushes inputs without redundant framebuffer swizzle/blit.
+    const flushed = await h.send(2, "STEP", {count: 0, events: []});
+    expect(flushed.error).toBeUndefined();
+    expect(h.putImageData).toHaveBeenCalledTimes(1);
+
+    // STEP(count=1) redraws updated pixels cleanly.
+    const stepped = await h.send(3, "STEP", {count: 1, events: []});
+    expect(stepped.error).toBeUndefined();
+    expect(h.putImageData).toHaveBeenCalledTimes(2);
+    await h.send(4, "STOP");
+  }
 });

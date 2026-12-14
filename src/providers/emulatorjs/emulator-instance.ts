@@ -49,6 +49,7 @@ export type EjsInstance = EmulatorNativeSettingsInstance & EmulatorGamepadInstan
   checkCompression?: (data: Uint8Array, message: string | undefined,
     callback?: (name: string, data: Uint8Array) => void) => Promise<unknown>;
   canvas?: HTMLCanvasElement;
+  elements?: {parent?: HTMLElement};
   capture?: {photo?: {source?: string; format?: string; upscale?: number}};
   gameManager?: EjsManager;
   paused?: boolean;

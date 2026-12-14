@@ -8,7 +8,8 @@ import {planArcadeContent} from "./files.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 
 const fake = vi.hoisted(() => ({requests: [] as {command: string; payload: unknown; transfer?: Transferable[]}[], created: vi.fn(), close: vi.fn(), asset: vi.fn(),
-  boot: null as MameWorkerBoot | null, saveResult: {native: Uint8Array.of(1, 2, 3), files: [] as {path: string; bytes: Uint8Array}[]}}));
+  boot: null as MameWorkerBoot | null, saveResult: {native: Uint8Array.of(1, 2, 3), files: [] as {path: string; bytes: Uint8Array}[]},
+  stepHandler: null as null | ((payload: unknown) => Promise<{audio: Int16Array[]; fps: number; rate: number; aspect: number; checkpointSize: number}>)}));
 vi.mock("./worker-client.js", () => ({MameWorkerClient: class {
   constructor() {fake.created();}
   close = fake.close;
@@ -16,6 +17,7 @@ vi.mock("./worker-client.js", () => ({MameWorkerClient: class {
     fake.requests.push({command, payload, transfer});
     if (command === "BOOT") {fake.boot = payload as MameWorkerBoot;}
     if (command === "SAVE") {return fake.saveResult;}
+    if (command === "STEP" && fake.stepHandler) {return fake.stepHandler(payload);}
     return {audio: [], fps: 60, rate: 48000, aspect: 3 / 4, checkpointSize: 3};
   }
 }}));
@@ -39,7 +41,7 @@ let frame: HTMLIFrameElement;
 let tick: FrameRequestCallback;
 beforeEach(() => {
   fake.requests = []; fake.boot = null; fake.created.mockClear(); fake.close.mockClear(); fake.asset.mockResolvedValue(new Blob());
-  fake.saveResult = {native: Uint8Array.of(1, 2, 3), files: []};
+  fake.saveResult = {native: Uint8Array.of(1, 2, 3), files: []}; fake.stepHandler = null;
   vi.stubGlobal("URL", Object.assign(URL, {createObjectURL: vi.fn(() => "blob:test"), revokeObjectURL: vi.fn()}));
   frame = document.createElement("iframe"); document.body.append(frame);
   const win = frame.contentWindow!;
@@ -107,10 +109,21 @@ it("mounts game, parent and device BIOS over one sync group, preserves non-CHD v
   ]);
   expect(fake.boot?.assetBaseURL).toBe("https://provider.test/assets/mame/");
 
-  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "ArrowLeft", key: "ArrowLeft", bubbles: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "KeyA", key: "a", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "KeyJ", key: "j", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Digit5", key: "5", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Digit1", key: "1", bubbles: true, cancelable: true}));
+  frame.contentWindow!.dispatchEvent(new KeyboardEvent("keydown", {code: "Escape", key: "Escape", bubbles: true, cancelable: true}));
   tick(17); await vi.waitFor(() => expect(fake.requests.some(item => item.command === "STEP")).toBe(true));
   const step = fake.requests.find(item => item.command === "STEP")!.payload as {events: unknown[]};
-  expect(step.events.length).toBeGreaterThan(0);
+  expect(step.events).toEqual([
+    ["_retrom_mame_button", 6, 1],
+    ["_retrom_mame_button", 0, 1],
+    ["_retrom_mame_button", 2, 1],
+    ["_retrom_mame_button", 3, 1],
+    ["_retrom_mame_axis", 0, 0],
+    ["_retrom_mame_axis", 1, 0],
+  ]);
 
   // Non-CHD arcade checkpoints write raw native bytes for v1 backwards compatibility.
   const checkpoint = await adapter.checkpoint!();
@@ -180,4 +193,93 @@ it("does not allocate a worker for an already cancelled or invalid launch", asyn
   await expect(mountMameWorker(baseConfig, frame.contentDocument!.body, frame.contentWindow!, null, missingGroup)).rejects.toThrow("MAME_CONTENT_INVALID");
   await expect(mountMameWorker({...baseConfig, machine: "../bad"}, frame.contentDocument!.body, frame.contentWindow!, null, content())).rejects.toThrow("MAME_CONTENT_INVALID");
   expect(fake.created).not.toHaveBeenCalled();
+});
+
+it("decouples rAF from STEP so jitter past 16.67ms never phase-locks into count=2 30Hz rendering", async () => {
+  const frameResult = {audio: [] as Int16Array[], fps: 60, rate: 48000, aspect: 3 / 4, checkpointSize: 3};
+  const pending: (() => void)[] = [];
+  fake.stepHandler = () => new Promise(resolve => {pending.push(() => resolve(frameResult));});
+
+  let scheduled: FrameRequestCallback | null = null;
+  const win = frame.contentWindow!;
+  vi.spyOn(win, "requestAnimationFrame").mockImplementation(callback => {scheduled = callback; return 1;});
+  const adapter = await mountMameWorker(baseConfig, frame.contentDocument!.body, win, null, content());
+  try {
+    // Frame 1 starts on rAF at t=0 and takes 19ms (overrunning the 16.67ms vsync).
+    const firstTick = scheduled!; scheduled = null;
+    firstTick(0);
+    expect(scheduled).not.toBeNull();
+    expect(fake.requests.filter(item => item.command === "STEP")).toHaveLength(1);
+
+    // Next rAF arrives at t=16.67ms while Frame 1 is still in flight; no overlapping STEP is sent yet.
+    const secondTick = scheduled!; scheduled = null;
+    secondTick(16.67);
+    expect(scheduled).not.toBeNull();
+    expect(fake.requests.filter(item => item.command === "STEP")).toHaveLength(1);
+
+    // Frame 1 finishes at t=19ms: Frame 2 must launch immediately as count=1 without waiting for t=33.33ms.
+    pending.shift()!();
+    await vi.waitFor(() => expect(fake.requests.filter(item => item.command === "STEP")).toHaveLength(2));
+    expect((fake.requests.filter(item => item.command === "STEP")[1]!.payload as {count: number}).count).toBe(1);
+
+    // Frame 2 finishes at t=32ms (before t=33.33ms), then 10 steady 60Hz ticks with slight rAF jitter stay at count=1.
+    pending.shift()!();
+    await vi.waitFor(() => expect(adapter.getFrameCount()).toBe(3));
+    const jitter = [33.33, 49.8, 66.8, 83.2, 100.1, 116.5, 133.4, 149.9, 166.7, 183.3];
+    let expectedFrames = 3;
+    for (const timestamp of jitter) {
+      const nextTick = scheduled!; scheduled = null;
+      nextTick(timestamp);
+      await vi.waitFor(() => expect(pending.length).toBe(1));
+      pending.shift()!();
+      expectedFrames += 1;
+      await vi.waitFor(() => expect(adapter.getFrameCount()).toBe(expectedFrames));
+    }
+    const steps = fake.requests.filter(item => item.command === "STEP").map(item => (item.payload as {count: number}).count);
+    expect(steps).toHaveLength(12);
+    expect(steps.every(count => count === 1)).toBe(true);
+    expect(adapter.getFrameCount()).toBe(13);
+  } finally {
+    while (pending.length) {pending.shift()!();}
+    await adapter.exit();
+  }
+});
+
+it("waits for an in-flight STEP before pausing and cleanly resumes 60Hz pacing", async () => {
+  const frameResult = {audio: [] as Int16Array[], fps: 60, rate: 48000, aspect: 3 / 4, checkpointSize: 3};
+  const pending: (() => void)[] = [];
+  fake.stepHandler = payload => {
+    const {count} = payload as {count: number};
+    if (count === 0) {return Promise.resolve(frameResult);}
+    return new Promise(resolve => {pending.push(() => resolve(frameResult));});
+  };
+  let scheduled: FrameRequestCallback | null = null;
+  const win = frame.contentWindow!;
+  vi.spyOn(win, "requestAnimationFrame").mockImplementation(callback => {scheduled = callback; return 1;});
+  const adapter = await mountMameWorker(baseConfig, frame.contentDocument!.body, win, null, content());
+  try {
+    scheduled!(0);
+    expect(pending).toHaveLength(1);
+    let pausedResolved = false;
+    const pausing = adapter.pause().then(() => {pausedResolved = true;});
+    await Promise.resolve();
+    expect(pausedResolved).toBe(false);
+    // Pause must not flush STEP(0) until the in-flight STEP(1) settles.
+    expect(fake.requests.filter(item => item.command === "STEP")).toHaveLength(1);
+    // Completing the in-flight STEP unblocks pause() without advancing frameCount or launching another STEP.
+    pending.shift()!();
+    await pausing;
+    expect(adapter.getFrameCount()).toBe(1);
+    expect(fake.requests.filter(item => item.command === "STEP").map(item => (item.payload as {count: number}).count)).toEqual([1, 0]);
+
+    await adapter.resume();
+    expect(scheduled).not.toBeNull();
+    scheduled!(500);
+    await vi.waitFor(() => expect(pending).toHaveLength(1));
+    pending.shift()!();
+    await vi.waitFor(() => expect(adapter.getFrameCount()).toBe(2));
+  } finally {
+    while (pending.length) {pending.shift()!();}
+    await adapter.exit();
+  }
 });

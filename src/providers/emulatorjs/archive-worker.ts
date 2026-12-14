@@ -126,6 +126,7 @@ function installResponseCompatibility(runtimeWindow: CompressionWindow, runtimeB
     if (!archiveType || method.toUpperCase() !== "GET" || !response.ok) {return response;}
     const headers = new Headers(response.headers);
     headers.delete("content-length");
+    headers.delete("content-encoding");
     headers.delete("etag");
     return new Response(rewriteWorker(await response.text(), archiveType), {
       headers, status: response.status, statusText: response.statusText,

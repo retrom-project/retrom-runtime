@@ -27,7 +27,6 @@ import type {
   RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {PlayerRuntimeError} from "../../provider/errors.js";
-import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {emulatorJsProviderDefinition, type EmulatorImplementation} from "./catalog.js";
 import {installAsyncRangeStartup} from "./async-range-startup.js";
@@ -127,7 +126,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private cleanupBIOS?: () => void;
   private coreAssets: EmulatorCoreAssets | null = null;
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
-    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
@@ -176,7 +175,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (!toggle) {throw contractError();}
     toggle.call(instance.gameManager, true);
     instance.paused = false;
-    focusRuntimeInput(this.getCanvas(), this.runtimeWindow);
+    this.input.focus(this.instance);
     this.transition("RUNNING");
   }
 
@@ -363,6 +362,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.startup.completePreparations();
       this.startup.stop();
       this.transition("RUNNING");
+      this.input.focus(this.instance, true);
     } catch (error) {
       this.fail(error instanceof Error ? error.message : "PLAYER_RUNTIME_FAILED", error);
       this.contentOwner.force();

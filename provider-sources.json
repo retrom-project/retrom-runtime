@@ -2477,9 +2477,9 @@
       "repository": "https://github.com/retrom-project/mame",
       "upstreamCommit": "f65d5ba9bc42febea7cd76d4559827d0e1271581",
       "adapterAbi": "retrom-mame-dylink-v1",
-      "tag": "retrom-core-gf65d5ba9bc42-r6",
-      "commit": "1d46caba340f54bb7241e93a6d74033385a7cd83",
-      "metadataUrl": "https://github.com/retrom-project/mame/releases/download/retrom-core-gf65d5ba9bc42-r6/rpg-runtime-release.json",
+      "tag": "retrom-core-gf65d5ba9bc42-r7",
+      "commit": "dbd68b364b070663311705d15907755044ce3260",
+      "metadataUrl": "https://github.com/retrom-project/mame/releases/download/retrom-core-gf65d5ba9bc42-r7/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "LICENSES.txt",
@@ -2492,681 +2492,681 @@
           "filename": "mame-acorn.wasm",
           "output": "runtime/mame/mame-acorn.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 809646,
-          "sha256": "f97dee14d39193e65922518b58028565d6cb58950ddb416cd584f269372b5297"
+          "sizeBytes": 4329287,
+          "sha256": "5ce26ba9ae6a8e8432f48acd1794ce099e87812042338fd3f9a1cfbec615d190"
         },
         {
           "filename": "mame-apple.wasm",
           "output": "runtime/mame/mame-apple.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2048159,
-          "sha256": "731fa09e87200b216332e7d5401faea2432a3b8186619918dc0fed67ede050a0"
+          "sizeBytes": 20386807,
+          "sha256": "0a134e76dcc8a80df52521358687f5233fc72b712ba32f1290b02c276cb33e51"
         },
         {
           "filename": "mame-arcade.xml",
           "output": "runtime/mame/mame-arcade.xml",
           "maxSizeBytes": 67108864,
           "sizeBytes": 35705378,
-          "sha256": "0da3eec9b9f761c7c2019ac53c3223af5e4bedaf9923a066be5eb87a099158ef"
+          "sha256": "d95d45d7d168e26c856614e3f899d6c8bee5d1fe91acd26f99490c5d1e9a157f"
         },
         {
           "filename": "mame-arcade_acorn.wasm",
           "output": "runtime/mame/mame-arcade_acorn.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 122463,
-          "sha256": "b31a2887cf91bdab46a88050f591f0d7ff8409dc4a96dd168d4d87b4c2fa1337"
+          "sizeBytes": 574010,
+          "sha256": "f370348ec196c4479421a303a015017cb5843642c1b7fded4bcf57f4ade6920d"
         },
         {
           "filename": "mame-arcade_alliedleisure.wasm",
           "output": "runtime/mame/mame-arcade_alliedleisure.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 148147,
-          "sha256": "491f7de72437ef3bc59dfde2788ac78f98c1111291ac81678140fe31b13b9449"
+          "sizeBytes": 165698,
+          "sha256": "ea110fc333e1189bb634971913202c008013d6d30c5647188affde0ed0b3d6f9"
         },
         {
           "filename": "mame-arcade_alpha.wasm",
           "output": "runtime/mame/mame-arcade_alpha.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 610591,
-          "sha256": "263f82cdd5906e05cca3f1925b0b3670443aebc30fd1490f29cdb64ff97c549c"
+          "sizeBytes": 630424,
+          "sha256": "492d891d50dc42d88665f76b281586331f5cebb4780155a5c7e6ed551a15b409"
         },
         {
           "filename": "mame-arcade_arcadia.wasm",
           "output": "runtime/mame/mame-arcade_arcadia.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 83493,
-          "sha256": "d675a2acc1bccec368596f75c3bfdafad0465dfb721dc0640aae1e8212d77069"
+          "sizeBytes": 84618,
+          "sha256": "9ba35e7dad8667a212f03c0dc954a2571009532a288bd44778f8406654d62196"
         },
         {
           "filename": "mame-arcade_atari.wasm",
           "output": "runtime/mame/mame-arcade_atari.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 4018033,
-          "sha256": "ed5af3b4587fec8c286737cc03edd17bc4651d5f22360b185f397a1727876c83"
+          "sizeBytes": 4984119,
+          "sha256": "c45b279550a21455d67f14d5387b27bf0e0aae8cc91ca1c1b6c2e1c0b1162a98"
         },
         {
           "filename": "mame-arcade_atlus.wasm",
           "output": "runtime/mame/mame-arcade_atlus.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 340308,
-          "sha256": "b01e60ae265a6b7941c569af6e393ee4706bab23c99d392a0fc938dd53094289"
+          "sizeBytes": 369936,
+          "sha256": "54e7e6d0a7c415972957e5a5cee567d7544a3d35c50e8c47ee3b52008db8ed98"
         },
         {
           "filename": "mame-arcade_bally.wasm",
           "output": "runtime/mame/mame-arcade_bally.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 939475,
-          "sha256": "048e3d2d50cae29d54ab5c64a80e3839185ca41cc62da36c2e16f1c9a2026f11"
+          "sizeBytes": 1037076,
+          "sha256": "6b0abf67dfc3c036f30d1e25d1aeef0b19eafac0f40f5e92e82fc3f05d486a0e"
         },
         {
           "filename": "mame-arcade_bmc.wasm",
           "output": "runtime/mame/mame-arcade_bmc.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 50089,
-          "sha256": "7e41d1512714968ffd1dbe6f020bec8d1469c575b861574af1a21fc30e6a3f34"
+          "sizeBytes": 53062,
+          "sha256": "45bf04c16bb93760854d0c338f7ee1bf9f7e698fcd3d5815195d9af3ef9378c0"
         },
         {
           "filename": "mame-arcade_capcom.wasm",
           "output": "runtime/mame/mame-arcade_capcom.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2721071,
-          "sha256": "e4b0b3944557af178f306f00420741b575e6252d2a50949c862317512cfb1e87"
+          "sizeBytes": 2912766,
+          "sha256": "9ac0b39c7555b7ddf021a4c4abba0ee1e05120385704db638be80ed79b4e1cfc"
         },
         {
           "filename": "mame-arcade_cinematronics.wasm",
           "output": "runtime/mame/mame-arcade_cinematronics.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2575486,
-          "sha256": "12ac876964b3d6003ed761938bfd2552a6230ee4e9a8e4626d6aaf42d3b64bec"
+          "sizeBytes": 2193509,
+          "sha256": "76d198b7e90c30722abb54cf40a47070450ef2dea723ac02dd3082720fe59fae"
         },
         {
           "filename": "mame-arcade_comad.wasm",
           "output": "runtime/mame/mame-arcade_comad.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 74481,
-          "sha256": "05dd4a49dc447573a4a5edb7ed8c6ea914f8a00d12ff2ed6a2eb2114bdcbcda7"
+          "sizeBytes": 77887,
+          "sha256": "103b27853767bf1a3a2740f2564f5b44cb1255791d4db773b7078167223e5b45"
         },
         {
           "filename": "mame-arcade_dataeast.wasm",
           "output": "runtime/mame/mame-arcade_dataeast.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 3045820,
-          "sha256": "4806d97f3bb78ef22337e8b8a28c64e56f69de36c27ef58a2688c2d4812d9dda"
+          "sizeBytes": 3512403,
+          "sha256": "7bef7c8d1606165585f2dbf1713a8c16937fce159dc97dc43e1d7d0836807acc"
         },
         {
           "filename": "mame-arcade_ddr.wasm",
           "output": "runtime/mame/mame-arcade_ddr.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 44915,
-          "sha256": "a999cb86fba24d49cc96a73a3b08c7d8c0e3b797116d28d7bfd216c8ecb8ce6b"
+          "sizeBytes": 48212,
+          "sha256": "ccaac522a429d63576f5a1f93a05905ccfac7148f8c6c35c19ff71ab8a3c9ce1"
         },
         {
           "filename": "mame-arcade_dec.wasm",
           "output": "runtime/mame/mame-arcade_dec.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 211717,
-          "sha256": "3ff7a90aff4ca4d1fb98f574070976c4dc37c9afc5c6a900743e6ae1d95bfe2a"
+          "sizeBytes": 688078,
+          "sha256": "c5b26bff6d25a91cc830971f177cdf868bb1c19419c3d8d2d8aefddf43961812"
         },
         {
           "filename": "mame-arcade_dgrm.wasm",
           "output": "runtime/mame/mame-arcade_dgrm.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 39318,
-          "sha256": "cdb65fe3b955fe6e0c6af9aa6c8b0614720b8eb8f2ea72930773ea292e559a96"
+          "sizeBytes": 40316,
+          "sha256": "5b91ab27820f13946369a09fbcbc5d91a3ab5b3fc9360d26da644f225fc66005"
         },
         {
           "filename": "mame-arcade_dooyong.wasm",
           "output": "runtime/mame/mame-arcade_dooyong.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 187990,
-          "sha256": "4509acdd3e7efb1390d1e55be20438e6c14b0e09f8057bf4263bd40200027a80"
+          "sizeBytes": 187018,
+          "sha256": "9f4af12d8a17830522eef0f478252fb74d388805955405756f693ac54ffcdb95"
         },
         {
           "filename": "mame-arcade_dynax.wasm",
           "output": "runtime/mame/mame-arcade_dynax.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1194223,
-          "sha256": "4a2643789ae105333682d8da85a9ddea34f3e62d8b6673f58ae03fe69a811f93"
+          "sizeBytes": 10656141,
+          "sha256": "39ff55c7dce660b4d98635275d3b8284190b48d8f5e4c970a513a1e1e62d5aad"
         },
         {
           "filename": "mame-arcade_edevices.wasm",
           "output": "runtime/mame/mame-arcade_edevices.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 184984,
-          "sha256": "2d82308190635a7a92e7a17d5d38607525110844685cdfea8f9bad1e45bfbc01"
+          "sizeBytes": 188359,
+          "sha256": "608a7134ec8008903ab8f1edf258c1ec25a8715a88119e7ecded0351a5710b2c"
         },
         {
           "filename": "mame-arcade_eolith.wasm",
           "output": "runtime/mame/mame-arcade_eolith.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 202487,
-          "sha256": "f31699cf8e11adddd97d68a3ba0f039083a9576ce7572d0ec0ef8eb2db8cfb20"
+          "sizeBytes": 1375960,
+          "sha256": "9e70296fbb824a3e3387ac0d7f3c1bca1fe775e5c4bf10841cfe104513cfa481"
         },
         {
           "filename": "mame-arcade_excellent.wasm",
           "output": "runtime/mame/mame-arcade_excellent.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 85644,
-          "sha256": "cb6d1178baad31655f57f390a3d9fd220f5a6c7a12ad3f04e4d25924ddc1555b"
+          "sizeBytes": 114222,
+          "sha256": "22ac3bf8f2b5c6621e3c0a819117d408889e2ab3f1ecd535ab5f10a7bed3c746"
         },
         {
           "filename": "mame-arcade_exidy.wasm",
           "output": "runtime/mame/mame-arcade_exidy.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 846691,
-          "sha256": "ddbd524a978bc9c24dfa834f7846b7b7e93bb522199109dc8c2689028b6124ba"
+          "sizeBytes": 793528,
+          "sha256": "bd29e6b6d506802cfe6f7bf909c2ec67bcdc6391aa8bd89fc289677c24514490"
         },
         {
           "filename": "mame-arcade_f32.wasm",
           "output": "runtime/mame/mame-arcade_f32.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 65712,
-          "sha256": "6712e9f97e491f016151aefc724f066973085c578abd4825736e61eef4541d70"
+          "sizeBytes": 68534,
+          "sha256": "1a0b1ceb6ef2a319da3fd14b0755fb29ab74b1e4c37fa41f2ccf161f4007d4f6"
         },
         {
           "filename": "mame-arcade_fuuki.wasm",
           "output": "runtime/mame/mame-arcade_fuuki.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 113811,
-          "sha256": "6f195e43aa5afac25424661c39a674c8a3656a47803f5f30ce1a06f29bf02951"
+          "sizeBytes": 115516,
+          "sha256": "975dc4b54e01e08da27af32cb7232679784732657efa3bd4bf454fb4cb9b8591"
         },
         {
           "filename": "mame-arcade_gaelco.wasm",
           "output": "runtime/mame/mame-arcade_gaelco.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 690776,
-          "sha256": "fb2358000165612a857d7b1b046e4f7d7459f51c8243b31b1f03db9562ed68b9"
+          "sizeBytes": 956479,
+          "sha256": "68160bb63106c8ee71b5c90f69bfcd3416e418b38febd82712be6cf842c82a4f"
         },
         {
           "filename": "mame-arcade_galaxian.wasm",
           "output": "runtime/mame/mame-arcade_galaxian.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1387264,
-          "sha256": "2e22d26f5c8fbf0702d514b918d5393d9943475a2c0e3a2bd719ca717ae86c42"
+          "sizeBytes": 1451570,
+          "sha256": "b8ad955558990276a3b9c3f3f5899885b2107e64accad64e30a509968d4d0012"
         },
         {
           "filename": "mame-arcade_gametron.wasm",
           "output": "runtime/mame/mame-arcade_gametron.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 50658,
-          "sha256": "8eea51164f627cd18cc396a700fbdadee1c109f04ff0f686cac857fcb4962e73"
+          "sizeBytes": 63750,
+          "sha256": "2a9c46ecd8084b899b3844e159f371014980962383c29158b6bac02c1ac527ed"
         },
         {
           "filename": "mame-arcade_gottlieb.wasm",
           "output": "runtime/mame/mame-arcade_gottlieb.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 276906,
-          "sha256": "b3cfae3a030de2c951265d532207a0abae019e2071214fe22554ecb40dc26f4b"
+          "sizeBytes": 331395,
+          "sha256": "4eb96fbbf23081622f3eb85a1a203e71dcfc4983b1d54852cc6f3c5bfabfc299"
         },
         {
           "filename": "mame-arcade_ice.wasm",
           "output": "runtime/mame/mame-arcade_ice.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 87658,
-          "sha256": "7f209799df60a7bd0f976fabab134a77c63964666c5056efc1005845dd611e97"
+          "sizeBytes": 106801,
+          "sha256": "415b01e9ce219e10a8c8f0657aa29a8fd12a86cf8698e5cd8fd1ee7c1ba80306"
         },
         {
           "filename": "mame-arcade_igs.wasm",
           "output": "runtime/mame/mame-arcade_igs.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1000673,
-          "sha256": "23998cf94568880a4d6a62849e8f7186ef2155891a2d0034a5b96a65852f7faa"
+          "sizeBytes": 1700680,
+          "sha256": "95b7e109e2f981fdb77fa8a65407f8546621ae2a6dea73f49b4994bc4bf9c131"
         },
         {
           "filename": "mame-arcade_irem.wasm",
           "output": "runtime/mame/mame-arcade_irem.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1195710,
-          "sha256": "76ccb3203102a74977dfd0d15cb047e722ea23850b393d2ba0f8c67f5f806965"
+          "sizeBytes": 1541503,
+          "sha256": "97eb9efbcb3183feaf61df34ce25769669a625eb5090e050bced968dd8384a97"
         },
         {
           "filename": "mame-arcade_itech.wasm",
           "output": "runtime/mame/mame-arcade_itech.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 546115,
-          "sha256": "1484342af153f4995bd69a761cc7506763d81f77f811a0048263bb10600cda94"
+          "sizeBytes": 870719,
+          "sha256": "19591ece8b122dd14faf23df3b38d3ccf848344f56361623bb53c3e2d9991d99"
         },
         {
           "filename": "mame-arcade_jaleco.wasm",
           "output": "runtime/mame/mame-arcade_jaleco.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1372348,
-          "sha256": "908d5959e36890c35a9be2248137fe890fed6eab91e5a922671d5bd1f8dc9ca0"
+          "sizeBytes": 5663680,
+          "sha256": "9a6c61b46b26fe049f5e78ede6ece3c1330a7a0534d5e37e80b8d3330a357fd4"
         },
         {
           "filename": "mame-arcade_kaneko.wasm",
           "output": "runtime/mame/mame-arcade_kaneko.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 902137,
-          "sha256": "3bdd7e31846c16f61928e93215fd838de24bfd4c4d2932021c6342f50e473ca5"
+          "sizeBytes": 1128749,
+          "sha256": "782250814a8346f246674385aa970c36822fe602af0032d9c4c6f4e38f4032eb"
         },
         {
           "filename": "mame-arcade_konami.wasm",
           "output": "runtime/mame/mame-arcade_konami.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 4771610,
-          "sha256": "a8f367b4b16788225c48fcf400dd78bccd0fef217e97f934013dac7c0240f650"
+          "sizeBytes": 6319502,
+          "sha256": "07ea1d6c21b499a7cf39212f8d6c5e206cb575b1e3e3ec4ea3316e151e017a62"
         },
         {
           "filename": "mame-arcade_meadows.wasm",
           "output": "runtime/mame/mame-arcade_meadows.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 74016,
-          "sha256": "794731506220aa4c5961c732b436298d25d513a5a7107d0fc650d87c9a9d4459"
+          "sizeBytes": 75282,
+          "sha256": "7417fa0c6cde16bbfcef3461fa2489c722a0c4776600a76d83b4b6817383b7ba"
         },
         {
           "filename": "mame-arcade_metro.wasm",
           "output": "runtime/mame/mame-arcade_metro.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 451131,
-          "sha256": "745effcaf00c2d8d852deaeb05b394ebe5679cc306a8afc57f9e1d1657af0e33"
+          "sizeBytes": 891431,
+          "sha256": "b82726d3703cf3e7eb8c9a8a664f4073070a70be73618a52dd636ae659361d4e"
         },
         {
           "filename": "mame-arcade_midcoin.wasm",
           "output": "runtime/mame/mame-arcade_midcoin.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 41347,
-          "sha256": "446f30b9c8eb486f25f79ba3c2cc5ef51cbf3d1a7a77f2c5ad85b05bde48ffde"
+          "sizeBytes": 42699,
+          "sha256": "550d9cfe8300bd40bf13f751a67798fb6617ef95ef818409c9015b9b7269ad81"
         },
         {
           "filename": "mame-arcade_midw8080.wasm",
           "output": "runtime/mame/mame-arcade_midw8080.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1118632,
-          "sha256": "8c7bec83b4e683aed27c30ffa2f0d52c0902a9a3f9aeb8432800c09d68bd5974"
+          "sizeBytes": 1072568,
+          "sha256": "b13922b46b0ceb41acc0319f0db133b848654071bb4cf577ee548e65823c84a5"
         },
         {
           "filename": "mame-arcade_misc.wasm",
           "output": "runtime/mame/mame-arcade_misc.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2071310,
-          "sha256": "86b4f0b55a9049968d49d22910adaffa1db0e4af2db092d54970bbbc242b0c51"
+          "sizeBytes": 3544393,
+          "sha256": "b1784afc01f10afbfacfa3104a09cbbf9680013692df092d89821d75373164c3"
         },
         {
           "filename": "mame-arcade_model2.wasm",
           "output": "runtime/mame/mame-arcade_model2.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 889262,
-          "sha256": "91cbd0e0567933833bccdb83e4687c9b8dbcf30f1829f95d32addee0356b1454"
+          "sizeBytes": 1596413,
+          "sha256": "d03e9880df9ce989039f8f19ca6eeea0abd257b3b82fb2a5e657b3aea32e3cbc"
         },
         {
           "filename": "mame-arcade_modelracing.wasm",
           "output": "runtime/mame/mame-arcade_modelracing.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 190247,
-          "sha256": "c852fa90f65d2fad413d820d5f0092b271f5c18a7a8cf2594a42685972fcc75c"
+          "sizeBytes": 168075,
+          "sha256": "bc897d78b2bc39dd6c238eb3bf8e2b3733f9a8cd10ebed049cbea8f52c7e7651"
         },
         {
           "filename": "mame-arcade_namco.wasm",
           "output": "runtime/mame/mame-arcade_namco.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 4469224,
-          "sha256": "cd970351fb6ad24da15dcab2d424d5c8c0b986f9744162f013fb684137c8211c"
+          "sizeBytes": 6545386,
+          "sha256": "103af467a4dbecca1067a5016b1e21c34809710ba1a920d5e6295067855ff527"
         },
         {
           "filename": "mame-arcade_nasco.wasm",
           "output": "runtime/mame/mame-arcade_nasco.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 61441,
-          "sha256": "f861f9668e76b1e1a669c7f1c8a08abe2bcb01cd4ab540344fd10692c09a0aed"
+          "sizeBytes": 60156,
+          "sha256": "62af91234b04d41a01a33e37fd52328fee81c6f4ddc06a453995d89fcce2f0b2"
         },
         {
           "filename": "mame-arcade_nichibutsu.wasm",
           "output": "runtime/mame/mame-arcade_nichibutsu.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1228642,
-          "sha256": "7dec96479b7f37a6ee826ae9fb936e87e0846ea2991cc3147c79b511b226b4de"
+          "sizeBytes": 1394912,
+          "sha256": "ce784673621596c2627c2342516095db46ac72749c0874137c8824a134837e7d"
         },
         {
           "filename": "mame-arcade_nintendo.wasm",
           "output": "runtime/mame/mame-arcade_nintendo.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1867791,
-          "sha256": "cbb281c4b4c48e8951f1db9446d7e7735eaf11da00c82ca73a830151dd944725"
+          "sizeBytes": 2658957,
+          "sha256": "1c208ac9709c4b6047996e4276091a3a5e0b5602233f2a8c40f68cb08586110b"
         },
         {
           "filename": "mame-arcade_nix.wasm",
           "output": "runtime/mame/mame-arcade_nix.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 89074,
-          "sha256": "5d61104a19691896a15f3ae24496c25c0b7b5cfc69681ccf806dda47abfbf0ef"
+          "sizeBytes": 91430,
+          "sha256": "e355df52258773a7988704cfd8ba846413ee60b912e6c4fc5959e6a6f692e6a1"
         },
         {
           "filename": "mame-arcade_nmk.wasm",
           "output": "runtime/mame/mame-arcade_nmk.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 584155,
-          "sha256": "def78520875c0a21a7f603f197a173bc9924efd7059b73f87b1c726538b2aa9d"
+          "sizeBytes": 744218,
+          "sha256": "edc00c97129bfd1590f95a4c5dd3c9aaaf621c90a7f6f1a276a21c80e4e8bdff"
         },
         {
           "filename": "mame-arcade_novag.wasm",
           "output": "runtime/mame/mame-arcade_novag.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 71549,
-          "sha256": "d6716716a3665edd55ab9be2cd05a350c93b1240f8c00006881a987bfe2f8478"
+          "sizeBytes": 282863,
+          "sha256": "f0644969de959c7621abad3795f60a47c9b8d5a7bfa8a776627146784b45095e"
         },
         {
           "filename": "mame-arcade_olympia.wasm",
           "output": "runtime/mame/mame-arcade_olympia.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 60373,
-          "sha256": "4a6610a146fdc70f5e4983e7bfcb7739f9acf4c39a494720ff1a45a05023f30f"
+          "sizeBytes": 64547,
+          "sha256": "9d86f9a81942f1d525e67383b7ed96d93927df4213dfb9dec0346a1f949dacde"
         },
         {
           "filename": "mame-arcade_omori.wasm",
           "output": "runtime/mame/mame-arcade_omori.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 68067,
-          "sha256": "586df1d2cd2bfc0d3f3c44901f102e8ae09e3058760480506852e22d794f4a13"
+          "sizeBytes": 67828,
+          "sha256": "ea822b8eb04dd0db44d0b63a415791b52eabe7b4d4a02319cca2f6c1697e946e"
         },
         {
           "filename": "mame-arcade_orca.wasm",
           "output": "runtime/mame/mame-arcade_orca.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 265159,
-          "sha256": "38c38dfc8eeb65e2803e3ea9cf53e7c189852322a5b42ecda1e731bc5c1599b9"
+          "sizeBytes": 265378,
+          "sha256": "6f93c565191f335202d350e43098d90bf4fee2b4133a2d5bba8f4a10ec65335a"
         },
         {
           "filename": "mame-arcade_pacific.wasm",
           "output": "runtime/mame/mame-arcade_pacific.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 89227,
-          "sha256": "74cef6e83019f96ae65d2accbdd80b099afe8203a036cafb9ba472aca5f05afd"
+          "sizeBytes": 118626,
+          "sha256": "c684864d6810a1b89b22635e88b6a207646192f3ec60dea379e0d39149298e53"
         },
         {
           "filename": "mame-arcade_phoenix.wasm",
           "output": "runtime/mame/mame-arcade_phoenix.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 245510,
-          "sha256": "c99f83449668a79e8ac3436f306c486323a12a83942673d90b6946fef6e6e4c8"
+          "sizeBytes": 266901,
+          "sha256": "a9b252cfd078689702388ea609d824d1ea1fade36544cac6b8771803b6fd7901"
         },
         {
           "filename": "mame-arcade_playmark.wasm",
           "output": "runtime/mame/mame-arcade_playmark.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 216341,
-          "sha256": "5394988d05c9c3a97a15e9b6aa3412df75c31d9112804effb9a24c8c93879013"
+          "sizeBytes": 220354,
+          "sha256": "a9b8e7cfa5d41ae2119434cc386ef6fe871219809e53d8c06642d69d6e33c06f"
         },
         {
           "filename": "mame-arcade_promat.wasm",
           "output": "runtime/mame/mame-arcade_promat.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 53009,
-          "sha256": "3fac5562ec837a88edfc0b6843eee85f425b604eebf566266d9956dfb123884d"
+          "sizeBytes": 54262,
+          "sha256": "a204ffd587b064d5b7e68cbb1e1cb3e242d4e09a357beda3b996253c4264146f"
         },
         {
           "filename": "mame-arcade_psikyo.wasm",
           "output": "runtime/mame/mame-arcade_psikyo.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 254669,
-          "sha256": "ea3b78e5e61ba320221e12fbffa72a74610e10a6472c50110cda9dd3c7469d8a"
+          "sizeBytes": 481085,
+          "sha256": "65b496ba5fdf81d2f4e52c1b5a6fcbefb4e1c18f5a0edc274535128f0b93f3de"
         },
         {
           "filename": "mame-arcade_ramtek.wasm",
           "output": "runtime/mame/mame-arcade_ramtek.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 202996,
-          "sha256": "b337cceffd30f0bda0814c7d831e6b947bbd15b1517f8867981e3d157dd77236"
+          "sizeBytes": 185525,
+          "sha256": "4b29d6764523700cce7776ea2f5fe3183d3c7b727fc6dfaacab52ab467c22870"
         },
         {
           "filename": "mame-arcade_rare.wasm",
           "output": "runtime/mame/mame-arcade_rare.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 160808,
-          "sha256": "281066a98760f0316528c62474655eea10e1255f8b65899cb093cd40c4ffef32"
+          "sizeBytes": 771927,
+          "sha256": "adbf2ad23f42253c77a997739f77b8032c17be870642c0d131b5fb25d1038bda"
         },
         {
           "filename": "mame-arcade_sanritsu.wasm",
           "output": "runtime/mame/mame-arcade_sanritsu.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 236422,
-          "sha256": "d547b6a545de283ad12f61263248e069f2f11553fe4f3c0b5cff2a9e489e0507"
+          "sizeBytes": 317166,
+          "sha256": "fde25613643f36f0ea842d2211635674a0819383c3e37b55dc7fe0c0d4e0b5f4"
         },
         {
           "filename": "mame-arcade_sega.wasm",
           "output": "runtime/mame/mame-arcade_sega.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 6675096,
-          "sha256": "1150ff67bd564caa51ca03efe9d8e1616f3b4ccc253ffe57f7350390f74721bb"
+          "sizeBytes": 8407044,
+          "sha256": "028bca7f38eba3223f11610b5ca6e63eb1d6c1c16055ec5621991731a98855c9"
         },
         {
           "filename": "mame-arcade_seibu.wasm",
           "output": "runtime/mame/mame-arcade_seibu.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 990026,
-          "sha256": "625a78ebe873df3e6a90b017a4053ebf43a4f715ae02a9341706aed5afb6389b"
+          "sizeBytes": 956471,
+          "sha256": "3e62c0cac813f0c1aebee7bfcb2919cf8a699401baf8731fc437a214a766fcbe"
         },
         {
           "filename": "mame-arcade_seta.wasm",
           "output": "runtime/mame/mame-arcade_seta.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 1266310,
-          "sha256": "3a2b4c01536bca8a170ef577d9edd4125fdf30314dc63e267fe23a0548976f7d"
+          "sizeBytes": 10988093,
+          "sha256": "b665b430025175c5726c2bd49a84f97341080b756ecb1a73c9deff5112080af6"
         },
         {
           "filename": "mame-arcade_sigma.wasm",
           "output": "runtime/mame/mame-arcade_sigma.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 120712,
-          "sha256": "97e454a43fa0db9ae4f1d7d35c417cb7e7573e9d9e22a48d6c96c5798541c661"
+          "sizeBytes": 123331,
+          "sha256": "b4e5183702a4e302ec99badb843b5d7e289643f98a167d1f9101810f4cd772ae"
         },
         {
           "filename": "mame-arcade_skeleton.wasm",
           "output": "runtime/mame/mame-arcade_skeleton.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 78123,
-          "sha256": "e86bac7339875663a2e9bb40b83322998b976f2c13cdd51bdedbe5fbeff7996f"
+          "sizeBytes": 444713,
+          "sha256": "84bd938adcf8c203868add960c8d3cd7a031dcb47b4da986f8b9256ac57f833c"
         },
         {
           "filename": "mame-arcade_snk.wasm",
           "output": "runtime/mame/mame-arcade_snk.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2898911,
-          "sha256": "97df522432112d818d4d39b91a1d5222294d285ad36928388187e06ddda5f93a"
+          "sizeBytes": 2958244,
+          "sha256": "779782aafb0128082c955a2aa155a51ad66c0d84b59a1e6a1b56233b65d0b773"
         },
         {
           "filename": "mame-arcade_sony.wasm",
           "output": "runtime/mame/mame-arcade_sony.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 661776,
-          "sha256": "3ad72a460de1f6d9572bcf10dfaa9f9d1d12d19cd9322fafe36c17cd9e18e85a"
+          "sizeBytes": 1360235,
+          "sha256": "cd8d3892134b96d2bc6cdd34cb89b12aa5f34602d9d266b57e7fe1a68169f410"
         },
         {
           "filename": "mame-arcade_stern.wasm",
           "output": "runtime/mame/mame-arcade_stern.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 234591,
-          "sha256": "1f6e171cfc274dab591055681607c5c5e5c4895c0f615cbe768cc554fb87f25d"
+          "sizeBytes": 265546,
+          "sha256": "30f3c7d57b80105bc19676a16aa10a3c5468642b6bac77ebb18297cc16afc083"
         },
         {
           "filename": "mame-arcade_suna.wasm",
           "output": "runtime/mame/mame-arcade_suna.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 235995,
-          "sha256": "c2fe4e5091429edf110f2da95c3514723d42e3d75482817bb08a6c0a001c4525"
+          "sizeBytes": 237985,
+          "sha256": "8a787b027ddd15560a510ed4a4c663477392a70b1f93619bdcc35d2e6d999d63"
         },
         {
           "filename": "mame-arcade_sunelectronics.wasm",
           "output": "runtime/mame/mame-arcade_sunelectronics.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 277503,
-          "sha256": "74776d132ae0962c363c1634835bea2c73dda38f060b08d2be0a1068dd0c144c"
+          "sizeBytes": 358146,
+          "sha256": "e9d75fc430abeca1c8c4f01b3fb63d577001f3f3acdc4f2ab732e74891ec460f"
         },
         {
           "filename": "mame-arcade_taito.wasm",
           "output": "runtime/mame/mame-arcade_taito.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 4638693,
-          "sha256": "28257a0997828b7e4d1ecfbff64f0a1fe586ffb378a5d4c69301c103404ecabf"
+          "sizeBytes": 5176464,
+          "sha256": "498662d4ec4cd789bdb8837be24da874e8326e91106b7f175be76bee008f1add"
         },
         {
           "filename": "mame-arcade_tatsumi.wasm",
           "output": "runtime/mame/mame-arcade_tatsumi.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 178229,
-          "sha256": "cabe4dd9c47da09148f47273c50cfb15a1b99450a58a791af76e1cbf1ad02ad8"
+          "sizeBytes": 188656,
+          "sha256": "cb75d4adb88cf5ddf78d9999f416621e0e8d180936415413e5d48d1de1db49a8"
         },
         {
           "filename": "mame-arcade_tch.wasm",
           "output": "runtime/mame/mame-arcade_tch.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 130302,
-          "sha256": "2e8725a92a049a30f5cfb0868d0e19232869a570ca9ea7f832a3659d1e265517"
+          "sizeBytes": 137827,
+          "sha256": "0d4712740362323817b037d4dcf16949d922c9ff652787faf3b023f6841d5a65"
         },
         {
           "filename": "mame-arcade_tecfri.wasm",
           "output": "runtime/mame/mame-arcade_tecfri.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 164761,
-          "sha256": "a6056d55b5b703ef800b21cab8675fb10dba54b9bfb5147e4869608eefdfadfe"
+          "sizeBytes": 178115,
+          "sha256": "6fbbda9873433a47773ea59327277f962f2f416a4bb91d689f215f7a1eb20767"
         },
         {
           "filename": "mame-arcade_technos.wasm",
           "output": "runtime/mame/mame-arcade_technos.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 626513,
-          "sha256": "7e1345ee6af31c719de4c097d4b085d92f45a8f5f974b28ca2fb722d5b4ccd0a"
+          "sizeBytes": 685145,
+          "sha256": "4927419ee7e160403d31b85ea2c0c19277a363b3ad9742c71f9be1f09dfc586a"
         },
         {
           "filename": "mame-arcade_tecmo.wasm",
           "output": "runtime/mame/mame-arcade_tecmo.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 531152,
-          "sha256": "7967023bf04ab1c770c724ec9761a278112d12af32e00e09267c8db4d8c3268b"
+          "sizeBytes": 700788,
+          "sha256": "4774d8af9f9af243a81f301bca410855d8562dd9d3064c2579d16c26e20d7d28"
         },
         {
           "filename": "mame-arcade_toaplan.wasm",
           "output": "runtime/mame/mame-arcade_toaplan.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 884144,
-          "sha256": "5131f719387f66940c2fddc2b3fe061f8cd5870072ae6abaf5c97910c7d56e42"
+          "sizeBytes": 1567991,
+          "sha256": "9cfa160b8e0cb38632238bcbb05810c0138dcd4066452ead0ef069efe98ae313"
         },
         {
           "filename": "mame-arcade_unico.wasm",
           "output": "runtime/mame/mame-arcade_unico.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 134264,
-          "sha256": "170439794643a71e7c612e2103ca3fd71924ec45cf76e35084cff6a98b1cc53f"
+          "sizeBytes": 133151,
+          "sha256": "8cab323a2536c32c77f9d8af1ff220fbf7e31d052a2981b0c8c876a55c64e5fd"
         },
         {
           "filename": "mame-arcade_universal.wasm",
           "output": "runtime/mame/mame-arcade_universal.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 434165,
-          "sha256": "7409b0e88e37767e5b13aa4728b7ead8a779751c8e8fa016377fdff17321f956"
+          "sizeBytes": 505489,
+          "sha256": "78e7f433c3ddd9c3ace97dd2bfbfcdc5de104a56f29a759b2dc5855e177cb31d"
         },
         {
           "filename": "mame-arcade_upl.wasm",
           "output": "runtime/mame/mame-arcade_upl.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 195540,
-          "sha256": "c1e1a9a97d06629144572e86f5635f87912f8d6ade991af4350d04535f3c0e84"
+          "sizeBytes": 208022,
+          "sha256": "cb376c8f46b0fd272bf3b2d526ea10a73a96d32f4e3d249d2b40c2c422fc5b2e"
         },
         {
           "filename": "mame-arcade_valadon.wasm",
           "output": "runtime/mame/mame-arcade_valadon.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 135494,
-          "sha256": "2348dd4565ee48a96301306f18afb42d7da6809299c2dfb2a52839b504108bb5"
+          "sizeBytes": 187991,
+          "sha256": "a04e88b0ed62cd0904b930a3217e37f10915e3822a062d1d5f465812b33effce"
         },
         {
           "filename": "mame-arcade_videogames.wasm",
           "output": "runtime/mame/mame-arcade_videogames.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 295677,
-          "sha256": "6fceec8ec49c55d6a809654047501aed805167a5c9a754faf899ccd8fa7fa1b1"
+          "sizeBytes": 382074,
+          "sha256": "20b7db5da068a84dfcb8d22d3b43ecc80b827052fe8385f03f00d9eb4e7ffe4f"
         },
         {
           "filename": "mame-arcade_vsystem.wasm",
           "output": "runtime/mame/mame-arcade_vsystem.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 748091,
-          "sha256": "ec5357735e58cf6e1d85834b08bc5a548e72927eecb4e9ce9a4c3d55968712e4"
+          "sizeBytes": 796947,
+          "sha256": "7328630bd47e60022915f812db5f6db7c7d53e0b113a8a738ace75610c1f5aa0"
         },
         {
           "filename": "mame-arcade_williams.wasm",
           "output": "runtime/mame/mame-arcade_williams.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 2014346,
-          "sha256": "5bcb04c262a5a9835d10715756ad1b84b881acc64ab566e53e87b77395712860"
+          "sizeBytes": 5227280,
+          "sha256": "b674761d23cc591c553c20396c4c99bc21f7ff484cff5e20ffe9a9dac0c9bde3"
         },
         {
           "filename": "mame-arcade_yachiyo.wasm",
           "output": "runtime/mame/mame-arcade_yachiyo.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 38276,
-          "sha256": "715d486a0b9425b5f98f6a0f69c649b0f3c38566cef3b4ef5c6cacc83526353a"
+          "sizeBytes": 42878,
+          "sha256": "c4d83def225225a1c84d275016a59ff04af3712a0e939c32ff6f165c85e3b096"
         },
         {
           "filename": "mame-arcade_yunsung.wasm",
           "output": "runtime/mame/mame-arcade_yunsung.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 150519,
-          "sha256": "847680bca715fad8c1b13817bc79620b762cd8522478068a9e83a62ed30e3ba3"
+          "sizeBytes": 147809,
+          "sha256": "eba6aa35c01628ca2ae38bc0c3db7c467c4d92aa8b2009ced600ca6ba2156208"
         },
         {
           "filename": "mame-arcade_zaccaria.wasm",
           "output": "runtime/mame/mame-arcade_zaccaria.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 253662,
-          "sha256": "ca8e173d94febf7f58bbc7d26fdb34ddc8806ba0987c63ba332898d81be493f0"
+          "sizeBytes": 241907,
+          "sha256": "00defaa1e2ef0bc597e93a7f5a560baa038f3aa367f35fe2a64387342ae96caa"
         },
         {
           "filename": "mame-build.json",
           "output": "runtime/mame/mame-build.json",
           "maxSizeBytes": 2097152,
-          "sizeBytes": 236132,
-          "sha256": "e68b1492c7c1ca37e80791735bdc59f2f764180305057f4cf2a2f752294c49f3"
+          "sizeBytes": 236147,
+          "sha256": "8e4646484be1d865ac5ef57cb175a368b60b94fe5e88ae70dfda3e8bc23f2bf8"
         },
         {
           "filename": "mame-coleco.wasm",
           "output": "runtime/mame/mame-coleco.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 130828,
-          "sha256": "c21b17ac204c56d7209e4d1e28f9150a614928e4c8951b1fcafbc8da24b24e1b"
+          "sizeBytes": 211318,
+          "sha256": "af1c6bfeacd1743109c2f3747112411b01500921dca57e0804eb3b83dd103b18"
         },
         {
           "filename": "mame-common.mjs",
           "output": "runtime/mame/mame-common.mjs",
           "maxSizeBytes": 4194304,
-          "sizeBytes": 2140208,
-          "sha256": "4930321b164f3feb4d949dc8c59132472897d53a8f27d32fd9289a5e92c4c047"
+          "sizeBytes": 1921656,
+          "sha256": "a6aa48f849e06f929b407d09363282e43206ca5db099b82d84c88cdde3a6ebd4"
         },
         {
           "filename": "mame-common.wasm",
           "output": "runtime/mame/mame-common.wasm",
           "maxSizeBytes": 268435456,
-          "sizeBytes": 132627983,
-          "sha256": "e78c5825e1fa4084e8fd0c5beb602eef43d80e3ba72309c7902c3d435fbb13b1"
+          "sizeBytes": 31954286,
+          "sha256": "d011e1dc3760f3bfc6b560a71e0baef84fec867528bc53a5db713a6c95d7ed2b"
         },
         {
           "filename": "mame-pacman.wasm",
           "output": "runtime/mame/mame-pacman.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 454510,
-          "sha256": "8e6b45b9265ea6b816a814ef70eaddb0f82ff85f6c61453d6ac6b0de42b41205"
+          "sizeBytes": 623023,
+          "sha256": "e4a2c2b4631a983640261d0bb6314b7744fdfaff17c6d796c7562eca6d7d0717"
         },
         {
           "filename": "mame-sg1000.wasm",
           "output": "runtime/mame/mame-sg1000.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 717212,
-          "sha256": "945b82fceb0ea127ac786f26f313253763609d5a9afaa801473ee2ecfe66ae7c"
+          "sizeBytes": 1592323,
+          "sha256": "788c8246af20a5b59b5173973e0e8dc50871faeb297277a4b0277c2807757db1"
         },
         {
           "filename": "mame-vintage.wasm",
           "output": "runtime/mame/mame-vintage.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 43142,
-          "sha256": "2d675dd4ff289b45a2ce20e4318e6aa2bd3beb3baa6a9670ee130be8bc112834"
+          "sizeBytes": 47898,
+          "sha256": "894ea2bfb124a85a9bd48b569219f90a5c2c0b26234fd044c226889ac9a93320"
         }
       ],
       "archive": {
         "filename": "mame-current-assets.zip",
         "format": "zip",
-        "sha256": "4d4c8bf45d657b91c033c99c1b507350aa9bd82db81135a1a0a00b1607cde887",
-        "sizeBytes": 34318652,
-        "url": "https://github.com/retrom-project/mame/releases/download/retrom-core-gf65d5ba9bc42-r6/mame-current-assets.zip"
+        "sha256": "07e6f30069ea7cf6756e3d03678a7f24e0ec9390800edbc57fae4629163fadc0",
+        "sizeBytes": 35896230,
+        "url": "https://github.com/retrom-project/mame/releases/download/retrom-core-gf65d5ba9bc42-r7/mame-current-assets.zip"
       }
     },
     {

@@ -22,11 +22,15 @@ before removal so EmulatorJS releases held controls.
 This conversion is scoped to those digital layouts. Analog console controls
 (including N64, Dreamcast and PlayStation) retain their existing axes. The
 independent MAME current Arcade adapter already accepts both the left stick
-and D-pad, with D-pad priority per axis.
+and D-pad, with D-pad priority per axis, and aligns its Player 1 keyboard
+(`W/S/A/D` directions, `J/K/L/I` face buttons, `U/O` L/R shoulders, `5` coin,
+`1` start) and 16-button standard gamepad RetroPad bindings with FBNeo without
+forwarding raw MAME keyboard events (preserving host shortcuts and keeping
+non-arcade MAME computer targets on raw keyboard passthrough).
 
 | Core group | Bottom / right / left / top native slots | Policy |
 | --- | --- | --- |
-| FBNeo, FBA CPS1/CPS2, MAME2003/Plus, Supermodel; EJS PSX/PSP | 0 / 8 / 1 / 9 | Native positions; fixes both reversed face pairs |
+| FBNeo, FBA CPS1/CPS2, MAME2003/Plus, MAME Current Arcade, Supermodel; EJS PSX/PSP | 0 / 8 / 1 / 9 | Native positions; fixes both reversed face pairs |
 | Flycast, NeoCD, Daphne, DOSBox Pure, PUAE, O2EM | 0 / 8 / 1 / 9 | Existing native positions retained |
 | Atari800/XEGS/5200, Channel F, HatariB, VICE | 0 / 8 / 1 / 9 | Primary native action on bottom |
 | NGP, SMSPlus, ProSystem, Stella2014, EightyOne, Theodore | 0 / 8 / 9 / 1 | Primary/secondary actions; unavailable slots are left unbound by EJS |

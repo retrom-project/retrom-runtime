@@ -33,6 +33,9 @@ describe("Provider-owned lifecycle", () => {
     vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
     const player = await createRuntime(wasmEnvelope(), hostFixture());
     await player.mount(document.createElement("div"));
+    expect(focus).toHaveBeenCalledOnce();
+    expect(focus).toHaveBeenCalledWith({preventScroll: true});
+    focus.mockClear();
     await player.pause();
     expect(focus).not.toHaveBeenCalled();
     const resuming = player.resume();

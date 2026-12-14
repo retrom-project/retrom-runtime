@@ -1,6 +1,7 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {StartupDeadline} from "./startup-deadline.js";
 import {observeStartupNetwork} from "./startup-network.js";
+import {StartupTasks} from "./startup.js";
 
 afterEach(() => {vi.useRealTimers(); vi.restoreAllMocks();});
 
@@ -70,4 +71,32 @@ it("preserves an optional HTTP failure for the upstream loader's fallback", asyn
   const cleanup = observeStartupNetwork(window, deadline);
   expect(await window.fetch("/locales/optional.json")).toBe(response);
   expect(fail).not.toHaveBeenCalled(); deadline.stop(); cleanup(false);
+});
+
+it.each(["br", "gzip"])("reports indeterminate decoded bytes instead of compressed wire Content-Length for %s responses", async encoding => {
+  const fail = vi.fn(), emit = vi.fn(), signal = new AbortController().signal;
+  const deadline = new StartupDeadline(window, signal, fail, 30_000);
+  const tasks = new StartupTasks(emit, signal);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(64));
+      controller.enqueue(new Uint8Array(64));
+      controller.close();
+    },
+  });
+  const response = new Response(body, {headers: {"Content-Encoding": encoding, "Content-Length": "40"}});
+  Object.defineProperty(response, "url", {value: "https://runtime.test/core.wasm"});
+  vi.spyOn(window, "fetch").mockResolvedValue(response);
+  const cleanup = observeStartupNetwork(window, deadline, tasks);
+  const observed = await window.fetch("https://runtime.test/core.wasm");
+  expect((await observed.arrayBuffer()).byteLength).toBe(128);
+  const progressEvents = emit.mock.calls.map(([event]) => event.task.progress);
+  expect(progressEvents).toEqual([
+    null,
+    {loadedBytes: 64, totalBytes: null},
+    {loadedBytes: 128, totalBytes: null},
+    {loadedBytes: 128, totalBytes: null},
+  ]);
+  expect(fail).not.toHaveBeenCalled();
+  deadline.stop(); cleanup(false);
 });

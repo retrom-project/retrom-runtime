@@ -10,13 +10,13 @@ it("pins the published MAME Current release and validates every family asset", a
   const mame = sources.upstreamReleases.find((source: {id: string}) => source.id === "mame");
   expect(mame).toMatchObject({
     repository: "https://github.com/retrom-project/mame",
-    tag: "retrom-core-gf65d5ba9bc42-r6",
-    commit: "1d46caba340f54bb7241e93a6d74033385a7cd83",
+    tag: "retrom-core-gf65d5ba9bc42-r7",
+    commit: "dbd68b364b070663311705d15907755044ce3260",
     adapterAbi: "retrom-mame-dylink-v1",
   });
   expect(mame.metadataUrl).toBe(`${mame.repository}/releases/download/${mame.tag}/rpg-runtime-release.json`);
-  expect(mame.archive).toMatchObject({filename: "mame-current-assets.zip", format: "zip", sizeBytes: 34318652,
-    sha256: "4d4c8bf45d657b91c033c99c1b507350aa9bd82db81135a1a0a00b1607cde887"});
+  expect(mame.archive).toMatchObject({filename: "mame-current-assets.zip", format: "zip", sizeBytes: 35896230,
+    sha256: "07e6f30069ea7cf6756e3d03678a7f24e0ec9390800edbc57fae4629163fadc0"});
   expect(mame.assets).toHaveLength(97);
   for (const asset of mame.assets) {
     expect(asset.sizeBytes).toBeGreaterThan(0);

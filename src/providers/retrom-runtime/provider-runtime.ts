@@ -37,7 +37,7 @@ export function createRetromRuntimePlayer(
 class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
   private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);},
-    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}},
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private readonly startup: StartupTasks;
@@ -147,12 +147,18 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.startup.completePreparations();
       this.startup.stop();
       this.transition("RUNNING");
+      this.focusMountedInput(adapter, frameMode);
       this.refreshAvailability();
       this.availabilityTimer = window.setInterval(this.pollAvailability, 250);
     } catch (error) {
       if (isAbort(error)) {await this.exit();} else {await this.fail(error);}
       throw stableError(error);
     }
+  }
+
+  private focusMountedInput(adapter: MountedRuntimeAdapter, frameMode: string) {
+    if (frameMode === "ISOLATED_ORIGIN_RESOURCE" || this.inputPolicy?.suppressInput) {return;}
+    focusRuntimeInput(adapter.getCanvas(), this.runtimeWindow);
   }
 
   private async applyMountedInputPolicy(adapter: MountedRuntimeAdapter, frameMode: string) {

@@ -12,6 +12,8 @@ type EjsManager = {
     _free?: (pointer: number) => void;
     _save_state_info?: () => number;
     _retrom_dos_state_ready?: () => number;
+    _retrom_async_ops_pending?: () => number;
+    retromWhenAsyncifyDone?: () => Promise<unknown>;
     EmulatorJSGetState?: () => Uint8Array;
     cwrap?: {
       (name: string, type: "number", args: string[], options: {async: true}): (...args: (string | number)[]) => Promise<number>;
@@ -55,6 +57,8 @@ export type EjsInstance = EmulatorNativeSettingsInstance & EmulatorGamepadInstan
   paused?: boolean;
   muted?: boolean;
   volume?: number;
+  settings?: Record<string, unknown>;
+  allSettings?: Record<string, unknown>;
   setVolume?: (value: number) => void;
   changeSettingOption?: (name: string, value: string) => void;
   enableShader?: (name: string) => void;

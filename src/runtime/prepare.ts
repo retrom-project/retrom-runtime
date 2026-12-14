@@ -7,7 +7,7 @@ import {supportsOverlayFontPath} from "./kirikiri-patches.js";
 import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
-import type {TargetOptionsV1} from "../provider/module-api.js";
+import type {RuntimeCapabilitiesV1, TargetOptionsV1} from "../provider/module-api.js";
 import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js";
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
@@ -40,6 +40,7 @@ export type PrepareRuntimeRequest = {
   cueFiles?: string[];
   dosEntries?: readonly string[];
   firmwareEvidence?: {psxRegion?: import("./psx.js").PSXRegion | null};
+  providerCapabilities?: RuntimeCapabilitiesV1;
 };
 
 export type ContentBIOSRequest = Pick<PrepareRuntimeRequest,
@@ -152,7 +153,7 @@ export function prepareRuntime(request: PrepareRuntimeRequest) {
     crcWarnings,
     biosRequirements: [...resolveBIOSRequirements({providerId: binding.providerId, targetId: binding.targetId, config,
       files: request.files, firmwareEvidence: request.firmwareEvidence}),
-      ...(request.arcadeCatalog ? arcadeBIOSRequirements(selectedCore, request.arcadeCatalog, dependencies.biosSets) : [])], checkpoint: declaration.checkpoint, capabilities: declaration.capabilities,
+      ...(request.arcadeCatalog ? arcadeBIOSRequirements(selectedCore, request.arcadeCatalog, dependencies.biosSets) : [])], checkpoint: declaration.checkpoint, capabilities: request.providerCapabilities ?? declaration.capabilities,
     resources: [...contentResources(config, target, selectedCore, targetOptions, request.files, request.cueFiles, flycast),
       ...(media?.mediaFiles.length ? [{role: "media", kind: "EXTERNAL_FILE_SET" as const, ordinal: 0,
         files: media.mediaFiles, paths: media.mediaPaths}] : [])]};

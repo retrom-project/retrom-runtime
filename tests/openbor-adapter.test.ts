@@ -94,3 +94,22 @@ it("mounts PAK via Asyncify Range virtual FS, restores saves into the core realm
   realm.dispatchEvent(lateEvent);
   expect(lateEvent.defaultPrevented).toBe(false);
 });
+
+it("disposes opened PAK range reader when aborted immediately after openPakRange", async () => {
+  const target = document.createElement("div"); document.body.append(target);
+  const pakDispose = vi.fn().mockResolvedValue(undefined);
+  const controller = new AbortController();
+  mocks.openPakRange.mockImplementation(async () => {
+    controller.abort();
+    return {
+      sizeBytes: 1024, canSuspend: true,
+      read: vi.fn(), begin: vi.fn(), end: vi.fn(), fail: vi.fn(),
+      idle: vi.fn().mockResolvedValue(undefined), dispose: pakDispose,
+    };
+  });
+  await expect(mountOpenBOR(
+    {pak: {url: "/game.pak", sizeBytes: 1024, sha256: "a".repeat(64)}, runtimeBaseUrl: "/assets/"},
+    target, window, null, vi.fn(), vi.fn(), controller.signal,
+  )).rejects.toThrow();
+  expect(pakDispose).toHaveBeenCalledOnce();
+});

@@ -41,7 +41,8 @@ import {installDOSBoxPureStateCompatibility} from "./dosbox-state.js";
 import {captureEmulatorJsScreenshot} from "./screenshot.js";
 import {configureDeferredStart, createStartBarrier, emulatorCheckpointAvailability, needsVerboseRestore, startupCompletionErrorCode, type StartBarrier} from "./lifecycle.js";
 import {installEmulatorJsRetroArchConfig} from "./retroarch-config.js";
-import {installStartupStateRestore} from "./startup-state.js";
+import {ensureEmulatorJsSettings, installStartupStateRestore} from "./startup-state.js";
+import {readAzaharCheckpoint} from "./azahar-state.js";
 import {installSupermodelState} from "./supermodel-state.js";
 import {installSupermodelRestore} from "./supermodel-restore.js";
 import {emulatorControlScheme} from "./default-controls.js";
@@ -184,10 +185,9 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (this.discRange) {await this.discRange.idle();}
     const manager = this.requireInstance().gameManager;
     const maximum = this.envelope.runtime.checkpoint?.maxBytes ?? 0;
-    const bytes = this.implementation.runtimeCore === "ppsspp"
-      ? await readPspCheckpoint(manager, maximum, this.state === "PAUSED")
-      : this.implementation.runtimeCore === "lutro"
-        ? await this.lutroNativeSave?.capture()
+    const bytes = this.implementation.runtimeCore === "ppsspp" ? await readPspCheckpoint(manager, maximum, this.state === "PAUSED")
+      : this.implementation.runtimeCore === "lutro" ? await this.lutroNativeSave?.capture()
+      : this.implementation.runtimeCore === "azahar" ? await readAzaharCheckpoint(manager, this.runtimeWindow ?? window, this.state === "PAUSED", () => this.discRange?.idle(), this.host.signal, readEmulatorJsCheckpoint)
       : await readEmulatorJsCheckpoint(manager, this.state === "PAUSED");
     if (!bytes || bytes.byteLength < 1 || bytes.byteLength > maximum) {
       throw contractError();
@@ -275,9 +275,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release,
       runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
 
-    if (this.restorePayload) {
-      this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release);
-    }
+    if (this.restorePayload) {this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release, () => this.discRange?.idle());}
     if (this.restorePayload && this.implementation.runtimeCore === "supermodel") {
       this.supermodelRestore = installSupermodelRestore(runtimeWindow);
       this.cleanupStateRestore = this.supermodelRestore.cleanup;
@@ -416,6 +414,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.instance = runtimeWindow.EJS_emulator ?? null;
       if (!this.instance) {this.fail("PLAYER_RUNTIME_UNAVAILABLE"); return;}
       const instance = this.instance;
+      ensureEmulatorJsSettings(instance);
       try {
         if (this.implementation.runtimeCore === "fbalpha") {
           this.cleanupCoreFamily = registerCoreFamily(instance, "fbalpha", "arcade");

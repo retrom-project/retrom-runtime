@@ -64,14 +64,18 @@ export async function mountNP2(config: NP2Parameters, target: HTMLElement, win: 
     if (prepared.kind === "hdi") {await prepared.overlay.close();}
     throw error;
   }
-  let stopped = false, paused = true;
+  let stopped = false, paused = true, started = false, ready = false, mainSettled = false;
+  let mainDone: Promise<void> = Promise.resolve();
+  const toRealmBytes = realmByteConverter(win);
   const controls = installGamepad(win, (key, value) => core._retrom_key(key, value));
   const exit = async () => {
     if (stopped) {return;}
     stopped = true; controls.stop(); signal?.removeEventListener("abort", abort);
     try {
       core._retrom_stop();
-      await core.retromWhenIdle?.();
+      if (started && ready && !mainSettled && core.retromWhenIdle) {
+        await drainExitIdle(core.retromWhenIdle(), mainDone, win);
+      }
     } finally {
       if (prepared.kind === "hdi") {await prepared.overlay.close();}
       canvas.remove();
@@ -82,23 +86,23 @@ export async function mountNP2(config: NP2Parameters, target: HTMLElement, win: 
     signal?.throwIfAborted();
     if (prepared.kind === "hdi") {
       if (typeof core.retromWhenIdle !== "function") {throw new Error("NP2KAI_ABI_MISMATCH");}
-      core.FS.writeFile(root + prepared.name, prepared.stub);
-      core.retromHddRange = {
-        path: root + prepared.name,
-        sizeBytes: prepared.overlay.sizeBytes,
-        read: (offset, length) => prepared.overlay.read(offset, length),
-        write: (offset, payload) => prepared.overlay.write(offset, payload),
-      };
+      core.FS.writeFile(root + prepared.name, toRealmBytes(prepared.stub));
+      core.retromHddRange = createHddRangeBridge(root + prepared.name, prepared.overlay, toRealmBytes);
     } else {
-      core.FS.writeFile(root + prepared.name, prepared.initial);
+      core.FS.writeFile(root + prepared.name, toRealmBytes(prepared.initial));
     }
     core.FS.writeFile(root + "np21kai.cfg", configuration(prepared.name));
+    started = true;
     const main = core.callMain(["-c", root + "np21kai.cfg", ...(prepared.name.endsWith(".d88") ? [root + prepared.name] : [])]);
-    void Promise.resolve(main).catch(error => {if (!stopped) {void exit(); reportFailure(asError(error));}});
+    mainDone = Promise.resolve(main).then(() => {mainSettled = true;}, error => {
+      mainSettled = true;
+      if (!stopped) {void exit(); reportFailure(asError(error));}
+    });
     await waitReady(core, win, signal);
+    ready = true;
     if (prepared.restoredState) {
       await core.retromWhenIdle?.();
-      core.FS.writeFile(root + "state.bin", prepared.restoredState);
+      core.FS.writeFile(root + "state.bin", toRealmBytes(prepared.restoredState));
       if (core._retrom_restore() !== 0) {throw new Error("NP2KAI_CHECKPOINT_RESTORE_FAILED");}
       core.FS.unlink(root + "state.bin");
     }
@@ -139,6 +143,30 @@ export async function mountNP2(config: NP2Parameters, target: HTMLElement, win: 
     },
     setVolume: null,
   };
+}
+function realmByteConverter(win: Window): (bytes: Uint8Array) => Uint8Array {
+  const ByteArray = (win as Window & {Uint8Array: Uint8ArrayConstructor}).Uint8Array;
+  return (bytes) => (bytes instanceof ByteArray ? bytes : new ByteArray(bytes));
+}
+function createHddRangeBridge(path: string, overlay: NP2HddOverlay, toRealmBytes: (bytes: Uint8Array) => Uint8Array) {
+  return {
+    path,
+    sizeBytes: overlay.sizeBytes,
+    read: (offset: number, length: number) => {
+      const result = overlay.read(offset, length);
+      return result instanceof Promise ? result.then(toRealmBytes) : toRealmBytes(result);
+    },
+    write: (offset: number, payload: Uint8Array) => overlay.write(offset, payload),
+  };
+}
+async function drainExitIdle(idle: Promise<void>, mainDone: Promise<void>, win: Window) {
+  let timer: number | undefined;
+  const timeout = new Promise<void>(resolve => {timer = win.setTimeout(resolve, 5000);});
+  try {
+    await Promise.race([idle.catch(() => {}), mainDone, timeout]);
+  } finally {
+    if (timer !== undefined) {win.clearTimeout(timer);}
+  }
 }
 async function waitReady(core: NP2Core, win: Window, signal?: AbortSignal) {
   const deadline = performance.now() + 30000;

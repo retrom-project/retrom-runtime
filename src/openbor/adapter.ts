@@ -31,11 +31,13 @@ export async function mountOpenBOR(config: OpenBORParameters, target: HTMLElemen
     failure(error);
   };
   const pak = await openPakRange(config.pak, content?.contentSession, signal, reportAbort);
-  signal?.throwIfAborted();
-  const base = new URL(config.runtimeBaseUrl, window.location.href);
+  let base: URL;
   let factory: Awaited<ReturnType<typeof loadModule>>;
-  try {factory = await loadModule(new URL("openbor.mjs", base).href, realm, signal);}
-  catch (cause) {await pak.dispose(); throw cause;}
+  try {
+    signal?.throwIfAborted();
+    base = new URL(config.runtimeBaseUrl, window.location.href);
+    factory = await loadModule(new URL("openbor.mjs", base).href, realm, signal);
+  } catch (cause) {await pak.dispose(); throw cause;}
   const canvas = realm.document.createElement("canvas");
   canvas.id = "canvas"; canvas.setAttribute("aria-label", "openbor game");
   canvas.width = 640; canvas.height = 480; canvas.tabIndex = 0;

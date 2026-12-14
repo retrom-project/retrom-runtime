@@ -5,6 +5,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect, it} from "vitest";
 import {applyRebuiltArcadeDATPairs, pfbCoreInputOverrides, readPFBProviderCoreFiles, requireBaseContentPairs} from "../scripts/pfb-provider-cores.mjs";
+import {prepareHostInput} from "../scripts/runtime-host-input.mjs";
+import {prepareRuntime} from "../src/runtime/prepare.js";
 import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.js";
 import {emulatorJsCoreInputs} from "../scripts/emulatorjs-core-candidate.mjs";
 
@@ -175,5 +177,48 @@ it("loads development fork candidates for historical EmulatorJS components and s
       requiresThreads: false,
       artifactFlavor: "OVERRIDE",
     });
+
+    // Verify prepareHostInput + prepareRuntime honors dev-provider.json target capabilities when matched
+    const bundleSha = "e".repeat(64);
+    const devFingerprint = "f".repeat(64);
+    const installDir = join(root, "providers", "installed", "emulatorjs", bundleSha);
+    const devDir = join(root, "providers", "dev", "providers", "emulatorjs");
+    await mkdir(installDir, {recursive: true});
+    await mkdir(devDir, {recursive: true});
+    await writeFile(join(devDir, "dev-provider.json"), JSON.stringify({
+      schemaVersion: 1,
+      providerId: "emulatorjs",
+      baseBundleSha256: bundleSha,
+      targetFingerprints: {"mednafen-psx-hw": devFingerprint},
+      providerManifest: {
+        targets: [{
+          id: "mednafen-psx-hw",
+          capabilities: {
+            pause: true, checkpoint: true, screenshot: true, volume: true, videoModes: ["original", "pixel"],
+            nativeSettings: true, requiresThreads: false,
+          },
+        }],
+      },
+    }));
+    const gamePath = join(root, "game.chd");
+    const gameBytes = Buffer.from("chd-stub");
+    await writeFile(gamePath, gameBytes);
+    const gameSha = createHash("sha256").update(gameBytes).digest("hex");
+    const baseReq = {
+      directory: {platformId: "psx", defaultCoreId: "pcsx_rearmed", allowedCoreIds: ["pcsx_rearmed", "mednafen_psx_hw"]},
+      coreId: "mednafen_psx_hw",
+      config: {content: {kind: "SINGLE_FILE", entryFile: "game.chd"}},
+      files: [{logicalKey: "game.chd", name: "game.chd", sha256: gameSha, sizeBytes: gameBytes.length}],
+      locators: {"game.chd": {path: gamePath, offset: 0, sizeBytes: gameBytes.length}},
+      providerRoots: {emulatorjs: installDir},
+      fingerprints: {"emulatorjs/mednafen-psx-hw": devFingerprint},
+    };
+    const matched = prepareRuntime(await prepareHostInput(baseReq));
+    expect(matched.capabilities.requiresThreads).toBe(false);
+    const mismatched = prepareRuntime(await prepareHostInput({
+      ...baseReq,
+      fingerprints: {"emulatorjs/mednafen-psx-hw": "1".repeat(64)},
+    }));
+    expect(mismatched.capabilities.requiresThreads).toBe(true);
   } finally {await rm(root, {recursive: true, force: true});}
 });

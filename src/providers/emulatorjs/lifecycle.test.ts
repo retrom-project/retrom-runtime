@@ -246,6 +246,7 @@ describe("EmulatorJS provider lifecycle boundaries", () => {
     const simulateInput = vi.fn();
     runtimeWindow.EJS_emulator = {gameManager: {simulateInput}};
     (runtimeWindow.EJS_ready as () => void)();
+    expect(runtimeWindow.EJS_emulator).toMatchObject({settings: {}, allSettings: {}});
     (runtimeWindow.EJS_onGameStart as () => void)();
     await mounting;
     expect(vi.getTimerCount()).toBe(2);

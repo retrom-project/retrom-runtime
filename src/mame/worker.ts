@@ -14,14 +14,30 @@ export type MameInputEvent = ["_retrom_mame_key" | "_retrom_mame_button" | "_ret
 /** Only this self-contained function is serialized into the worker; it has no network or Host API access. */
 export function runMameWorker(mountMedia: typeof mountMameMedia) {
   const scope = globalThis as unknown as {onmessage: (event: MessageEvent) => void; postMessage(value: unknown, transfer?: Transferable[]): void};
+  const littleEndian = new Uint32Array(new Uint8Array([1, 0, 0, 0]).buffer)[0] === 1;
   let core: MameCore | undefined, canvas: OffscreenCanvas, graphics: OffscreenCanvasRenderingContext2D,
-    bitmap: ImageData | undefined, maxState = 0, useSessionState = false;
+    bitmap: ImageData | undefined, bitmap32: Uint32Array | undefined, maxState = 0, useSessionState = false;
   const readers: {close(): void}[] = [], messages: string[] = [];
   const record = (message: string) => {messages.push(message.slice(0, 512)); if (messages.length > 20) {messages.shift();}};
   const memory = <T>(size: number, use: (pointer: number) => T): T => {
     const native = core!, pointer = native._malloc(size);
     if (!pointer || pointer + size > native.HEAPU8.length) {throw new Error("MAME_ALLOCATION_FAILED");}
     try {return use(pointer);} finally {native._free(pointer);}
+  };
+  const swizzlePixels = (heap: Uint8Array, pointer: number, target: Uint8ClampedArray, target32: Uint32Array) => {
+    const count = target32.length;
+    if (littleEndian && ((heap.byteOffset + pointer) & 3) === 0) {
+      const source = new Uint32Array(heap.buffer, heap.byteOffset + pointer, count);
+      for (let index = 0; index < count; index++) {
+        const pixel = source[index];
+        target32[index] = ((pixel & 0xff) << 16) | (pixel & 0x0000ff00) | ((pixel >>> 16) & 0xff) | 0xff000000;
+      }
+      return;
+    }
+    for (let index = 0; index < target.length; index += 4) {
+      target[index] = heap[pointer + index + 2]; target[index + 1] = heap[pointer + index + 1];
+      target[index + 2] = heap[pointer + index]; target[index + 3] = 255;
+    }
   };
   const draw = () => {
     const native = core!, width = native._retrom_mame_width(), height = native._retrom_mame_height(), pointer = native._retrom_mame_pixels();
@@ -30,11 +46,9 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
       pointer < 1 || pointer + width * height * 4 > native.HEAPU8.length) {throw new Error("MAME_FRAME_INVALID");}
     if (!bitmap || canvas.width !== width || canvas.height !== height) {
       canvas.width = width; canvas.height = height; bitmap = graphics.createImageData(width, height);
+      bitmap32 = new Uint32Array(bitmap.data.buffer, bitmap.data.byteOffset, width * height);
     }
-    for (let index = 0; index < bitmap.data.length; index += 4) {
-      bitmap.data[index] = native.HEAPU8[pointer + index + 2]; bitmap.data[index + 1] = native.HEAPU8[pointer + index + 1];
-      bitmap.data[index + 2] = native.HEAPU8[pointer + index]; bitmap.data[index + 3] = 255;
-    }
+    swizzlePixels(native.HEAPU8, pointer, bitmap.data, bitmap32!);
     graphics.putImageData(bitmap, 0, 0);
   };
   const sessionFiles = () => {
@@ -123,7 +137,8 @@ export function runMameWorker(mountMedia: typeof mountMameMedia) {
         offset < 0 || offset + length > core!.HEAP16.length) {throw new Error("MAME_AUDIO_INVALID");}
       if (length) {audio.push(core!.HEAP16.slice(offset, offset + length));}
     }
-    draw(); return frame(audio);
+    if (input.count) {draw();}
+    return frame(audio);
   };
   const save = () => {
     const size = core!._retrom_mame_save_size();

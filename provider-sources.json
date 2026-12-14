@@ -4425,11 +4425,11 @@
       "id": "wolf_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/wolf-web",
-      "tag": "v0.4.1",
-      "commit": "a11186a39859521fb39aec8a26f3d8c8cba9ae32",
+      "tag": "v0.4.2",
+      "commit": "b05721c617d562cff6e3b3364096121782a596fe",
       "adapterAbi": "wolf-host-v1",
       "metadataFilename": "wolf-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.1/wolf-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.2/wolf-web-release.json",
       "assets": [
         {
           "filename": "wolf-web-LICENSE.txt",
@@ -4437,15 +4437,15 @@
           "sizeBytes": 16726,
           "output": "licenses/wolf_web/wolf-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.1/wolf-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.2/wolf-web-LICENSE.txt"
         },
         {
           "filename": "wolf-web.tar.gz",
-          "sha256": "8d9c0f74c25321c285e794971b5ba52c2ecc122dbfb9588337cac5bdb3ee8922",
-          "sizeBytes": 20636268,
+          "sha256": "dca5a98bf8f59ee6c666f4ce51879542f55cdb32dd27136d53dc729b40b39733",
+          "sizeBytes": 20703467,
           "output": "runtime/wolf_web/wolf-web.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.1/wolf-web.tar.gz"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.2/wolf-web.tar.gz"
         }
       ],
       "distribution": {

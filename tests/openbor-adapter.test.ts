@@ -28,15 +28,17 @@ it("mounts PAK via Asyncify Range virtual FS, restores saves into the core realm
     isFile: (mode: number) => mode === 1,
   };
   let onExit = (_code: number) => undefined, stopRequested = false;
+  let resolveAsyncifyDone!: () => void;
+  const asyncifyDonePromise = new Promise<void>(resolve => {resolveAsyncifyDone = resolve;});
   const asyncify = {state: 0, State: {Normal: 0, Unwinding: 1, Rewinding: 2}, handleSleep: vi.fn()};
   const heap = new Uint8Array(64);
   const core = {
     FS: fs, HEAPU8: heap, retromAbi: "openbor-host-v1", retromFrames: 2, retromKeys: [],
-    retromStopped: false, retromStop: () => {stopRequested = true;},
+    retromStopped: false, retromStop: () => {stopRequested = true; resolveAsyncifyDone();},
     retromDispose: vi.fn().mockResolvedValue(undefined),
     retromSetPaused: vi.fn().mockResolvedValue(undefined),
     retromContentIOAsyncify: () => asyncify,
-    retromWhenAsyncifyDone: vi.fn().mockResolvedValue(undefined),
+    retromWhenAsyncifyDone: vi.fn(() => asyncifyDonePromise),
     callMain: vi.fn(() => {
       expect([...writes.keys()]).toEqual(["/Paks/game.pak", "/Saves/game.sav"]);
       expect(writes.get("/Paks/game.pak")!.byteLength).toBe(0);
@@ -61,9 +63,10 @@ it("mounts PAK via Asyncify Range virtual FS, restores saves into the core realm
   const readFn = nodes.get("/Paks/game.pak")!.stream_ops.read as (s: unknown, b: Uint8Array, o: number, l: number, p: number) => number;
   expect(readFn({}, heap, 4, 8, 12)).toBe(8);
   expect(Array.from(heap.subarray(4, 12))).toEqual(Array(8).fill(12));
+  // Pause must not deadlock on Asyncify.whenDone() while the main loop is still yielding frames
   await runtime.pause();
   expect(pakIdle).toHaveBeenCalled();
-  expect(core.retromWhenAsyncifyDone).toHaveBeenCalled();
+  expect(core.retromWhenAsyncifyDone).not.toHaveBeenCalled();
   expect(runtime.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
   fs.writeFile("/Saves/game.sav", new foreign.Uint8Array([6, 7]));
   expect(runtime.getCheckpointAvailability()).toMatchObject({available: true, save: {dataKind: "PROGRESS"}});
@@ -85,6 +88,7 @@ it("mounts PAK via Asyncify Range virtual FS, restores saves into the core realm
   realm.dispatchEvent(unexpectedExit);
   expect(unexpectedExit.defaultPrevented).toBe(false);
   await exiting;
+  expect(core.retromWhenAsyncifyDone).toHaveBeenCalledOnce();
   expect(runtime.getCheckpointAvailability()).toMatchObject({available: false, blocker: "NOT_READY"});
   expect(mocks.dispose).toHaveBeenCalledOnce();
   expect(core.retromDispose).toHaveBeenCalledOnce();

@@ -114,7 +114,6 @@ export async function mountOpenBOR(config: OpenBORParameters, target: HTMLElemen
     pause: async () => {
       input?.pause();
       await pak.idle();
-      await active().retromWhenAsyncifyDone?.();
       await active().retromSetPaused(true);
     },
     resume: async () => {await active().retromSetPaused(false); input?.resume();},

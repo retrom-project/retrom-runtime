@@ -14,7 +14,7 @@ import {emulatorDiscRangeCores} from "../../provider/content-policies.js";
 import {optionalResource} from "./resources.js";
 
 export function emulatorJsDisableCue(core: string): boolean {
-  return ["cap32", "quasi88", "flycast"].includes(core);
+  return ["cap32", "quasi88", "flycast", "mednafen_psx_hw"].includes(core);
 }
 
 /** The WASM core's real BIOS MIL-CD boot path traps; CDI boots via its HLE loader. */

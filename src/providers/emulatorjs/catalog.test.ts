@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 import {BLOCK_BYTES} from "../../content-io/source.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {arcadeZipFetchPolicy, discRangeFetchPolicy} from "../../provider/content-policies.js";
-import {asyncRangeCore} from "./disc-mount.js";
+import {asyncRangeCore, emulatorJsDisableCue} from "./disc-mount.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
 import {validateProviderManifest} from "../../provider/contract.js";
 import {emulatorJsProviderDefinition} from "./catalog.js";
@@ -144,11 +144,12 @@ describe("EmulatorJS Provider declarations", () => {
     expect(asyncRangeCore(target.implementation.runtimeCore)).toBe(true);
   });
 
-  it("pins cdimagecache disabled on mednafen_pce and mednafen_pcfx", () => {
+  it("pins cdimagecache disabled on mednafen_pce and mednafen_pcfx and disables synthetic cue on mednafen_psx_hw", () => {
     expect(emulatorJsProviderDefinition.targets.find(entry => entry.id === "mednafen-pce")?.implementation.defaultOptions)
       .toMatchObject({pce_cdimagecache: "disabled"});
     expect(emulatorJsProviderDefinition.targets.find(entry => entry.id === "mednafen-pcfx")?.implementation.defaultOptions)
       .toMatchObject({pcfx_cdimagecache: "disabled"});
+    expect(emulatorJsDisableCue("mednafen_psx_hw")).toBe(true);
   });
 
   it.each(["azahar", "fbneo", "fbalpha"])("requires a native content receipt for %s", (id) => {

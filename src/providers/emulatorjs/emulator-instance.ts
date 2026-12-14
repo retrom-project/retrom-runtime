@@ -35,6 +35,8 @@ type EjsManager = {
   loadStateAndWait?: (state: Uint8Array) => Promise<unknown>;
   loadState?: (state: Uint8Array) => void;
   getVideoDimensions?: (dimension: "aspect") => number | undefined;
+  getCurrentDisk?: () => number;
+  setCurrentDisk?: (disk: number | string) => void;
   simulateInput?: (player: number, control: number, value: number) => void;
   toggleMainLoop?: (running: boolean) => void;
 };
@@ -61,6 +63,7 @@ export type EjsInstance = EmulatorNativeSettingsInstance & EmulatorGamepadInstan
   allSettings?: Record<string, unknown>;
   setVolume?: (value: number) => void;
   changeSettingOption?: (name: string, value: string) => void;
+  handleSpecialOptions?: (option: string, value: unknown) => unknown;
   enableShader?: (name: string) => void;
   takeScreenshot?: (source: string, format: string, upscale: number) => Promise<{blob?: Blob; screenshot?: unknown; format: string}>;
   downloadType?: {rom?: {dontExtractIfCore?: string[]}; parent?: {dontExtractIfCore?: string[]}};

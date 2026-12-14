@@ -436,6 +436,76 @@ describe("EmulatorJS Provider Module V1", () => {
     expect(runtimeWindow.navigator.getGamepads).toBe(nativeGetGamepads);
   });
 
+  it("focuses the runtime window and canvas or .ejs_parent on mount unless input is suppressed", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow as Window & Record<string, unknown>;
+    Object.defineProperty(runtimeWindow.navigator, "getGamepads", {configurable: true, value: () => [], writable: true});
+    const windowFocus = vi.spyOn(runtimeWindow, "focus").mockImplementation(() => undefined);
+    const assets = {
+      "assets/4.2.3/data/cores/fceumm-wasm.data": {
+        sha256: "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
+        sizeBytes: 1054015,
+      },
+    };
+    const host = (): RuntimeHostV1 => ({
+      loadRestore: vi.fn(async () => null),
+      mountFrame: vi.fn(async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin})),
+      reportDiagnostic: vi.fn(),
+      signal: new AbortController().signal,
+    });
+    const first = await createEmulatorJsPlayer(launchEnvelope(), host(), assets);
+    try {
+      const mounting = first.mount(document.createElement("div"));
+      await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+      const parent = runtimeWindow.document.createElement("div");
+      parent.className = "ejs_parent";
+      parent.tabIndex = -1;
+      const canvas = runtimeWindow.document.createElement("canvas");
+      parent.append(canvas);
+      runtimeWindow.document.body.append(parent);
+      runtimeWindow.EJS_emulator = {canvas, elements: {parent}, gameManager: {toggleMainLoop: vi.fn()}};
+      (runtimeWindow.EJS_ready as () => void)();
+      (runtimeWindow.EJS_onGameStart as () => void)();
+      await mounting;
+      expect(windowFocus).toHaveBeenCalledOnce();
+      expect(runtimeWindow.document.activeElement).toBe(canvas);
+      await first.exit();
+
+      windowFocus.mockClear();
+      const second = await createEmulatorJsPlayer(launchEnvelope(), host(), assets);
+      try {
+        const mountingSecond = second.mount(document.createElement("div"));
+        await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+        const fallbackParent = runtimeWindow.document.createElement("div");
+        fallbackParent.className = "ejs_parent";
+        fallbackParent.tabIndex = -1;
+        runtimeWindow.document.body.append(fallbackParent);
+        // Detached canvas outside .ejs_parent falls back to .ejs_parent so EJS keyChange receives keys.
+        const detachedCanvas = runtimeWindow.document.createElement("canvas");
+        runtimeWindow.EJS_emulator = {canvas: detachedCanvas, elements: {parent: fallbackParent}, gameManager: {}};
+        (runtimeWindow.EJS_ready as () => void)();
+        (runtimeWindow.EJS_onGameStart as () => void)();
+        await mountingSecond;
+        expect(windowFocus).toHaveBeenCalledOnce();
+        expect(runtimeWindow.document.activeElement).toBe(fallbackParent);
+      } finally {await second.exit();}
+
+      windowFocus.mockClear();
+      const third = await createEmulatorJsPlayer(launchEnvelope(), host(), assets);
+      try {
+        await third.setInputFilter({activeGamepadIndex: null, suppressInput: true});
+        const mountingThird = third.mount(document.createElement("div"));
+        await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+        runtimeWindow.EJS_emulator = {canvas: runtimeWindow.document.createElement("canvas"), gameManager: {}};
+        (runtimeWindow.EJS_ready as () => void)();
+        (runtimeWindow.EJS_onGameStart as () => void)();
+        await mountingThird;
+        expect(windowFocus).not.toHaveBeenCalled();
+      } finally {await third.exit();}
+    } finally {frame.remove();}
+  });
+
 });
 
 function gamepad(index: number, select: boolean, start: boolean) {

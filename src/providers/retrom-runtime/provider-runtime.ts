@@ -147,12 +147,18 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.startup.completePreparations();
       this.startup.stop();
       this.transition("RUNNING");
+      this.focusMountedInput(adapter, frameMode);
       this.refreshAvailability();
       this.availabilityTimer = window.setInterval(this.pollAvailability, 250);
     } catch (error) {
       if (isAbort(error)) {await this.exit();} else {await this.fail(error);}
       throw stableError(error);
     }
+  }
+
+  private focusMountedInput(adapter: MountedRuntimeAdapter, frameMode: string) {
+    if (frameMode === "ISOLATED_ORIGIN_RESOURCE" || this.inputPolicy?.suppressInput) {return;}
+    focusRuntimeInput(adapter.getCanvas(), this.runtimeWindow);
   }
 
   private async applyMountedInputPolicy(adapter: MountedRuntimeAdapter, frameMode: string) {

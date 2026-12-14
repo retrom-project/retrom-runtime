@@ -305,6 +305,22 @@ describe("retrom-runtime Provider Module V1", () => {
     await player.exit();
   });
 
+  it("focuses the runtime window and canvas when mount transitions to RUNNING", async () => {
+    const frame = document.createElement("iframe"); document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const windowFocus = vi.spyOn(runtimeWindow, "focus").mockImplementation(() => undefined);
+    const canvas = runtimeWindow.document.createElement("canvas");
+    const adapter = adapterFixture({getCanvas: () => canvas});
+    vi.mocked(mountTargetAdapter).mockImplementation(async (_request, target) => {target.append(canvas); return adapter;});
+    const host = hostFixture({mountFrame: vi.fn(async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}))});
+    const player = createRetromRuntimePlayer(wasmEnvelope(), host, {});
+    try {
+      await player.mount(document.createElement("div"));
+      expect(windowFocus).toHaveBeenCalledOnce();
+      expect(runtimeWindow.document.activeElement).toBe(canvas);
+    } finally {await player.exit();}
+  });
+
   it("delivers input suppression to optional same-origin controls before and after mounting", async () => {
     const frame = document.createElement("iframe"); document.body.append(frame);
     Object.defineProperty(frame.contentWindow!.navigator, "getGamepads", {configurable: true, value: () => []});

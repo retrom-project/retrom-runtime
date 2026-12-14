@@ -27,7 +27,6 @@ import type {
   RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {PlayerRuntimeError} from "../../provider/errors.js";
-import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {emulatorJsProviderDefinition, type EmulatorImplementation} from "./catalog.js";
 import {installAsyncRangeStartup} from "./async-range-startup.js";
@@ -176,7 +175,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (!toggle) {throw contractError();}
     toggle.call(instance.gameManager, true);
     instance.paused = false;
-    focusRuntimeInput(this.getCanvas(), this.runtimeWindow);
+    this.input.focus(this.instance);
     this.transition("RUNNING");
   }
 
@@ -363,6 +362,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.startup.completePreparations();
       this.startup.stop();
       this.transition("RUNNING");
+      this.input.focus(this.instance, true);
     } catch (error) {
       this.fail(error instanceof Error ? error.message : "PLAYER_RUNTIME_FAILED", error);
       this.contentOwner.force();

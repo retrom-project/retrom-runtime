@@ -495,6 +495,7 @@
     "src/ppi/plugins/spark2.mjs",
     "src/ppi/plugins/spiral.mjs",
     "src/ppi/plugins/spline.mjs",
+    "src/ppi/plugins/square.mjs",
     "src/ppi/plugins/star.mjs",
     "src/ppi/plugins/steam.mjs",
     "src/ppi/plugins/swordspark.mjs",

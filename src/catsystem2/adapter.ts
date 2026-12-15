@@ -133,7 +133,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     target.append(surface);
     context = dependencies.audio(frameWindow);
     const audio = context;
-    const unlock = () => {if (audio.state === "suspended") {void audio.resume().catch(() => {});}};
+    const unlock = () => {if (!paused && !stopped && audio.state === "suspended") {void audio.resume?.().catch(() => {});}};
     canvas.addEventListener("pointerdown", unlock); canvas.addEventListener("keydown", unlock);
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
@@ -178,8 +178,8 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
     }, "image/png"))),
     setInputFilter: async policy => input?.suppress(policy?.suppressInput === true),
-    pause: async () => {paused = true; await frames.stop();},
-    resume: async () => {paused = false; frames.start();},
+    pause: async () => {paused = true; await frames.stop(); if (!stopped && context?.state === "running") {await context.suspend?.().catch(() => {});}},
+    resume: async () => {if (stopped) {return;} paused = false; if (context?.state === "suspended") {void context.resume?.().catch(() => {});} frames.start();},
     setVolume: null,
   };
 }

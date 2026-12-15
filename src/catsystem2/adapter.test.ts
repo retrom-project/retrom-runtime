@@ -28,7 +28,7 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal, par
   const seeded = {revision: null as string | null};
   const nativeFiles = [{...slot}];
   const engine = {inputBindings: input, initialize: vi.fn(async () => {}), dispose: vi.fn(async () => {}),
-    render: vi.fn(async () => {}), step: vi.fn(async () => {}), cancelHostModal: vi.fn(),
+    render: vi.fn(async () => {}), step: vi.fn(async () => {}), cancelHostModal: vi.fn(), pointerButton: vi.fn(),
     beginFrameWait: vi.fn<() => object | null>(() => null), frameWaitTime: vi.fn(() => 321), suspendFramePacing: vi.fn(),
     gameSaveStatus: vi.fn(() => ({...native})),
     exportGameSave: vi.fn(async (_options?: {signal?: AbortSignal}) => native.progress ? {files: nativeFiles, revision: native.revision} : null)};
@@ -46,7 +46,8 @@ function fixture(scopedCore = true, preloaded = false, signal?: AbortSignal, par
       }
     }, GameFiles: class {open = openGame; constructor(...args: unknown[]) {gameConstruct(...args);}}, RangeFile: class {}, prepareBrowserModules} as unknown as CatSystem2Core,
   };
-  const audio = {state: "running", close: vi.fn(async () => {})};
+  const audio = {state: "running" as AudioContextState, suspend: vi.fn(async () => {audio.state = "suspended";}),
+    resume: vi.fn(async () => {audio.state = "running";}), close: vi.fn(async () => {audio.state = "closed";})};
   const session = {preloaded, inputPolicy: () => rangePolicy("ASYNC", 256), open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn()};
   return {...setup, audio, session, mount: (restore: Uint8Array | null = null) => mountCatSystem2({
     indexURL: "/fixture/index", indexDigest: contentDigest, contentDigest, runtimeBaseURL: "/runtime/assets/catsystem2_web/", storageNamespace, ...parameters,

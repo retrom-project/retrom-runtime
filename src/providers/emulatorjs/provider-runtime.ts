@@ -269,7 +269,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   subscribe(listener: (event: RuntimeEventV1) => void) {this.listeners.add(listener); return () => this.listeners.delete(listener);}
 
   private installPreloaderCompatibility(runtimeWindow: EjsWindow) {
-    this.nativeObservation = installEmulatorJsNativeObservation(runtimeWindow, this.implementation.contentAcceptance === "CORE_RESULT_V1");
+    this.nativeObservation = installEmulatorJsNativeObservation(runtimeWindow, this.implementation.contentAcceptance === "CORE_RESULT_V1",
+      error => this.fail(error.code, error));
     this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow,
       this.implementation.runtimeCore);
     this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release,

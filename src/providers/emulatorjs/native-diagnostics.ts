@@ -6,13 +6,16 @@ type Factory = (config: Config) => Promise<NativeModule>;
 type NativeWindow = Window & {EJS_Runtime?: Factory};
 
 /** Capture factory output before EmulatorJS suppresses console logging in ordinary launches. */
-export function installEmulatorJsNativeDiagnostics(realm: Window) {
+export function installEmulatorJsNativeDiagnostics(realm: Window, onMessage?: (line: string) => void) {
   const target = realm as NativeWindow;
   const previous = Object.getOwnPropertyDescriptor(target, "EJS_Runtime");
   const diagnostics = new CoreDiagnostics();
   let module: NativeModule | undefined, active = true;
   const record = (values: unknown[]) => {
-    if (active) {diagnostics.record(values.filter(value => typeof value === "string").join(" "));}
+    if (!active) {return;}
+    const text = values.filter(value => typeof value === "string").join(" ");
+    diagnostics.record(text);
+    if (text) {onMessage?.(text);}
   };
   const wrap = (factory: Factory | undefined): Factory | undefined => factory && async function (this: unknown, config) {
     // Other native hooks add callbacks after calling the factory. Preserve their

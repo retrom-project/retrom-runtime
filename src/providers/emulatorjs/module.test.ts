@@ -506,6 +506,98 @@ describe("EmulatorJS Provider Module V1", () => {
     } finally {frame.remove();}
   });
 
+  it("fails startup immediately with PLAYER_WEBGL_UNAVAILABLE instead of timing out when WebGL initialization fails", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow as Window & typeof globalThis & Record<string, unknown>;
+    const events: unknown[] = [];
+    const player = await createEmulatorJsPlayer(launchEnvelope(), hostFixture({
+      mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}),
+    }), {
+      "assets/4.2.3/data/cores/fceumm-wasm.data": {
+        sha256: "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493", sizeBytes: 1054015,
+      },
+    });
+    player.subscribe(event => events.push(event));
+    try {
+      const mounting = player.mount(document.createElement("div"));
+      await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+      Reflect.set(runtimeWindow, "EJS_Runtime", async (config: {printErr?: (line: string) => void}) => {
+        config.printErr?.("[EMSCRIPTEN/WebGL] Failed to initialize webgl.");
+        return {_retrom_content_load_result: () => 0};
+      });
+      await (runtimeWindow.EJS_Runtime as (config: object) => Promise<unknown>)({});
+      await expect(mounting).rejects.toMatchObject({code: "PLAYER_WEBGL_UNAVAILABLE"});
+      expect(events).toContainEqual(expect.objectContaining({
+        type: "FATAL_ERROR",
+        failure: expect.objectContaining({
+          code: "PLAYER_WEBGL_UNAVAILABLE", category: "CORE", phase: "STARTUP",
+          diagnostics: expect.arrayContaining([expect.objectContaining({source: "CORE", message: "[EMSCRIPTEN/WebGL] Failed to initialize webgl."})]),
+        }),
+      }));
+    } finally {await player.exit(); frame.remove();}
+  });
+
+  it("fails startup immediately when a connected canvas cannot create a WebGL context, and reports runtime webglcontextlost", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow as Window & typeof globalThis & Record<string, unknown>;
+    const original = vi.spyOn(runtimeWindow.HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const assets = {
+      "assets/4.2.3/data/cores/fceumm-wasm.data": {
+        sha256: "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493", sizeBytes: 1054015,
+      },
+    };
+    const blockedEvents: unknown[] = [];
+    const blocked = await createEmulatorJsPlayer(launchEnvelope(), hostFixture({
+      mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}),
+    }), assets);
+    blocked.subscribe(event => blockedEvents.push(event));
+    try {
+      const mounting = blocked.mount(document.createElement("div"));
+      await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+      const canvas = runtimeWindow.document.createElement("canvas");
+      runtimeWindow.document.body.append(canvas);
+      const creationError = new Event("webglcontextcreationerror", {cancelable: true});
+      Object.defineProperty(creationError, "statusMessage", {value: "WebGL blocked by browser GPU cooldown"});
+      canvas.dispatchEvent(creationError);
+      expect(canvas.getContext("webgl2")).toBeNull();
+      await expect(mounting).rejects.toMatchObject({code: "PLAYER_WEBGL_UNAVAILABLE"});
+      expect(blockedEvents).toContainEqual(expect.objectContaining({
+        type: "FATAL_ERROR",
+        failure: expect.objectContaining({
+          code: "PLAYER_WEBGL_UNAVAILABLE", category: "CORE", phase: "STARTUP",
+          diagnostics: expect.arrayContaining([expect.objectContaining({source: "CORE", message: expect.stringContaining("WebGL blocked by browser GPU cooldown")})]),
+        }),
+      }));
+    } finally {await blocked.exit();}
+
+    const fakeContext = {} as unknown as WebGL2RenderingContext;
+    original.mockReturnValue(fakeContext);
+    const runningEvents: unknown[] = [];
+    const active = await createEmulatorJsPlayer(launchEnvelope(), hostFixture({
+      mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}),
+    }), assets);
+    active.subscribe(event => runningEvents.push(event));
+    try {
+      const mounting = active.mount(document.createElement("div"));
+      await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
+      const canvas = runtimeWindow.document.createElement("canvas");
+      runtimeWindow.document.body.append(canvas);
+      expect(canvas.getContext("webgl2")).toBe(fakeContext);
+      runtimeWindow.EJS_emulator = {canvas, gameManager: {}};
+      (runtimeWindow.EJS_ready as () => void)();
+      (runtimeWindow.EJS_onGameStart as () => void)();
+      await mounting;
+      canvas.dispatchEvent(new Event("webglcontextlost", {cancelable: true}));
+      expect(active.getState()).toBe("FAILED");
+      expect(runningEvents).toContainEqual(expect.objectContaining({
+        type: "FATAL_ERROR",
+        failure: expect.objectContaining({code: "PLAYER_WEBGL_CONTEXT_LOST", category: "CORE", phase: "PLAYING"}),
+      }));
+    } finally {await active.exit(); original.mockRestore(); frame.remove();}
+  });
+
 });
 
 function gamepad(index: number, select: boolean, start: boolean) {

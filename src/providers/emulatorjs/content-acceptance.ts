@@ -1,14 +1,17 @@
 import {RuntimeFailureError} from "../../provider/failure.js";
 import {installEmulatorJsNativeDiagnostics} from "./native-diagnostics.js";
+import {installEmulatorJsWebGLHealth} from "./webgl-health.js";
 
-export function installEmulatorJsNativeObservation(realm: Window, observeContent: boolean) {
-  const native = installEmulatorJsNativeDiagnostics(realm);
+export function installEmulatorJsNativeObservation(realm: Window, observeContent: boolean,
+  onFailure?: (error: RuntimeFailureError) => void) {
+  const webgl = onFailure ? installEmulatorJsWebGLHealth(realm, onFailure) : null;
+  const native = installEmulatorJsNativeDiagnostics(realm, webgl ? line => webgl.observeNativeLine(line) : undefined);
   const receipt = observeContent ? installContentAcceptance(realm, native) : null;
   return {
     wait: (signal: AbortSignal) => receipt?.wait(signal),
     monitor: (signal: AbortSignal, onFailure: (error: Error) => void) => receipt?.monitor(signal, onFailure),
     messages: native.messages,
-    cleanup() {receipt?.cleanup(); native.cleanup();},
+    cleanup() {webgl?.cleanup(); receipt?.cleanup(); native.cleanup();},
   };
 }
 

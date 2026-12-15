@@ -97,6 +97,36 @@ describe("EmulatorJS RetroArch configuration", () => {
     expect(Manager.prototype.getRetroArchCfg).toBe(original);
   });
 
+  it("installs and restores the OpenAL suspended-audio guard whenever Module.AL is present", () => {
+    const scheduleSourceAudio = vi.fn();
+    const updateSourceTime = vi.fn(() => 0);
+    const getSourceParam = vi.fn(() => 0);
+    const setSourceState = vi.fn();
+    const al = {
+      currentCtx: null,
+      contexts: {},
+      scheduleSourceAudio,
+      updateSourceTime,
+      getSourceParam,
+      setSourceState,
+    };
+    class Manager {Module = {callMain: vi.fn(), AL: al}; getRetroArchCfg() {return "";}}
+    const cleanup = installEmulatorJsRetroArchConfig(window, "pcsx_rearmed");
+    Reflect.set(window, "EJS_GameManager", Manager);
+    try {
+      const manager = new Manager();
+      manager.getRetroArchCfg();
+      expect(al.scheduleSourceAudio).not.toBe(scheduleSourceAudio);
+      expect(al.updateSourceTime).not.toBe(updateSourceTime);
+      expect(al.getSourceParam).not.toBe(getSourceParam);
+      expect(al.setSourceState).not.toBe(setSourceState);
+    } finally {cleanup(); Reflect.deleteProperty(window, "EJS_GameManager");}
+    expect(al.scheduleSourceAudio).toBe(scheduleSourceAudio);
+    expect(al.updateSourceTime).toBe(updateSourceTime);
+    expect(al.getSourceParam).toBe(getSourceParam);
+    expect(al.setSourceState).toBe(setSourceState);
+  });
+
   it("collects native errors on ordinary launches without turning on EmulatorJS debug or adding duplicate flags", () => {
     const callMain = vi.fn();
     class Manager {Module = {callMain}; getRetroArchCfg() {return "";}}

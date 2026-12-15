@@ -1,6 +1,7 @@
 import {configureSameCdiInput, type SameCdiConfigurationIO} from "./same-cdi-config.js";
+import {installEmulatorJsSuspendedAudioGuard, type EmulatorJsOpenAL} from "./suspended-audio.js";
 
-type NativeModule = {callMain?: (args: string[]) => unknown};
+type NativeModule = {callMain?: (args: string[]) => unknown; AL?: EmulatorJsOpenAL};
 type Manager = SameCdiConfigurationIO & {getRetroArchCfg?: () => string; Module?: NativeModule};
 type Constructor = {prototype?: Manager};
 type ConfigWindow = Window & {EJS_GameManager?: Constructor};
@@ -22,12 +23,16 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
   if (descriptor && !descriptor.configurable) {throw new Error("PLAYER_RUNTIME_CONFIG_UNAVAILABLE");}
   const patched = new Map<Manager, PropertyDescriptor>();
   const nativeEntries = new Map<NativeModule, NonNullable<NativeModule["callMain"]>>();
+  const audioGuardCleanups: Array<() => void> = [];
   const configureNativeEntry = (manager: Manager) => {
     const module = manager.Module;
     if (!module?.callMain) {throw new Error("PLAYER_RUNTIME_CONFIG_UNAVAILABLE");}
     if (nativeEntries.has(module)) {return;}
     const callMain = module.callMain;
     nativeEntries.set(module, callMain);
+    if (module.AL) {
+      audioGuardCleanups.push(installEmulatorJsSuspendedAudioGuard(module.AL, playerWindow));
+    }
     module.callMain = function (args) {
       // The saved-files mount is ready before native startup reads its config.
       if (core === "same_cdi") {configureSameCdiInput(manager);}
@@ -69,6 +74,7 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     set: (value: Constructor | undefined) => {patch(value); current = value;},
   });
   return () => {
+    for (const cleanupGuard of audioGuardCleanups.splice(0).reverse()) {cleanupGuard();}
     for (const [module, callMain] of nativeEntries) {module.callMain = callMain;}
     for (const [prototype, original] of patched) {Object.defineProperty(prototype, "getRetroArchCfg", original);}
     if (descriptor) {Object.defineProperty(target, "EJS_GameManager", descriptor);}

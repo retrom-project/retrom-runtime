@@ -78,6 +78,25 @@ describe("EmulatorJS RetroArch configuration", () => {
     expect(Manager.prototype.getRetroArchCfg).toBe(original);
   });
 
+  it("restores RetroArch's 128ms Emscripten OpenAL latency for Azahar by replacing EmulatorJS's 64ms default", () => {
+    class Manager {
+      Module = {callMain: vi.fn()};
+      getRetroArchCfg() {return "video_vsync = true\naudio_latency = 64\nvideo_smooth = false\n";}
+    }
+    const original = Manager.prototype.getRetroArchCfg;
+    const cleanup = installEmulatorJsRetroArchConfig(window, "azahar");
+    Reflect.set(window, "EJS_GameManager", Manager);
+    try {
+      const cfg = new Manager().getRetroArchCfg();
+      // RetroArch config_file.c is first-entry-wins, so audio_latency = 64 must not remain ahead of 128.
+      expect(cfg).not.toMatch(/^audio_latency\s*=\s*64\b/m);
+      expect(cfg).toMatch(/^audio_latency = 128$/m);
+      expect(cfg).toContain("video_vsync = true");
+      expect(cfg).toContain("video_smooth = false");
+    } finally {cleanup(); Reflect.deleteProperty(window, "EJS_GameManager");}
+    expect(Manager.prototype.getRetroArchCfg).toBe(original);
+  });
+
   it("collects native errors on ordinary launches without turning on EmulatorJS debug or adding duplicate flags", () => {
     const callMain = vi.fn();
     class Manager {Module = {callMain}; getRetroArchCfg() {return "";}}

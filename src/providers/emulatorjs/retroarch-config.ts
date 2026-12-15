@@ -11,6 +11,10 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     ...(core === "fuse" ? ['input_libretro_device_p1 = "513"', 'input_libretro_device_p2 = "0"'] : []),
     ...(core === "81" ? ['input_libretro_device_p1 = "257"', 'input_libretro_device_p2 = "259"'] : []),
     ...(core === "daphne" ? ["history_list_enable = false"] : []),
+    // EmulatorJS GameManager hardcodes audio_latency = 64, overriding RetroArch's
+    // 128ms DEFAULT_OUT_LATENCY for Emscripten OpenAL and causing synchronous
+    // al_get_buffer() sleep stalls on 3DS frames.
+    ...(core === "azahar" ? ["audio_latency = 128"] : []),
     "log_verbosity = true",
   ];
   const target = playerWindow as ConfigWindow;
@@ -47,7 +51,13 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     patched.set(prototype, original);
     prototype.getRetroArchCfg = function () {
       configureNativeEntry(this);
-      return `${getConfig.call(this)}\n${settings.join("\n")}\n`;
+      const baseConfig = getConfig.call(this);
+      // RetroArch config_file.c is first-entry-wins, so strip EmulatorJS's
+      // audio_latency line before appending Azahar's 128ms override.
+      const normalized = core === "azahar"
+        ? baseConfig.replace(/^audio_latency\s*=.*(?:\r?\n|$)/gm, "")
+        : baseConfig;
+      return `${normalized}\n${settings.join("\n")}\n`;
     };
   };
   let current = target.EJS_GameManager;

@@ -2,7 +2,7 @@
 // destination. Keep analog consoles and pointer-oriented layouts unchanged.
 const digitalCores = new Set([
   "fceumm", "nestopia", "fbneo", "fbalpha", "fbalpha2012_cps1", "fbalpha2012_cps2",
-  "mame2003", "mame2003_plus",
+  "mame2003", "mame2003_plus", "same_cdi",
 ]);
 
 type PadReader = {getGamepads?: () => readonly (Gamepad | null)[]};

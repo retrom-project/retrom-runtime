@@ -7,9 +7,10 @@ Nintendo letters, Sony positions and Sega A/B/C are different conventions.
 Every physical button has one native destination. Keyboard bindings stay
 independent. The host does not remap core inputs.
 
-NES (Nestopia/FCEUmm) and digital Arcade (FBNeo, FBAlpha 0.2.97.44,
-FBA2012 CPS1/CPS2, MAME2003/Plus) also accept the standard controller's left
-stick as D-pad directions. The shared EmulatorJS polling adapter merges the
+NES (Nestopia/FCEUmm), digital Arcade (FBNeo, FBAlpha 0.2.97.44,
+FBA2012 CPS1/CPS2, MAME2003/Plus) and SAME CD-i (`same_cdi`) also accept the
+standard controller's left stick as D-pad directions. The shared EmulatorJS
+polling adapter merges the
 stick with the physical D-pad before dispatching button transitions. Either
 source can hold a direction without the other source's release cancelling it.
 When the sources disagree on an axis, the physical D-pad has priority; the
@@ -40,6 +41,7 @@ non-arcade MAME computer targets on raw keyboard passthrough).
 | Same Sega cores with SMS/SG/GG content | 0 / 8 / unavailable / unavailable | Native Button 1/2; selected from the content URL extension |
 | Saturn | 1 / 0 / 9 / 10 | A/B/X/Y; C on R1 (8), Z on L1 (11) |
 | 3DO | 1 / 0 / 8 / unavailable | Native A/B/C |
+| SAME CD-i | 1 / 0 / 8 / unavailable | Native CD-i Button 1 / Button 2 / Button 3 (`1+2` chord) per `cdimono1.cfg`; dead slot 9 left unbound |
 | PX68K | 0 / 8 / 9 / 1 | TRIG1/TRIG2 with the core's default VbtnSwap=0 |
 | MKXP XP/VX/VX Ace | A / B / X / Y | Explicit RetroArch bindings: RGSS Confirm / Cancel / Shift / auxiliary X |
 
@@ -167,15 +169,16 @@ button, with native A=8 (X key) on physical Start.
 
 Touch labels use the same native actions, rather than the generic EJS Xbox
 labels on Nintendo/letter cores. Explicit layouts cover Azahar, all three NDS
-cores, Arduboy, Duck Hunt LCD, Supervision, Gearboy, Lutro, PrBoom, Same CD-i,
+cores, Arduboy, Duck Hunt LCD, Supervision, Gearboy, Lutro, PrBoom, SAME CD-i,
 Intellivision, Fuse, CPC, Vectrex, Thomson and PC88. CPC distinguishes Fire
-1/2/3 and Space; Vectrex uses numbered buttons. Native NDS settings retain
+1/2/3 and Space; Vectrex uses numbered buttons; SAME CD-i exposes `1`, `2`
+and `1+2` on slots 1, 0 and 8 (omitting unmapped slot 9). Native NDS settings retain
 stylus, analog sticks and triggers independently of the touch layout.
 
 Fuse's native A is Fire and B is Up. FreeIntv's A/B are left/right actions.
-Same CD-i's default native A is its first MAME button. These retain their
-entity mappings; only misleading touch labels change. The independent native
-MAME, PPSSPP and Play! adapters retain their existing correct mappings.
+These retain their entity mappings; only misleading touch labels change. The
+independent native MAME, PPSSPP and Play! adapters retain their existing
+correct mappings.
 
 Input regressions exercise press/release, uniqueness, primary actions and
 platform distinctions. Browser verification also executes the fixed EJS

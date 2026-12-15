@@ -21,7 +21,7 @@ function directions(value: Gamepad | null) {
 }
 
 describe("physical left stick as digital directions", () => {
-  it.each(["fceumm", "nestopia", "fbneo", "fbalpha", "fbalpha2012_cps1", "fbalpha2012_cps2", "mame2003", "mame2003_plus"])(
+  it.each(["fceumm", "nestopia", "fbneo", "fbalpha", "fbalpha2012_cps1", "fbalpha2012_cps2", "mame2003", "mame2003_plus", "same_cdi"])(
     "supports all four directions and diagonals in %s", core => {
       const {read} = fixture(core);
       expect(directions(read([pad([-1, -1])])[0])).toEqual([12, 14]);

@@ -42,8 +42,21 @@ describe("remaining EmulatorJS cores", () => {
       expect(runtimeWindow.EJS_defaultControls).toMatchObject({0: {
         4: {value2: "DPAD_UP"}, 5: {value2: "DPAD_DOWN"},
         6: {value2: "DPAD_LEFT"}, 7: {value2: "DPAD_RIGHT"},
-        0: {value2: ["uzem", "cap32", "crocods", "same_cdi"].includes(coreId) ? "BUTTON_2" : "BUTTON_1"}, 8: {value2: ["uzem", "cap32", "crocods", "same_cdi"].includes(coreId) ? "BUTTON_1" : "BUTTON_2"},
+        0: {value2: ["uzem", "cap32", "crocods", "same_cdi"].includes(coreId) ? "BUTTON_2" : "BUTTON_1"},
+        8: {value2: coreId === "same_cdi" ? "BUTTON_3" : ["uzem", "cap32", "crocods"].includes(coreId) ? "BUTTON_1" : "BUTTON_2"},
       }});
+      if (coreId === "same_cdi") {
+        expect(runtimeWindow.EJS_defaultControls).toMatchObject({0: {1: {value: "l", value2: "BUTTON_1"}, 9: {value: "i"}}});
+        expect((runtimeWindow.EJS_defaultControls as EmulatorDefaultControls)[0][9].value2).toBeUndefined();
+        expect(runtimeWindow.EJS_VirtualGamepadSettings).toEqual(expect.arrayContaining([
+          expect.objectContaining({id: "native_1", text: "1", input_value: 1, left: 40, top: 80}),
+          expect.objectContaining({id: "native_0", text: "2", input_value: 0, left: 81, top: 40}),
+          expect.objectContaining({id: "native_8", text: "1+2", input_value: 8, left: 0, top: 40}),
+        ]));
+        expect(runtimeWindow.EJS_VirtualGamepadSettings).not.toEqual(expect.arrayContaining([
+          expect.objectContaining({input_value: 9}),
+        ]));
+      }
       // A physical gamepad input must never trigger two native controls.
       // Keyboard bindings remain independent inputs to those controls.
       for (const controls of Object.values(runtimeWindow.EJS_defaultControls as EmulatorDefaultControls)) {

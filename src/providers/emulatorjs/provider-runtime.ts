@@ -162,7 +162,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (!toggle) {throw contractError();}
     if (this.discRange) {await this.discRange.idle();}
     this.digitalJoysticks?.release(); this.floatingStick?.release();
-    toggle.call(instance.gameManager, false);
+    if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, false);}
     instance.paused = true;
     this.transition("PAUSED");
   }
@@ -174,7 +174,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const instance = this.requireInstance();
     const toggle = instance.gameManager?.toggleMainLoop;
     if (!toggle) {throw contractError();}
-    toggle.call(instance.gameManager, true);
+    if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, true);}
     instance.paused = false;
     this.input.focus(this.instance);
     this.transition("RUNNING");
@@ -270,20 +270,19 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
 
   private installPreloaderCompatibility(runtimeWindow: EjsWindow) {
     this.nativeObservation = installEmulatorJsNativeObservation(runtimeWindow, this.implementation.contentAcceptance === "CORE_RESULT_V1",
-      error => this.fail(error.code, error));
-    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow,
-      this.implementation.runtimeCore);
-    this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release,
-      runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
-
+      error => this.fail(error.code, error), {
+        onOpenChange: () => {if (["RUNNING", "PAUSED"].includes(this.state)) {this.updateCheckpointAvailability(this.currentCheckpointAvailability());}},
+        onBlockedNativeDialog: kind => this.host.reportDiagnostic({code: "EMULATORJS_NATIVE_DIALOG_BLOCKED", message: `Blocked native window.${kind} dialog.`}),
+        onAsyncifyResolved: () => {if (this.state === "PAUSED") {this.instance?.gameManager?.toggleMainLoop?.(false);}},
+      });
+    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow, this.implementation.runtimeCore);
+    this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release, runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
     if (this.restorePayload) {this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release, () => this.discRange?.idle());}
     if (this.restorePayload && this.implementation.runtimeCore === "supermodel") {
       this.supermodelRestore = installSupermodelRestore(runtimeWindow);
       this.cleanupStateRestore = this.supermodelRestore.cleanup;
     }
-    if (this.implementation.runtimeCore === "dosbox_pure") {
-      this.dosboxCompatibility = installDOSBoxPureStateCompatibility(runtimeWindow, () => this.discRange?.quietFor?.(1500) === true);
-    }
+    if (this.implementation.runtimeCore === "dosbox_pure") {this.dosboxCompatibility = installDOSBoxPureStateCompatibility(runtimeWindow, () => this.discRange?.quietFor?.(1500) === true);}
   }
 
   private async performMount(target: HTMLElement) {
@@ -523,6 +522,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const preserveFailure = this.state === "FAILED";
     if (this.state === "MOUNTING") {this.startBarrier?.reject(contractError());}
     this.clearStartBarrier();
+    await this.nativeObservation?.dismissDialogsForExit();
     this.stopNativeObservation();
     this.host.signal.removeEventListener("abort", this.hostAbort);
     this.disposeTouchSticks();
@@ -625,6 +625,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   }
 
   private currentCheckpointAvailability() {
+    if (this.nativeObservation?.isDialogOpen()) {return {available: false, reason: "BUSY" as const};}
     if (this.implementation.runtimeCore === "dosbox_pure") {return dosCheckpointAvailability(this.instance);}
     return emulatorCheckpointAvailability(this.envelope, this.instance, this.implementation.runtimeCore, this.lutroNativeSave);
   }

@@ -10,7 +10,7 @@ html,body,#retrom-emulator,.ejs_parent,.ejs_game,.ejs_canvas_parent{width:100%!i
 .ejs_canvas_parent>.ejs_canvas{min-width:0!important;min-height:0!important}
 canvas{display:block;max-width:none!important;max-height:none!important;margin:auto!important;image-rendering:pixelated!important}
 .ejs_virtualGamepad_open{display:none!important}
-html.retrom-native-panel-open .ejs_virtualGamepad_parent{display:none!important}
+html.retrom-native-panel-open .ejs_virtualGamepad_parent,html.retrom-text-input-open .ejs_virtualGamepad_parent{display:none!important}
 .ejs_virtualGamepad_left,.ejs_virtualGamepad_right{bottom:20px!important}
 /* Upstream line-height equals the border-box height; center within the content box instead. */
 .ejs_virtualGamepad_button{display:flex;align-items:center;justify-content:center}
@@ -38,7 +38,7 @@ export function installEmulatorJsFrameStyle(frameDocument: Document) {
   return () => {
     removeLabels();
     style.remove();
-    frameDocument.documentElement.classList.remove("retrom-native-menu-locked", "retrom-native-settings-open", "retrom-native-panel-open");
+    frameDocument.documentElement.classList.remove("retrom-native-menu-locked", "retrom-native-settings-open", "retrom-native-panel-open", "retrom-text-input-open");
   };
 }
 

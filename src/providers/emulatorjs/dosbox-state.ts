@@ -215,7 +215,12 @@ export function installDOSBoxPureStateCompatibility(playerWindow: Window = windo
     configurable: true,
     enumerable: managerDescriptor?.enumerable ?? true,
     get: () => managerConstructor,
-    set: (constructor: ManagerConstructor | undefined) => {patchManager(constructor); managerConstructor = constructor;},
+    set: (constructor: ManagerConstructor | undefined) => {
+      managerDescriptor?.set?.call(target, constructor);
+      const next = managerDescriptor?.get ? managerDescriptor.get.call(target) : constructor;
+      patchManager(next);
+      managerConstructor = next;
+    },
   });
   if (runtimeFactory) {runtimeFactory = wrapRuntime(runtimeFactory);}
   Object.defineProperty(target, "EJS_Runtime", {

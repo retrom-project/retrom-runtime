@@ -1,4 +1,5 @@
 import {configureSameCdiInput, type SameCdiConfigurationIO} from "./same-cdi-config.js";
+import {installEmulatorJsSaveIsolation} from "./save-isolation.js";
 import {installEmulatorJsSuspendedAudioGuard, type EmulatorJsOpenAL} from "./suspended-audio.js";
 
 type NativeModule = {callMain?: (args: string[]) => unknown; AL?: EmulatorJsOpenAL};
@@ -18,9 +19,13 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     ...(core === "azahar" ? ["audio_latency = 128"] : []),
     "log_verbosity = true",
   ];
+  const cleanupSaveIsolation = installEmulatorJsSaveIsolation(playerWindow);
   const target = playerWindow as ConfigWindow;
   const descriptor = Object.getOwnPropertyDescriptor(target, "EJS_GameManager");
-  if (descriptor && !descriptor.configurable) {throw new Error("PLAYER_RUNTIME_CONFIG_UNAVAILABLE");}
+  if (descriptor && !descriptor.configurable) {
+    cleanupSaveIsolation();
+    throw new Error("PLAYER_RUNTIME_CONFIG_UNAVAILABLE");
+  }
   const patched = new Map<Manager, PropertyDescriptor>();
   const nativeEntries = new Map<NativeModule, NonNullable<NativeModule["callMain"]>>();
   const audioGuardCleanups: Array<() => void> = [];
@@ -71,7 +76,12 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     configurable: true,
     enumerable: descriptor?.enumerable ?? true,
     get: () => current,
-    set: (value: Constructor | undefined) => {patch(value); current = value;},
+    set: (value: Constructor | undefined) => {
+      descriptor?.set?.call(target, value);
+      const next = descriptor?.get ? descriptor.get.call(target) : value;
+      patch(next);
+      current = next;
+    },
   });
   return () => {
     for (const cleanupGuard of audioGuardCleanups.splice(0).reverse()) {cleanupGuard();}
@@ -79,5 +89,6 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     for (const [prototype, original] of patched) {Object.defineProperty(prototype, "getRetroArchCfg", original);}
     if (descriptor) {Object.defineProperty(target, "EJS_GameManager", descriptor);}
     else {Reflect.deleteProperty(target, "EJS_GameManager");}
+    cleanupSaveIsolation();
   };
 }

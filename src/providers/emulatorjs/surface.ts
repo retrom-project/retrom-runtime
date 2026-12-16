@@ -1,4 +1,5 @@
 import {PlayerRuntimeError} from "../../provider/errors.js";
+import {installEmulatorJsCanvasResolutionCap} from "./canvas-resolution-cap.js";
 import {retainEmulatorJsDisplayedFrame} from "./displayed-frame.js";
 import {circularDpadStyle, installCircularDpadFeedback} from "./circular-dpad.js";
 import {floatingStickStyle} from "./floating-stick.js";
@@ -57,6 +58,7 @@ export function createEmulatorJsSurface(runtimeWindow: Window, options: {stickFe
   body.style.overflow = "hidden";
   const restoreFrame = retainEmulatorJsDisplayedFrame(runtimeWindow);
   const removeStyle = installEmulatorJsFrameStyle(runtimeWindow.document);
+  const restoreCanvasCap = installEmulatorJsCanvasResolutionCap(runtimeWindow);
   const removeStickFeedback = options.stickFeedback ? installCircularDpadFeedback(runtimeWindow.document) : () => undefined;
-  return () => {removeStickFeedback(); removeStyle(); restoreFrame();};
+  return () => {removeStickFeedback(); restoreCanvasCap(); removeStyle(); restoreFrame();};
 }

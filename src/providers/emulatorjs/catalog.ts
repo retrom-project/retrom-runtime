@@ -1,5 +1,5 @@
 import {emulatorContentRequirements, emulatorArcadeDAT, emulatorRequirementAssets, emulatorROMSetSelection} from "./content-requirements.js";
-import {arcadeZipFetchPolicy, discRangeFetchPolicy, eagerPolicy, emulatorContentPolicies, emulatorDiscRangeCores} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, discRangeFetchPolicy, eagerPolicy, emulatorContentPolicies, emulatorDiscRangeCores, supermodelZipFetchPolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {providerVersion} from "../../provider/version.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
@@ -286,7 +286,8 @@ function targetInputs(entry: CoreSource, targetId: string) {
 }
 
 function targetFetchPolicy(targetId: string) {
-  if (["fbneo", "supermodel"].includes(targetId)) {return {fetchPolicy: arcadeZipFetchPolicy};}
+  if (targetId === "supermodel") {return {fetchPolicy: supermodelZipFetchPolicy};}
+  if (targetId === "fbneo") {return {fetchPolicy: arcadeZipFetchPolicy};}
   return emulatorDiscRangeCores.has(targetId) ? {fetchPolicy: discRangeFetchPolicy} : {};
 }
 

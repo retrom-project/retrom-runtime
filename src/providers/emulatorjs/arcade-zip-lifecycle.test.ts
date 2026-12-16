@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {arcadeZipFetchPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, supermodelZipFetchPolicy} from "../../provider/content-policies.js";
 import {bootstrapContentSession} from "../../content-io/bootstrap.js";
 import {ProviderContentPreload} from "../../provider/content-preload.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
@@ -8,7 +8,7 @@ import {launchEnvelope} from "../../../tests/emulatorjs-provider-fixtures.js";
 import {emulatorJsProviderDefinition} from "./catalog.js";
 import {createEmulatorJsPlayer} from "./provider-runtime.js";
 
-const openMocks: Array<{url: string; close: ReturnType<typeof vi.fn>; readInto: ReturnType<typeof vi.fn>; releaseNext?: () => void}> = [];
+const openMocks: Array<{url: string; close: ReturnType<typeof vi.fn>; readInto: ReturnType<typeof vi.fn>; releaseNext?: () => void; abortNext?: (error: Error) => void}> = [];
 let holdReads = false;
 
 afterEach(() => {
@@ -248,6 +248,137 @@ describe("EmulatorJS arcade ZIP Range lifecycle", () => {
     await player.exit();
   });
 
+  it("survives >30s chained re-entrant synchronous Asyncify reads via diagnostic byte progress and still times out on true stall", async () => {
+    vi.useFakeTimers();
+    const setupChainedSupermodel = async () => {
+      const {envelope, assets} = arcadeEnvelope("supermodel");
+      const frame = document.createElement("iframe");
+      document.body.append(frame);
+      const runtimeWindow = frame.contentWindow as Window & Record<string, unknown>;
+      runtimeWindow.fetch = vi.fn(async () => new Response("{}"));
+      const host: RuntimeHostV1 = {
+        signal: new AbortController().signal, reportDiagnostic: vi.fn(),
+        mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin}),
+        loadRestore: async () => null,
+      };
+      const player = await createEmulatorJsPlayer(envelope, host, assets);
+      const mounting = player.mount(document.createElement("div"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: supermodelZipFetchPolicy}));
+
+      type Node = {usedBytes: number; stream_ops: {read?: (stream: unknown, buffer: Uint8Array, offset: number, length: number, position: number) => number}};
+      const nodes = new Map<string, Node>();
+      const normalize = (path: string) => path.startsWith("/") ? path : `/${path}`;
+      const fs = {
+        analyzePath: (path: string) => ({exists: nodes.has(normalize(path))}),
+        writeFile: (path: string, bytes: Uint8Array) => {nodes.set(normalize(path), {usedBytes: bytes.length, stream_ops: {}});},
+        lookupPath: (path: string) => ({node: nodes.get(normalize(path))!}),
+      };
+      let nextReentry: (() => void) | null = null;
+      const State = {Normal: 0, Unwinding: 1, Rewinding: 2};
+      const asyncify = {
+        state: State.Normal, State,
+        handleSleep(start: (wake: (value: number) => void) => void) {
+          start(() => {
+            this.state = State.Normal;
+            // Real Emscripten Asyncify synchronously rewinds Wasm and enters the next
+            // stream_ops.read() BEFORE asyncify-content-read.ts finally { range.end(); }.
+            const reentry = nextReentry;
+            nextReentry = null;
+            reentry?.();
+          });
+          this.state = State.Unwinding;
+          return 0;
+        },
+      };
+      const module = {
+        FS: fs, HEAPU8: Uint8Array.of(0, 1, 2, 3), cwrap: () => () => "2|1|1",
+        retromContentIOAsyncify: () => asyncify,
+      };
+      const callbacks = new Map<string, () => void>();
+      const manager = {Module: module, getState: () => Uint8Array.of(1, 2)};
+      runtimeWindow.EJS_emulator = {
+        Module: module,
+        on: (event: string, callback: () => void) => {callbacks.set(event, callback);},
+        downloadType: {rom: {dontExtractIfCore: [] as string[]}},
+        gameManager: manager,
+      };
+      const start = runtimeWindow.document.createElement("button");
+      start.className = "ejs_start_button";
+      runtimeWindow.document.body.append(start);
+      (runtimeWindow.EJS_ready as () => void)();
+      callbacks.get("saveDatabaseLoaded")!();
+      fs.writeFile("srally2.zip", new Uint8Array([0]));
+      const onDiagnostic = vi.mocked(bootstrapContentSession).mock.calls.at(-1)?.[0].onDiagnostic;
+      const emitProgress = (networkBytes: number, persistentHitBytes = 0) => onDiagnostic?.({
+        sessionId: "s", operation: "READ", codeNumber: 0, counts: {networkBytes, persistentHitBytes} as never,
+      });
+      const gameMock = openMocks.filter(entry => entry.url.endsWith("/srally2.zip")).at(-1)!;
+      const startRead = (round: number) => {
+        nodes.get("/srally2.zip")!.stream_ops.read!({position: round * 4}, new Uint8Array(4), 0, 4, round * 4);
+      };
+      return {
+        player, mounting, runtimeWindow, gameMock, emitProgress, startRead,
+        setNextReentry(fn: (() => void) | null) {nextReentry = fn;},
+      };
+    };
+
+    // Part 1: >30s active transfer survives BOTH streaming diagnostic progress on one slow read
+    // AND chained re-entrant synchronous wake() where suspended oscillates 1 -> 2 -> 1 -> 2.
+    holdReads = true;
+    const active = await setupChainedSupermodel();
+    active.startRead(0);
+    // Keep read #0 in flight for 45s (>30s) while diagnostic network/persistent bytes stream every 15s.
+    for (let step = 1; step <= 3; step++) {
+      await vi.advanceTimersByTimeAsync(15_000);
+      active.emitProgress(step * 524_288, step * 262_144);
+      expect(active.player.getState()).toBe("MOUNTING");
+    }
+    // Synchronously chain reads #1 and #2 inside wake() so suspended stays >= 1 across 40 more seconds.
+    active.setNextReentry(() => active.startRead(1));
+    active.gameMock.releaseNext!();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(active.player.getState()).toBe("MOUNTING");
+    active.setNextReentry(() => active.startRead(2));
+    active.gameMock.releaseNext!();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(active.player.getState()).toBe("MOUNTING");
+    active.gameMock.releaseNext!();
+    await vi.advanceTimersByTimeAsync(0);
+    (active.runtimeWindow.EJS_onGameStart as () => void)();
+    await active.mounting;
+    expect(active.player.getState()).toBe("RUNNING");
+    expect(vi.getTimerCount()).toBe(0);
+    await active.player.exit();
+
+    // Part 2: Genuine 30s stall after active chained reads still fires PLAYER_RESOURCE_IDLE_TIMEOUT.
+    holdReads = true;
+    const stalled = await setupChainedSupermodel();
+    const failed = stalled.mounting.then(() => null, (error: unknown) => error);
+    stalled.startRead(0);
+    await vi.advanceTimersByTimeAsync(20_000);
+    stalled.emitProgress(2_097_152);
+    stalled.setNextReentry(() => stalled.startRead(1));
+    stalled.gameMock.releaseNext!();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(stalled.player.getState()).toBe("MOUNTING");
+    stalled.emitProgress(4_194_304);
+    stalled.setNextReentry(() => stalled.startRead(2));
+    stalled.gameMock.releaseNext!();
+    await vi.advanceTimersByTimeAsync(0);
+    // Now stall on read #2: even repeated diagnostics with unchanged totals must NOT reset the 30s deadline.
+    stalled.emitProgress(4_194_304);
+    await vi.advanceTimersByTimeAsync(15_000);
+    stalled.emitProgress(4_194_304);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(stalled.player.getState()).toBe("MOUNTING");
+    await vi.advanceTimersByTimeAsync(1);
+    const error = await failed;
+    expect(error).toMatchObject({code: "PLAYER_RESOURCE_IDLE_TIMEOUT"});
+    expect(stalled.player.getState()).toBe("FAILED");
+    await stalled.player.exit();
+  });
+
   it("preloads all fbneo game, parent and BIOS Range sources before starting in PRELOAD mode", async () => {
     const {envelope, assets} = arcadeEnvelope("fbneo");
     const prepare = vi.spyOn(ProviderContentPreload.prototype, "prepare").mockResolvedValue();
@@ -331,14 +462,24 @@ vi.mock("../../content-io/bootstrap.js", () => ({bootstrapContentSession: vi.fn(
   open: vi.fn(async (source: {url: string; sizeBytes: number}) => {
     const fillByte = source.url.endsWith("/wofj.zip") || source.url.endsWith("/srally2.zip") ? 1
       : source.url.endsWith("/wof.zip") ? 2 : 3;
-    const close = vi.fn(async () => {});
-    const record: {url: string; close: typeof close; readInto: ReturnType<typeof vi.fn>; releaseNext?: () => void} = {
-      url: source.url, close, readInto: vi.fn(),
+    const record: {url: string; close: ReturnType<typeof vi.fn>; readInto: ReturnType<typeof vi.fn>; releaseNext?: () => void; abortNext?: (error: Error) => void} = {
+      url: source.url,
+      close: vi.fn(async () => {
+        const abort = record.abortNext;
+        record.releaseNext = undefined;
+        record.abortNext = undefined;
+        abort?.(new Error("ABORTED"));
+      }),
+      readInto: vi.fn(),
     };
     record.readInto = vi.fn(async (_offset: number, bytes: Uint8Array) => {
       if (holdReads) {
-        await new Promise<void>(resolve => {record.releaseNext = resolve;});
+        await new Promise<void>((resolve, reject) => {
+          record.releaseNext = resolve;
+          record.abortNext = reject;
+        });
         record.releaseNext = undefined;
+        record.abortNext = undefined;
       }
       bytes.fill(fillByte);
       return bytes.byteLength;
@@ -346,7 +487,7 @@ vi.mock("../../content-io/bootstrap.js", () => ({bootstrapContentSession: vi.fn(
     openMocks.push(record);
     return {
       abi: "content-io-v1", id: `reader-${openMocks.length}`, sizeBytes: source.sizeBytes,
-      tryReadInto: vi.fn(() => null), readInto: record.readInto, close,
+      tryReadInto: vi.fn(() => null), readInto: record.readInto, close: record.close,
     };
   }),
   materialize: vi.fn(() => {throw new Error("EAGER_MATERIALIZE_UNEXPECTED");}),

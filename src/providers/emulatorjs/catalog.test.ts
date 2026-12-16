@@ -1,8 +1,9 @@
 import {describe, expect, it} from "vitest";
 
 import {BLOCK_BYTES} from "../../content-io/source.js";
+import {MAX_FETCH_BYTES} from "../../content-io/fetch-policy.js";
 import {contentLimits} from "../../content-io/limits.js";
-import {arcadeZipFetchPolicy, discRangeFetchPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, discRangeFetchPolicy, supermodelZipFetchPolicy} from "../../provider/content-policies.js";
 import {asyncRangeCore, emulatorJsDisableCue, workerReadBridgeCore} from "./disc-mount.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
 import {validateProviderManifest} from "../../provider/contract.js";
@@ -135,7 +136,8 @@ describe("EmulatorJS Provider declarations", () => {
     expect(target.inputs.find(input => input.role === "game")?.kind).toBe("SEEKABLE_BLOB");
     for (const role of ["game", "game-files"] as const) {
       expect(target.contentIO[role]).toEqual({
-        mode: "RANGE", bridge: "ASYNC", result: "READER", maxFileBytes: contentLimits.signedDisc,
+        mode: "RANGE", bridge: "ASYNC", result: "READER",
+        maxFileBytes: id === "azahar" && role === "game" ? contentLimits.largeRom : contentLimits.signedDisc,
         workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT",
       });
     }
@@ -158,7 +160,7 @@ describe("EmulatorJS Provider declarations", () => {
     expect(target?.implementation.contentAcceptance).toBe("CORE_RESULT_V1");
   });
 
-  it.each(["fbneo", "supermodel"])("declares %s with seekable Range ZIP inputs and shared adaptive arcade fetchPolicy", (id) => {
+  it.each(["fbneo", "supermodel"])("declares %s with seekable Range ZIP inputs and expected arcade fetchPolicy", (id) => {
     const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === id)!;
     const manifest = projectProviderManifest(emulatorJsProviderDefinition).targets.find(entry => entry.id === id)!;
     expect(target.inputs.find(input => input.role === "game")?.kind).toBe("SEEKABLE_BLOB");
@@ -168,8 +170,13 @@ describe("EmulatorJS Provider declarations", () => {
         workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT",
       });
     }
-    expect(target.fetchPolicy).toEqual(arcadeZipFetchPolicy);
-    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+    if (id === "supermodel") {
+      expect(target.fetchPolicy).toEqual(supermodelZipFetchPolicy);
+      expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: MAX_FETCH_BYTES});
+    } else {
+      expect(target.fetchPolicy).toEqual(arcadeZipFetchPolicy);
+      expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
+    }
     expect(manifest.capabilities.contentLoading).toBe("ON_DEMAND_AND_PRELOAD");
     expect(JSON.stringify(manifest)).not.toContain("fetchPolicy");
   });

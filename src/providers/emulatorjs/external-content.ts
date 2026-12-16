@@ -36,7 +36,7 @@ async function openExternalRange(session: AdapterContentSession, entry: External
   signal: AbortSignal, fail: (error: Error) => void): Promise<NeoCDRange> {
   const policy = session.inputPolicy(entry.role);
   const reader = await session.open(fileContentSource(entry.file, policy, entry.purpose), policy, signal);
-  try {return new NeoCDRange(entry.file, reader, fail, normalized.slice(1));}
+  try {return new NeoCDRange(entry.file, reader, fail, normalized.slice(1), policy.maxFileBytes);}
   catch (error) {await reader.close(); throw error;}
 }
 

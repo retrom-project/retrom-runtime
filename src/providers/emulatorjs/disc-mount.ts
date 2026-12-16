@@ -43,7 +43,7 @@ export async function mountSeekableContentRange(runtimeWindow: EjsWindow, disc: 
   const policy = session.inputPolicy("game");
   const reader = await session.open(fileContentSource(disc, policy), policy, signal);
   let range: NeoCDRange;
-  try {range = new NeoCDRange(disc, reader, fail, contentFileName(disc.url));}
+  try {range = new NeoCDRange(disc, reader, fail, contentFileName(disc.url), policy.maxFileBytes);}
   catch (error) {await reader.close(); throw error;}
   // Disc cores may inspect both ends before Asyncify startup; arcade ZIP cores probe on demand.
   if (prewarmEnds) {

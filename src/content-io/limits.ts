@@ -1,6 +1,8 @@
 /** Existing adapter limits, extracted without changing accepted input sizes. */
 export const contentLimits = Object.freeze({
   signedDisc: 2 ** 31 - 1,
+  /** Standard 3DS cartridge / NCSD / NCCH size ceiling (4 GiB, safe under 64-bit VFS/Content I/O offsets). */
+  largeRom: 4 * 1024 * 1024 * 1024,
   np2kaiDisk: 512 * 1024 * 1024,
   firmwareFile: 64 * 1024 * 1024,
   gbeRom: 0x200000,

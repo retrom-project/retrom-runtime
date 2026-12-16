@@ -22,9 +22,9 @@ export class NeoCDRange {
   private pendingAsyncReads = 0;
   private lastAsyncActivityAt = performance.now();
   constructor(disc: Disc, private readonly reader: ContentReaderV1, private readonly onError: (error: Error) => void,
-    filename = `${disc.sha256}.chd`) {
+    filename = `${disc.sha256}.chd`, maxFileBytes = contentLimits.signedDisc) {
     if (!/^[a-f0-9]{64}$/u.test(disc.sha256) || !Number.isSafeInteger(disc.sizeBytes) ||
-      disc.sizeBytes < 1 || disc.sizeBytes > contentLimits.signedDisc || reader.sizeBytes !== disc.sizeBytes || reader.abi !== "content-io-v1") {
+      disc.sizeBytes < 1 || disc.sizeBytes > maxFileBytes || reader.sizeBytes !== disc.sizeBytes || reader.abi !== "content-io-v1") {
       throw new ContentIOError("SOURCE_INVALID");
     }
     this.filename = filename;

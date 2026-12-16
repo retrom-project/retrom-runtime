@@ -1235,18 +1235,18 @@
     },
     {
       "id": "native-catsystem2_web",
-      "version": "v0.10.0",
+      "version": "v0.11.0",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/catsystem2-web",
-          "tag": "v0.10.0",
-          "commit": "56eab71ab215d9d95d8764fb393a71f17f090737",
+          "tag": "v0.11.0",
+          "commit": "e7e02a95a630cb47a3ff76e79060b3304b88a004",
           "asset": "catsystem2-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1097,
-        "sha256": "fe15562e4f09f548583781f6cc0bcaea2ae6038eb38043b4bf9b058e15737462"
+        "sha256": "55540f141aa85e0a6ebd9df9a5e5ed9d97f99f1a82a99987c012154a692a3ada"
       }
     },
     {

@@ -1,8 +1,8 @@
 export const emulatorJsPlatformCoreForks = [
   {
     "repository": "https://github.com/retrom-project/libretro-uae",
-    "tag": "retrom-core-g2245d3443cc1-r3",
-    "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+    "tag": "retrom-core-g2245d3443cc1-r4",
+    "commit": "7b0c1e6cbcac1733ca675d44474ee52d2f5bcbb0",
     "adapterAbi": "emulatorjs-state-v1",
     "runtimeCore": "puae",
     "assets": [
@@ -10,25 +10,25 @@ export const emulatorJsPlatformCoreForks = [
         "filename": "COPYING",
         "sha256": "865e1b7f9aaf5dbdb65ea4af487475d7e252331805375abbdaa8ab4cc25f39ac",
         "sizeBytes": 53228,
-        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r3/COPYING"
+        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r4/COPYING"
       },
       {
         "filename": "puae-thread-wasm.data",
-        "sha256": "d06a26d1954db82c9ba9b8e16de9aed4190ef051db2d401982b728167929e006",
-        "sizeBytes": 4177580,
-        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r3/puae-thread-wasm.data"
+        "sha256": "ed1af40b8fbf9551fb5363231100bdeefbdb38bcf27ad851384996ecf7aa8f24",
+        "sizeBytes": 4181827,
+        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r4/puae-thread-wasm.data"
       },
       {
         "filename": "rpg-runtime-release.json",
-        "sha256": "19ae54ea4a0ec3ec44e1e29984b8abf41f1d8e876d8ae96642c81f17bf5383f9",
+        "sha256": "e150a3fa66c27e6075f7edf4a9925936e282d7906393f20d16fc2c1aa3f0ade0",
         "sizeBytes": 798,
-        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r3/rpg-runtime-release.json"
+        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r4/rpg-runtime-release.json"
       },
       {
         "filename": "source.tar.gz",
-        "sha256": "6ab56b1eab7988891651df34d70ac750d6470be46dc35eca899bbd6ed5985b10",
-        "sizeBytes": 17620740,
-        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r3/source.tar.gz"
+        "sha256": "b311da831013b305fe6c2dc88886e9a390fc5bebe69c40d4bc0c4f5b696cd9d9",
+        "sizeBytes": 17627071,
+        "url": "https://github.com/retrom-project/libretro-uae/releases/download/retrom-core-g2245d3443cc1-r4/source.tar.gz"
       }
     ]
   },

@@ -32,7 +32,7 @@ export const discRangeFetchPolicy: FetchPolicy = arcadeZipFetchPolicy;
 
 export const emulatorDiscRangeCores: ReadonlySet<string> = new Set([
   "same_cdi", "pcsx_rearmed", "mednafen_psx_hw", "yabause", "opera",
-  "mednafen_pce", "mednafen_pcfx", "azahar", "desmume", "desmume2015",
+  "mednafen_pce", "mednafen_pcfx", "azahar", "desmume", "desmume2015", "puae",
 ]);
 
 export const contentBoundaries = Object.freeze({

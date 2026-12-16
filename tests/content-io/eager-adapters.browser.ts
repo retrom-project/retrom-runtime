@@ -53,7 +53,7 @@ for (const name of ["tic80", "fake08", "gbe", "px68k", "ruffle", "webmsx", "wasm
   });
 }
 
-test("[IO-22] BROWSER/PUAE eager Content I/O reuses one full download across independent sessions", async ({page}) => {
+test("[IO-22] BROWSER/EAGER_FILE eager Content I/O reuses one full download across independent sessions", async ({page}) => {
   const bytes = new Uint8Array(1024 * 1024 + 13);
   bytes.set(new TextEncoder().encode("MComprHD"));
   bytes.fill(47, 8);
@@ -75,7 +75,7 @@ test("[IO-22] BROWSER/PUAE eager Content I/O reuses one full download across ind
         try {
           const file = await mountEagerContentFile(window,
             {url: `${location.origin}/files/game.chd`, sha256, sizeBytes}, new AbortController().signal,
-            () => {}, targetContentFixture(session, "puae"), ready => progress.push(ready));
+            () => {}, targetContentFixture(session, "snes9x"), ready => progress.push(ready));
           results.push({filename: file.filename, first: [...file.read(0, 8)], last: [...file.read(sizeBytes - 1, 1)],
             progress, backend: session.stats.backend});
           await file.dispose();

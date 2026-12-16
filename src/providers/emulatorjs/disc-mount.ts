@@ -127,6 +127,10 @@ export function mountRangeFS(core: string, seekable: boolean, eager: boolean, da
   return (seekable || eager || daphne || core === "dosbox_pure") && !["neocd", "flycast"].includes(core);
 }
 
+export function workerReadBridgeCore(core: string) {
+  return ["daphne", "dosbox_pure", "azahar", "puae"].includes(core);
+}
+
 export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: LaunchEnvelopeV1, core: string,
   signal: AbortSignal, session: AdapterContentSession | null, fail: (error: Error) => void,
   eager = false, report: (readyBytes: number, totalBytes: number) => void = () => {}) {

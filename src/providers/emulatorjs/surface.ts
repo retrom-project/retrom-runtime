@@ -1,4 +1,5 @@
 import {PlayerRuntimeError} from "../../provider/errors.js";
+import {emulatorJsCanvasResolutionCap, installEmulatorJsCanvasResolutionCap, type CanvasResolutionCap} from "./canvas-resolution-cap.js";
 import {retainEmulatorJsDisplayedFrame} from "./displayed-frame.js";
 import {circularDpadStyle, installCircularDpadFeedback} from "./circular-dpad.js";
 import {floatingStickStyle} from "./floating-stick.js";
@@ -43,7 +44,11 @@ export function installEmulatorJsFrameStyle(frameDocument: Document) {
 }
 
 /** A floating stick draws its own knob, so the fixed-centre touch feedback is only installed for fixed sticks. */
-export function createEmulatorJsSurface(runtimeWindow: Window, options: {stickFeedback: boolean} = {stickFeedback: true}) {
+export function createEmulatorJsSurface(
+  runtimeWindow: Window,
+  options: {stickFeedback?: boolean; core?: string; canvasResolutionCap?: CanvasResolutionCap} = {},
+) {
+  const {stickFeedback = true, core, canvasResolutionCap} = options;
   const body = runtimeWindow.document.body;
   if (!body) {throw new PlayerRuntimeError("PLAYER_RUNTIME_CONTRACT_INVALID");}
   const mountPoint = runtimeWindow.document.createElement("div");
@@ -57,6 +62,10 @@ export function createEmulatorJsSurface(runtimeWindow: Window, options: {stickFe
   body.style.overflow = "hidden";
   const restoreFrame = retainEmulatorJsDisplayedFrame(runtimeWindow);
   const removeStyle = installEmulatorJsFrameStyle(runtimeWindow.document);
-  const removeStickFeedback = options.stickFeedback ? installCircularDpadFeedback(runtimeWindow.document) : () => undefined;
-  return () => {removeStickFeedback(); removeStyle(); restoreFrame();};
+  const restoreCanvasCap = installEmulatorJsCanvasResolutionCap(
+    runtimeWindow,
+    canvasResolutionCap ?? emulatorJsCanvasResolutionCap(core),
+  );
+  const removeStickFeedback = stickFeedback ? installCircularDpadFeedback(runtimeWindow.document) : () => undefined;
+  return () => {removeStickFeedback(); restoreCanvasCap(); removeStyle(); restoreFrame();};
 }

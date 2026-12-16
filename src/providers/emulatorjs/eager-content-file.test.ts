@@ -20,7 +20,7 @@ describe("eager EmulatorJS content file", () => {
     const report = vi.fn();
     const file = await mountEagerContentFile(runtimeWindow,
       {url: `/games/opaque-id/Deluxe%20Game%20(AGA).${extension}`, sha256, sizeBytes: bytes.length}, new AbortController().signal,
-      () => {}, targetContentFixture(session, "puae"), report);
+      () => {}, targetContentFixture(session, "snes9x"), report);
     expect(open).toHaveBeenCalledWith(expect.objectContaining({transport: "WHOLE_ALLOWED", purpose: "GAME"}),
       expect.objectContaining({mode: "EAGER", result: "BYTES"}), expect.any(AbortSignal));
     expect(materialize).toHaveBeenCalledWith("reader", {kind: "BYTES", maxBytes: 2 ** 31 - 1},

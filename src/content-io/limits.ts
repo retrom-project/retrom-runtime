@@ -4,7 +4,8 @@ export const contentLimits = Object.freeze({
   np2kaiDisk: 512 * 1024 * 1024,
   firmwareFile: 64 * 1024 * 1024,
   gbeRom: 0x200000,
-  openborPak: 512 * 1024 * 1024,
+  /** Largest PAK32 size safe for OpenBOR's 32-bit int filecache_init sector math (2 GiB - 32 KiB). */
+  openborPak: 2 ** 31 - 32 * 1024,
   webmsxMedia: 16 * 1024 * 1024,
   ruffleSwf: 64 * 1024 * 1024,
   fantasyFile: 8 * 1024 * 1024,

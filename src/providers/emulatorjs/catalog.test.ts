@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 import {BLOCK_BYTES} from "../../content-io/source.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {arcadeZipFetchPolicy, discRangeFetchPolicy} from "../../provider/content-policies.js";
-import {asyncRangeCore, emulatorJsDisableCue} from "./disc-mount.js";
+import {asyncRangeCore, emulatorJsDisableCue, workerReadBridgeCore} from "./disc-mount.js";
 import {projectProviderManifest} from "../../provider/manifest.js";
 import {validateProviderManifest} from "../../provider/contract.js";
 import {emulatorJsProviderDefinition} from "./catalog.js";
@@ -128,7 +128,7 @@ describe("EmulatorJS Provider declarations", () => {
 
   it.each([
     "same-cdi", "pcsx-rearmed", "mednafen-psx-hw", "yabause", "opera",
-    "mednafen-pce", "mednafen-pcfx", "azahar", "desmume", "desmume2015",
+    "mednafen-pce", "mednafen-pcfx", "azahar", "desmume", "desmume2015", "puae",
   ])("declares %s with seekable on-demand Range game + game-files inputs and adaptive fetchPolicy", (id) => {
     const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === id)!;
     const manifest = projectProviderManifest(emulatorJsProviderDefinition).targets.find(entry => entry.id === id)!;
@@ -142,6 +142,7 @@ describe("EmulatorJS Provider declarations", () => {
     expect(target.fetchPolicy).toEqual(discRangeFetchPolicy);
     expect(manifest.capabilities.contentLoading).toBe("ON_DEMAND_AND_PRELOAD");
     expect(asyncRangeCore(target.implementation.runtimeCore)).toBe(true);
+    expect(workerReadBridgeCore(target.implementation.runtimeCore)).toBe(target.requiresThreads);
   });
 
   it("pins cdimagecache disabled on mednafen_pce and mednafen_pcfx and disables synthetic cue on mednafen_psx_hw", () => {

@@ -31,7 +31,7 @@ import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {emulatorJsProviderDefinition, type EmulatorImplementation} from "./catalog.js";
 import {installAsyncRangeStartup} from "./async-range-startup.js";
 import {registerSeekableContentFS, type VirtualContentFile, type VirtualContentFiles} from "./virtual-content-fs.js";
-import {asyncRangeCore, configureContentDisc, emulatorJsDisableCue, gameResourceURL, hasSeekableGame, mountRangeFS} from "./disc-mount.js";
+import {asyncRangeCore, configureContentDisc, emulatorJsDisableCue, gameResourceURL, hasSeekableGame, mountRangeFS, workerReadBridgeCore} from "./disc-mount.js";
 import {configureDOSContentDisc, dosCheckpointAvailability, observeDOSCheckpointAvailability} from "./dosbox-range.js";
 import {installDOSMenuInput} from "./dosbox-menu-input.js";
 import {requireContentSession} from "../../provider/content-inputs.js";
@@ -123,7 +123,6 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private checkpointAvailability: RuntimeCheckpointAvailabilityV1 = {available: false, reason: "NOT_READY"};
   private readonly implementation: EmulatorImplementation;
   private readonly capabilities: LaunchEnvelopeV1["runtime"]["capabilities"];
-  private readonly eagerDiskMount: boolean;
   private cleanupBIOS?: () => void;
   private coreAssets: EmulatorCoreAssets | null = null;
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
@@ -144,7 +143,6 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.implementation = target.implementation;
     const declared = envelope.runtime.capabilities;
     this.capabilities = declared;
-    this.eagerDiskMount = this.implementation.runtimeCore === "puae";
   }
 
   mount(target: HTMLElement) {
@@ -374,7 +372,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     return this.implementation.runtimeCore === "dosbox_pure"
       ? configureDOSContentDisc(runtimeWindow, this.envelope, requireContentSession(this.contentSession), this.host.signal, fail)
       : configureContentDisc(runtimeWindow, this.envelope, this.implementation.runtimeCore, this.host.signal,
-        this.contentSession, fail, this.eagerDiskMount, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
+        this.contentSession, fail, false, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
   }
 
   private configure(runtimeWindow: EjsWindow) {
@@ -393,7 +391,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     runtimeWindow.EJS_gameID = 0;
     runtimeWindow.EJS_pathtodata = releaseBase;
     runtimeWindow.EJS_startOnLoaded = !deferredStart;
-    runtimeWindow.EJS_dontExtractRom = deferredStart || this.implementation.runtimeCore === "flycast" || seekable || this.eagerDiskMount || !!this.daphneProject;
+    runtimeWindow.EJS_dontExtractRom = deferredStart || this.implementation.runtimeCore === "flycast" || seekable || !!this.daphneProject;
     runtimeWindow.EJS_disableBatchBootup = deferredDOSStart;
     runtimeWindow.EJS_disableCue = emulatorJsDisableCue(this.implementation.runtimeCore) ? true : undefined;
     runtimeWindow.EJS_language = "zh-CN";
@@ -426,10 +424,10 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         runtimeWindow.XMLHttpRequest, this.envelope.resources);
       this.cleanupGamepadIndex = initializeEmulatorJsGamepads(instance, this.implementation.runtimeCore);
       if (asyncRangeCore(this.implementation.runtimeCore) && this.discRange) {installAsyncRangeStartup(instance, this.discRange);}
-      if (mountRangeFS(this.implementation.runtimeCore, seekable, this.eagerDiskMount, !!this.daphneProject) && this.discRange) {
+      if (mountRangeFS(this.implementation.runtimeCore, seekable, false, !!this.daphneProject) && this.discRange) {
         try {this.cleanupSeekableFS = registerSeekableContentFS(instance, this.discRange,
           error => this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error),
-          ["daphne", "dosbox_pure", "azahar"].includes(this.implementation.runtimeCore));}
+          workerReadBridgeCore(this.implementation.runtimeCore));}
         catch (error) {this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error); return;}
       }
       this.cleanupDaphneProject = maybeInstallDaphneProject(instance, this.daphneProject,

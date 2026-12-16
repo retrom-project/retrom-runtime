@@ -9,6 +9,7 @@ import {KirikiriWriteOverlay, type KirikiriSaveImage} from "./write-overlay.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-adapter.js";
 import type {KirikiriParameters} from "./parameters.js";
 import {resolveKirikiriEngineMode} from "./engine-mode.js";
+import {resolveKirikiriEmbeddedArguments} from "./embedded-options.js";
 import {installGamepadCursor, type GamepadCursor} from "../provider/gamepad-cursor.js";
 import {captureGamepadSource} from "../provider/gamepad-filter.js";
 import {RuntimeFailureError} from "../provider/failure.js";
@@ -227,6 +228,7 @@ export async function mountKirikiri2(
     const project = await registerKirikiriProject(vlfs, config.projectIndexUrl, document.baseURI, content, config.contentDigest,
       config.overlayRoot, config.overlayArchives, scope.signal);
     const engineMode = await resolveKirikiriEngineMode(config.engineMode, project.files, scope.signal);
+    const embeddedArguments = await resolveKirikiriEmbeddedArguments(config.engineArguments, project.files, scope.signal);
     const restore = restorePayload ? await decodeKirikiriCheckpoint(restorePayload) : null;
     for (const entry of restore?.entries ?? []) {
       const path = `/${entry.path}`;
@@ -239,7 +241,7 @@ export async function mountKirikiri2(
       reportFailure(new RuntimeFailureError("KIRIKIRI_RUNTIME_TRAP", "CORE", [error.message], {cause: error})));
     const runtimeUrl = assets.scriptUrl;
     const options: Partial<KirikiriModule> = {
-      arguments: config.engineArguments.slice(),
+      arguments: [...config.engineArguments, ...embeddedArguments],
       retromLocalSteamService: config.steamService === "LOCAL",
       onConfirmDialogChanged: dialogInput.onConfirmDialogChanged,
       retromDialogGamepads: dialogInput.retromDialogGamepads,
@@ -313,6 +315,7 @@ export async function mountKirikiri2(
           throw error;
         }
         console.debug(`[kirikiri2] Engine mode: ${nativeMode === 1 ? "KIRIKIRI_Z" : "KIRIKIRI2"} (${config.engineMode === "AUTO" ? "automatic" : "explicit"})`);
+        if (embeddedArguments.length) {console.debug(`[kirikiri2] Embedded arguments: ${embeddedArguments.join(" ")}`);}
       },
       onScriptException: detail => {
         const error = new RuntimeFailureError("KIRIKIRI_SCRIPT_EXCEPTION", "CORE", [

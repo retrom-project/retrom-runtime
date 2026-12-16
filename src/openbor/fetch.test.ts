@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest";
-import {openPakRange} from "./fetch.js";
+import {maximumPakBytes, openPakRange} from "./fetch.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 import type {ContentReaderV1} from "../../contracts/content-io/v1/content-io.js";
 
@@ -37,7 +37,7 @@ function makeReader(bytes: Uint8Array, syncHits = false): ContentReaderV1 & {rea
 function makeSession(reader: ContentReaderV1): AdapterContentSession {
   return {
     inputPolicy: () => ({
-      mode: "RANGE", bridge: "ASYNC", result: "READER", maxFileBytes: 512 * 1024 * 1024,
+      mode: "RANGE", bridge: "ASYNC", result: "READER", maxFileBytes: maximumPakBytes,
       workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT",
     }),
     open: vi.fn(async () => reader),
@@ -76,5 +76,40 @@ describe("OpenBOR Range PAK reader", () => {
       makeSession(reader), undefined, vi.fn(),
     )).rejects.toThrow("OPENBOR_CONTENT_INVALID");
     expect(reader.closed).toBe(true);
+  });
+
+  it("accepts PAK32 files up to the 2 GiB - 32 KiB ceiling and rejects ceiling + 1 before open", async () => {
+    const header = new Uint8Array([0x50, 0x41, 0x43, 0x4b, 0, 0, 0, 0]);
+    const footer = new Uint8Array(4);
+    new DataView(footer.buffer).setUint32(0, maximumPakBytes - 4, true);
+    const reads: Array<[number, number]> = [];
+    const reader: ContentReaderV1 = {
+      abi: "content-io-v1",
+      id: "reader-large-pak",
+      sizeBytes: maximumPakBytes,
+      async *stream() {yield new Uint8Array(0);},
+      tryReadInto: () => null,
+      async readInto(offset, out) {
+        reads.push([offset, out.byteLength]);
+        out.set(offset === 0 ? header : footer);
+        return out.byteLength;
+      },
+      async close() {},
+    };
+    const session = makeSession(reader);
+    const pak = await openPakRange(
+      {url: "https://retrom.test/large.pak", sizeBytes: maximumPakBytes, sha256: "c".repeat(64)},
+      session, undefined, vi.fn(),
+    );
+    expect(pak.sizeBytes).toBe(2147450880);
+    expect(reads).toEqual([[0, 8], [maximumPakBytes - 4, 4]]);
+    await pak.dispose();
+
+    const rejectedSession = makeSession(reader);
+    await expect(openPakRange(
+      {url: "https://retrom.test/too-large.pak", sizeBytes: maximumPakBytes + 1, sha256: "d".repeat(64)},
+      rejectedSession, undefined, vi.fn(),
+    )).rejects.toThrow("OPENBOR_CONTENT_INVALID");
+    expect(rejectedSession.open).not.toHaveBeenCalled();
   });
 });

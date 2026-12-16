@@ -10745,7 +10745,7 @@
             "kind": "SEEKABLE_BLOB",
             "optional": false,
             "role": "game",
-            "maxFileBytes": 536870912
+            "maxFileBytes": 2147450880
           }
         ],
         "targetOptionsSchema": {

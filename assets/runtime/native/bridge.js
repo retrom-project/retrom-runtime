@@ -1572,7 +1572,7 @@
         return null;
       let path;
       try {
-        path = decodeURIComponent(url.pathname.slice(root.pathname.length));
+        path = decodeURIComponent(url.pathname.slice(root.pathname.length).replace(/%(?![0-9a-fA-F]{2})/gu, "%25"));
       } catch {
         return null;
       }
@@ -2747,9 +2747,16 @@
     }
     function installDesktopCompatibility(bootPrototype) {
       let isReady = bootPrototype.isReady;
-      typeof isReady == "function" && (bootPrototype.isReady = function() {
+      if (typeof isReady == "function" && (bootPrototype.isReady = function() {
         return !!pluginFiles && isReady.apply(this, arguments);
-      }), global.StorageManager.localFileDirectoryPath = () => pluginFiles.saveDirectory;
+      }), global.StorageManager.localFileDirectoryPath = () => pluginFiles.saveDirectory, global.DataManager && typeof global.DataManager.isThisGameFile == "function") {
+        let isThisGameFile = global.DataManager.isThisGameFile;
+        global.DataManager.isThisGameFile = function(savefileId) {
+          if (isThisGameFile.apply(this, arguments)) return !0;
+          let globalInfo = typeof this.loadGlobalInfo == "function" ? this.loadGlobalInfo() : null, savefile = globalInfo && globalInfo[savefileId];
+          return !savefile || typeof savefile != "object" || savefile.globalId !== void 0 && savefile.globalId !== this._globalId ? !1 : !global.StorageManager || typeof global.StorageManager.exists != "function" || !!global.StorageManager.exists(savefileId);
+        };
+      }
     }
     function installPluginModules() {
       let os = Object.freeze({ EOL: `

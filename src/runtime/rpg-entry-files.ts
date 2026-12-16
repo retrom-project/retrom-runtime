@@ -11,7 +11,10 @@ export function rpgEntryFiles(engine: RPGEngine, files: readonly RuntimeContentF
   const paths = new Set(files.map(file => file.logicalKey.toLowerCase()));
   return files.flatMap(file => {
     const path = file.logicalKey, lower = path.toLowerCase(), root = lower.slice(0, lower.lastIndexOf("/") + 1);
-    if (!logicalPath(path) || lower.slice(root.length) !== names[engine]) {return [];}
+    const leaf = lower.slice(root.length);
+    if (!logicalPath(path)) {return [];}
+    const isFossilEntry = engine === "RPGMZ" && leaf === "fossilindex.html" && paths.has(`${root}js/plugins/fossil.js`);
+    if (leaf !== names[engine] && !isFossilEntry) {return [];}
     const script = engine === "RPGMV" ? "js/rpg_core.js" : engine === "RPGMZ" ? "js/rmmz_core.js" : null;
     return script && !paths.has(root + script) ? [] : [path];
   }).sort(utf8Compare);

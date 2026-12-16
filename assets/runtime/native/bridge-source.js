@@ -852,7 +852,18 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
       return Boolean(pluginFiles) && isReady.apply(this, arguments);
     };
     global.StorageManager.localFileDirectoryPath = () => pluginFiles.saveDirectory;
-
+    if (global.DataManager && typeof global.DataManager.isThisGameFile === "function") {
+      const isThisGameFile = global.DataManager.isThisGameFile;
+      global.DataManager.isThisGameFile = function runtimeIsThisGameFile(savefileId) {
+        if (isThisGameFile.apply(this, arguments)) return true;
+        const globalInfo = typeof this.loadGlobalInfo === "function" ? this.loadGlobalInfo() : null;
+        const savefile = globalInfo && globalInfo[savefileId];
+        if (!savefile || typeof savefile !== "object") return false;
+        if (savefile.globalId !== undefined && savefile.globalId !== this._globalId) return false;
+        return !global.StorageManager || typeof global.StorageManager.exists !== "function" ||
+          Boolean(global.StorageManager.exists(savefileId));
+      };
+    }
   }
 
   function installPluginModules() {

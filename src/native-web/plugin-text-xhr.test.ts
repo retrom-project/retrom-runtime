@@ -12,7 +12,10 @@ function fixture() {
   const send = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {});
   const revoke = vi.fn(), create = vi.fn((_blob: Blob) => "blob:http://localhost/plugin-text");
   vi.stubGlobal("URL", class extends URL {static createObjectURL = create; static revokeObjectURL = revoke;});
-  const files = createRpgPluginFiles(href, [{path: "js/plugins/Menu.json", data: new Uint8Array(new TextEncoder().encode('{"title":"开始"}')).buffer}]);
+  const files = createRpgPluginFiles(href, [
+    {path: "js/plugins/Menu.json", data: new Uint8Array(new TextEncoder().encode('{"title":"开始"}')).buffer},
+    {path: "js/plugins/Menu%(1).json", data: new Uint8Array(new TextEncoder().encode('{"title":"百分比"}')).buffer},
+  ]);
   const cleanup = installRpgPluginTextXhr(window, href, () => files);
   return {open, send, create, revoke, cleanup};
 }
@@ -27,6 +30,11 @@ it("serves synchronous GET text from verified plugin bytes through native XHR, p
       reader.readAsText(f.create.mock.calls[0][0]);});
     expect(text).toBe('{"title":"开始"}');
     expect(f.send).toHaveBeenCalledOnce(); expect(f.revoke).toHaveBeenCalledOnce();
+    const literalUrl = new URL("js/plugins/Menu%(1).json", href).href;
+    const xhr2 = new XMLHttpRequest();
+    xhr2.open("GET", literalUrl, false); xhr2.send();
+    expect(f.open.mock.calls[1].slice(0, 3)).toEqual(["GET", "blob:http://localhost/plugin-text", false]);
+    expect(xhr2.responseURL).toBe(literalUrl);
   } finally {f.cleanup();}
 });
 it("passes asynchronous, external, missing, engine database and non-GET requests to the native loader", () => {

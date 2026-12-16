@@ -231,6 +231,33 @@ function chooseFile(input: ConfigureRequest, test: (name: string) => boolean): R
   if (candidates.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
   return candidates[0];
 }
+function rpgProjectEntries(
+  file: RuntimeContentFile,
+  engine: RPGEngine,
+  files: readonly RuntimeContentFile[],
+  filePaths: ReadonlySet<string>,
+  evidenceText: string,
+) {
+  const root = file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "");
+  const entryNames = [file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "index.html").toLowerCase()];
+  if (engine === "RPGMZ" && filePaths.has(`${root.toLowerCase()}js/plugins/fossil.js`)) {
+    entryNames.push(`${root.toLowerCase()}fossilindex.html`);
+  }
+  const rtp = declaredRtp(engine, evidenceText);
+  return files.filter(entry => entryNames.includes(entry.logicalKey.toLowerCase()))
+    .map(entry => ({kind: "RPG_MAKER_PROJECT" as const, entryFile: entry.logicalKey, engine, ...rtp ? {rtp} : {}}));
+}
+function defaultRpgProject(projects: readonly Extract<RuntimeContent, {kind: "RPG_MAKER_PROJECT"}>[]): RuntimeContent {
+  const roots = new Set(projects.map(project => project.entryFile.slice(0, project.entryFile.lastIndexOf("/") + 1).toLowerCase()));
+  const fossil = roots.size === 1
+    ? projects.filter(project => project.engine === "RPGMZ" && project.entryFile.toLowerCase().endsWith("fossilindex.html"))
+    : [];
+  if (fossil.length === 1) {return fossil[0];}
+  const defaults = projects.filter(project => projects.length === 1 ||
+    project.entryFile.toLowerCase() === "index.html" && projects.every(candidate => candidate.engine === project.engine));
+  if (defaults.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
+  return defaults[0];
+}
 function rpgContent(input: ConfigureRequest): RuntimeContent {
   const engines = new Map<RuntimeContentFile, RPGEngine>();
   for (const file of input.files) {
@@ -244,12 +271,9 @@ function rpgContent(input: ConfigureRequest): RuntimeContent {
       engines.set(file, detectLcfEngine(Uint8Array.from(atob(bytes), character => character.charCodeAt(0))));
     }
   }
-  const projects = [...engines].flatMap(([file, engine]) => {
-    const path = file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "index.html");
-    const rtp = declaredRtp(engine, input.evidence?.[file.logicalKey]?.text ?? "");
-    return input.files.filter(entry => entry.logicalKey.toLowerCase() === path.toLowerCase())
-      .map(entry => ({kind: "RPG_MAKER_PROJECT" as const, entryFile: entry.logicalKey, engine, ...rtp ? {rtp} : {}}));
-  });
+  const filePaths = new Set(input.files.map(item => item.logicalKey.toLowerCase()));
+  const projects = [...engines].flatMap(([file, engine]) =>
+    rpgProjectEntries(file, engine, input.files, filePaths, input.evidence?.[file.logicalKey]?.text ?? ""));
   if (input.selection?.entryFile) {
     const selected = projects.filter(project => project.entryFile === input.selection!.entryFile);
     if (!selected.length) {configurationFailure("RUNTIME_RPG_ENTRY_INVALID");}
@@ -257,10 +281,7 @@ function rpgContent(input: ConfigureRequest): RuntimeContent {
     return selected[0];
   }
   if (!projects.length) {configurationFailure("RUNTIME_RPG_ENGINE_AMBIGUOUS");}
-  const defaults = projects.filter(project => projects.length === 1 ||
-    project.entryFile.toLowerCase() === "index.html" && projects.every(candidate => candidate.engine === project.engine));
-  if (defaults.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
-  return defaults[0];
+  return defaultRpgProject(projects);
 }
 function scummvmOptions(input: ConfigureRequest) {
   const options = input.selection?.scummvm;

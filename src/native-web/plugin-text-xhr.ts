@@ -16,7 +16,7 @@ export function installRpgPluginTextXhr(realm: Window & typeof globalThis, href:
     const url = new URL(input, href);
     if (url.origin !== root.origin || url.username || url.password || !url.pathname.startsWith(root.pathname)) {return null;}
     let path;
-    try {path = decodeURIComponent(url.pathname.slice(root.pathname.length));} catch {return null;}
+    try {path = decodeURIComponent(url.pathname.slice(root.pathname.length).replace(/%(?![0-9a-fA-F]{2})/gu, "%25"));} catch {return null;}
     if (!isRpgPluginTextPath(path)) {return null;}
     const content = files();
     if (!content) {throw new Error("RPG_PLUGIN_FILES_NOT_READY");}

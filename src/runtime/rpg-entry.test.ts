@@ -63,3 +63,16 @@ it.each(["RPGMV", "RPGMZ"] as const)("scopes %s plugin resources to the selected
   const game = prepareRuntime(request).resources.find(resource => resource.role === "game")!;
   expect(game.files).toEqual(engine === "RPGMV" ? files.slice(0, 4).map(file => file.logicalKey) : files.slice(0, 2).map(file => file.logicalKey));
 });
+
+it("prefers FOSSILindex.html for RPGMZ projects shipping FOSSIL while retaining explicit index.html selection", () => {
+  const fossilFiles = ["index.html", "FOSSILindex.html", "js/rmmz_core.js", "js/plugins/FOSSIL.js"].map(file);
+  expect(configureRuntime({platformId: "rpgmaker", coreIds: ["rpgmaker"], files: fossilFiles}).content)
+    .toEqual(config("RPGMZ", "FOSSILindex.html").content);
+  expect(configureRuntime({platformId: "rpgmaker", coreIds: ["rpgmaker"], files: fossilFiles, selection: {entryFile: "index.html"}}).content)
+    .toEqual(config("RPGMZ", "index.html").content);
+  const withoutPlugin = ["index.html", "FOSSILindex.html", "js/rmmz_core.js"].map(file);
+  expect(configureRuntime({platformId: "rpgmaker", coreIds: ["rpgmaker"], files: withoutPlugin}).content)
+    .toEqual(config("RPGMZ", "index.html").content);
+  expect(() => configureRuntime({platformId: "rpgmaker", coreIds: ["rpgmaker"], files: withoutPlugin, selection: {entryFile: "FOSSILindex.html"}}))
+    .toThrow("RUNTIME_RPG_ENTRY_INVALID");
+});

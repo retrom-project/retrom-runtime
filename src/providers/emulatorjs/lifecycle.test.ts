@@ -244,8 +244,25 @@ describe("EmulatorJS provider lifecycle boundaries", () => {
     const mounting = player.mount(document.createElement("div"));
     await vi.advanceTimersByTimeAsync(0);
     const simulateInput = vi.fn();
-    runtimeWindow.EJS_emulator = {gameManager: {simulateInput}};
+    const specialOptions = vi.fn();
+    let currentDisk = 0;
+    const emulator = {
+      gameManager: {simulateInput, getCurrentDisk: () => currentDisk},
+      handleSpecialOptions: specialOptions,
+    };
+    runtimeWindow.EJS_emulator = emulator;
     (runtimeWindow.EJS_ready as () => void)();
+    expect(runtimeWindow.EJS_emulator).toMatchObject({settings: {}, allSettings: {}});
+    // Multi-disc setupDisksMenu re-selecting already-active disk 0 is a no-op; real swaps forward
+    emulator.handleSpecialOptions("disk", "0");
+    expect(specialOptions).not.toHaveBeenCalled();
+    emulator.handleSpecialOptions("disk", "1");
+    expect(specialOptions).toHaveBeenCalledWith("disk", "1");
+    currentDisk = 1;
+    emulator.handleSpecialOptions("disk", "0");
+    expect(specialOptions).toHaveBeenCalledWith("disk", "0");
+    emulator.handleSpecialOptions("shader", "crt");
+    expect(specialOptions).toHaveBeenCalledWith("shader", "crt");
     (runtimeWindow.EJS_onGameStart as () => void)();
     await mounting;
     expect(vi.getTimerCount()).toBe(2);

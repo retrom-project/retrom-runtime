@@ -46,8 +46,11 @@ export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, 
     }
     const declared = [...emulatorJsSourceCatalog.forks, ...emulatorJsSourceCatalog.developmentForks]
       .find((fork) => fork.runtimeCore === core.id);
+    const component = emulatorJsSourceCatalog.components?.find((item) => item.id === `emulatorjs-core-${core.id}`);
     const source = developmentForkSource(core.id);
-    if (!declared || declared.repository !== source.repository || declared.adapterAbi !== source.adapterAbi) {invalid();}
+    if (declared) {
+      if (declared.repository !== source.repository || declared.adapterAbi !== source.adapterAbi) {invalid();}
+    } else if (!component) {invalid();}
     const descriptorBytes = await regular(join(core.directory, "retrom-core-candidate.json"));
     const descriptor = JSON.parse(descriptorBytes.toString("utf8"));
     if (!Array.isArray(descriptor.files)) {invalid();}
@@ -58,7 +61,12 @@ export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, 
     const catalog = {developmentForks: [fork]};
     const candidateFiles = developmentForkFiles(catalog);
     const runtimeFiles = candidateFiles.filter(file => file.filename.endsWith("-wasm.data"));
-    if (!runtimeFiles.length || runtimeFiles.some(file => !Object.hasOwn(assetIndex, `assets/${file.destination}`))) {invalid();}
+    const replacesThreaded = (assetPath) => !assetPath.endsWith("-thread-wasm.data") &&
+      Object.hasOwn(assetIndex, assetPath.replace(/-wasm\.data$/u, "-thread-wasm.data"));
+    if (!runtimeFiles.length || runtimeFiles.some(file => {
+      const assetPath = `assets/${file.destination}`;
+      return !Object.hasOwn(assetIndex, assetPath) && !candidateAssets?.has(assetPath) && !replacesThreaded(assetPath);
+    })) {invalid();}
     const destination = join(staging, core.id);
     // Reuse the candidate pipeline's exact metadata, filenames, regular-file and SHA checks.
     await stageDevelopmentForks(catalog, new Map([[core.id, core.directory]]), destination);
@@ -66,7 +74,9 @@ export async function readPFBProviderCoreFiles(outputRoot, providerId, staging, 
       if (file.filename !== `${core.id}-thread-wasm.data` && file.filename !== `${core.id}-wasm.data` &&
         file.filename !== "retrom-core-candidate.json") {continue;}
       const path = file.destination.includes("/licenses/") ? `licenses/emulatorjs/${file.destination}` : `assets/${file.destination}`;
-      result.push({path, contents: await readFile(join(destination, file.destination))});
+      const switchesFromThreaded = file.filename === `${core.id}-wasm.data` && !Object.hasOwn(assetIndex, path) && replacesThreaded(path);
+      result.push({path, contents: await readFile(join(destination, file.destination)),
+        ...(switchesFromThreaded ? {switchesFromThreaded: true} : {})});
     }
   }
   return result;
@@ -94,7 +104,12 @@ export function pfbCoreInputOverrides(files) {
       const id = file.path.split("/").at(-1).replace(/(?:-thread)?-wasm\.data$/u, "");
       const report = files.find((entry) => entry.path === `${dirname(file.path)}/reports/${id}.json`);
       if (!report) {throw new Error("PFB_PROVIDER_CORE_INPUT_INVALID:report");}
-      return [id, {sha256: file.sha256, sizeBytes: file.sizeBytes, artifactSetSha256: report.sha256}];
+      return [id, {
+        sha256: file.sha256,
+        sizeBytes: file.sizeBytes,
+        artifactSetSha256: report.sha256,
+        ...(file.switchesFromThreaded ? {asset: file.path, requiresThreads: false, artifactFlavor: "OVERRIDE"} : {}),
+      }];
     }));
 }
 

@@ -6,7 +6,7 @@ import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameCol
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
-import {archiveFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, discRangeFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
 import {pspAdapter, pspTarget} from "./psp-declaration.js";
@@ -210,8 +210,11 @@ const targets = [
     false, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm"],
   ), fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
-  target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
-    16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
+  defineTarget({
+    ...target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "SEEKABLE_BLOB",
+      16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
+    fetchPolicy: discRangeFetchPolicy,
+  }),
   playTarget,
   pspTarget,
   px68kTarget,

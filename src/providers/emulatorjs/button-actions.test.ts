@@ -52,7 +52,15 @@ describe("standard gamepad native actions", () => {
       expect(delivered("opera", `BUTTON_${i + 1}`, true)).toEqual([[slot, 1]]);
     }
   });
-  it.each(["bsnes", "snes9x", "desmume", "desmume2015", "melonds", "azahar", "gearboy", "ardens", "sameduck", "potator", "freeintv", "fuse", "prboom", "lutro", "same_cdi"])("preserves native letter actions on %s", core => {
+  it("maps SAME CD-i Button 1/2/1+2 to slots 1/0/8 and leaves dead slot 9 unbound", () => {
+    for (const [i, slot] of [1, 0, 8].entries()) {
+      expect(delivered("same_cdi", `BUTTON_${i + 1}`, true)).toEqual([[slot, 1]]);
+      expect(delivered("same_cdi", `BUTTON_${i + 1}`, false)).toEqual([[slot, 0]]);
+    }
+    expect(delivered("same_cdi", "BUTTON_4", true)).toEqual([]);
+    expect(createRetromDefaultControls("same_cdi")[0][9].value2).toBeUndefined();
+  });
+  it.each(["bsnes", "snes9x", "desmume", "desmume2015", "melonds", "azahar", "gearboy", "ardens", "sameduck", "potator", "freeintv", "fuse", "prboom", "lutro"])("preserves native letter actions on %s", core => {
     for (const [i, slot] of [8, 0, 9, 1].entries()) {
       expect(delivered(core, `BUTTON_${i + 1}`, true)).toEqual([[slot, 1]]);
     }

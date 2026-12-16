@@ -2,6 +2,12 @@ import {importVerifiedFrameModule} from "../provider/verified-module.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 import type {AssetIndexV1} from "../provider/module-api.js";
 import {loadDisk} from "./content.js";
+export type NP2HddRangeBridge = {
+  path: string;
+  sizeBytes: number;
+  read(offset: number, length: number): Uint8Array | Promise<Uint8Array>;
+  write(offset: number, payload: Uint8Array): void | Promise<void>;
+};
 export type NP2Core = {
   FS: {mkdirTree(path: string): void; writeFile(path: string, bytes: Uint8Array): void; readFile(path: string): Uint8Array; unlink(path: string): void};
   callMain(args: string[]): unknown;
@@ -12,6 +18,9 @@ export type NP2Core = {
   _retrom_save(): number;
   _retrom_restore(): number;
   _retrom_stop(): void;
+  _retrom_is_idle?: () => number;
+  retromWhenIdle?: () => Promise<void>;
+  retromHddRange?: NP2HddRangeBridge;
 };
 export type CoreParameters = {runtimeBaseUrl: string; assetIndex: AssetIndexV1};
 export type CoreLoader = (config: CoreParameters, win: Window, canvas: HTMLCanvasElement, signal?: AbortSignal, session?: AdapterContentSession) => Promise<NP2Core>;

@@ -1,14 +1,22 @@
 import {RuntimeFailureError} from "../../provider/failure.js";
 import {installEmulatorJsNativeDiagnostics} from "./native-diagnostics.js";
+import {installEmulatorJsTextInputDialog, type TextInputDialogOptions} from "./text-input-dialog.js";
+import {installEmulatorJsWebGLHealth} from "./webgl-health.js";
 
-export function installEmulatorJsNativeObservation(realm: Window, observeContent: boolean) {
-  const native = installEmulatorJsNativeDiagnostics(realm);
+export function installEmulatorJsNativeObservation(realm: Window, observeContent: boolean,
+  onFailure?: (error: RuntimeFailureError) => void, dialogOptions?: TextInputDialogOptions) {
+  const webgl = onFailure ? installEmulatorJsWebGLHealth(realm, onFailure) : null;
+  const native = installEmulatorJsNativeDiagnostics(realm, webgl ? line => webgl.observeNativeLine(line) : undefined);
+  const textInput = installEmulatorJsTextInputDialog(realm, dialogOptions);
   const receipt = observeContent ? installContentAcceptance(realm, native) : null;
   return {
     wait: (signal: AbortSignal) => receipt?.wait(signal),
     monitor: (signal: AbortSignal, onFailure: (error: Error) => void) => receipt?.monitor(signal, onFailure),
     messages: native.messages,
-    cleanup() {receipt?.cleanup(); native.cleanup();},
+    isDialogOpen: () => textInput.isOpen(),
+    isAsyncifyDialogOpen: () => textInput.isAsyncifySuspended(),
+    dismissDialogsForExit: () => textInput.dismissForExit(),
+    cleanup() {webgl?.cleanup(); receipt?.cleanup(); textInput.cleanup(); native.cleanup();},
   };
 }
 

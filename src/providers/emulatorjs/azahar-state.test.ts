@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {installAzaharStateRestore} from "./azahar-state.js";
+import {installAzaharStateRestore, readAzaharCheckpoint} from "./azahar-state.js";
 afterEach(() => {vi.useRealTimers(); Reflect.deleteProperty(window, "EJS_GameManager");});
 
 it.each([1, -1])("waits for actual native restore receipt %s instead of startup or loading logs", async (outcome) => {
@@ -37,4 +37,50 @@ it("cancels a pending native restore and restores the manager prototype", async 
   expect(manager.toggleMainLoop).toHaveBeenLastCalledWith(false);
   expect(Reflect.has(Manager.prototype, "loadExplicitStateAndWait")).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("drains pending Azahar async ops before restore and checkpoint capture without deadlocking", async () => {
+  vi.useFakeTimers();
+  let pendingOps = 1, receipt = 0, running = false;
+  const events: string[] = [];
+  const idle = vi.fn(async () => {events.push("idle");});
+  const asyncifyDone = vi.fn(async () => {events.push("asyncify");});
+  const cleanup = installAzaharStateRestore(window, idle);
+  class Manager {
+    Module = {
+      _retrom_state_load_begin: () => {receipt = 0; events.push("begin");},
+      _retrom_state_load_result: () => receipt,
+      _retrom_async_ops_pending: () => pendingOps,
+      retromWhenAsyncifyDone: asyncifyDone,
+    };
+    FS = {writeFile: () => {events.push(`write:${pendingOps}`);}, unlink: vi.fn()};
+    functions = {loadState: () => {events.push("load"); window.setTimeout(() => {receipt = 1;}, 20);}};
+    getFrameNum() {return 1;}
+    toggleMainLoop(value: boolean) {
+      running = value;
+      if (value && pendingOps) {window.setTimeout(() => {pendingOps = 0;}, 30);}
+    }
+  }
+  Reflect.set(window, "EJS_GameManager", Manager);
+  const manager = new Manager() as Manager & {loadExplicitStateAndWait: (bytes: Uint8Array) => Promise<void>};
+  const restoring = manager.loadExplicitStateAndWait(Uint8Array.of(9));
+  await vi.advanceTimersByTimeAsync(20);
+  expect(events).toEqual([]); // still waiting for pendingOps -> 0
+  await vi.advanceTimersByTimeAsync(400);
+  await restoring;
+  expect(events).toEqual(["idle", "asyncify", "write:0", "begin", "load"]);
+
+  // Checkpoint capture while running with pending async op pumps main loop until quiescent, pauses, reads, and resumes
+  pendingOps = 1;
+  running = true;
+  const capture = readAzaharCheckpoint(manager, window, false, idle, undefined, async (_mgr, paused) => {
+    expect(paused).toBe(false);
+    expect(running).toBe(false);
+    expect(pendingOps).toBe(0);
+    return Uint8Array.of(7, 8);
+  });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(Array.from((await capture)!)).toEqual([7, 8]);
+  expect(running).toBe(true);
+  cleanup();
 });

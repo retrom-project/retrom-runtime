@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "8d0a15ef4289c01e99d629cfa11a9e10c334b04c463c47aa29271504f50a0f1b",
+      "sizeBytes": 37715
+    },
+    {
+      "filename": "opera-wasm.data",
+      "observedSha256": "c904eb51534cac02e4c1d8cf09a14c6c884acab6a949ff5d00277b4a8488ca56",
+      "sizeBytes": 869511
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "213dae0732f764e18618a3761f4c906ee9575e1c50795197e1f300e86eb3caa9",
+      "sizeBytes": 593338
+    }
+  ],
+  "commit": "3b7530072ee63f404dbf2889527f96436af5d3fc",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/opera-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-ge96e6292659b-r1"
+}

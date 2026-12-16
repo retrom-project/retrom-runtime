@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {tmpdir} from "node:os";
-import {join, dirname} from "node:path";
+import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
@@ -88,18 +88,20 @@ export async function prepareHostInput(input, signal) {
   if (patchLaunchContentKinds.includes(config.content.kind)) {
     await hostLaunchOptions({...input, platformId: input.directory.platformId, config}, signal);
   }
+  const coreId = input.coreId ?? input.directory.defaultCoreId;
+  const {target, binding} = resolveRuntimeTarget(input.directory.platformId, coreId, config.content);
+  const devCapabilities = await developmentTargetCapabilities(input, binding.providerId, target.id);
+  const withCapabilities = devCapabilities ? {...input, providerCapabilities: devCapabilities} : input;
   if (config.content.kind === "DOS_BUNDLE" && config.content.entryPath !== undefined) {
     const file = input.files.find(item => item.logicalKey === config.content.entryFile);
     if (!file) {throw new Error("RUNTIME_ENTRY_MISSING");}
-    return {...input, dosEntries: (await zipMembers(requireLocator(input, file))).map(member => member.name)};
+    return {...withCapabilities, dosEntries: (await zipMembers(requireLocator(input, file))).map(member => member.name)};
   }
-  let prepared = input;
+  let prepared = withCapabilities;
   if (config.content.kind === "SINGLE_FILE" && config.content.entryFile.toLowerCase().endsWith(".cue")) {
-    prepared = {...input, cueFiles: await cueFiles(input, config.content.entryFile)};
+    prepared = {...withCapabilities, cueFiles: await cueFiles(input, config.content.entryFile)};
   }
-  const coreId = input.coreId ?? input.directory.defaultCoreId;
   prepared = await prepareFirmwareEvidence(prepared, config, coreId);
-  const {target, binding} = resolveRuntimeTarget(input.directory.platformId, coreId, config.content);
   if (target.contentRequirements?.kind === "FLYCAST_CARTRIDGE") {
     const file = input.files.find(item => item.logicalKey === config.content.entryFile);
     if (!file) {throw new Error("RUNTIME_ENTRY_MISSING");}
@@ -118,7 +120,32 @@ export async function prepareHostInput(input, signal) {
     if (!file) {throw new Error("RUNTIME_ENTRY_MISSING");}
     archives[key] = await zipMembers(requireLocator(input, file));
   }
-  return {...input, arcadeCatalog: tables[coreId], archives, ...await mameMediaEvidence(input, coreId)};
+  return {...withCapabilities, arcadeCatalog: tables[coreId], archives, ...await mameMediaEvidence(input, coreId)};
+}
+
+async function developmentTargetCapabilities(input, providerId, targetId) {
+  const installDir = input.providerRoots?.[providerId];
+  const expectedFingerprint = input.fingerprints?.[`${providerId}/${targetId}`];
+  if (typeof installDir !== "string" || !isAbsolute(installDir) || typeof expectedFingerprint !== "string") {return undefined;}
+  const normalized = resolve(installDir);
+  const bundleSha = basename(normalized);
+  if (basename(dirname(normalized)) !== providerId || basename(dirname(dirname(normalized))) !== "installed") {return undefined;}
+  const providerRoot = dirname(dirname(dirname(normalized)));
+  const candidates = [
+    join(providerRoot, "dev", "providers", providerId, "dev-provider.json"),
+    join(providerRoot, "dev", "dev-provider.json"),
+  ];
+  for (const descriptorPath of candidates) {
+    let descriptor;
+    try {descriptor = JSON.parse(await readFile(descriptorPath, "utf8"));}
+    catch {continue;}
+    if (descriptor?.schemaVersion !== 1 || descriptor.providerId !== providerId ||
+      descriptor.baseBundleSha256 !== bundleSha ||
+      descriptor.targetFingerprints?.[targetId] !== expectedFingerprint) {continue;}
+    const target = descriptor.providerManifest?.targets?.find(item => item?.id === targetId);
+    if (target?.capabilities && typeof target.capabilities === "object") {return target.capabilities;}
+  }
+  return undefined;
 }
 
 /** All host operations use the same paired table and original archive evidence. */

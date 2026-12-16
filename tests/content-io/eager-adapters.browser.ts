@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {startFixtureServer} from "./fixture-server.mjs";
 const bundle = async (path: string) => (await build({entryPoints: [fileURLToPath(new URL(path, import.meta.url))], bundle: true,
   format: "esm", platform: "browser", write: false, target: "es2022"})).outputFiles[0].text;
-for (const name of ["tic80", "fake08", "gbe", "px68k", "np2kai", "openbor", "ruffle", "webmsx", "wasm4", "nxengine"]) {
+for (const name of ["tic80", "fake08", "gbe", "px68k", "ruffle", "webmsx", "wasm4", "nxengine"]) {
   test(`[X-26] BROWSER/${name} [ST-03] BROWSER/${name} [IO-22] BROWSER/${name} cold then independent-session OPFS reuse and MEMORY-only materialization @S16`, async ({page}) => {
     const bytes = new Uint8Array(16); bytes.set(name === "ruffle" ? [70,87,83,9,16,0,0,0] : name === "wasm4" ? [0,97,115,109,1,0,0,0] : [80,65,67,75]);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -26,14 +26,12 @@ for (const name of ["tic80", "fake08", "gbe", "px68k", "np2kai", "openbor", "ruf
           const report = (v: {loadedBytes: number}) => reported.push(v.loadedBytes);
           try {
             let value: Uint8Array | Blob;
-            const targetId = ({gbe: "gbe-pokemini", np2kai: "np2kai-pc98", ruffle: "flash-ruffle", webmsx: "msx-webmsx"} as Record<string,string>)[name] ?? name;
+            const targetId = ({gbe: "gbe-pokemini", ruffle: "flash-ruffle", webmsx: "msx-webmsx"} as Record<string,string>)[name] ?? name;
             const content = targetContentFixture(session, targetId);
             switch (name) {
               case "tic80": case "fake08": value = await eager.verifiedFetch(source.url, 16, sha256, undefined, content); break;
               case "gbe": value = await eager.gbe(source, n => reported.push(n), undefined, content); break;
               case "px68k": value = await eager.px68k(source, n => reported.push(n), undefined, content); break;
-              case "np2kai": value = await eager.loadDisk(source, report, content); break;
-              case "openbor": value = await eager.fetchPak(source, report, content); break;
               case "ruffle": value = await eager.fetchSwf({swfUrl:source.url,swfSizeBytes:16,contentDigest:sha256},report,content); break;
               case "webmsx": value = await eager.fetchMedia({mediaUrl:source.url,mediaSizeBytes:16,contentDigest:sha256},report,content); break;
               case "wasm4": value = await eager.fetchCart({cartUrl:source.url,cartSizeBytes:16,contentDigest:sha256,runtimeBaseUrl:location.origin},report,{contentSession:content,assetIndex:{}}); break;

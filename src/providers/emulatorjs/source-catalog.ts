@@ -2,6 +2,7 @@ import emulatorJsReleaseComponents from "./released-component-catalog.json" with
 import {emulatorJsContentCoreForks} from "./released-content-core-catalog.ts";
 import type {EmulatorJsCoreSource} from "../../../scripts/emulatorjs-core-candidate.mjs";
 import {emulatorJsPlatformCoreForks} from "./released-platform-core-catalog.ts";
+import {emulatorJsDiscCoreForks} from "./released-disc-core-catalog.ts";
 import type {DevelopmentFork} from "../../../scripts/emulatorjs-development-forks.mjs";
 
 export const emulatorJsSourceCatalog = {
@@ -11,6 +12,7 @@ export const emulatorJsSourceCatalog = {
   forks: [
     ...emulatorJsContentCoreForks,
     ...emulatorJsPlatformCoreForks,
+    ...emulatorJsDiscCoreForks,
     {
       repository: "https://github.com/retrom-project/dosbox-pure",
       tag: "retrom-core-g3a5222c97456-r2",
@@ -245,8 +247,8 @@ export const emulatorJsSourceCatalog = {
 },
 {
   "repository": "https://github.com/retrom-project/same_cdi",
-  "tag": "retrom-core-gcfb05d803f54-r1",
-  "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+  "tag": "retrom-core-gcfb05d803f54-r2",
+  "commit": "ce5e75b5a51c1f01b86a6a5451da90e51de02027",
   "adapterAbi": "emulatorjs-state-v1",
   "runtimeCore": "same_cdi",
   "assets": [
@@ -254,25 +256,25 @@ export const emulatorJsSourceCatalog = {
       "filename": "COPYING",
       "sha256": "5ecf4880f928bda4a5a23b0a8fdcfa471941f8590842570698737b7c3f337f05",
       "sizeBytes": 11333,
-      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r1/COPYING"
+      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r2/COPYING"
     },
     {
       "filename": "same_cdi-wasm.data",
-      "sha256": "4a0d2829af998d4066a12294a0ecfd1d23371bdea95906a48ef726298826a03c",
-      "sizeBytes": 3492455,
-      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r1/same_cdi-wasm.data"
+      "sha256": "1d07b71fff367395acb9cd7a8c2695efeafef88bbba6945c05ef4eeaca736bf9",
+      "sizeBytes": 3415820,
+      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r2/same_cdi-wasm.data"
     },
     {
       "filename": "source.tar.gz",
-      "sha256": "773f489b8b826f2311c85fbded7326d8ffd632fb2972256f679997bdaab7a537",
-      "sizeBytes": 16219554,
-      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r1/source.tar.gz"
+      "sha256": "7bfb9df9b1b2e9c3becda5730d076a01f246a836490454b9d243983ee8d1ba06",
+      "sizeBytes": 16227182,
+      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r2/source.tar.gz"
     },
     {
       "filename": "rpg-runtime-release.json",
-      "sha256": "c4450a15fe43d5253ab2593a3f51d249332b92e5921ba0875cc40a9d33fda663",
+      "sha256": "8acc59c454742f01f2b6c7eeb68fbc9cfda0241d77666a6540d66d0d0f8cb177",
       "sizeBytes": 791,
-      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r1/rpg-runtime-release.json"
+      "url": "https://github.com/retrom-project/same_cdi/releases/download/retrom-core-gcfb05d803f54-r2/rpg-runtime-release.json"
     }
   ]
 },

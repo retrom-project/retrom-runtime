@@ -9,8 +9,8 @@ describe("EmulatorJS Provider source catalog", () => {
     const frontend = emulatorJsSourceCatalog.releases[0];
     expect(frontend.members.some(member => member.path.startsWith("data/cores/"))).toBe(false);
     const components = emulatorJsSourceCatalog.components;
-    expect(components).toHaveLength(35);
-    expect(components.filter(source => source.id.startsWith("emulatorjs-core-"))).toHaveLength(34);
+    expect(components).toHaveLength(27);
+    expect(components.filter(source => source.id.startsWith("emulatorjs-core-"))).toHaveLength(26);
     const owners = new Map<string, string>();
     for (const source of [frontend, ...components]) {
       expect(source.archive.url).toBe(`${source.repository}/releases/download/${source.tag}/${source.archive.name}`);

@@ -16,9 +16,10 @@ export type EmulatorVirtualControl = {
 // Only override cores whose generic EJS layout mislabels native actions. Native
 // controller schemes stay intact, including NDS stylus/analog and Sega six-key.
 export function emulatorVirtualControls(core: string): EmulatorVirtualControl[] | undefined {
-  const letterFaces = ["azahar", "desmume", "desmume2015", "melonds", "lutro", "prboom", "same_cdi"].includes(core);
+  const letterFaces = ["azahar", "desmume", "desmume2015", "melonds", "lutro", "prboom"].includes(core);
   let face: readonly (readonly [number, string])[];
   if (letterFaces) {face = [[0, "B"], [8, "A"], [1, "Y"], [9, "X"]];}
+  else if (core === "same_cdi") {face = [[1, "1"], [0, "2"], [8, "1+2"]];}
   else if (["ardens", "sameduck", "potator", "gearboy"].includes(core)) {face = [[0, "B"], [8, "A"]];}
   else if (core === "freeintv") {face = [[8, "Left"], [0, "Right"], [1, "Top"], [9, "Keypad"]];}
   else if (core === "fuse") {face = [[8, "Fire"], [0, "Up"], [9, "X"], [1, "Y"]];}

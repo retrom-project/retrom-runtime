@@ -41,7 +41,8 @@ import {installDOSBoxPureStateCompatibility} from "./dosbox-state.js";
 import {captureEmulatorJsScreenshot} from "./screenshot.js";
 import {configureDeferredStart, createStartBarrier, emulatorCheckpointAvailability, needsVerboseRestore, startupCompletionErrorCode, type StartBarrier} from "./lifecycle.js";
 import {installEmulatorJsRetroArchConfig} from "./retroarch-config.js";
-import {installStartupStateRestore} from "./startup-state.js";
+import {ensureEmulatorJsSettings, installStartupStateRestore} from "./startup-state.js";
+import {readAzaharCheckpoint} from "./azahar-state.js";
 import {installSupermodelState} from "./supermodel-state.js";
 import {installSupermodelRestore} from "./supermodel-restore.js";
 import {emulatorControlScheme} from "./default-controls.js";
@@ -161,7 +162,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (!toggle) {throw contractError();}
     if (this.discRange) {await this.discRange.idle();}
     this.digitalJoysticks?.release(); this.floatingStick?.release();
-    toggle.call(instance.gameManager, false);
+    if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, false);}
     instance.paused = true;
     this.transition("PAUSED");
   }
@@ -173,7 +174,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const instance = this.requireInstance();
     const toggle = instance.gameManager?.toggleMainLoop;
     if (!toggle) {throw contractError();}
-    toggle.call(instance.gameManager, true);
+    if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, true);}
     instance.paused = false;
     this.input.focus(this.instance);
     this.transition("RUNNING");
@@ -184,10 +185,9 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     if (this.discRange) {await this.discRange.idle();}
     const manager = this.requireInstance().gameManager;
     const maximum = this.envelope.runtime.checkpoint?.maxBytes ?? 0;
-    const bytes = this.implementation.runtimeCore === "ppsspp"
-      ? await readPspCheckpoint(manager, maximum, this.state === "PAUSED")
-      : this.implementation.runtimeCore === "lutro"
-        ? await this.lutroNativeSave?.capture()
+    const bytes = this.implementation.runtimeCore === "ppsspp" ? await readPspCheckpoint(manager, maximum, this.state === "PAUSED")
+      : this.implementation.runtimeCore === "lutro" ? await this.lutroNativeSave?.capture()
+      : this.implementation.runtimeCore === "azahar" ? await readAzaharCheckpoint(manager, this.runtimeWindow ?? window, this.state === "PAUSED", () => this.discRange?.idle(), this.host.signal, readEmulatorJsCheckpoint)
       : await readEmulatorJsCheckpoint(manager, this.state === "PAUSED");
     if (!bytes || bytes.byteLength < 1 || bytes.byteLength > maximum) {
       throw contractError();
@@ -269,22 +269,20 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   subscribe(listener: (event: RuntimeEventV1) => void) {this.listeners.add(listener); return () => this.listeners.delete(listener);}
 
   private installPreloaderCompatibility(runtimeWindow: EjsWindow) {
-    this.nativeObservation = installEmulatorJsNativeObservation(runtimeWindow, this.implementation.contentAcceptance === "CORE_RESULT_V1");
-    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow,
-      this.implementation.runtimeCore);
-    this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release,
-      runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
-
-    if (this.restorePayload) {
-      this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release);
-    }
+    this.nativeObservation = installEmulatorJsNativeObservation(runtimeWindow, this.implementation.contentAcceptance === "CORE_RESULT_V1",
+      error => this.fail(error.code, error), {
+        onOpenChange: () => {if (["RUNNING", "PAUSED"].includes(this.state)) {this.updateCheckpointAvailability(this.currentCheckpointAvailability());}},
+        onBlockedNativeDialog: kind => this.host.reportDiagnostic({code: "EMULATORJS_NATIVE_DIALOG_BLOCKED", message: `Blocked native window.${kind} dialog.`}),
+        onAsyncifyResolved: () => {if (this.state === "PAUSED") {this.instance?.gameManager?.toggleMainLoop?.(false);}},
+      });
+    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow, this.implementation.runtimeCore);
+    this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release, runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
+    if (this.restorePayload) {this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release, () => this.discRange?.idle());}
     if (this.restorePayload && this.implementation.runtimeCore === "supermodel") {
       this.supermodelRestore = installSupermodelRestore(runtimeWindow);
       this.cleanupStateRestore = this.supermodelRestore.cleanup;
     }
-    if (this.implementation.runtimeCore === "dosbox_pure") {
-      this.dosboxCompatibility = installDOSBoxPureStateCompatibility(runtimeWindow, () => this.discRange?.quietFor?.(1500) === true);
-    }
+    if (this.implementation.runtimeCore === "dosbox_pure") {this.dosboxCompatibility = installDOSBoxPureStateCompatibility(runtimeWindow, () => this.discRange?.quietFor?.(1500) === true);}
   }
 
   private async performMount(target: HTMLElement) {
@@ -416,6 +414,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.instance = runtimeWindow.EJS_emulator ?? null;
       if (!this.instance) {this.fail("PLAYER_RUNTIME_UNAVAILABLE"); return;}
       const instance = this.instance;
+      ensureEmulatorJsSettings(instance);
       try {
         if (this.implementation.runtimeCore === "fbalpha") {
           this.cleanupCoreFamily = registerCoreFamily(instance, "fbalpha", "arcade");
@@ -430,7 +429,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       if (mountRangeFS(this.implementation.runtimeCore, seekable, this.eagerDiskMount, !!this.daphneProject) && this.discRange) {
         try {this.cleanupSeekableFS = registerSeekableContentFS(instance, this.discRange,
           error => this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error),
-          ["daphne", "dosbox_pure"].includes(this.implementation.runtimeCore));}
+          ["daphne", "dosbox_pure", "azahar"].includes(this.implementation.runtimeCore));}
         catch (error) {this.fail("EMULATORJS_CONTENT_FS_UNAVAILABLE", error); return;}
       }
       this.cleanupDaphneProject = maybeInstallDaphneProject(instance, this.daphneProject,
@@ -523,6 +522,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const preserveFailure = this.state === "FAILED";
     if (this.state === "MOUNTING") {this.startBarrier?.reject(contractError());}
     this.clearStartBarrier();
+    await this.nativeObservation?.dismissDialogsForExit();
     this.stopNativeObservation();
     this.host.signal.removeEventListener("abort", this.hostAbort);
     this.disposeTouchSticks();
@@ -625,6 +625,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   }
 
   private currentCheckpointAvailability() {
+    if (this.nativeObservation?.isDialogOpen()) {return {available: false, reason: "BUSY" as const};}
     if (this.implementation.runtimeCore === "dosbox_pure") {return dosCheckpointAvailability(this.instance);}
     return emulatorCheckpointAvailability(this.envelope, this.instance, this.implementation.runtimeCore, this.lutroNativeSave);
   }

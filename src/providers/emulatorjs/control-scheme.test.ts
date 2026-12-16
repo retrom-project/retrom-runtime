@@ -74,7 +74,15 @@ it.each([
       const buttons = Object.values(controls).flatMap(control => control.value2 ? [control.value2] : []);
       expect(new Set(buttons).size).toBe(buttons.length);
       expect(controls[8].value).toBe("k");
-      if (targetId !== "melonds") {expect(runtimeWindow.EJS_defaultOptions).toMatchObject({desmume_pointer_device_r: "emulated"});}
+      if (targetId === "melonds") {
+        expect(controls[12]).toEqual({value: "", value2: "LEFT_BOTTOM_SHOULDER"});
+      } else {
+        expect(controls[12]).toEqual({value: ""});
+        expect(runtimeWindow.EJS_defaultOptions).toMatchObject({
+          desmume_pointer_device_r: "emulated",
+          desmume_pointer_colour: "red",
+        });
+      }
     }
     const instance = {
       gameManager: {getState: () => Uint8Array.of(1)},

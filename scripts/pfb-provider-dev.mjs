@@ -41,7 +41,10 @@ export async function buildPFBProviderDev(input) {
   try {
     const clientPath = join(staging, "client.mjs");
     const coreFiles = (await readPFBProviderCoreFiles(input.outputRoot, providerId, staging, baseFileIndex))
-      .map(({path, contents}) => fileDescriptor(path, contents));
+      .map(({path, contents, switchesFromThreaded}) => ({
+        ...fileDescriptor(path, contents),
+        ...(switchesFromThreaded ? {switchesFromThreaded: true} : {}),
+      }));
     requireBaseContentPairs(manifest.targets, coreFiles);
     const pfbCoreInputs = pfbCoreInputOverrides(coreFiles);
     const files = [...coreFiles];
@@ -71,7 +74,7 @@ export async function buildPFBProviderDev(input) {
     await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex, pfbCoreInputs, entryPoint: input.entryPoint, outfile: clientPath});
     files.push(fileDescriptor("client.mjs", await readRegular(clientPath)));
     files.sort((left, right) => Buffer.from(left.path).compare(Buffer.from(right.path)));
-    const {runtimeProviders, projectProviderManifest} = await currentDeclarations();
+    const {runtimeProviders, projectProviderManifest} = await currentDeclarations(pfbCoreInputs);
     const definition = runtimeProviders.find(item => item.providerId === providerId);
     const targetIdentities = await fingerprintProvider(definition, assetIndex);
     const projectedManifest = projectProviderManifest(definition);
@@ -85,7 +88,7 @@ export async function buildPFBProviderDev(input) {
       schemaVersion: 1,
       providerId,
       baseBundleSha256: provider.bundleSha256,
-      files: files.map(({contents, ...metadata}) => { void contents; return metadata; }),
+      files: files.map(({contents, switchesFromThreaded, ...metadata}) => { void contents; void switchesFromThreaded; return metadata; }),
     };
     await mkdir(input.outputRoot, {recursive: true});
     const filesRoot = join(input.outputRoot, "files");
@@ -100,9 +103,10 @@ export async function buildPFBProviderDev(input) {
   }
 }
 
-async function currentDeclarations() {
+async function currentDeclarations(pfbCoreInputs = {}) {
   const result = await build({stdin: {contents: 'export {runtimeProviders} from "./src/runtime/catalog.ts"; export {projectProviderManifest} from "./src/provider/manifest.ts";',
-    resolveDir: runtimeRoot}, bundle: true, platform: "node", format: "esm", write: false, logLevel: "silent"});
+    resolveDir: runtimeRoot}, bundle: true, platform: "node", format: "esm", write: false, logLevel: "silent",
+    define: {__RETROM_PFB_CORE_INPUTS__: JSON.stringify(pfbCoreInputs)}});
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].contents).toString("base64")}`);
 }
 

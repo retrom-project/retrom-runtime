@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "sizeBytes": 18092
+    },
+    {
+      "filename": "desmume2015-wasm.data",
+      "observedSha256": "131a83cc45ade519b48956d5d4628df2561ad99c5272524a1f141d44f43fa2e1",
+      "sizeBytes": 1036047
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "e596c710331b4e5380b7a79aa6783b27375a0332a8b5fada920572a842b08f8e",
+      "sizeBytes": 1371997
+    }
+  ],
+  "commit": "ffa315256f46d1691fe647dc863f0faec0f81665",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/desmume2015",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gb4ae0af744cf-r1"
+}

@@ -103,6 +103,13 @@ const megaDriveGamepad = {...playerOneGamepad, 1: "BUTTON_1", 0: "BUTTON_2", 10:
 const saturnGamepad = {...megaDriveGamepad, 9: "BUTTON_3", 10: "BUTTON_4"};
 const threeDOGamepad = {...playerOneGamepad, 1: "BUTTON_1", 0: "BUTTON_2", 8: "BUTTON_3", 9: "BUTTON_4"};
 
+// SAME CD-i's cdimono1.cfg maps P1_BUTTON1/2/3 (Button 1, Button 2, Button 1+2
+// chord) to RetroPad Y/B/A (slots 1/0/8); RetroPad X (slot 9) is unmapped.
+const sameCdiGamepad: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries({...playerOneGamepad, 1: "BUTTON_1", 0: "BUTTON_2", 8: "BUTTON_3"})
+    .filter(([slot]) => Number(slot) !== 9),
+);
+
 function isSegaEightBit(gameUrl: string) {
   const extension = new URL(gameUrl, "http://runtime.invalid").pathname.toLowerCase().split(".").pop();
   return extension === "sms" || extension === "sg" || extension === "gg";
@@ -112,13 +119,22 @@ function isSegaEightBit(gameUrl: string) {
 // each physical button still sends exactly one native control.
 const pc88Gamepad: Readonly<Record<number, string>> = {...playerOneGamepad, 3: "BUTTON_1", 8: "START"};
 
+// DeSmuME maps RetroPad L2 (slot 12) to "Lid Close/Open", which sleeps the
+// emulated DS on accidental left-trigger presses. Keep L1/R1/R2 and stylus controls intact.
+const desmumeGamepad: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries(playerOneGamepad).filter(([slot]) => Number(slot) !== 12),
+);
+
 function gamepadControls(core: string, gameUrl: string): Readonly<Record<number, string>> {
   return positionalCores.has(core) ? nativeFaceGamepad
     : primaryButtonCores.has(core) ? primaryButtonGamepad
     : core === "mupen64plus_next" || core === "parallel_n64" ? n64Gamepad
     : ["genesis_plus_gx", "genesis_plus_gx_wide", "picodrive"].includes(core) ? (isSegaEightBit(gameUrl) ? primaryButtonGamepad : megaDriveGamepad)
     : core === "yabause" ? saturnGamepad : core === "opera" ? threeDOGamepad
-    : core === "quasi88" ? pc88Gamepad : playerOneGamepad;
+    : core === "same_cdi" ? sameCdiGamepad
+    : core === "quasi88" ? pc88Gamepad
+    : core === "desmume" || core === "desmume2015" ? desmumeGamepad
+    : playerOneGamepad;
 }
 
 export function createRetromDefaultControls(core = "", gameUrl = ""): EmulatorDefaultControls {
@@ -149,7 +165,10 @@ export function thomsonOptions(options: Readonly<Record<string, unknown>>): Reco
 }
 
 export function emulatorPointerOptions(core: string): Record<string, string> {
-  // DeSmuME accepts mouse and emulated analog input together. melonDS exposes
-  // mutually exclusive touch modes, so retain its public mode selection.
-  return ["desmume", "desmume2015"].includes(core) ? {desmume_pointer_device_r: "emulated"} : {};
+  // DeSmuME accepts mouse and emulated analog input together; its default white
+  // crosshair vanishes on bright DS screens, so default to high-contrast red.
+  // melonDS exposes mutually exclusive touch modes, so retain its public mode selection.
+  return ["desmume", "desmume2015"].includes(core)
+    ? {desmume_pointer_device_r: "emulated", desmume_pointer_colour: "red"}
+    : {};
 }

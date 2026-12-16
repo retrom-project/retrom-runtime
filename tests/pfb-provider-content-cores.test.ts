@@ -5,6 +5,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect, it} from "vitest";
 import {applyRebuiltArcadeDATPairs, pfbCoreInputOverrides, readPFBProviderCoreFiles, requireBaseContentPairs} from "../scripts/pfb-provider-cores.mjs";
+import {prepareHostInput} from "../scripts/runtime-host-input.mjs";
+import {prepareRuntime} from "../src/runtime/prepare.js";
 import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.js";
 import {emulatorJsCoreInputs} from "../scripts/emulatorjs-core-candidate.mjs";
 
@@ -124,4 +126,99 @@ it("updates arcadeDAT core and provenance only when the DAT matches and provenan
     {path: "assets/4.2.3/data/cores/fbneo-wasm.data", sha256: newCoreSha, contents: Buffer.from("core")},
     {path: "assets/4.2.3/data/cores/fbneo-content-pair.json", sha256: "8".repeat(64), contents: wrongCorePair},
   ])).toThrow("RUNTIME_CORE_ARCADE_DAT_PAIR_INVALID");
+});
+
+it("loads development fork candidates for historical EmulatorJS components and switches mednafen_psx_hw to single-thread WASM", async () => {
+  const root = await mkdtemp(join(tmpdir(), "pfb-dev-fork-"));
+  try {
+    const psxDir = join(root, "mednafen_psx_hw");
+    await mkdir(psxDir);
+    const wasmBytes = Buffer.from("single-thread-psx-core");
+    const licenseBytes = Buffer.from("GPLv2");
+    const sourceBytes = Buffer.from("source-tar-gz");
+    const files = [
+      {filename: "COPYING", sizeBytes: licenseBytes.length, sha256: createHash("sha256").update(licenseBytes).digest("hex")},
+      {filename: "mednafen_psx_hw-wasm.data", sizeBytes: wasmBytes.length, sha256: createHash("sha256").update(wasmBytes).digest("hex")},
+      {filename: "source.tar.gz", sizeBytes: sourceBytes.length, sha256: createHash("sha256").update(sourceBytes).digest("hex")},
+    ];
+    await writeFile(join(psxDir, "COPYING"), licenseBytes);
+    await writeFile(join(psxDir, "mednafen_psx_hw-wasm.data"), wasmBytes);
+    await writeFile(join(psxDir, "source.tar.gz"), sourceBytes);
+    const descriptorBytes = Buffer.from(JSON.stringify({
+      schemaVersion: 1, kind: "RETROM_CORE_CANDIDATE_V1", coreId: "mednafen_psx_hw",
+      repository: "https://github.com/retrom-project/beetle-psx-libretro",
+      adapterAbi: "emulatorjs-state-v1", branch: "feat/on-demand-range", commit: "c".repeat(40),
+      dirty: false, sourceTreeSha256: "d".repeat(64), files,
+    }));
+    await writeFile(join(psxDir, "retrom-core-candidate.json"), descriptorBytes);
+    await writeFile(join(root, "core-inputs.json"), JSON.stringify({
+      schemaVersion: 1, cores: [{id: "mednafen_psx_hw", directory: psxDir}],
+    }));
+    const baseIndex: Record<string, {sha256: string; sizeBytes: number}> = {
+      "assets/4.2.3/data/cores/mednafen_psx_hw-thread-wasm.data": {sha256: "0".repeat(64), sizeBytes: 1273844},
+      "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json": {sha256: "1".repeat(64), sizeBytes: 152},
+    };
+    const staged = await readPFBProviderCoreFiles(root, "emulatorjs", join(root, "stage"), baseIndex);
+    const wasmFile = staged.find(file => file.path === "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data");
+    const reportFile = staged.find(file => file.path === "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json");
+    expect(wasmFile?.switchesFromThreaded).toBe(true);
+    expect(reportFile).toBeDefined();
+    const overrides = pfbCoreInputOverrides(staged.map(file => ({
+      path: file.path,
+      sizeBytes: file.contents.length,
+      sha256: createHash("sha256").update(file.contents).digest("hex"),
+      switchesFromThreaded: file.switchesFromThreaded,
+    })));
+    expect(overrides.mednafen_psx_hw).toEqual({
+      sha256: createHash("sha256").update(wasmBytes).digest("hex"),
+      sizeBytes: wasmBytes.length,
+      artifactSetSha256: createHash("sha256").update(descriptorBytes).digest("hex"),
+      asset: "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data",
+      requiresThreads: false,
+      artifactFlavor: "OVERRIDE",
+    });
+
+    // Verify prepareHostInput + prepareRuntime honors dev-provider.json target capabilities when matched
+    const bundleSha = "e".repeat(64);
+    const devFingerprint = "f".repeat(64);
+    const installDir = join(root, "providers", "installed", "emulatorjs", bundleSha);
+    const devDir = join(root, "providers", "dev", "providers", "emulatorjs");
+    await mkdir(installDir, {recursive: true});
+    await mkdir(devDir, {recursive: true});
+    await writeFile(join(devDir, "dev-provider.json"), JSON.stringify({
+      schemaVersion: 1,
+      providerId: "emulatorjs",
+      baseBundleSha256: bundleSha,
+      targetFingerprints: {"mednafen-psx-hw": devFingerprint},
+      providerManifest: {
+        targets: [{
+          id: "mednafen-psx-hw",
+          capabilities: {
+            pause: true, checkpoint: true, screenshot: true, volume: true, videoModes: ["original", "pixel"],
+            nativeSettings: true, requiresThreads: true,
+          },
+        }],
+      },
+    }));
+    const gamePath = join(root, "game.chd");
+    const gameBytes = Buffer.from("chd-stub");
+    await writeFile(gamePath, gameBytes);
+    const gameSha = createHash("sha256").update(gameBytes).digest("hex");
+    const baseReq = {
+      directory: {platformId: "psx", defaultCoreId: "pcsx_rearmed", allowedCoreIds: ["pcsx_rearmed", "mednafen_psx_hw"]},
+      coreId: "mednafen_psx_hw",
+      config: {content: {kind: "SINGLE_FILE", entryFile: "game.chd"}},
+      files: [{logicalKey: "game.chd", name: "game.chd", sha256: gameSha, sizeBytes: gameBytes.length}],
+      locators: {"game.chd": {path: gamePath, offset: 0, sizeBytes: gameBytes.length}},
+      providerRoots: {emulatorjs: installDir},
+      fingerprints: {"emulatorjs/mednafen-psx-hw": devFingerprint},
+    };
+    const matched = prepareRuntime(await prepareHostInput(baseReq));
+    expect(matched.capabilities.requiresThreads).toBe(true);
+    const mismatched = prepareRuntime(await prepareHostInput({
+      ...baseReq,
+      fingerprints: {"emulatorjs/mednafen-psx-hw": "1".repeat(64)},
+    }));
+    expect(mismatched.capabilities.requiresThreads).toBe(false);
+  } finally {await rm(root, {recursive: true, force: true});}
 });

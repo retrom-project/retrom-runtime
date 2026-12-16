@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "dbb133b07e32661a566b686923c5e6dd7ac483e6e56baa876c75ddc489930bba",
-    "emulatorJsSourceCatalogSha256": "f9fe471c09802a546d4a70d28bda1b9943083b7a8e1ccb9a4b57a24cb91c50ca"
+    "providerSourcesSha256": "605451faecd65696fd2bacb2e0fcc0a222963e0ae4125ab16d01d687ba14ea07",
+    "emulatorJsSourceCatalogSha256": "0135839538f45c52ccf18f9afbe89e20ccd32e0a634c32a6102b2dd2b06e2bcd"
   },
   "artifacts": [
     {
@@ -110,12 +110,12 @@
       "sha256": "e20fc6a9eb405d37ebf675f6562e9a724d591f143addd356839213803b01886a"
     },
     {
-      "id": "emulatorjs-azahar-azahar-json-83387b9005e3",
+      "id": "emulatorjs-azahar-azahar-json-84ee253d31e1",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r2",
-        "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+        "tag": "retrom-core-g62cfcfb5e488-r3",
+        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
         "asset": "azahar.json"
       },
       "format": "raw",
@@ -123,30 +123,186 @@
       "sha256": "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97"
     },
     {
-      "id": "emulatorjs-azahar-azahar-thread-wasm-data-5e512415780e",
+      "id": "emulatorjs-azahar-azahar-thread-wasm-data-332ee314d571",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r2",
-        "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+        "tag": "retrom-core-g62cfcfb5e488-r3",
+        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
         "asset": "azahar-thread-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 4035286,
-      "sha256": "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69"
+      "sizeBytes": 3965556,
+      "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab"
     },
     {
-      "id": "emulatorjs-azahar-license-0655e194d53f",
+      "id": "emulatorjs-azahar-license-0b17b1ba6462",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r2",
-        "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+        "tag": "retrom-core-g62cfcfb5e488-r3",
+        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
         "asset": "LICENSE"
       },
       "format": "raw",
       "sizeBytes": 514513,
       "sha256": "a9235748f6769959c0a32e77316870b4d296933a7e914d4957741d10095c8c9a"
+    },
+    {
+      "id": "emulatorjs-beetle-pce-libretro-copying-d7ba54b3d58c",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pce-libretro",
+        "tag": "retrom-core-ga178f2f002b3-r1",
+        "commit": "cac8dcb6f3bede3c99a75e214ab3d852012e92e1",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18010,
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb"
+    },
+    {
+      "id": "emulatorjs-beetle-pce-libretro-mednafen-pce-wasm-data-ae7baf101d76",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pce-libretro",
+        "tag": "retrom-core-ga178f2f002b3-r1",
+        "commit": "cac8dcb6f3bede3c99a75e214ab3d852012e92e1",
+        "asset": "mednafen_pce-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1030586,
+      "sha256": "d9a80c18c1a4930308920085119047c43005cc3b8725266767be0861c11bb719"
+    },
+    {
+      "id": "emulatorjs-beetle-pce-libretro-rpg-runtime-release-json-8662d23613bb",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pce-libretro",
+        "tag": "retrom-core-ga178f2f002b3-r1",
+        "commit": "cac8dcb6f3bede3c99a75e214ab3d852012e92e1",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 805,
+      "sha256": "4e38c4b57b292472414f17f7d4068794bac0e36bca092c583213a7240a7db2fc"
+    },
+    {
+      "id": "emulatorjs-beetle-pce-libretro-source-tar-gz-2d5394f0c6cd",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pce-libretro",
+        "tag": "retrom-core-ga178f2f002b3-r1",
+        "commit": "cac8dcb6f3bede3c99a75e214ab3d852012e92e1",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 1238371,
+      "sha256": "2861a83fe616ad4f02f92b794f419b6f849c4573dcd54505f269c40e708a364f"
+    },
+    {
+      "id": "emulatorjs-beetle-pcfx-libretro-copying-eb1b44d252e1",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pcfx-libretro",
+        "tag": "retrom-core-gb5170235dd6c-r1",
+        "commit": "9e276c2921430596b16fb55e57559f36128880de",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18010,
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb"
+    },
+    {
+      "id": "emulatorjs-beetle-pcfx-libretro-mednafen-pcfx-wasm-data-b4fa0f90bd82",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pcfx-libretro",
+        "tag": "retrom-core-gb5170235dd6c-r1",
+        "commit": "9e276c2921430596b16fb55e57559f36128880de",
+        "asset": "mednafen_pcfx-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 967561,
+      "sha256": "185e098b05db8250dd0a20735f2bbef18130faec7905f758b8c61b74d84140c4"
+    },
+    {
+      "id": "emulatorjs-beetle-pcfx-libretro-rpg-runtime-release-json-02bb68e567a7",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pcfx-libretro",
+        "tag": "retrom-core-gb5170235dd6c-r1",
+        "commit": "9e276c2921430596b16fb55e57559f36128880de",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 805,
+      "sha256": "8ac8f026f1ff6d0625e7e679aed4de637040d0d3f7fc7ae25ae77e0a758223e7"
+    },
+    {
+      "id": "emulatorjs-beetle-pcfx-libretro-source-tar-gz-fc0a44b56e5e",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-pcfx-libretro",
+        "tag": "retrom-core-gb5170235dd6c-r1",
+        "commit": "9e276c2921430596b16fb55e57559f36128880de",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 741472,
+      "sha256": "2e5d5f10c85c120cd646ede488177e8062e0c9b3de819db0778d1c7b0eac6dbb"
+    },
+    {
+      "id": "emulatorjs-beetle-psx-libretro-copying-0c2946e616fb",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-psx-libretro",
+        "tag": "retrom-core-g779b8942761a-r1",
+        "commit": "66d6f4b8031b69d77df570cdc5bd305b9457e340",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18010,
+      "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb"
+    },
+    {
+      "id": "emulatorjs-beetle-psx-libretro-mednafen-psx-hw-wasm-data-6e5529d6d86f",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-psx-libretro",
+        "tag": "retrom-core-g779b8942761a-r1",
+        "commit": "66d6f4b8031b69d77df570cdc5bd305b9457e340",
+        "asset": "mednafen_psx_hw-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1216520,
+      "sha256": "a080ee3a906ab842beb78e3c1d3eedba27c02226727073f5c13d3fd05d7dc6f1"
+    },
+    {
+      "id": "emulatorjs-beetle-psx-libretro-rpg-runtime-release-json-9813d14a49a6",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-psx-libretro",
+        "tag": "retrom-core-g779b8942761a-r1",
+        "commit": "66d6f4b8031b69d77df570cdc5bd305b9457e340",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 808,
+      "sha256": "fce1af580bd0164ff5c43c422e59295ecd5b07f9aaa629a0e740ddbe15103447"
+    },
+    {
+      "id": "emulatorjs-beetle-psx-libretro-source-tar-gz-6cfbb3803415",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/beetle-psx-libretro",
+        "tag": "retrom-core-g779b8942761a-r1",
+        "commit": "66d6f4b8031b69d77df570cdc5bd305b9457e340",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 3088812,
+      "sha256": "db3078718c67bebff7e0c14967c26508c5debfd6be81e336fba5a5279cb688a2"
     },
     {
       "id": "emulatorjs-bsnes-libretro-bsnes-wasm-data-ccb29bcbc6e2",
@@ -266,6 +422,110 @@
       "sha256": "8c83c3ea762350ed02a3ba562d88fd4653cece17ac8ed646fdb8f59e957ab7a7"
     },
     {
+      "id": "emulatorjs-desmume-copying-37e249896c0a",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume",
+        "tag": "retrom-core-gc6317a446c31-r1",
+        "commit": "7eaa0d3f3a2dc09cef4df64ba743f74a402f47fb",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "id": "emulatorjs-desmume-desmume-wasm-data-6d914bc2af83",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume",
+        "tag": "retrom-core-gc6317a446c31-r1",
+        "commit": "7eaa0d3f3a2dc09cef4df64ba743f74a402f47fb",
+        "asset": "desmume-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1163097,
+      "sha256": "a5cfdf6ec1ea99d94ca28a7d29763ef8de99f0b54a95b5e41823458d08e7c966"
+    },
+    {
+      "id": "emulatorjs-desmume-rpg-runtime-release-json-b5fd7c7ae936",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume",
+        "tag": "retrom-core-gc6317a446c31-r1",
+        "commit": "7eaa0d3f3a2dc09cef4df64ba743f74a402f47fb",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 789,
+      "sha256": "75718204377a8996d0e36fcdb0c410312782c87076492df0c3cbd79a12adbce8"
+    },
+    {
+      "id": "emulatorjs-desmume-source-tar-gz-b6315f405cf8",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume",
+        "tag": "retrom-core-gc6317a446c31-r1",
+        "commit": "7eaa0d3f3a2dc09cef4df64ba743f74a402f47fb",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 11408441,
+      "sha256": "8dae731d9a17f72fdcdd37f88f30b7448d74e2c6ce51a9d3663276fcb6d2109f"
+    },
+    {
+      "id": "emulatorjs-desmume2015-copying-1cdc9892fb5e",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume2015",
+        "tag": "retrom-core-gb4ae0af744cf-r1",
+        "commit": "ffa315256f46d1691fe647dc863f0faec0f81665",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "id": "emulatorjs-desmume2015-desmume2015-wasm-data-0901e9154725",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume2015",
+        "tag": "retrom-core-gb4ae0af744cf-r1",
+        "commit": "ffa315256f46d1691fe647dc863f0faec0f81665",
+        "asset": "desmume2015-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1036047,
+      "sha256": "131a83cc45ade519b48956d5d4628df2561ad99c5272524a1f141d44f43fa2e1"
+    },
+    {
+      "id": "emulatorjs-desmume2015-rpg-runtime-release-json-d9e9bee613cf",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume2015",
+        "tag": "retrom-core-gb4ae0af744cf-r1",
+        "commit": "ffa315256f46d1691fe647dc863f0faec0f81665",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 796,
+      "sha256": "8938820986310fa2011103bea8068f3f6d68e4a89cf21c00dc581398368362e2"
+    },
+    {
+      "id": "emulatorjs-desmume2015-source-tar-gz-0d640b11aa6e",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/desmume2015",
+        "tag": "retrom-core-gb4ae0af744cf-r1",
+        "commit": "ffa315256f46d1691fe647dc863f0faec0f81665",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 1371997,
+      "sha256": "e596c710331b4e5380b7a79aa6783b27375a0332a8b5fada920572a842b08f8e"
+    },
+    {
       "id": "emulatorjs-dosbox-pure-dosbox-pure-thread-wasm-data-994c80c54055",
       "source": {
         "kind": "github-release",
@@ -355,32 +615,6 @@
       "format": "7z",
       "sizeBytes": 866667,
       "sha256": "851e776d19205726d0699bbdefe545784950396ff1e730443a5b00a0e3621cbf"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-desmume.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 1173899,
-      "sha256": "9a892927d57ceb67d0fd179124f3369e8a169b2184369cde165f7c432899c563"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-desmume2015.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 1045125,
-      "sha256": "876bb553bfdd539a86cefcad1ab779426b8ff0bb6c7347e37eb59f5802ce864e"
     },
     {
       "id": "emulatorjs-emulatorjs-emulatorjs-core-fbalpha2012-cps1-7z-e3a5b42d5ebe",
@@ -500,45 +734,6 @@
       "sha256": "9ab1caceb29ee3a7972ff0d3a31ab78c4c32ffc02d9fa1a83981c8d92e5427b3"
     },
     {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-mednafen_pce.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 1003153,
-      "sha256": "207d4cfa56bc757aef74ba8301a11bdb48518547428e7c6d442ec6b6d6a4194c"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-mednafen_pcfx.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 961339,
-      "sha256": "2afed66920490afeeba8e6fda48ca5ff57dc671616b37da136ee410a43de61a2"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-mednafen_psx_hw.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 1281979,
-      "sha256": "89a9df0517010f9c5346eefb83cdc8d0c8219e43585877e50fc9ecc644c4ba82"
-    },
-    {
       "id": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-wswan-7z-46d7638026e9",
       "source": {
         "kind": "github-release",
@@ -602,32 +797,6 @@
       "format": "7z",
       "sizeBytes": 1226486,
       "sha256": "67670ac82a100fd4462e0a504bb5ba4d758e44b3da65d28b827f352b285ef21d"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-opera.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 855701,
-      "sha256": "252511ea02c561c187aebd8b4074845c550d14e8d0c8e2b6eb8a067108476366"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-pcsx_rearmed.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 1048186,
-      "sha256": "2a43e53008669eb60f9a2fa9cecf110c205a3a79cc1409d09db7e305cb7faf87"
     },
     {
       "id": "emulatorjs-emulatorjs-emulatorjs-core-picodrive-7z-8b6f56a21b67",
@@ -758,19 +927,6 @@
       "format": "7z",
       "sizeBytes": 1531859,
       "sha256": "c8e4a9d847c6949770f6b2b85fa56185c1c8b57b40b6a2e07bd7a3454504ca8a"
-    },
-    {
-      "id": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-      "source": {
-        "kind": "github-release",
-        "repository": "https://github.com/retrom-project/EmulatorJS",
-        "tag": "retrom-core-4.2.3-r1",
-        "commit": "f6c45cd4188835c522c6c2c2a14c5fc31759ebb5",
-        "asset": "emulatorjs-core-yabause.7z"
-      },
-      "format": "7z",
-      "sizeBytes": 992693,
-      "sha256": "7ce9d2b612effdd0e079eb568058bedc4e24e78553d54254e299c95d6aad0838"
     },
     {
       "id": "emulatorjs-emulatorjs-emulatorjs-shared-metadata-7z-096d29e5b2e8",
@@ -1904,6 +2060,58 @@
       "sha256": "15e662de980cde2cb644ca1fa8ac0be56956db94910061062496c0fbd6774ab4"
     },
     {
+      "id": "emulatorjs-opera-libretro-license-803e7157517d",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/opera-libretro",
+        "tag": "retrom-core-ge96e6292659b-r1",
+        "commit": "3b7530072ee63f404dbf2889527f96436af5d3fc",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 37715,
+      "sha256": "8d0a15ef4289c01e99d629cfa11a9e10c334b04c463c47aa29271504f50a0f1b"
+    },
+    {
+      "id": "emulatorjs-opera-libretro-opera-wasm-data-04e4ddb632d2",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/opera-libretro",
+        "tag": "retrom-core-ge96e6292659b-r1",
+        "commit": "3b7530072ee63f404dbf2889527f96436af5d3fc",
+        "asset": "opera-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 869511,
+      "sha256": "c904eb51534cac02e4c1d8cf09a14c6c884acab6a949ff5d00277b4a8488ca56"
+    },
+    {
+      "id": "emulatorjs-opera-libretro-rpg-runtime-release-json-af8cfa0db91b",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/opera-libretro",
+        "tag": "retrom-core-ge96e6292659b-r1",
+        "commit": "3b7530072ee63f404dbf2889527f96436af5d3fc",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 791,
+      "sha256": "c09a224185446e5751744bb6fa4230f95dcb558f1f6716684f9db3c41e52fd43"
+    },
+    {
+      "id": "emulatorjs-opera-libretro-source-tar-gz-18bd168a38d6",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/opera-libretro",
+        "tag": "retrom-core-ge96e6292659b-r1",
+        "commit": "3b7530072ee63f404dbf2889527f96436af5d3fc",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 593338,
+      "sha256": "213dae0732f764e18618a3761f4c906ee9575e1c50795197e1f300e86eb3caa9"
+    },
+    {
       "id": "emulatorjs-parallel-n64-copying-8c726f6e5094",
       "source": {
         "kind": "github-release",
@@ -1954,6 +2162,58 @@
       "format": "raw",
       "sizeBytes": 5066880,
       "sha256": "b6d055fb7391738b8e301165a30d3e28d7d9b4e363978586db7554d12984c16c"
+    },
+    {
+      "id": "emulatorjs-pcsx-rearmed-copying-5042dfaf5486",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/pcsx_rearmed",
+        "tag": "retrom-core-g588e1338f85a-r1",
+        "commit": "56db0e7f5d5a99a3bf25a8970d7f4d66f0af9992",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18730,
+      "sha256": "0efb4db8000c609bd2f06e61fcbc59af05519d122f5b3597b7c493224946c61d"
+    },
+    {
+      "id": "emulatorjs-pcsx-rearmed-pcsx-rearmed-wasm-data-b59d8dc80eb3",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/pcsx_rearmed",
+        "tag": "retrom-core-g588e1338f85a-r1",
+        "commit": "56db0e7f5d5a99a3bf25a8970d7f4d66f0af9992",
+        "asset": "pcsx_rearmed-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1044717,
+      "sha256": "921f46b700164b2269c4d764469a6cc75ca594e1915aec96d771d5ca95e8e9c1"
+    },
+    {
+      "id": "emulatorjs-pcsx-rearmed-rpg-runtime-release-json-6d9032800383",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/pcsx_rearmed",
+        "tag": "retrom-core-g588e1338f85a-r1",
+        "commit": "56db0e7f5d5a99a3bf25a8970d7f4d66f0af9992",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 798,
+      "sha256": "61168e8711ef5e03f68036e740ea533a4139c164abca22060a76bb53cb49203e"
+    },
+    {
+      "id": "emulatorjs-pcsx-rearmed-source-tar-gz-b2c1aaef757c",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/pcsx_rearmed",
+        "tag": "retrom-core-g588e1338f85a-r1",
+        "commit": "56db0e7f5d5a99a3bf25a8970d7f4d66f0af9992",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 7309593,
+      "sha256": "f926703414d8e5c1fb7dc2a30f084fcc8df1af1fca04311399048ea779051d96"
     },
     {
       "id": "emulatorjs-potator-license-7bb669d7d8e3",
@@ -2060,12 +2320,12 @@
       "sha256": "f03534e88641f9dfa342f9b59e62eb64d9c48c91dad3542e0e666059d5c58f74"
     },
     {
-      "id": "emulatorjs-same-cdi-copying-1ab44031e443",
+      "id": "emulatorjs-same-cdi-copying-d99bec3303b8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/same_cdi",
-        "tag": "retrom-core-gcfb05d803f54-r1",
-        "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+        "tag": "retrom-core-gcfb05d803f54-r2",
+        "commit": "ce5e75b5a51c1f01b86a6a5451da90e51de02027",
         "asset": "COPYING"
       },
       "format": "raw",
@@ -2073,43 +2333,43 @@
       "sha256": "5ecf4880f928bda4a5a23b0a8fdcfa471941f8590842570698737b7c3f337f05"
     },
     {
-      "id": "emulatorjs-same-cdi-rpg-runtime-release-json-d8ded16a6873",
+      "id": "emulatorjs-same-cdi-rpg-runtime-release-json-1fd1252b8a09",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/same_cdi",
-        "tag": "retrom-core-gcfb05d803f54-r1",
-        "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+        "tag": "retrom-core-gcfb05d803f54-r2",
+        "commit": "ce5e75b5a51c1f01b86a6a5451da90e51de02027",
         "asset": "rpg-runtime-release.json"
       },
       "format": "raw",
       "sizeBytes": 791,
-      "sha256": "c4450a15fe43d5253ab2593a3f51d249332b92e5921ba0875cc40a9d33fda663"
+      "sha256": "8acc59c454742f01f2b6c7eeb68fbc9cfda0241d77666a6540d66d0d0f8cb177"
     },
     {
-      "id": "emulatorjs-same-cdi-same-cdi-wasm-data-59281e2c81a8",
+      "id": "emulatorjs-same-cdi-same-cdi-wasm-data-05e7872f28c9",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/same_cdi",
-        "tag": "retrom-core-gcfb05d803f54-r1",
-        "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+        "tag": "retrom-core-gcfb05d803f54-r2",
+        "commit": "ce5e75b5a51c1f01b86a6a5451da90e51de02027",
         "asset": "same_cdi-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 3492455,
-      "sha256": "4a0d2829af998d4066a12294a0ecfd1d23371bdea95906a48ef726298826a03c"
+      "sizeBytes": 3415820,
+      "sha256": "1d07b71fff367395acb9cd7a8c2695efeafef88bbba6945c05ef4eeaca736bf9"
     },
     {
-      "id": "emulatorjs-same-cdi-source-tar-gz-29d96cdf1973",
+      "id": "emulatorjs-same-cdi-source-tar-gz-dbb8dce1edb2",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/same_cdi",
-        "tag": "retrom-core-gcfb05d803f54-r1",
-        "commit": "097d7fbe62f4890dd70b233916011a1c2e948657",
+        "tag": "retrom-core-gcfb05d803f54-r2",
+        "commit": "ce5e75b5a51c1f01b86a6a5451da90e51de02027",
         "asset": "source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 16219554,
-      "sha256": "773f489b8b826f2311c85fbded7326d8ffd632fb2972256f679997bdaab7a537"
+      "sizeBytes": 16227182,
+      "sha256": "7bfb9df9b1b2e9c3becda5730d076a01f246a836490454b9d243983ee8d1ba06"
     },
     {
       "id": "emulatorjs-sameboy-license-f6e1e94ab848",
@@ -2383,6 +2643,58 @@
       "format": "raw",
       "sizeBytes": 1199923,
       "sha256": "16b62c38e6921fb5b410ab507ba6bc77edcaccbba532ae4711b9521a4256ba6d"
+    },
+    {
+      "id": "emulatorjs-yabause-copying-1f8ade40c64f",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/yabause",
+        "tag": "retrom-core-g7b612a6b63dc-r1",
+        "commit": "b210fdba9a5213e3416de5d4a85a9bdaac2bba80",
+        "asset": "COPYING"
+      },
+      "format": "raw",
+      "sizeBytes": 18000,
+      "sha256": "7e4ac2e09ad8af23a429e184a10fed0aedee30c229f59834a4a09566535a297a"
+    },
+    {
+      "id": "emulatorjs-yabause-rpg-runtime-release-json-3a9052919a90",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/yabause",
+        "tag": "retrom-core-g7b612a6b63dc-r1",
+        "commit": "b210fdba9a5213e3416de5d4a85a9bdaac2bba80",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 788,
+      "sha256": "f2cdde5acad790bb7685933d8f38a739025faa2d6eaee02e1f94a48f9dcf850b"
+    },
+    {
+      "id": "emulatorjs-yabause-source-tar-gz-6c700dac9bd4",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/yabause",
+        "tag": "retrom-core-g7b612a6b63dc-r1",
+        "commit": "b210fdba9a5213e3416de5d4a85a9bdaac2bba80",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 15205716,
+      "sha256": "40da7208e6e3917b28e34bd0ce5968afcf1b1afd6560f97036b6a0c236a393b3"
+    },
+    {
+      "id": "emulatorjs-yabause-yabause-wasm-data-e5c3564f32c2",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/yabause",
+        "tag": "retrom-core-g7b612a6b63dc-r1",
+        "commit": "b210fdba9a5213e3416de5d4a85a9bdaac2bba80",
+        "asset": "yabause-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 984832,
+      "sha256": "83813b6627184250ece4628737952212cf437c45966f989d1f98333b50db8a21"
     },
     {
       "id": "native-ai5-ai5-bridge-mjs-39f1b852b5e9",
@@ -3360,12 +3672,12 @@
       "sha256": "46ba7cae2dcafb5e6268a7c78d351333ce87dae60c041240f2fb4b841c910d19"
     },
     {
-      "id": "native-np2kai-font-bmp-d536910c88de",
+      "id": "native-np2kai-font-bmp-12cb23454094",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/NP2kai",
-        "tag": "retrom-core-g5939e0c6d598-r1",
-        "commit": "44236652583281d7d697ec3add225c32654e871b",
+        "tag": "retrom-core-g5939e0c6d598-r2",
+        "commit": "048c4869228d1c2ebe3e281e1b962d0aee9744c3",
         "asset": "font.bmp"
       },
       "format": "raw",
@@ -3373,12 +3685,12 @@
       "sha256": "980076d7f5107fbb4b80fc2d6800026f8d488600fb709df3d8a99a975e861492"
     },
     {
-      "id": "native-np2kai-license-588fb47082a0",
+      "id": "native-np2kai-license-8d5329317c80",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/NP2kai",
-        "tag": "retrom-core-g5939e0c6d598-r1",
-        "commit": "44236652583281d7d697ec3add225c32654e871b",
+        "tag": "retrom-core-g5939e0c6d598-r2",
+        "commit": "048c4869228d1c2ebe3e281e1b962d0aee9744c3",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -3386,25 +3698,25 @@
       "sha256": "ff2abb46f9c3311e6238c21a96be0aaf0e8ecc72170d42592ac48d236166d07f"
     },
     {
-      "id": "native-np2kai-np2kai-mjs-d4f017bd0930",
+      "id": "native-np2kai-np2kai-mjs-af35b10f3bf5",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/NP2kai",
-        "tag": "retrom-core-g5939e0c6d598-r1",
-        "commit": "44236652583281d7d697ec3add225c32654e871b",
+        "tag": "retrom-core-g5939e0c6d598-r2",
+        "commit": "048c4869228d1c2ebe3e281e1b962d0aee9744c3",
         "asset": "np2kai.mjs"
       },
       "format": "raw",
-      "sizeBytes": 366177,
-      "sha256": "cecfe520456715b2828e84e241e2e5e0323b975c3a9cb22a5a9d47b7974ef044"
+      "sizeBytes": 369434,
+      "sha256": "21f7c404a560d4636fe4a5cbe58a28d61c6f5768678732dbe1a7cebdcc67313a"
     },
     {
-      "id": "native-np2kai-np2kai-register-mjs-90938c23f1ac",
+      "id": "native-np2kai-np2kai-register-mjs-11dd440365af",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/NP2kai",
-        "tag": "retrom-core-g5939e0c6d598-r1",
-        "commit": "44236652583281d7d697ec3add225c32654e871b",
+        "tag": "retrom-core-g5939e0c6d598-r2",
+        "commit": "048c4869228d1c2ebe3e281e1b962d0aee9744c3",
         "asset": "np2kai-register.mjs"
       },
       "format": "raw",
@@ -3412,17 +3724,17 @@
       "sha256": "1cbf0134294402812de509e20fef3818d8c4a064068269f73ef66ca2e76e79e6"
     },
     {
-      "id": "native-np2kai-np2kai-wasm-318489fc4218",
+      "id": "native-np2kai-np2kai-wasm-b6f386f0d390",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/NP2kai",
-        "tag": "retrom-core-g5939e0c6d598-r1",
-        "commit": "44236652583281d7d697ec3add225c32654e871b",
+        "tag": "retrom-core-g5939e0c6d598-r2",
+        "commit": "048c4869228d1c2ebe3e281e1b962d0aee9744c3",
         "asset": "np2kai.wasm"
       },
       "format": "raw",
-      "sizeBytes": 3338691,
-      "sha256": "ffeb7804fcc3a0b9bb0487a996bac8893672e575f42bc101d4cee8f8dd33acaf"
+      "sizeBytes": 3340987,
+      "sha256": "53c437a45d3ccba0f21081c398c329c25d912710ee0d978661d9fb615a131891"
     },
     {
       "id": "native-nxengine-licenses-txt-cafb37ed3284",
@@ -3503,12 +3815,12 @@
       "sha256": "e0ec0831150b3954058a25b0bb930bfb4572b44de945a1f3bc65dd7b86a7cc6c"
     },
     {
-      "id": "native-openbor-license-81a6f5935872",
+      "id": "native-openbor-license-d07184313a7e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/openbor",
-        "tag": "retrom-core-g9d81480f8481-r2",
-        "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+        "tag": "retrom-core-g9d81480f8481-r3",
+        "commit": "4d43b6e9cf9483a5a8ff76fdb3d3b3a36fc5727e",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -3516,12 +3828,12 @@
       "sha256": "b8f3916944f0b5aee216ef7a494820d17ae658336a4680992dc244ebedecf3ea"
     },
     {
-      "id": "native-openbor-licenses-txt-4ce33b850db4",
+      "id": "native-openbor-licenses-txt-63a8e6dfc6fd",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/openbor",
-        "tag": "retrom-core-g9d81480f8481-r2",
-        "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+        "tag": "retrom-core-g9d81480f8481-r3",
+        "commit": "4d43b6e9cf9483a5a8ff76fdb3d3b3a36fc5727e",
         "asset": "LICENSES.txt"
       },
       "format": "raw",
@@ -3529,30 +3841,30 @@
       "sha256": "bbdf8499d26846916b7cc8753917afe5132df91718b8ebb454a7a2793606ddbb"
     },
     {
-      "id": "native-openbor-openbor-mjs-cc78e67f1c6d",
+      "id": "native-openbor-openbor-mjs-849229269d14",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/openbor",
-        "tag": "retrom-core-g9d81480f8481-r2",
-        "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+        "tag": "retrom-core-g9d81480f8481-r3",
+        "commit": "4d43b6e9cf9483a5a8ff76fdb3d3b3a36fc5727e",
         "asset": "openbor.mjs"
       },
       "format": "raw",
-      "sizeBytes": 324191,
-      "sha256": "0fc742c044c757df4584dda4ff409e9916645ef96709a5b1667b23eae9e76ae0"
+      "sizeBytes": 326185,
+      "sha256": "5f2364877c5e53ae7463f4e679f401394bf3b255289abf6e74d84a13c8e6e540"
     },
     {
-      "id": "native-openbor-openbor-wasm-973d062eda9e",
+      "id": "native-openbor-openbor-wasm-f7189e6e612a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/openbor",
-        "tag": "retrom-core-g9d81480f8481-r2",
-        "commit": "0a3ad398ae7adb3939459bd332954f6d95e1450f",
+        "tag": "retrom-core-g9d81480f8481-r3",
+        "commit": "4d43b6e9cf9483a5a8ff76fdb3d3b3a36fc5727e",
         "asset": "openbor.wasm"
       },
       "format": "raw",
-      "sizeBytes": 3099771,
-      "sha256": "4e3680ba211ab47047dce5926478b2cd1713b1ac09d8dcd2d0ead0517a9afb95"
+      "sizeBytes": 3102980,
+      "sha256": "46de81ea8bbcb338d9849a9d095aedfd418de8dab698086354d23f0fea76b4c4"
     },
     {
       "id": "native-openshiina-audio-worklet-mjs-498f5372fdab",
@@ -5247,10 +5559,10 @@
         },
         {
           "path": "assets/4.2.3/data/cores/azahar-thread-wasm.data",
-          "sizeBytes": 4035286,
-          "sha256": "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69",
+          "sizeBytes": 3965556,
+          "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-azahar-azahar-thread-wasm-data-5e512415780e",
+          "artifactId": "emulatorjs-azahar-azahar-thread-wasm-data-332ee314d571",
           "member": null
         },
         {
@@ -5311,19 +5623,19 @@
         },
         {
           "path": "assets/4.2.3/data/cores/desmume-wasm.data",
-          "sizeBytes": 1172604,
-          "sha256": "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572",
+          "sizeBytes": 1163097,
+          "sha256": "a5cfdf6ec1ea99d94ca28a7d29763ef8de99f0b54a95b5e41823458d08e7c966",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-          "member": "data/cores/desmume-wasm.data"
+          "artifactId": "emulatorjs-desmume-desmume-wasm-data-6d914bc2af83",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/desmume2015-wasm.data",
-          "sizeBytes": 1043573,
-          "sha256": "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f",
+          "sizeBytes": 1036047,
+          "sha256": "131a83cc45ade519b48956d5d4628df2561ad99c5272524a1f141d44f43fa2e1",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-          "member": "data/cores/desmume2015-wasm.data"
+          "artifactId": "emulatorjs-desmume2015-desmume2015-wasm-data-0901e9154725",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/dosbox_pure-thread-wasm.data",
@@ -5543,27 +5855,27 @@
         },
         {
           "path": "assets/4.2.3/data/cores/mednafen_pce-wasm.data",
-          "sizeBytes": 994844,
-          "sha256": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
+          "sizeBytes": 1030586,
+          "sha256": "d9a80c18c1a4930308920085119047c43005cc3b8725266767be0861c11bb719",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "data/cores/mednafen_pce-wasm.data"
+          "artifactId": "emulatorjs-beetle-pce-libretro-mednafen-pce-wasm-data-ae7baf101d76",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/mednafen_pcfx-wasm.data",
-          "sizeBytes": 953008,
-          "sha256": "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e",
+          "sizeBytes": 967561,
+          "sha256": "185e098b05db8250dd0a20735f2bbef18130faec7905f758b8c61b74d84140c4",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "data/cores/mednafen_pcfx-wasm.data"
+          "artifactId": "emulatorjs-beetle-pcfx-libretro-mednafen-pcfx-wasm-data-b4fa0f90bd82",
+          "member": null
         },
         {
-          "path": "assets/4.2.3/data/cores/mednafen_psx_hw-thread-wasm.data",
-          "sizeBytes": 1273844,
-          "sha256": "6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304",
+          "path": "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data",
+          "sizeBytes": 1216520,
+          "sha256": "a080ee3a906ab842beb78e3c1d3eedba27c02226727073f5c13d3fd05d7dc6f1",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "data/cores/mednafen_psx_hw-thread-wasm.data"
+          "artifactId": "emulatorjs-beetle-psx-libretro-mednafen-psx-hw-wasm-data-6e5529d6d86f",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/mednafen_wswan-wasm.data",
@@ -5623,11 +5935,11 @@
         },
         {
           "path": "assets/4.2.3/data/cores/opera-wasm.data",
-          "sizeBytes": 854147,
-          "sha256": "3e737f4f739814c12c017a5f26cb1e43bdfe3ac6f2d3bf6e8972633df49e33d4",
+          "sizeBytes": 869511,
+          "sha256": "c904eb51534cac02e4c1d8cf09a14c6c884acab6a949ff5d00277b4a8488ca56",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-          "member": "data/cores/opera-wasm.data"
+          "artifactId": "emulatorjs-opera-libretro-opera-wasm-data-04e4ddb632d2",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/parallel_n64-wasm.data",
@@ -5639,11 +5951,11 @@
         },
         {
           "path": "assets/4.2.3/data/cores/pcsx_rearmed-wasm.data",
-          "sizeBytes": 1039627,
-          "sha256": "fe5515f6c29f093f0e8c01824b213804f1f76eb9cb4c97c72fe2cc17606bfbc2",
+          "sizeBytes": 1044717,
+          "sha256": "921f46b700164b2269c4d764469a6cc75ca594e1915aec96d771d5ca95e8e9c1",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "data/cores/pcsx_rearmed-wasm.data"
+          "artifactId": "emulatorjs-pcsx-rearmed-pcsx-rearmed-wasm-data-b59d8dc80eb3",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/picodrive-wasm.data",
@@ -5746,7 +6058,7 @@
           "sizeBytes": 208,
           "sha256": "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-azahar-azahar-json-83387b9005e3",
+          "artifactId": "emulatorjs-azahar-azahar-json-84ee253d31e1",
           "member": null
         },
         {
@@ -5791,19 +6103,19 @@
         },
         {
           "path": "assets/4.2.3/data/cores/reports/desmume.json",
-          "sizeBytes": 167,
-          "sha256": "d658e595994c6bf66acf3955d31eefe41e1418d58569c702fac80535262f02c2",
+          "sizeBytes": 789,
+          "sha256": "75718204377a8996d0e36fcdb0c410312782c87076492df0c3cbd79a12adbce8",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-          "member": "data/cores/reports/desmume.json"
+          "artifactId": "emulatorjs-desmume-rpg-runtime-release-json-b5fd7c7ae936",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/desmume2015.json",
-          "sizeBytes": 171,
-          "sha256": "5c4b73d00e8b0962fedf29c5cfa85420e51de42ebd01e0b75d31774a98dfafaa",
+          "sizeBytes": 796,
+          "sha256": "8938820986310fa2011103bea8068f3f6d68e4a89cf21c00dc581398368362e2",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-          "member": "data/cores/reports/desmume2015.json"
+          "artifactId": "emulatorjs-desmume2015-rpg-runtime-release-json-d9e9bee613cf",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/dosbox_pure.json",
@@ -5983,27 +6295,27 @@
         },
         {
           "path": "assets/4.2.3/data/cores/reports/mednafen_pce.json",
-          "sizeBytes": 223,
-          "sha256": "3c82092f1433cc2cf0d9265e137f44c5a80f5a7dfbfcb712ef659797299a67ca",
+          "sizeBytes": 805,
+          "sha256": "4e38c4b57b292472414f17f7d4068794bac0e36bca092c583213a7240a7db2fc",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "data/cores/reports/mednafen_pce.json"
+          "artifactId": "emulatorjs-beetle-pce-libretro-rpg-runtime-release-json-8662d23613bb",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/mednafen_pcfx.json",
-          "sizeBytes": 127,
-          "sha256": "43404cd63ee017b7a459b1b495af156a6688db74d2285709652c4c8cbdc326d0",
+          "sizeBytes": 805,
+          "sha256": "8ac8f026f1ff6d0625e7e679aed4de637040d0d3f7fc7ae25ae77e0a758223e7",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "data/cores/reports/mednafen_pcfx.json"
+          "artifactId": "emulatorjs-beetle-pcfx-libretro-rpg-runtime-release-json-02bb68e567a7",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json",
-          "sizeBytes": 152,
-          "sha256": "43c384629791f6cbc9c7179fc4ba7fc8de1f944c2d466846a38fbe94aa5d53f5",
+          "sizeBytes": 808,
+          "sha256": "fce1af580bd0164ff5c43c422e59295ecd5b07f9aaa629a0e740ddbe15103447",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "data/cores/reports/mednafen_psx_hw.json"
+          "artifactId": "emulatorjs-beetle-psx-libretro-rpg-runtime-release-json-9813d14a49a6",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/mednafen_wswan.json",
@@ -6063,11 +6375,11 @@
         },
         {
           "path": "assets/4.2.3/data/cores/reports/opera.json",
-          "sizeBytes": 119,
-          "sha256": "0245b492b516ef4b1c0490e3f05dbeb1d74074ea767cd54fc34747e31b2a0203",
+          "sizeBytes": 791,
+          "sha256": "c09a224185446e5751744bb6fa4230f95dcb558f1f6716684f9db3c41e52fd43",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-          "member": "data/cores/reports/opera.json"
+          "artifactId": "emulatorjs-opera-libretro-rpg-runtime-release-json-af8cfa0db91b",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/parallel_n64.json",
@@ -6079,11 +6391,11 @@
         },
         {
           "path": "assets/4.2.3/data/cores/reports/pcsx_rearmed.json",
-          "sizeBytes": 149,
-          "sha256": "93b99266955ab16e9aa0faa0d6338f4a29b50c197764dd48be945573a5b449c1",
+          "sizeBytes": 798,
+          "sha256": "61168e8711ef5e03f68036e740ea533a4139c164abca22060a76bb53cb49203e",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "data/cores/reports/pcsx_rearmed.json"
+          "artifactId": "emulatorjs-pcsx-rearmed-rpg-runtime-release-json-6d9032800383",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/reports/picodrive.json",
@@ -6144,9 +6456,9 @@
         {
           "path": "assets/4.2.3/data/cores/reports/same_cdi.json",
           "sizeBytes": 791,
-          "sha256": "c4450a15fe43d5253ab2593a3f51d249332b92e5921ba0875cc40a9d33fda663",
+          "sha256": "8acc59c454742f01f2b6c7eeb68fbc9cfda0241d77666a6540d66d0d0f8cb177",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-same-cdi-rpg-runtime-release-json-d8ded16a6873",
+          "artifactId": "emulatorjs-same-cdi-rpg-runtime-release-json-1fd1252b8a09",
           "member": null
         },
         {
@@ -6271,18 +6583,18 @@
         },
         {
           "path": "assets/4.2.3/data/cores/reports/yabause.json",
-          "sizeBytes": 121,
-          "sha256": "8d32a3a96f0bcb1c6a1e82cfb48fabf11e3d817f9c4a6628a800fe1b0e31844e",
+          "sizeBytes": 788,
+          "sha256": "f2cdde5acad790bb7685933d8f38a739025faa2d6eaee02e1f94a48f9dcf850b",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-          "member": "data/cores/reports/yabause.json"
+          "artifactId": "emulatorjs-yabause-rpg-runtime-release-json-3a9052919a90",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/same_cdi-wasm.data",
-          "sizeBytes": 3492455,
-          "sha256": "4a0d2829af998d4066a12294a0ecfd1d23371bdea95906a48ef726298826a03c",
+          "sizeBytes": 3415820,
+          "sha256": "1d07b71fff367395acb9cd7a8c2695efeafef88bbba6945c05ef4eeaca736bf9",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-same-cdi-same-cdi-wasm-data-59281e2c81a8",
+          "artifactId": "emulatorjs-same-cdi-same-cdi-wasm-data-05e7872f28c9",
           "member": null
         },
         {
@@ -6407,11 +6719,11 @@
         },
         {
           "path": "assets/4.2.3/data/cores/yabause-wasm.data",
-          "sizeBytes": 991166,
-          "sha256": "ab253ac263bd98e3124e2ca45ff581e97673426ed06ecec0025333060cd8127c",
+          "sizeBytes": 984832,
+          "sha256": "83813b6627184250ece4628737952212cf437c45966f989d1f98333b50db8a21",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-          "member": "data/cores/yabause-wasm.data"
+          "artifactId": "emulatorjs-yabause-yabause-wasm-data-e5c3564f32c2",
+          "member": null
         },
         {
           "path": "assets/4.2.3/data/emulator.css",
@@ -6604,54 +6916,6 @@
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-beetle-vb-7z-a4543347e2ea",
           "member": "licenses/cores/beetle_vb/license.txt"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume/PROVENANCE.json",
-          "sizeBytes": 1204,
-          "sha256": "24c3d6183d25c29dbaa12b4721a48df92c9d4dca42ec0e34794ec6836eb21fe9",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-          "member": "licenses/cores/desmume/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-          "member": "licenses/cores/desmume/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume/core.json",
-          "sizeBytes": 282,
-          "sha256": "856c57a3ec4cc4624f67b2a41b5bdd6a3408ac83d134e31297b069ffad33afa7",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume-7z-ae80d6eb9ae5",
-          "member": "licenses/cores/desmume/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume2015/PROVENANCE.json",
-          "sizeBytes": 1224,
-          "sha256": "0b7287c9177528a1bd1bea3fbf9d8c70971ff82f23f1cfbfca25ab5c7db77947",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-          "member": "licenses/cores/desmume2015/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume2015/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-          "member": "licenses/cores/desmume2015/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/desmume2015/core.json",
-          "sizeBytes": 268,
-          "sha256": "4cb464a2a43da9c1c4c485df3c9ef709b48e6641fc10fd185ee0fc70268f4899",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-desmume2015-7z-823080b9254b",
-          "member": "licenses/cores/desmume2015/core.json"
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/cores/fbalpha2012_cps1/PROVENANCE.json",
@@ -6926,102 +7190,6 @@
           "member": "licenses/cores/mednafen_ngp/license.txt"
         },
         {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pce/PROVENANCE.json",
-          "sizeBytes": 1232,
-          "sha256": "5b668ef1fb928b937574e88789d2bc3193f10fca778ac22a0561f6092dbd3b79",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "licenses/cores/mednafen_pce/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pce/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "licenses/cores/mednafen_pce/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pce/core.json",
-          "sizeBytes": 346,
-          "sha256": "4409c0b8f9867158f99f3d482211c92498c79461628ff5df067a49aff9468df4",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "licenses/cores/mednafen_pce/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pce/license.txt",
-          "sizeBytes": 18010,
-          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
-          "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pce-7z-b531233eea5d",
-          "member": "licenses/cores/mednafen_pce/license.txt"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pcfx/PROVENANCE.json",
-          "sizeBytes": 1237,
-          "sha256": "f67ddfbdaefe04e18d36b2890c9445be26e78edb149c98672d3467806ebc0739",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "licenses/cores/mednafen_pcfx/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pcfx/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "licenses/cores/mednafen_pcfx/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pcfx/core.json",
-          "sizeBytes": 241,
-          "sha256": "e053a94f68cebfb18dd0729cfbff02254e1303ce44101877472f490fd001d58e",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "licenses/cores/mednafen_pcfx/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_pcfx/license.txt",
-          "sizeBytes": 18010,
-          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
-          "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-pcfx-7z-415f5cf6b042",
-          "member": "licenses/cores/mednafen_pcfx/license.txt"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_psx_hw/PROVENANCE.json",
-          "sizeBytes": 1259,
-          "sha256": "5adfbbef5aa8fc23232d12d6e72aff239b4f3d610d75efea2b95aab8dbfbfd59",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "licenses/cores/mednafen_psx_hw/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_psx_hw/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "licenses/cores/mednafen_psx_hw/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_psx_hw/core.json",
-          "sizeBytes": 280,
-          "sha256": "993ab8dbf5774f6489868f3bf749187b855dbc472ebf525af462de39da3857d4",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "licenses/cores/mednafen_psx_hw/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_psx_hw/license.txt",
-          "sizeBytes": 18010,
-          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
-          "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-mednafen-psx-hw-7z-db16942b204e",
-          "member": "licenses/cores/mednafen_psx_hw/license.txt"
-        },
-        {
           "path": "licenses/emulatorjs/4.2.3/licenses/cores/mednafen_wswan/PROVENANCE.json",
           "sizeBytes": 1242,
           "sha256": "12d72106e6e5e08d8027ce908d7a5e1d976dbb37081982f4c6e83fc1e28468a7",
@@ -7180,62 +7348,6 @@
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-nestopia-7z-8e2c64034468",
           "member": "licenses/cores/nestopia/license.txt"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/opera/PROVENANCE.json",
-          "sizeBytes": 1202,
-          "sha256": "d9677e676005ba315d80728594ea94fb61cd037c9d1b9c008ee454d48a3da547",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-          "member": "licenses/cores/opera/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/opera/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-          "member": "licenses/cores/opera/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/opera/core.json",
-          "sizeBytes": 220,
-          "sha256": "0624e360d298bfc1c7194f53fadf05a37814bd38da2b41e69e74f86e1974a9e7",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-opera-7z-ff75eb27ec9d",
-          "member": "licenses/cores/opera/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/pcsx_rearmed/PROVENANCE.json",
-          "sizeBytes": 1226,
-          "sha256": "773229f97a1bef99b3997ef5cab706958b3627008ad99426a7f9793b480a6dfd",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "licenses/cores/pcsx_rearmed/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/pcsx_rearmed/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "licenses/cores/pcsx_rearmed/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/pcsx_rearmed/core.json",
-          "sizeBytes": 291,
-          "sha256": "e711e5f57f397ccfeac79ade5cf072d3e5cb455f820af7c4cbc46aa32f7fb4da",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "licenses/cores/pcsx_rearmed/core.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/pcsx_rearmed/license.txt",
-          "sizeBytes": 18730,
-          "sha256": "0efb4db8000c609bd2f06e61fcbc59af05519d122f5b3597b7c493224946c61d",
-          "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-pcsx-rearmed-7z-3579ae42bfa6",
-          "member": "licenses/cores/pcsx_rearmed/license.txt"
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/cores/picodrive/PROVENANCE.json",
@@ -7550,30 +7662,6 @@
           "member": "licenses/cores/vice_x64sc/license.txt"
         },
         {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/yabause/PROVENANCE.json",
-          "sizeBytes": 1203,
-          "sha256": "3fd6b007a135bc777692b1ca36c1a323948a8ac87f429f89bf77dbc81c15e992",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-          "member": "licenses/cores/yabause/PROVENANCE.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/yabause/build.json",
-          "sizeBytes": 61,
-          "sha256": "27d8d02b31afc26c5beeb9dd6a8603b1b2d05c447fef13288e12ef2066090996",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-          "member": "licenses/cores/yabause/build.json"
-        },
-        {
-          "path": "licenses/emulatorjs/4.2.3/licenses/cores/yabause/core.json",
-          "sizeBytes": 253,
-          "sha256": "c8965d918883d3f70fd4d48904620076c62c97a0ae6e0535e0e9d6bc6900fcfb",
-          "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-emulatorjs-emulatorjs-core-yabause-7z-84df0055b6e8",
-          "member": "licenses/cores/yabause/core.json"
-        },
-        {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/81/LICENSE",
           "sizeBytes": 35122,
           "sha256": "12ac5047f2af0522f06798b1589ffc4599bc29c91f954d7874e0320634e777c0",
@@ -7626,7 +7714,7 @@
           "sizeBytes": 514513,
           "sha256": "a9235748f6769959c0a32e77316870b4d296933a7e914d4957741d10095c8c9a",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-azahar-license-0655e194d53f",
+          "artifactId": "emulatorjs-azahar-license-0b17b1ba6462",
           "member": null
         },
         {
@@ -7691,6 +7779,38 @@
           "sha256": "8c83c3ea762350ed02a3ba562d88fd4653cece17ac8ed646fdb8f59e957ab7a7",
           "mediaType": "application/octet-stream",
           "artifactId": "emulatorjs-daphne-source-tar-gz-429970989cec",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/desmume/COPYING",
+          "sizeBytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-desmume-copying-37e249896c0a",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/desmume/source.tar.gz",
+          "sizeBytes": 11408441,
+          "sha256": "8dae731d9a17f72fdcdd37f88f30b7448d74e2c6ce51a9d3663276fcb6d2109f",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-desmume-source-tar-gz-b6315f405cf8",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/desmume2015/COPYING",
+          "sizeBytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-desmume2015-copying-1cdc9892fb5e",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/desmume2015/source.tar.gz",
+          "sizeBytes": 1371997,
+          "sha256": "e596c710331b4e5380b7a79aa6783b27375a0332a8b5fada920572a842b08f8e",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-desmume2015-source-tar-gz-0d640b11aa6e",
           "member": null
         },
         {
@@ -7878,6 +7998,54 @@
           "member": null
         },
         {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_pce/COPYING",
+          "sizeBytes": 18010,
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-beetle-pce-libretro-copying-d7ba54b3d58c",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_pce/source.tar.gz",
+          "sizeBytes": 1238371,
+          "sha256": "2861a83fe616ad4f02f92b794f419b6f849c4573dcd54505f269c40e708a364f",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-beetle-pce-libretro-source-tar-gz-2d5394f0c6cd",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_pcfx/COPYING",
+          "sizeBytes": 18010,
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-beetle-pcfx-libretro-copying-eb1b44d252e1",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_pcfx/source.tar.gz",
+          "sizeBytes": 741472,
+          "sha256": "2e5d5f10c85c120cd646ede488177e8062e0c9b3de819db0778d1c7b0eac6dbb",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-beetle-pcfx-libretro-source-tar-gz-fc0a44b56e5e",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_psx_hw/COPYING",
+          "sizeBytes": 18010,
+          "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-beetle-psx-libretro-copying-0c2946e616fb",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/mednafen_psx_hw/source.tar.gz",
+          "sizeBytes": 3088812,
+          "sha256": "db3078718c67bebff7e0c14967c26508c5debfd6be81e336fba5a5279cb688a2",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-beetle-psx-libretro-source-tar-gz-6cfbb3803415",
+          "member": null
+        },
+        {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/neocd/LICENSE.md",
           "sizeBytes": 165739,
           "sha256": "91db8ba33e34262247444a5ba0dffb5a69c1ceddb6939b773561abb1747980d7",
@@ -7910,6 +8078,22 @@
           "member": null
         },
         {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/opera/LICENSE",
+          "sizeBytes": 37715,
+          "sha256": "8d0a15ef4289c01e99d629cfa11a9e10c334b04c463c47aa29271504f50a0f1b",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-opera-libretro-license-803e7157517d",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/opera/source.tar.gz",
+          "sizeBytes": 593338,
+          "sha256": "213dae0732f764e18618a3761f4c906ee9575e1c50795197e1f300e86eb3caa9",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-opera-libretro-source-tar-gz-18bd168a38d6",
+          "member": null
+        },
+        {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/parallel_n64/COPYING",
           "sizeBytes": 17979,
           "sha256": "d3e6751646e0d830d9492a061089bdc1d7fad427f3a2e42dc3a0af2b350d405b",
@@ -7923,6 +8107,22 @@
           "sha256": "b6d055fb7391738b8e301165a30d3e28d7d9b4e363978586db7554d12984c16c",
           "mediaType": "application/octet-stream",
           "artifactId": "emulatorjs-parallel-n64-source-tar-gz-3543141facb7",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/pcsx_rearmed/COPYING",
+          "sizeBytes": 18730,
+          "sha256": "0efb4db8000c609bd2f06e61fcbc59af05519d122f5b3597b7c493224946c61d",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-pcsx-rearmed-copying-5042dfaf5486",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/pcsx_rearmed/source.tar.gz",
+          "sizeBytes": 7309593,
+          "sha256": "f926703414d8e5c1fb7dc2a30f084fcc8df1af1fca04311399048ea779051d96",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-pcsx-rearmed-source-tar-gz-b2c1aaef757c",
           "member": null
         },
         {
@@ -7978,15 +8178,15 @@
           "sizeBytes": 11333,
           "sha256": "5ecf4880f928bda4a5a23b0a8fdcfa471941f8590842570698737b7c3f337f05",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-same-cdi-copying-1ab44031e443",
+          "artifactId": "emulatorjs-same-cdi-copying-d99bec3303b8",
           "member": null
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/same_cdi/source.tar.gz",
-          "sizeBytes": 16219554,
-          "sha256": "773f489b8b826f2311c85fbded7326d8ffd632fb2972256f679997bdaab7a537",
+          "sizeBytes": 16227182,
+          "sha256": "7bfb9df9b1b2e9c3becda5730d076a01f246a836490454b9d243983ee8d1ba06",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-same-cdi-source-tar-gz-29d96cdf1973",
+          "artifactId": "emulatorjs-same-cdi-source-tar-gz-dbb8dce1edb2",
           "member": null
         },
         {
@@ -8115,6 +8315,22 @@
           "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "emulatorjs-virtualjaguar-libretro-license-756dc1b6ad6e",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/yabause/COPYING",
+          "sizeBytes": 18000,
+          "sha256": "7e4ac2e09ad8af23a429e184a10fed0aedee30c229f59834a4a09566535a297a",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-yabause-copying-1f8ade40c64f",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/yabause/source.tar.gz",
+          "sizeBytes": 15205716,
+          "sha256": "40da7208e6e3917b28e34bd0ce5968afcf1b1afd6560f97036b6a0c236a393b3",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-yabause-source-tar-gz-6c700dac9bd4",
           "member": null
         }
       ]
@@ -13751,7 +13967,7 @@
           "sizeBytes": 524350,
           "sha256": "980076d7f5107fbb4b80fc2d6800026f8d488600fb709df3d8a99a975e861492",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-np2kai-font-bmp-d536910c88de",
+          "artifactId": "native-np2kai-font-bmp-12cb23454094",
           "member": null
         },
         {
@@ -13759,23 +13975,23 @@
           "sizeBytes": 97,
           "sha256": "1cbf0134294402812de509e20fef3818d8c4a064068269f73ef66ca2e76e79e6",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-np2kai-np2kai-register-mjs-90938c23f1ac",
+          "artifactId": "native-np2kai-np2kai-register-mjs-11dd440365af",
           "member": null
         },
         {
           "path": "assets/np2kai/np2kai.mjs",
-          "sizeBytes": 366177,
-          "sha256": "cecfe520456715b2828e84e241e2e5e0323b975c3a9cb22a5a9d47b7974ef044",
+          "sizeBytes": 369434,
+          "sha256": "21f7c404a560d4636fe4a5cbe58a28d61c6f5768678732dbe1a7cebdcc67313a",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-np2kai-np2kai-mjs-d4f017bd0930",
+          "artifactId": "native-np2kai-np2kai-mjs-af35b10f3bf5",
           "member": null
         },
         {
           "path": "assets/np2kai/np2kai.wasm",
-          "sizeBytes": 3338691,
-          "sha256": "ffeb7804fcc3a0b9bb0487a996bac8893672e575f42bc101d4cee8f8dd33acaf",
+          "sizeBytes": 3340987,
+          "sha256": "53c437a45d3ccba0f21081c398c329c25d912710ee0d978661d9fb615a131891",
           "mediaType": "application/wasm",
-          "artifactId": "native-np2kai-np2kai-wasm-318489fc4218",
+          "artifactId": "native-np2kai-np2kai-wasm-b6f386f0d390",
           "member": null
         },
         {
@@ -13812,18 +14028,18 @@
         },
         {
           "path": "assets/openbor/openbor.mjs",
-          "sizeBytes": 324191,
-          "sha256": "0fc742c044c757df4584dda4ff409e9916645ef96709a5b1667b23eae9e76ae0",
+          "sizeBytes": 326185,
+          "sha256": "5f2364877c5e53ae7463f4e679f401394bf3b255289abf6e74d84a13c8e6e540",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-openbor-openbor-mjs-cc78e67f1c6d",
+          "artifactId": "native-openbor-openbor-mjs-849229269d14",
           "member": null
         },
         {
           "path": "assets/openbor/openbor.wasm",
-          "sizeBytes": 3099771,
-          "sha256": "4e3680ba211ab47047dce5926478b2cd1713b1ac09d8dcd2d0ead0517a9afb95",
+          "sizeBytes": 3102980,
+          "sha256": "46de81ea8bbcb338d9849a9d095aedfd418de8dab698086354d23f0fea76b4c4",
           "mediaType": "application/wasm",
-          "artifactId": "native-openbor-openbor-wasm-973d062eda9e",
+          "artifactId": "native-openbor-openbor-wasm-f7189e6e612a",
           "member": null
         },
         {
@@ -17455,7 +17671,7 @@
           "sizeBytes": 109565,
           "sha256": "ff2abb46f9c3311e6238c21a96be0aaf0e8ecc72170d42592ac48d236166d07f",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-np2kai-license-588fb47082a0",
+          "artifactId": "native-np2kai-license-8d5329317c80",
           "member": null
         },
         {
@@ -17479,7 +17695,7 @@
           "sizeBytes": 1537,
           "sha256": "b8f3916944f0b5aee216ef7a494820d17ae658336a4680992dc244ebedecf3ea",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-openbor-license-81a6f5935872",
+          "artifactId": "native-openbor-license-d07184313a7e",
           "member": null
         },
         {
@@ -17487,7 +17703,7 @@
           "sizeBytes": 76271,
           "sha256": "bbdf8499d26846916b7cc8753917afe5132df91718b8ebb454a7a2793606ddbb",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-openbor-licenses-txt-4ce33b850db4",
+          "artifactId": "native-openbor-licenses-txt-63a8e6dfc6fd",
           "member": null
         },
         {

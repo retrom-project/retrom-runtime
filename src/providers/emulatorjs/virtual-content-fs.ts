@@ -1,4 +1,5 @@
 import {ContentIOError} from "../../content-io/errors.js";
+import {readAsyncifyRangeContent, type AsyncifyRuntime, type PendingAsyncifyRewind} from "../../provider/asyncify-content-read.js";
 import {neoCDRangeBlockSize} from "./neocd-range.js";
 
 export type VirtualContentFile = {
@@ -153,14 +154,11 @@ type VirtualFS = {
   writeFile(path: string, data: Uint8Array, ...options: unknown[]): void;
   lookupPath(path: string): {node: VirtualNode};
 };
-type Asyncify = {state: number; State: {Normal: number; Unwinding?: number; Rewinding: number};
-  handleSleep(start: (wake: (value: number) => void) => void): number};
-type VirtualModule = {FS?: VirtualFS; HEAPU8?: Uint8Array; retromContentIOAsyncify?: () => Asyncify;
+type VirtualModule = {FS?: VirtualFS; HEAPU8?: Uint8Array; retromContentIOAsyncify?: () => AsyncifyRuntime;
   retromDaphneFdRead?: (fd: number, iov: number, iovcnt: number, pnum: number) => Promise<number | null>;
-  retromContentFdRead?: (fd: number, iov: number, iovcnt: number, pnum: number) => Promise<number | null>};
+  retromContentFdRead?: (fd: number, iov: number, iovcnt: number, pnum: number) => Promise<number | null>;
+  retromContentFdPread?: (fd: number, iov: number, iovcnt: number, offset: number, pnum: number) => Promise<number | null>};
 type Instance = {Module?: unknown; on?: (event: string, callback: (...args: unknown[]) => void) => void};
-type VirtualStream = {position?: number};
-type PendingRewind = {stream: unknown; offset: number; length: number; advanceStream: boolean};
 type MountedNode = {
   node: VirtualNode;
   file: VirtualContentFile;
@@ -195,7 +193,7 @@ export function installSeekableContentFS(instance: Instance, source: VirtualCont
   const writeFile = fs.writeFile;
   const mountedByPath = new Map<string, MountedNode>();
   const mountedByNode = new Map<VirtualNode, VirtualContentFile>();
-  const pendingRewind: {current: PendingRewind | null} = {current: null};
+  const pendingRewind: {current: PendingAsyncifyRewind | null} = {current: null};
   const restoreWorker = workerReadBridge ? installWorkerReadBridge(module, fs, mountedByNode) : () => {};
 
   const restoreMounted = () => {
@@ -220,7 +218,9 @@ export function installSeekableContentFS(instance: Instance, source: VirtualCont
     node.usedBytes = mount.file.sizeBytes;
     if (mount.file.contents) {node.contents = mount.file.contents;}
     node.stream_ops = {...originalOps, read: (stream: unknown, buffer: Uint8Array, offset: number,
-      length: number, position: number) => readContent(mount.file, module, asyncify, pendingRewind, stream, buffer, offset, length, position)};
+      length: number, position: number) => readAsyncifyRangeContent({
+      range: mount.file, chunkBytes: neoCDRangeBlockSize, module, asyncify, pendingRewind, stream, buffer, offset, length, position,
+    })};
     mountedByNode.set(node, mount.file);
   };
 
@@ -265,29 +265,40 @@ function installWorkerReadBridge(module: VirtualModule | undefined, fs: VirtualF
   if (!module || !fs.streams || !module.HEAPU8) {throw new Error("EMULATORJS_CONTENT_FS_UNAVAILABLE");}
   const originalWorkerRead = module.retromDaphneFdRead;
   const originalContentWorkerRead = module.retromContentFdRead;
+  const originalContentWorkerPread = module.retromContentFdPread;
   let pending: Promise<unknown> = Promise.resolve();
   const readWorker = (fd: number, iov: number, iovcnt: number, pnum: number) => {
     const stream = fs.streams?.[fd];
     const file = stream ? mountedByNode.get(stream.node) : undefined;
     if (!stream || !file) {return Promise.resolve(null);}
-    const next = pending.then(() => readWorkerVectors(module, stream, file, iov, iovcnt, pnum));
+    const next = pending.then(() => readWorkerVectors(module, file, iov, iovcnt, pnum, stream.position, nextPos => {stream.position = nextPos;}));
     pending = next;
     return next;
   };
+  const preadWorker = (fd: number, iov: number, iovcnt: number, offset: number, pnum: number) => {
+    const stream = fs.streams?.[fd];
+    const file = stream ? mountedByNode.get(stream.node) : undefined;
+    if (!stream || !file) {return Promise.resolve(null);}
+    return readWorkerVectors(module, file, iov, iovcnt, pnum, offset);
+  };
   module.retromDaphneFdRead = readWorker;
   module.retromContentFdRead = readWorker;
+  module.retromContentFdPread = preadWorker;
   return () => {
     module.retromDaphneFdRead = originalWorkerRead;
     module.retromContentFdRead = originalContentWorkerRead;
+    module.retromContentFdPread = originalContentWorkerPread;
   };
 }
 
-async function readWorkerVectors(module: VirtualModule, stream: {node: VirtualNode; position: number},
-  file: VirtualContentFile, iov: number, iovcnt: number, pnum: number): Promise<number> {
+async function readWorkerVectors(module: VirtualModule, file: VirtualContentFile,
+  iov: number, iovcnt: number, pnum: number, startPosition: number,
+  onPosition?: (position: number) => void): Promise<number> {
   file.begin();
   try {
-    if (!Number.isSafeInteger(stream.position) || stream.position < 0 ||
+    if (!Number.isSafeInteger(startPosition) || startPosition < 0 ||
       !Number.isSafeInteger(iovcnt) || iovcnt < 0 || iovcnt > 1024) {throw new Error("EMULATORJS_CONTENT_FS_BOUNDS");}
+    let position = startPosition;
     let total = 0;
     for (let index = 0; index < iovcnt; index++) {
       const heap = module.HEAPU8!;
@@ -296,14 +307,14 @@ async function readWorkerVectors(module: VirtualModule, stream: {node: VirtualNo
       if (vector < 0 || vector + 8 > heap.byteLength) {throw new Error("EMULATORJS_CONTENT_FS_BOUNDS");}
       const pointer = view.getUint32(vector, true);
       const length = view.getUint32(vector + 4, true);
-      const count = Math.min(length, Math.max(0, file.sizeBytes - stream.position));
+      const count = Math.min(length, Math.max(0, file.sizeBytes - position));
       if (pointer + count > heap.byteLength) {throw new Error("EMULATORJS_CONTENT_FS_BOUNDS");}
       for (let done = 0; done < count;) {
         const size = Math.min(neoCDRangeBlockSize, count - done);
-        const bytes = await file.read(stream.position, size);
+        const bytes = await file.read(position, size);
         if (bytes.byteLength !== size) {throw new Error("EMULATORJS_CONTENT_FS_SHORT_READ");}
         module.HEAPU8!.set(bytes, pointer + done);
-        stream.position += size; total += size; done += size;
+        position += size; onPosition?.(position); total += size; done += size;
       }
       if (count < length) {break;}
     }
@@ -336,122 +347,4 @@ function pathExists(fs: VirtualFS, path: string): boolean {
   if (typeof fs.analyzePath === "function") {return Boolean(fs.analyzePath(path)?.exists);}
   try {return Boolean(fs.lookupPath(path)?.node);}
   catch {return false;}
-}
-
-function writeTargetBuffer(buffer: Uint8Array, module: VirtualModule | undefined, bytes: Uint8Array, offset: number) {
-  const target = buffer.buffer.byteLength === 0 && module?.HEAPU8 ? module.HEAPU8 : buffer;
-  target.set(bytes, offset);
-}
-
-function readSyncRange(range: VirtualContentFile, buffer: Uint8Array, offset: number, count: number, position: number): number {
-  let done = 0;
-  while (done < count) {
-    const size = Math.min(neoCDRangeBlockSize, count - done);
-    const result = range.read(position + done, size);
-    if (!(result instanceof Uint8Array)) {throw new Error("EMULATORJS_CONTENT_FS_UNEXPECTED_ASYNC_READ");}
-    if (result.byteLength !== size) {throw new Error("EMULATORJS_CONTENT_FS_SHORT_READ");}
-    buffer.set(result, offset + done);
-    done += size;
-  }
-  return done;
-}
-
-function readRewind(asyncify: Asyncify, pendingRewind: {current: PendingRewind | null},
-  stream: unknown, offset: number, length: number): number {
-  const suspended = pendingRewind.current;
-  if (suspended && (suspended.stream !== stream || suspended.offset !== offset || suspended.length !== length)) {
-    // An earlier iovec in the same doReadv() call already succeeded synchronously
-    // before a later iovec suspended. Keep stream.position intact so FS.read's
-    // `stream.position += bytesRead` is a net no-op until doReadv reaches the suspended iovec.
-    if (suspended.advanceStream && stream && typeof (stream as VirtualStream).position === "number") {
-      (stream as VirtualStream).position! -= length;
-    }
-    return length;
-  }
-  pendingRewind.current = null;
-  return asyncify.handleSleep(() => {});
-}
-
-function suspendRead(args: {
-  range: VirtualContentFile; module: VirtualModule | undefined; asyncify: Asyncify;
-  pendingRewind: {current: PendingRewind | null}; stream: unknown; buffer: Uint8Array;
-  offset: number; length: number; position: number; count: number; done: number;
-  pending: Promise<Uint8Array>; pendingSize: number;
-}): number {
-  const {range, module, asyncify, pendingRewind, stream, buffer, offset, length, position, count, done, pending, pendingSize} = args;
-  const advanceStream = Boolean(stream && typeof (stream as VirtualStream).position === "number" &&
-    (stream as VirtualStream).position === position);
-  const value = asyncify.handleSleep(wake => {
-    let suspended = false, settled = false;
-    const finish = (bytesRead: number) => {
-      if (settled) {return;} settled = true;
-      try {wake(bytesRead);} finally {if (suspended) {range.end();}}
-    };
-    const fail = (error: unknown) => {
-      finish(-1); range.fail(error instanceof Error ? error : new Error("EMULATORJS_CONTENT_FS_READ_FAILED"));
-    };
-    const advance = (currentDone: number) => {
-      try {
-        while (currentDone < count) {
-          const size = Math.min(neoCDRangeBlockSize, count - currentDone);
-          const result = range.read(position + currentDone, size);
-          if (result instanceof Uint8Array) {
-            if (result.byteLength !== size) {throw new Error("EMULATORJS_CONTENT_FS_SHORT_READ");}
-            writeTargetBuffer(buffer, module, result, offset + currentDone);
-            currentDone += size;
-            continue;
-          }
-          if (!suspended) {range.begin(); suspended = true;}
-          void result.then(bytes => {
-            if (bytes.byteLength !== size) {fail(new Error("EMULATORJS_CONTENT_FS_SHORT_READ")); return;}
-            writeTargetBuffer(buffer, module, bytes, offset + currentDone);
-            advance(currentDone + size);
-          }, fail);
-          return;
-        }
-        finish(currentDone);
-      } catch (error) {if (settled) {throw error;} fail(error);}
-    };
-    range.begin(); suspended = true;
-    void pending.then(bytes => {
-      if (bytes.byteLength !== pendingSize) {fail(new Error("EMULATORJS_CONTENT_FS_SHORT_READ")); return;}
-      writeTargetBuffer(buffer, module, bytes, offset + done);
-      advance(done + pendingSize);
-    }, fail);
-  });
-  // Emscripten handleSleep returns the previous call's handleSleepReturnValue
-  // while unwinding; return 0 so FS.read does not advance stream.position prematurely.
-  if (asyncify.State.Unwinding !== undefined && asyncify.state === asyncify.State.Unwinding) {
-    pendingRewind.current = {stream, offset, length, advanceStream};
-    return 0;
-  }
-  return value;
-}
-
-function readContent(range: VirtualContentFile, module: VirtualModule | undefined, asyncify: Asyncify | undefined,
-  pendingRewind: {current: PendingRewind | null}, stream: unknown, buffer: Uint8Array,
-  offset: number, length: number, position: number): number {
-  if (!Number.isSafeInteger(position) || !Number.isSafeInteger(length) || position < 0 || length < 0) {
-    throw new Error("EMULATORJS_CONTENT_FS_BOUNDS");
-  }
-  const count = Math.min(length, Math.max(0, range.sizeBytes - position));
-  if (count === 0) {return 0;}
-  if (!range.canSuspend) {return readSyncRange(range, buffer, offset, count, position);}
-  if (!asyncify) {throw new Error("EMULATORJS_CONTENT_FS_UNAVAILABLE");}
-  // On rewind the original read has already filled the Wasm buffer. Asyncify
-  // must consume its saved return value before any new Content I/O work.
-  if (asyncify.state === asyncify.State.Rewinding) {return readRewind(asyncify, pendingRewind, stream, offset, length);}
-  let done = 0;
-  while (done < count) {
-    const size = Math.min(neoCDRangeBlockSize, count - done);
-    const result = range.read(position + done, size);
-    if (!(result instanceof Uint8Array)) {
-      if (asyncify.state !== asyncify.State.Normal) {throw new Error("EMULATORJS_CONTENT_FS_REENTRANT");}
-      return suspendRead({range, module, asyncify, pendingRewind, stream, buffer, offset, length, position, count, done, pending: result, pendingSize: size});
-    }
-    if (result.byteLength !== size) {throw new Error("EMULATORJS_CONTENT_FS_SHORT_READ");}
-    buffer.set(result, offset + done);
-    done += size;
-  }
-  return done;
 }

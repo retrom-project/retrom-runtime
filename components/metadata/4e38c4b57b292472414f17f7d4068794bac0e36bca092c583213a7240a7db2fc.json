@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "filename": "mednafen_pce-wasm.data",
+      "observedSha256": "d9a80c18c1a4930308920085119047c43005cc3b8725266767be0861c11bb719",
+      "sizeBytes": 1030586
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "2861a83fe616ad4f02f92b794f419b6f849c4573dcd54505f269c40e708a364f",
+      "sizeBytes": 1238371
+    }
+  ],
+  "commit": "cac8dcb6f3bede3c99a75e214ab3d852012e92e1",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/beetle-pce-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-ga178f2f002b3-r1"
+}

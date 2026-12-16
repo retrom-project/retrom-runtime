@@ -12,6 +12,8 @@ type EjsManager = {
     _free?: (pointer: number) => void;
     _save_state_info?: () => number;
     _retrom_dos_state_ready?: () => number;
+    _retrom_async_ops_pending?: () => number;
+    retromWhenAsyncifyDone?: () => Promise<unknown>;
     EmulatorJSGetState?: () => Uint8Array;
     cwrap?: {
       (name: string, type: "number", args: string[], options: {async: true}): (...args: (string | number)[]) => Promise<number>;
@@ -33,6 +35,8 @@ type EjsManager = {
   loadStateAndWait?: (state: Uint8Array) => Promise<unknown>;
   loadState?: (state: Uint8Array) => void;
   getVideoDimensions?: (dimension: "aspect") => number | undefined;
+  getCurrentDisk?: () => number;
+  setCurrentDisk?: (disk: number | string) => void;
   simulateInput?: (player: number, control: number, value: number) => void;
   toggleMainLoop?: (running: boolean) => void;
 };
@@ -55,8 +59,11 @@ export type EjsInstance = EmulatorNativeSettingsInstance & EmulatorGamepadInstan
   paused?: boolean;
   muted?: boolean;
   volume?: number;
+  settings?: Record<string, unknown>;
+  allSettings?: Record<string, unknown>;
   setVolume?: (value: number) => void;
   changeSettingOption?: (name: string, value: string) => void;
+  handleSpecialOptions?: (option: string, value: unknown) => unknown;
   enableShader?: (name: string) => void;
   takeScreenshot?: (source: string, format: string, upscale: number) => Promise<{blob?: Blob; screenshot?: unknown; format: string}>;
   downloadType?: {rom?: {dontExtractIfCore?: string[]}; parent?: {dontExtractIfCore?: string[]}};

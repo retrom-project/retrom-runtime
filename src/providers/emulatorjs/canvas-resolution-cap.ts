@@ -3,11 +3,36 @@ export type CanvasResolutionCap = {
   shortSide: number;
 };
 
-/** Cap EmulatorJS WebGL drawing buffers at 1080p (exact 2x2 integer scale on 4K) while keeping CSS layout and UI native. */
-export const defaultEmulatorJsCanvasResolutionCap: Readonly<CanvasResolutionCap> = Object.freeze({
+/** Cap high-resolution 3D EmulatorJS WebGL drawing buffers at 1080p (exact 2x2 integer scale on 4K). */
+export const emulatorJsHighResCanvasCap: Readonly<CanvasResolutionCap> = Object.freeze({
   longSide: 1920,
   shortSide: 1080,
 });
+
+/** Cap 2D / retro EmulatorJS WebGL drawing buffers at 720p (exact 3x3 integer scale on 4K) while keeping CSS layout and UI native. */
+export const emulatorJsRetroCanvasCap: Readonly<CanvasResolutionCap> = Object.freeze({
+  longSide: 1280,
+  shortSide: 720,
+});
+
+const highRes3DCores = new Set([
+  "azahar",
+  "flycast",
+  "supermodel",
+  "mednafen_psx_hw",
+  "mupen64plus_next",
+  "parallel_n64",
+  "ppsspp",
+]);
+
+export function emulatorJsCanvasResolutionCap(core?: string): Readonly<CanvasResolutionCap> {
+  if (!core) {return emulatorJsRetroCanvasCap;}
+  const normalized = core.replaceAll("-", "_");
+  if (normalized.startsWith("flycast_") || highRes3DCores.has(normalized)) {
+    return emulatorJsHighResCanvasCap;
+  }
+  return emulatorJsRetroCanvasCap;
+}
 
 export type CappedCanvasMetrics = {
   width: number;
@@ -27,7 +52,7 @@ export function capCanvasDrawingBuffer(
   rawDpr: number,
   devicePixelWidth?: number,
   devicePixelHeight?: number,
-  limit: CanvasResolutionCap = defaultEmulatorJsCanvasResolutionCap,
+  limit: CanvasResolutionCap = emulatorJsRetroCanvasCap,
 ): CappedCanvasMetrics | null {
   if (!Number.isFinite(cssWidth) || !Number.isFinite(cssHeight) || cssWidth < 1 || cssHeight < 1) {return null;}
   const safeDpr = Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1;
@@ -108,7 +133,7 @@ function createDprController(target: ResizeObserverWindow) {
  */
 export function installEmulatorJsCanvasResolutionCap(
   runtimeWindow: Window,
-  limit: CanvasResolutionCap = defaultEmulatorJsCanvasResolutionCap,
+  limit: CanvasResolutionCap = emulatorJsRetroCanvasCap,
 ): () => void {
   const target = runtimeWindow as ResizeObserverWindow;
   const NativeResizeObserver = target.ResizeObserver;

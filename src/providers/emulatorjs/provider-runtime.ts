@@ -310,7 +310,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
       this.discRange = daphneVideo(this.daphneProject);
       this.checkMountActive();
-      this.cleanupFrameStyle = createEmulatorJsSurface(runtimeWindow, {stickFeedback: this.touchStickMode === "FIXED"});
+      this.cleanupFrameStyle = createEmulatorJsSurface(runtimeWindow, {stickFeedback: this.touchStickMode === "FIXED", core: this.implementation.runtimeCore});
       this.startBarrier = createStartBarrier();
       this.configure(runtimeWindow);
       this.coreAssets = new EmulatorCoreAssets(runtimeWindow, {contentSession: requireContentSession(this.contentSession), assetIndex: this.assetIndex},

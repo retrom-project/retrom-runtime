@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "261d22261f500704fa467f0ba8fd93a324255be53a4e85a66186f8202b1362e9",
-    "emulatorJsSourceCatalogSha256": "0135839538f45c52ccf18f9afbe89e20ccd32e0a634c32a6102b2dd2b06e2bcd"
+    "emulatorJsSourceCatalogSha256": "aec59aae1cd08294cc27aa82692f975f2790622d5363d4d619cddff4f85558eb"
   },
   "artifacts": [
     {
@@ -1748,12 +1748,12 @@
       "sha256": "5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9"
     },
     {
-      "id": "emulatorjs-libretro-uae-copying-e830d540755b",
+      "id": "emulatorjs-libretro-uae-copying-0675aee4ce09",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/libretro-uae",
-        "tag": "retrom-core-g2245d3443cc1-r3",
-        "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+        "tag": "retrom-core-g2245d3443cc1-r4",
+        "commit": "7b0c1e6cbcac1733ca675d44474ee52d2f5bcbb0",
         "asset": "COPYING"
       },
       "format": "raw",
@@ -1761,43 +1761,43 @@
       "sha256": "865e1b7f9aaf5dbdb65ea4af487475d7e252331805375abbdaa8ab4cc25f39ac"
     },
     {
-      "id": "emulatorjs-libretro-uae-puae-thread-wasm-data-069b07bf3c76",
+      "id": "emulatorjs-libretro-uae-puae-thread-wasm-data-7390e08fd4af",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/libretro-uae",
-        "tag": "retrom-core-g2245d3443cc1-r3",
-        "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+        "tag": "retrom-core-g2245d3443cc1-r4",
+        "commit": "7b0c1e6cbcac1733ca675d44474ee52d2f5bcbb0",
         "asset": "puae-thread-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 4177580,
-      "sha256": "d06a26d1954db82c9ba9b8e16de9aed4190ef051db2d401982b728167929e006"
+      "sizeBytes": 4181827,
+      "sha256": "ed1af40b8fbf9551fb5363231100bdeefbdb38bcf27ad851384996ecf7aa8f24"
     },
     {
-      "id": "emulatorjs-libretro-uae-rpg-runtime-release-json-b5cf2e984e52",
+      "id": "emulatorjs-libretro-uae-rpg-runtime-release-json-522dda822f27",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/libretro-uae",
-        "tag": "retrom-core-g2245d3443cc1-r3",
-        "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+        "tag": "retrom-core-g2245d3443cc1-r4",
+        "commit": "7b0c1e6cbcac1733ca675d44474ee52d2f5bcbb0",
         "asset": "rpg-runtime-release.json"
       },
       "format": "raw",
       "sizeBytes": 798,
-      "sha256": "19ae54ea4a0ec3ec44e1e29984b8abf41f1d8e876d8ae96642c81f17bf5383f9"
+      "sha256": "e150a3fa66c27e6075f7edf4a9925936e282d7906393f20d16fc2c1aa3f0ade0"
     },
     {
-      "id": "emulatorjs-libretro-uae-source-tar-gz-3e6b9eba7c33",
+      "id": "emulatorjs-libretro-uae-source-tar-gz-c6bc3b6a8e5d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/libretro-uae",
-        "tag": "retrom-core-g2245d3443cc1-r3",
-        "commit": "59f7420f5d80c8747a5f2b0097dbce1cbbffb7db",
+        "tag": "retrom-core-g2245d3443cc1-r4",
+        "commit": "7b0c1e6cbcac1733ca675d44474ee52d2f5bcbb0",
         "asset": "source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 17620740,
-      "sha256": "6ab56b1eab7988891651df34d70ac750d6470be46dc35eca899bbd6ed5985b10"
+      "sizeBytes": 17627071,
+      "sha256": "b311da831013b305fe6c2dc88886e9a390fc5bebe69c40d4bc0c4f5b696cd9d9"
     },
     {
       "id": "emulatorjs-libretro-uzem-license-1f53625ada53",
@@ -6007,10 +6007,10 @@
         },
         {
           "path": "assets/4.2.3/data/cores/puae-thread-wasm.data",
-          "sizeBytes": 4177580,
-          "sha256": "d06a26d1954db82c9ba9b8e16de9aed4190ef051db2d401982b728167929e006",
+          "sizeBytes": 4181827,
+          "sha256": "ed1af40b8fbf9551fb5363231100bdeefbdb38bcf27ad851384996ecf7aa8f24",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-uae-puae-thread-wasm-data-069b07bf3c76",
+          "artifactId": "emulatorjs-libretro-uae-puae-thread-wasm-data-7390e08fd4af",
           "member": null
         },
         {
@@ -6440,9 +6440,9 @@
         {
           "path": "assets/4.2.3/data/cores/reports/puae.json",
           "sizeBytes": 798,
-          "sha256": "19ae54ea4a0ec3ec44e1e29984b8abf41f1d8e876d8ae96642c81f17bf5383f9",
+          "sha256": "e150a3fa66c27e6075f7edf4a9925936e282d7906393f20d16fc2c1aa3f0ade0",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-uae-rpg-runtime-release-json-b5cf2e984e52",
+          "artifactId": "emulatorjs-libretro-uae-rpg-runtime-release-json-522dda822f27",
           "member": null
         },
         {
@@ -8146,15 +8146,15 @@
           "sizeBytes": 53228,
           "sha256": "865e1b7f9aaf5dbdb65ea4af487475d7e252331805375abbdaa8ab4cc25f39ac",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-libretro-uae-copying-e830d540755b",
+          "artifactId": "emulatorjs-libretro-uae-copying-0675aee4ce09",
           "member": null
         },
         {
           "path": "licenses/emulatorjs/4.2.3/licenses/forks/puae/source.tar.gz",
-          "sizeBytes": 17620740,
-          "sha256": "6ab56b1eab7988891651df34d70ac750d6470be46dc35eca899bbd6ed5985b10",
+          "sizeBytes": 17627071,
+          "sha256": "b311da831013b305fe6c2dc88886e9a390fc5bebe69c40d4bc0c4f5b696cd9d9",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-libretro-uae-source-tar-gz-3e6b9eba7c33",
+          "artifactId": "emulatorjs-libretro-uae-source-tar-gz-c6bc3b6a8e5d",
           "member": null
         },
         {

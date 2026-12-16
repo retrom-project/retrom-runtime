@@ -85,8 +85,8 @@ export const emulatorJsContentCoreForks = [
   },
   {
     "repository": "https://github.com/retrom-project/azahar",
-    "tag": "retrom-core-g62cfcfb5e488-r2",
-    "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+    "tag": "retrom-core-g62cfcfb5e488-r3",
+    "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
     "adapterAbi": "emulatorjs-content-result-v1",
     "runtimeCore": "azahar",
     "assets": [
@@ -94,25 +94,25 @@ export const emulatorJsContentCoreForks = [
         "filename": "LICENSE",
         "sha256": "a9235748f6769959c0a32e77316870b4d296933a7e914d4957741d10095c8c9a",
         "sizeBytes": 514513,
-        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r2/LICENSE"
+        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r3/LICENSE"
       },
       {
         "filename": "azahar-thread-wasm.data",
-        "sha256": "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69",
-        "sizeBytes": 4035286,
-        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r2/azahar-thread-wasm.data"
+        "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab",
+        "sizeBytes": 3965556,
+        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r3/azahar-thread-wasm.data"
       },
       {
         "filename": "azahar.json",
         "sha256": "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97",
         "sizeBytes": 208,
-        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r2/azahar.json"
+        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r3/azahar.json"
       },
       {
         "filename": "rpg-runtime-release.json",
-        "sha256": "00440b44525cd80335d5dc1e16aa25ae2b9541155cbbe478bca8bbd575db1834",
+        "sha256": "cf0cd0a26a8fd030fb1dfcdcf1f738a65f269c6d050417dcb88b87695d55eda7",
         "sizeBytes": 721,
-        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r2/rpg-runtime-release.json"
+        "url": "https://github.com/retrom-project/azahar/releases/download/retrom-core-g62cfcfb5e488-r3/rpg-runtime-release.json"
       }
     ]
   },

@@ -2,7 +2,7 @@
 
 `retrom-runtime/np2kai-pc98` runs a single HDI hard disk or D88 floppy in a same-origin
 blank frame. The maintained NP2kai fork is pinned to upstream commit
-`5939e0c6d5985c4c08fc70f289a83290e5d3e6f7` and release `retrom-core-g5939e0c6d598-r1`.
+`5939e0c6d5985c4c08fc70f289a83290e5d3e6f7` and release `retrom-core-g5939e0c6d598-r2`.
 Published assets are pinned by commit, exact size and SHA-256; local PFB overrides remain explicit.
 
 The adapter materializes disks up to 512 MiB with verified size/SHA-256 and reports download

@@ -195,7 +195,7 @@ it("loads development fork candidates for historical EmulatorJS components and s
           id: "mednafen-psx-hw",
           capabilities: {
             pause: true, checkpoint: true, screenshot: true, volume: true, videoModes: ["original", "pixel"],
-            nativeSettings: true, requiresThreads: false,
+            nativeSettings: true, requiresThreads: true,
           },
         }],
       },
@@ -214,11 +214,11 @@ it("loads development fork candidates for historical EmulatorJS components and s
       fingerprints: {"emulatorjs/mednafen-psx-hw": devFingerprint},
     };
     const matched = prepareRuntime(await prepareHostInput(baseReq));
-    expect(matched.capabilities.requiresThreads).toBe(false);
+    expect(matched.capabilities.requiresThreads).toBe(true);
     const mismatched = prepareRuntime(await prepareHostInput({
       ...baseReq,
       fingerprints: {"emulatorjs/mednafen-psx-hw": "1".repeat(64)},
     }));
-    expect(mismatched.capabilities.requiresThreads).toBe(true);
+    expect(mismatched.capabilities.requiresThreads).toBe(false);
   } finally {await rm(root, {recursive: true, force: true});}
 });

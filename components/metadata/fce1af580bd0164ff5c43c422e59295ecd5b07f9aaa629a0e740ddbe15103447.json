@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "filename": "mednafen_psx_hw-wasm.data",
+      "observedSha256": "a080ee3a906ab842beb78e3c1d3eedba27c02226727073f5c13d3fd05d7dc6f1",
+      "sizeBytes": 1216520
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "db3078718c67bebff7e0c14967c26508c5debfd6be81e336fba5a5279cb688a2",
+      "sizeBytes": 3088812
+    }
+  ],
+  "commit": "66d6f4b8031b69d77df570cdc5bd305b9457e340",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/beetle-psx-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g779b8942761a-r1"
+}

@@ -81,7 +81,7 @@ Source: https://github.com/retrom-project/NP2kai, upstream AZO234/NP2kai commit
 with additional licenses, including the GPL DOSBox FPU implementation. The fork's generated
 `licenses/np2kai/LICENSE` preserves its upstream LICENSES collection, SDL2, libpng, zlib
 and the pinned np2-wasm 0.3.1 Shinonome font notice. The exact corresponding source and linked-library source inputs are published alongside
-`retrom-core-g5939e0c6d598-r1`; the build entry point remains in the fork; no game or proprietary BIOS image is distributed here.
+`retrom-core-g5939e0c6d598-r2`; the build entry point remains in the fork; no game or proprietary BIOS image is distributed here.
 ## PX68K
 
 Source: https://github.com/retrom-project/px68k-libretro, based on

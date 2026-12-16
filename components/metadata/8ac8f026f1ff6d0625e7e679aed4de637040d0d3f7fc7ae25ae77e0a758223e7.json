@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb",
+      "sizeBytes": 18010
+    },
+    {
+      "filename": "mednafen_pcfx-wasm.data",
+      "observedSha256": "185e098b05db8250dd0a20735f2bbef18130faec7905f758b8c61b74d84140c4",
+      "sizeBytes": 967561
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "2e5d5f10c85c120cd646ede488177e8062e0c9b3de819db0778d1c7b0eac6dbb",
+      "sizeBytes": 741472
+    }
+  ],
+  "commit": "9e276c2921430596b16fb55e57559f36128880de",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/beetle-pcfx-libretro",
+  "schemaVersion": 1,
+  "tag": "retrom-core-gb5170235dd6c-r1"
+}

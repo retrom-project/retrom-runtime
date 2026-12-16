@@ -79,6 +79,14 @@ const promotedCores = [
   ["daphne", "daphne", "g6f1695dd1f37", "LICENSE"],
   ["vice_xpet", "vice-libretro", "g1b4309f4d56d", "COPYING"],
   ["vice_xplus4", "vice-libretro", "g1b4309f4d56d", "COPYING"],
+  ["pcsx_rearmed", "pcsx_rearmed", "g588e1338f85a", "COPYING"],
+  ["mednafen_psx_hw", "beetle-psx-libretro", "g779b8942761a", "COPYING"],
+  ["yabause", "yabause", "g7b612a6b63dc", "COPYING"],
+  ["opera", "opera-libretro", "ge96e6292659b", "LICENSE"],
+  ["mednafen_pce", "beetle-pce-libretro", "ga178f2f002b3", "COPYING"],
+  ["mednafen_pcfx", "beetle-pcfx-libretro", "gb5170235dd6c", "COPYING"],
+  ["desmume", "desmume", "gc6317a446c31", "COPYING"],
+  ["desmume2015", "desmume2015", "gb4ae0af744cf", "COPYING"],
 ];
 it.each(promotedCores)("verifies the published %s core, source archive and variant metadata", (core, repo, baseline, license) => {
   const repository = `https://github.com/retrom-project/${repo}`, tag = `retrom-core-${baseline}-r1`;

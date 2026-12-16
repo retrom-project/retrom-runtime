@@ -16,7 +16,7 @@ it("pins the published NP2kai release and retains descriptor-verified PFB overri
   const sources = JSON.parse(await readFile("provider-sources.json", "utf8"));
   expect(sources.developmentInputs?.some((source: {id: string}) => source.id === "np2kai") ?? false).toBe(false);
   const release = sources.upstreamReleases.find((entry: {id: string}) => entry.id === "np2kai");
-  expect(release).toMatchObject({...source, tag: "retrom-core-g5939e0c6d598-r1", commit: "44236652583281d7d697ec3add225c32654e871b"});
+  expect(release).toMatchObject({...source, tag: "retrom-core-g5939e0c6d598-r2", commit: "048c4869228d1c2ebe3e281e1b962d0aee9744c3"});
   expect(validNP2Source(source)).toBe(true);
   expect(validNP2Source({...source, upstreamCommit: "wx_alpha"})).toBe(false);
   expect(validNP2Source({...source, targetId: "injected"})).toBe(false);

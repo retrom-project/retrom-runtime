@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "7e4ac2e09ad8af23a429e184a10fed0aedee30c229f59834a4a09566535a297a",
+      "sizeBytes": 18000
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "40da7208e6e3917b28e34bd0ce5968afcf1b1afd6560f97036b6a0c236a393b3",
+      "sizeBytes": 15205716
+    },
+    {
+      "filename": "yabause-wasm.data",
+      "observedSha256": "83813b6627184250ece4628737952212cf437c45966f989d1f98333b50db8a21",
+      "sizeBytes": 984832
+    }
+  ],
+  "commit": "b210fdba9a5213e3416de5d4a85a9bdaac2bba80",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/yabause",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g7b612a6b63dc-r1"
+}

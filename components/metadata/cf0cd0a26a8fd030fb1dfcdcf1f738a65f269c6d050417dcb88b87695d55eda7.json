@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/azahar",
-  "tag": "retrom-core-g62cfcfb5e488-r2",
-  "commit": "4377e0f05ae2800ecc9e9b7019adfa87695e9391",
+  "tag": "retrom-core-g62cfcfb5e488-r3",
+  "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
   "adapterAbi": "emulatorjs-content-result-v1",
   "files": [
     {
@@ -12,8 +12,8 @@
     },
     {
       "filename": "azahar-thread-wasm.data",
-      "sha256": "ae5fb48d9662c6f1b46f872eee302dc3d11c58d804bbd2d86a78dbb361a21a69",
-      "sizeBytes": 4035286
+      "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab",
+      "sizeBytes": 3965556
     },
     {
       "filename": "azahar.json",

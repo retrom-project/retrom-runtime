@@ -46,6 +46,14 @@ const identities = {
     adapterAbi: "emulatorjs-content-result-v1", resources: ["fbalpha-arcade.dat", "fbalpha-content-pair.json"], report: "fbalpha.json"},
   azahar: {repository: "https://github.com/retrom-project/azahar", baseline: "g62cfcfb5e488", license: "LICENSE",
     adapterAbi: "emulatorjs-content-result-v1", coreAsset: "azahar-thread-wasm.data", release: "4.2.3", report: "azahar.json"},
+  pcsx_rearmed: {repository: "https://github.com/retrom-project/pcsx_rearmed", baseline: "g588e1338f85a", license: "COPYING", source: "source.tar.gz"},
+  mednafen_psx_hw: {repository: "https://github.com/retrom-project/beetle-psx-libretro", baseline: "g779b8942761a", license: "COPYING", source: "source.tar.gz"},
+  yabause: {repository: "https://github.com/retrom-project/yabause", baseline: "g7b612a6b63dc", license: "COPYING", source: "source.tar.gz"},
+  opera: {repository: "https://github.com/retrom-project/opera-libretro", baseline: "ge96e6292659b", license: "LICENSE", source: "source.tar.gz"},
+  mednafen_pce: {repository: "https://github.com/retrom-project/beetle-pce-libretro", baseline: "ga178f2f002b3", license: "COPYING", source: "source.tar.gz"},
+  mednafen_pcfx: {repository: "https://github.com/retrom-project/beetle-pcfx-libretro", baseline: "gb5170235dd6c", license: "COPYING", source: "source.tar.gz"},
+  desmume: {repository: "https://github.com/retrom-project/desmume", baseline: "gc6317a446c31", license: "COPYING", source: "source.tar.gz"},
+  desmume2015: {repository: "https://github.com/retrom-project/desmume2015", baseline: "gb4ae0af744cf", license: "COPYING", source: "source.tar.gz"},
 };
 
 export function forkReleaseFiles(catalog) {

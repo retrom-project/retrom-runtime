@@ -4544,7 +4544,7 @@
           "assets/4.2.3/data/compression/extract7z.js",
           "assets/4.2.3/data/compression/extractzip.js",
           "assets/4.2.3/data/cores/cores.json",
-          "assets/4.2.3/data/cores/mednafen_psx_hw-thread-wasm.data",
+          "assets/4.2.3/data/cores/mednafen_psx_hw-wasm.data",
           "assets/4.2.3/data/cores/reports/mednafen_psx_hw.json",
           "assets/4.2.3/data/emulator.css",
           "assets/4.2.3/data/emulator.min.css",
@@ -4571,7 +4571,7 @@
           "inputFilter": true,
           "nativeSettings": true,
           "pause": true,
-          "requiresThreads": true,
+          "requiresThreads": false,
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [

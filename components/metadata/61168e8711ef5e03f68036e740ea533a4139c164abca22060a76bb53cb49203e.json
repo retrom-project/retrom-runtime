@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "COPYING",
+      "observedSha256": "0efb4db8000c609bd2f06e61fcbc59af05519d122f5b3597b7c493224946c61d",
+      "sizeBytes": 18730
+    },
+    {
+      "filename": "pcsx_rearmed-wasm.data",
+      "observedSha256": "921f46b700164b2269c4d764469a6cc75ca594e1915aec96d771d5ca95e8e9c1",
+      "sizeBytes": 1044717
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "f926703414d8e5c1fb7dc2a30f084fcc8df1af1fca04311399048ea779051d96",
+      "sizeBytes": 7309593
+    }
+  ],
+  "commit": "56db0e7f5d5a99a3bf25a8970d7f4d66f0af9992",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/pcsx_rearmed",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g588e1338f85a-r1"
+}

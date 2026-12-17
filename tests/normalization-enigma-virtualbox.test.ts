@@ -177,15 +177,38 @@ function buildTextDat(records: [number, Buffer][], encrypt = false): Buffer {
   return out;
 }
 
-it("decrypts encrypted GBK TEXT.DAT inside SoftPAL EVB patches and sets textEncoding to gbk", async () => {
-  // Include untranslated Shift-JIS debug strings alongside GBK Chinese dialogue, matching real patches.
-  const gbkRecords: [number, Buffer][] = [
+function decodeTextOverrideBin(bytes: Buffer): Map<number, string> {
+  expect(bytes.subarray(0, 8).toString("ascii")).toBe("PALTXOV1");
+  const count = bytes.readUInt32LE(8);
+  const map = new Map<number, string>();
+  let pos = 12;
+  for (let i = 0; i < count; i++) {
+    const id = bytes.readUInt32LE(pos);
+    const len = bytes.readUInt32LE(pos + 4);
+    pos += 8;
+    map.set(id, bytes.subarray(pos, pos + len).toString("utf8"));
+    pos += len;
+  }
+  expect(pos).toBe(bytes.length);
+  return map;
+}
+
+it("decrypts encrypted mixed GBK/Shift-JIS TEXT.DAT inside SoftPAL EVB patches and emits UTF-8 TEXT_OVERRIDE.BIN", async () => {
+  // Base Japanese TEXT.DAT with untranslated Shift-JIS UI tooltip records (including Kanji '履歴' and Katakana 'クイックセーブ').
+  const baseRecords: [number, Buffer][] = [
     [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
-    [1, Buffer.from([0x83, 0x65, 0x83, 0x58, 0x83, 0x67])], // SJIS "テスト"
-    // GBK: "在一条平平无奇的胡同里，发生了一起车辆相撞的事故。"
-    [2, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
-    [3, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
-    [4, Buffer.from([0xce, 0xd2, 0xba, 0xcd, 0xc3, 0xc3, 0xc3, 0xc3, 0xd5, 0xb9, 0xbf, 0xaa, 0xc8, 0xab, 0xd0, 0xc2, 0xb5, 0xc4, 0xb9, 0xd8, 0xcf, 0xb5])],
+    [1, Buffer.from([0x97, 0x9a, 0x97, 0xf0])], // SJIS "履歴"
+    [2, Buffer.from([0x83, 0x4e, 0x83, 0x43, 0x83, 0x62, 0x83, 0x4e, 0x83, 0x5a, 0x81, 0x5b, 0x83, 0x75])], // SJIS "クイックセーブ"
+    [3, Buffer.from([0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4])], // Original Japanese dialogue
+    [4, Buffer.from([0x82, 0xa6, 0x82, 0xa8])],
+  ];
+  const gbkRecords: [number, Buffer][] = [
+    baseRecords[0],
+    baseRecords[1], // Untranslated Kanji tooltip preserved in Shift-JIS
+    baseRecords[2], // Untranslated Katakana tooltip preserved in Shift-JIS
+    // GBK translated dialogue: "在一条平平无奇的胡同里" / "发生了一起车辆相撞的事故"
+    [3, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
+    [4, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
   ];
   const plainTextDat = buildTextDat(gbkRecords, false);
   const encryptedTextDat = buildTextDat(gbkRecords, true);
@@ -193,12 +216,36 @@ it("decrypts encrypted GBK TEXT.DAT inside SoftPAL EVB patches and sets textEnco
     {path: "patch/SCRIPT.SRC", data: Buffer.from("Sv20script")},
     {path: "patch/TEXT.DAT", data: encryptedTextDat},
   ])).bytes;
-  const request = await input({"data.pac": Buffer.from("base"), "game_cn.exe": exe}, "softpal");
+  const request = await input({
+    "data/TEXT.DAT": buildTextDat(baseRecords, false),
+    "SCRIPT.SRC": Buffer.from("Sv20base"),
+    "game_cn.exe": exe,
+  }, "softpal");
   const result = await runNormalization(request, normalizers);
   expect(result.normalization?.formatCounts["softpal-evb-patch"]).toBe(1);
   expect(await read(request, ".retrom/patches/game_cn/patch/TEXT.DAT")).toEqual(plainTextDat);
   const manifest = JSON.parse((await read(request, ".retrom/launches/game_cn.json")).toString("utf8"));
+  expect(manifest.textEncoding).toBe("utf8");
+  const overrides = decodeTextOverrideBin(await read(request, ".retrom/patches/game_cn/TEXT_OVERRIDE.BIN"));
+  expect(overrides.has(0)).toBe(false); // Pure ASCII left directly in TEXT.DAT
+  expect(overrides.get(1)).toBe("履歴");
+  expect(overrides.get(2)).toBe("クイックセーブ");
+  expect(overrides.get(3)).toBe("在一条平平无奇的胡同里");
+  expect(overrides.get(4)).toBe("发生了一起车辆相撞的事故");
+});
+
+it("falls back to gbk textEncoding when a GBK TEXT.DAT has duplicate record ids", async () => {
+  const dupRecords: [number, Buffer][] = [
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
+    [1, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
+  ];
+  const exe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: buildTextDat(dupRecords, true)}])).bytes;
+  const request = await input({"data.pac": Buffer.from("base"), "dup_gbk.exe": exe}, "softpal");
+  await runNormalization(request, normalizers);
+  const manifest = JSON.parse((await read(request, ".retrom/launches/dup_gbk.json")).toString("utf8"));
   expect(manifest.textEncoding).toBe("gbk");
+  expect(manifest.resources.some((r: {logicalKey: string}) => r.logicalKey.endsWith("TEXT_OVERRIDE.BIN"))).toBe(false);
 });
 
 it("detects utf8 and sjis encodings for raw TEXT.DAT in SoftPAL EVB patches", async () => {

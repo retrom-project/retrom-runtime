@@ -7,7 +7,7 @@ import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {probeVirtualBoxExecutable, virtualBoxSlice} from "./enigma-virtualbox.mjs";
 import {inspectMolebox, moleboxResourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination, verifyNormalizationSource} from "./output.mjs";
-import {detectTextDatEncoding, encodeTextOverrideBin, normalizeLooseTextDat, parseJsonTextMap, parseLineIndexedTextMap,
+import {buildGbkTextDatOverrides, detectTextDatEncoding, encodeTextOverrideBin, normalizeLooseTextDat, parseJsonTextMap, parseLineIndexedTextMap,
   parseLonginusIni, readBaseArchivePaths, readBaseTextDatIndex, requireSoftpalPatch,
   rewriteOverlayArchiveDat, softpalLimits, transcodeCsvToUtf8, validateCodepageTable} from "./softpal-codec.mjs";
 import {decodeRpckEntry, discoverDllCompanions, extractPeBufferStrings, inspectPeModule,
@@ -68,7 +68,7 @@ async function isAlreadyNormalized(input, meta) {
   return true;
 }
 
-async function probeLooseOverlays(input, claimedKeys, usedIds) {
+async function probeLooseOverlays(input, baseIndex, claimedKeys, usedIds) {
   const plans = [], basePaths = await readBaseArchivePaths(input);
   const byLower = new Map(input.files.map(file => [file.logicalKey.toLowerCase(), file]));
   const candidates = new Map();
@@ -138,7 +138,14 @@ async function probeLooseOverlays(input, claimedKeys, usedIds) {
     if (tblFile) {
       items.push({file: tblFile, targetKey: `${overlayRoot}/CHS.TBL`, mode: "copy"});
     }
-    const meta = makePlanMeta(patchId, uniqueSources, items.map(it => it.targetKey));
+    let textDatOverride = false;
+    if (!tblFile && textFile.sizeBytes <= softpalLimits.textDat) {
+      const rawTextDat = await readContent(requireLocator(input, textFile));
+      const plainTextDat = normalizeLooseTextDat(rawTextDat);
+      textDatOverride = Boolean(buildGbkTextDatOverrides(plainTextDat, baseIndex));
+    }
+    const outputKeys = [...items.map(it => it.targetKey), ...(textDatOverride ? [`${overlayRoot}/TEXT_OVERRIDE.BIN`] : [])];
+    const meta = makePlanMeta(patchId, uniqueSources, outputKeys);
     usedIds.add(patchId.toLowerCase());
     for (const src of uniqueSources) {claimedKeys.add(src.logicalKey);}
     if (await isAlreadyNormalized(input, meta)) {continue;}
@@ -152,6 +159,7 @@ async function probeLooseOverlays(input, claimedKeys, usedIds) {
       dirName: group.dir,
       tblFile,
       items,
+      textDatOverride,
     });
   }
   return plans;
@@ -209,6 +217,17 @@ async function probeRpckDlls(input, baseIndex, claimedKeys, usedIds) {
         outputKeys.push(targetKey);
       }
     }
+    let textDatOverride = false;
+    const rpckTextDat = !stringsEntry && !resourceEntries.some(e => isUnicodeOverlayKey(e.name))
+      ? resourceEntries.find(e => isTextDatName(e.name)) : null;
+    if (rpckTextDat && rpckTextDat.sizeBytes <= softpalLimits.textDat) {
+      const rh = await openContent(locator);
+      try {
+        const rawTextDat = await decodeRpckEntry(rh, locator.sizeBytes, rpckTextDat, input.signal);
+        textDatOverride = Boolean(buildGbkTextDatOverrides(normalizeLooseTextDat(rawTextDat), baseIndex));
+      } finally {await rh.close();}
+      if (textDatOverride) {outputKeys.push(`${overlayRoot}/TEXT_OVERRIDE.BIN`);}
+    }
     const fontPath = fontFile ? `${overlayRoot}/${posix.basename(fontFile.logicalKey)}` : null;
     if (fontPath) {outputKeys.push(fontPath);}
     for (const movie of movies) {outputKeys.push(`${overlayRoot}/${movie.targetPath}`);}
@@ -228,6 +247,7 @@ async function probeRpckDlls(input, baseIndex, claimedKeys, usedIds) {
       resourceEntries,
       fontFile,
       movies,
+      textDatOverride,
     });
   }
   return plans;
@@ -280,7 +300,22 @@ async function probeEvbAndJsonPatches(input, baseIndex, claimedKeys, usedIds) {
     const overlayRoot = ".retrom/patches/" + patchId;
     const sources = [...evb.sources, ...(linkedDll ? [linkedDll.file] : [])];
     const mappedRows = rows.map(row => ({...row, targetKey: `${overlayRoot}/${row.name}`}));
-    const outputKeys = [...mappedRows.map(r => r.targetKey), ...(linkedDll ? [`${overlayRoot}/TEXT_OVERRIDE.BIN`] : [])];
+    let textDatOverride = false;
+    const evbTextDat = !linkedDll && !mappedRows.some(r => isUnicodeOverlayKey(r.name))
+      ? mappedRows.find(r => isTextDatName(r.name)) : null;
+    if (evbTextDat && evbTextDat.sizeBytes <= softpalLimits.textDat) {
+      const src = evb.sources.find(s => s.logicalKey === evbTextDat.sourceKey);
+      if (src) {
+        const srcLoc = requireLocator(input, src), srcHandle = await openContent(srcLoc);
+        try {
+          const rawTextDat = await readBoundedStream(
+            virtualBoxSlice(srcHandle, srcLoc.sizeBytes, evbTextDat, input.signal),
+            evbTextDat.sizeBytes, softpalLimits.textDat);
+          textDatOverride = Boolean(buildGbkTextDatOverrides(normalizeLooseTextDat(rawTextDat), baseIndex));
+        } finally {await srcHandle.close();}
+      }
+    }
+    const outputKeys = [...mappedRows.map(r => r.targetKey), ...((linkedDll || textDatOverride) ? [`${overlayRoot}/TEXT_OVERRIDE.BIN`] : [])];
     const meta = makePlanMeta(patchId, sources, outputKeys);
     usedIds.add(patchId.toLowerCase());
     for (const src of sources) {claimedKeys.add(src.logicalKey);}
@@ -296,6 +331,7 @@ async function probeEvbAndJsonPatches(input, baseIndex, claimedKeys, usedIds) {
       evbSources: evb.sources,
       evbRows: mappedRows,
       linkedDll,
+      textDatOverride,
     });
   }
 
@@ -361,7 +397,14 @@ async function probeMoleboxPatches(input, baseIndex, claimedKeys, usedIds) {
     requireSoftpalPatch(!usedIds.has(patchId.toLowerCase()), "RUNTIME_NORMALIZATION_CONFLICT");
     const overlayRoot = ".retrom/patches/" + patchId;
     const mappedRows = resourceRows.map(row => ({...row, targetKey: `${overlayRoot}/${row.name}`}));
-    const outputKeys = [...mappedRows.map(r => r.targetKey), ...(textRow ? [`${overlayRoot}/TEXT_OVERRIDE.BIN`] : [])];
+    let textDatOverride = false;
+    const moleTextDat = !textRow && !mappedRows.some(r => isUnicodeOverlayKey(r.name))
+      ? mappedRows.find(r => isTextDatName(r.name)) : null;
+    if (moleTextDat && moleTextDat.sizeBytes <= softpalLimits.textDat) {
+      const rawTextDat = await readMoleboxRowBytes(input, locator, moleTextDat);
+      textDatOverride = Boolean(buildGbkTextDatOverrides(normalizeLooseTextDat(rawTextDat), baseIndex));
+    }
+    const outputKeys = [...mappedRows.map(r => r.targetKey), ...((textRow || textDatOverride) ? [`${overlayRoot}/TEXT_OVERRIDE.BIN`] : [])];
     const meta = makePlanMeta(patchId, [exe], outputKeys);
     usedIds.add(patchId.toLowerCase());
     claimedKeys.add(exe.logicalKey);
@@ -378,6 +421,7 @@ async function probeMoleboxPatches(input, baseIndex, claimedKeys, usedIds) {
       textRow,
       textKind,
       moleboxRows: mappedRows,
+      textDatOverride,
     });
   }
   return plans;
@@ -392,7 +436,7 @@ async function probe(input) {
   const baseIndex = await readBaseTextDatIndex(input);
   const claimedKeys = new Set(), usedIds = new Set();
   const plans = [];
-  plans.push(...await probeLooseOverlays(input, claimedKeys, usedIds));
+  plans.push(...await probeLooseOverlays(input, baseIndex, claimedKeys, usedIds));
   plans.push(...await probeRpckDlls(input, baseIndex, claimedKeys, usedIds));
   plans.push(...await probeEvbAndJsonPatches(input, baseIndex, claimedKeys, usedIds));
   plans.push(...await probeMoleboxPatches(input, baseIndex, claimedKeys, usedIds));
@@ -536,6 +580,12 @@ async function convert(input, plan) {
   else if (plan.format === "softpal-evb-patch" || plan.format === "softpal-json-patch") {
     resourceFiles = await emitEvbOverlay(input, plan, baseIndex, state);
   } else {resourceFiles = await emitMoleboxOverlay(input, plan, baseIndex, state);}
+  if (plan.textDatOverride) {
+    requireSoftpalPatch(state.textDatBytes);
+    const entries = buildGbkTextDatOverrides(state.textDatBytes, baseIndex);
+    requireSoftpalPatch(entries);
+    resourceFiles.push(await normalizationDestination(input, `${plan.overlayRoot}/TEXT_OVERRIDE.BIN`, [encodeTextOverrideBin(entries)]));
+  }
   const totalBytes = resourceFiles.reduce((sum, file) => sum + file.sizeBytes, 0);
   requireSoftpalPatch(totalBytes <= softpalLimits.tree, "RUNTIME_SOFTPAL_PATCH_LIMIT");
   const resources = resourceFiles.map(fact).sort((a, b) => Buffer.from(a.logicalKey).compare(Buffer.from(b.logicalKey)));

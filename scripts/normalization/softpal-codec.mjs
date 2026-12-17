@@ -56,6 +56,57 @@ export function normalizeLooseTextDat(bytes) {
   return decrypted;
 }
 
+function scoreDecodedText(decoder, bytes) {
+  let errors = 0, kana = 0, wide = 0;
+  for (const ch of decoder.decode(bytes)) {
+    const code = ch.codePointAt(0);
+    if (code === 0xfffd) {errors++;}
+    else if (code >= 0x80) {
+      wide++;
+      if (code >= 0x3040 && code <= 0x30ff) {kana++;}
+    }
+  }
+  return {errors, kana, wide};
+}
+
+/** Detect the byte encoding (`utf8`, `gbk`, or `sjis`) of a plaintext SoftPAL `TEXT.DAT` table. */
+export function detectTextDatEncoding(bytes) {
+  requireSoftpalPatch(bytes.length >= 16);
+  const magic = bytes.subarray(0, 12).toString("latin1");
+  requireSoftpalPatch(magic === "$TEXT_LIST__" || magic === "_TEXT_LIST__");
+  let nonAsciiRecords = 0, utf8Valid = 0, utf8Errors = 0;
+  let gbkErrors = 0, sjisErrors = 0, sjisKana = 0, sjisWide = 0;
+  const utf8Lossy = new TextDecoder("utf-8");
+  for (let pos = 16; pos + 4 < bytes.length;) {
+    const nul = bytes.indexOf(0, pos + 4);
+    if (nul < 0) {break;}
+    const text = bytes.subarray(pos + 4, nul);
+    pos = nul + 1;
+    if (!text.some(byte => byte >= 0x80)) {continue;}
+    nonAsciiRecords++;
+    try {
+      utf8Strict.decode(text);
+      utf8Valid++;
+    } catch {
+      utf8Errors += scoreDecodedText(utf8Lossy, text).errors;
+    }
+    const gbk = scoreDecodedText(gbkDecoder, text);
+    const sjis = scoreDecodedText(sjisDecoder, text);
+    gbkErrors += gbk.errors;
+    sjisErrors += sjis.errors;
+    sjisKana += sjis.kana;
+    sjisWide += sjis.wide;
+  }
+  if (nonAsciiRecords === 0) {return "utf8";}
+  if (utf8Valid === nonAsciiRecords ||
+      (utf8Valid * 10 >= nonAsciiRecords * 9 && utf8Errors < gbkErrors && utf8Errors < sjisErrors)) {
+    return "utf8";
+  }
+  // Most Shift_JIS byte pairs are also valid GBK, so Japanese text is recognized by its kana share.
+  if (sjisErrors <= gbkErrors && sjisKana * 20 >= sjisWide) {return "sjis";}
+  return gbkErrors <= sjisErrors ? "gbk" : "sjis";
+}
+
 /** Read one named member from a SoftPAL PAC v1 or PAC v2 archive without buffering the full archive. */
 export async function readPacMember(handle, sizeBytes, memberName, signal) {
   if (sizeBytes < 0x3fe) {return null;}
@@ -94,22 +145,60 @@ export async function readPacMember(handle, sizeBytes, memberName, signal) {
   return null;
 }
 
-/** Index record IDs from the base game's TEXT.DAT (`data.pac` or loose `data/TEXT.DAT`). */
+/** Index record IDs and non-ASCII raw bytes from the base game's TEXT.DAT (`data.pac` or loose `data/TEXT.DAT`). */
 export function indexTextDatBytes(bytes) {
   requireSoftpalPatch(bytes.length >= 16);
   const magic = bytes.subarray(0, 12).toString("latin1");
   requireSoftpalPatch(magic === "$TEXT_LIST__" || magic === "_TEXT_LIST__");
-  const ids = new Set();
+  const ids = new Set(), byId = new Map(), rawNonAscii = new Set();
   let pos = 16, sequential = 0;
   while (pos + 4 < bytes.length) {
     const id = bytes.readUInt32LE(pos);
     const nul = bytes.indexOf(0, pos + 4);
     if (nul < 0) {break;}
+    const raw = bytes.subarray(pos + 4, nul);
     ids.add(id);
+    if (raw.some(b => b >= 0x80)) {
+      const copy = Buffer.from(raw);
+      if (!byId.has(id)) {byId.set(id, copy);}
+      rawNonAscii.add(copy.toString("hex"));
+    }
     if (id === sequential) {sequential++;}
     pos = nul + 1;
   }
-  return {ids, sequentialCount: sequential};
+  return {ids, sequentialCount: sequential, byId, rawNonAscii};
+}
+
+/**
+ * Build UTF-8 `(recordId, text)` overrides for a GBK-translated overlay `TEXT.DAT`
+ * so untranslated Shift-JIS UI/tooltip strings and GBK dialogue both render cleanly
+ * under `textEncoding: "utf8"`. Returns `null` for non-GBK tables or tables with
+ * duplicate record IDs (which fall back to raw `TEXT.DAT` decoding).
+ */
+export function buildGbkTextDatOverrides(plainBytes, baseIndex = null) {
+  requireSoftpalPatch(plainBytes.length >= 16);
+  const magic = plainBytes.subarray(0, 12).toString("latin1");
+  requireSoftpalPatch(magic === "$TEXT_LIST__" || magic === "_TEXT_LIST__");
+  if (detectTextDatEncoding(plainBytes) !== "gbk") {return null;}
+  const seenIds = new Set(), entries = [];
+  for (let pos = 16; pos + 4 < plainBytes.length;) {
+    const id = plainBytes.readUInt32LE(pos);
+    const nul = plainBytes.indexOf(0, pos + 4);
+    if (nul < 0) {break;}
+    const raw = plainBytes.subarray(pos + 4, nul);
+    pos = nul + 1;
+    if (seenIds.has(id)) {return null;}
+    seenIds.add(id);
+    if (!raw.some(b => b >= 0x80)) {continue;}
+    const baseRec = baseIndex?.byId?.get(id);
+    const isUntranslatedBase = Boolean((baseRec && baseRec.equals(raw)) ||
+      baseIndex?.rawNonAscii?.has(raw.toString("hex")));
+    const text = (isUntranslatedBase || isPureSjisKana(raw))
+      ? sjisDecoder.decode(raw)
+      : gbkDecoder.decode(raw);
+    entries.push([id, text]);
+  }
+  return entries.length > 0 && entries.length <= softpalLimits.overrideEntries ? entries : null;
 }
 
 export async function readBaseTextDatIndex(context) {

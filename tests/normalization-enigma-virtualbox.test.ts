@@ -151,3 +151,122 @@ it("transcodes mixed GBK/Shift-JIS CSV files emitted from SoftPAL EVB patches to
   expect((await read(request, ".retrom/patches/patch_evb/csv/TIPS.CSV")).toString("utf8")).toBe('"圣殿","あ"\r\n');
   expect(await read(request, ".retrom/patches/patch_evb/TITLE.PGD")).toEqual(Buffer.from("pgd-bytes"));
 });
+
+function buildTextDat(records: [number, Buffer][], encrypt = false): Buffer {
+  const header = Buffer.alloc(16);
+  header.write("$TEXT_LIST__", 0, "latin1");
+  header.writeUInt32LE(records.length, 12);
+  const parts: Buffer[] = [header];
+  for (const [id, text] of records) {
+    const idBuf = Buffer.alloc(4);
+    idBuf.writeUInt32LE(id, 0);
+    parts.push(idBuf, text, Buffer.from([0]));
+  }
+  const plain = Buffer.concat(parts);
+  if (!encrypt) {return plain;}
+  const out = Buffer.from(plain);
+  const aligned = (out.length - 16) & ~3;
+  let rot = 4;
+  for (let off = 16; off < 16 + aligned; off += 4) {
+    const value = (out.readUInt32LE(off) ^ 0x084df873 ^ 0xff987dee) >>> 0;
+    out.writeUInt32LE(value, off);
+    const shift = rot & 7;
+    out[off] = ((out[off] >>> shift) | (out[off] << (8 - shift))) & 0xff;
+    rot = (rot + 1) >>> 0;
+  }
+  return out;
+}
+
+function decodeTextOverrideBin(bytes: Buffer): Map<number, string> {
+  expect(bytes.subarray(0, 8).toString("ascii")).toBe("PALTXOV1");
+  const count = bytes.readUInt32LE(8);
+  const map = new Map<number, string>();
+  let pos = 12;
+  for (let i = 0; i < count; i++) {
+    const id = bytes.readUInt32LE(pos);
+    const len = bytes.readUInt32LE(pos + 4);
+    pos += 8;
+    map.set(id, bytes.subarray(pos, pos + len).toString("utf8"));
+    pos += len;
+  }
+  expect(pos).toBe(bytes.length);
+  return map;
+}
+
+it("decrypts encrypted mixed GBK/Shift-JIS TEXT.DAT inside SoftPAL EVB patches and emits UTF-8 TEXT_OVERRIDE.BIN", async () => {
+  // Base Japanese TEXT.DAT with untranslated Shift-JIS UI tooltip records (including Kanji '履歴' and Katakana 'クイックセーブ').
+  const baseRecords: [number, Buffer][] = [
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0x97, 0x9a, 0x97, 0xf0])], // SJIS "履歴"
+    [2, Buffer.from([0x83, 0x4e, 0x83, 0x43, 0x83, 0x62, 0x83, 0x4e, 0x83, 0x5a, 0x81, 0x5b, 0x83, 0x75])], // SJIS "クイックセーブ"
+    [3, Buffer.from([0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4])], // Original Japanese dialogue
+    [4, Buffer.from([0x82, 0xa6, 0x82, 0xa8])],
+  ];
+  const gbkRecords: [number, Buffer][] = [
+    baseRecords[0],
+    baseRecords[1], // Untranslated Kanji tooltip preserved in Shift-JIS
+    baseRecords[2], // Untranslated Katakana tooltip preserved in Shift-JIS
+    // GBK translated dialogue: "在一条平平无奇的胡同里" / "发生了一起车辆相撞的事故"
+    [3, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
+    [4, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
+  ];
+  const plainTextDat = buildTextDat(gbkRecords, false);
+  const encryptedTextDat = buildTextDat(gbkRecords, true);
+  const exe = virtualBoxExecutable([], virtualBoxPackage([
+    {path: "patch/SCRIPT.SRC", data: Buffer.from("Sv20script")},
+    {path: "patch/TEXT.DAT", data: encryptedTextDat},
+  ])).bytes;
+  const request = await input({
+    "data/TEXT.DAT": buildTextDat(baseRecords, false),
+    "SCRIPT.SRC": Buffer.from("Sv20base"),
+    "game_cn.exe": exe,
+  }, "softpal");
+  const result = await runNormalization(request, normalizers);
+  expect(result.normalization?.formatCounts["softpal-evb-patch"]).toBe(1);
+  expect(await read(request, ".retrom/patches/game_cn/patch/TEXT.DAT")).toEqual(plainTextDat);
+  const manifest = JSON.parse((await read(request, ".retrom/launches/game_cn.json")).toString("utf8"));
+  expect(manifest.textEncoding).toBe("utf8");
+  const overrides = decodeTextOverrideBin(await read(request, ".retrom/patches/game_cn/TEXT_OVERRIDE.BIN"));
+  expect(overrides.has(0)).toBe(false); // Pure ASCII left directly in TEXT.DAT
+  expect(overrides.get(1)).toBe("履歴");
+  expect(overrides.get(2)).toBe("クイックセーブ");
+  expect(overrides.get(3)).toBe("在一条平平无奇的胡同里");
+  expect(overrides.get(4)).toBe("发生了一起车辆相撞的事故");
+});
+
+it("falls back to gbk textEncoding when a GBK TEXT.DAT has duplicate record ids", async () => {
+  const dupRecords: [number, Buffer][] = [
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
+    [1, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
+  ];
+  const exe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: buildTextDat(dupRecords, true)}])).bytes;
+  const request = await input({"data.pac": Buffer.from("base"), "dup_gbk.exe": exe}, "softpal");
+  await runNormalization(request, normalizers);
+  const manifest = JSON.parse((await read(request, ".retrom/launches/dup_gbk.json")).toString("utf8"));
+  expect(manifest.textEncoding).toBe("gbk");
+  expect(manifest.resources.some((r: {logicalKey: string}) => r.logicalKey.endsWith("TEXT_OVERRIDE.BIN"))).toBe(false);
+});
+
+it("detects utf8 and sjis encodings for raw TEXT.DAT in SoftPAL EVB patches", async () => {
+  const utf8Dat = buildTextDat([
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from("在一条平平无奇的胡同里。", "utf8")],
+  ], true);
+  const utf8Exe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: utf8Dat}])).bytes;
+  const utf8Req = await input({"data.pac": Buffer.from("base"), "patch_utf8.exe": utf8Exe}, "softpal");
+  await runNormalization(utf8Req, normalizers);
+  const utf8Manifest = JSON.parse((await read(utf8Req, ".retrom/launches/patch_utf8.json")).toString("utf8"));
+  expect(utf8Manifest.textEncoding).toBe("utf8");
+
+  // Shift-JIS kana dialogue: "こんにちは、世界！"
+  const sjisDat = buildTextDat([
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0x82, 0xb1, 0x82, 0xf1, 0x82, 0xc9, 0x82, 0xbf, 0x82, 0xcd, 0x81, 0x41, 0x90, 0xa2, 0x8a, 0x45])],
+  ], true);
+  const sjisExe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: sjisDat}])).bytes;
+  const sjisReq = await input({"data.pac": Buffer.from("base"), "patch_sjis.exe": sjisExe}, "softpal");
+  await runNormalization(sjisReq, normalizers);
+  const sjisManifest = JSON.parse((await read(sjisReq, ".retrom/launches/patch_sjis.json")).toString("utf8"));
+  expect(sjisManifest.textEncoding).toBe("sjis");
+});

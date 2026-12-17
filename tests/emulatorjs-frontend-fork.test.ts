@@ -20,7 +20,7 @@ it.each([
   ["bsnes", "c0384975cf12d2227c"],
   ["genesis_plus_gx_wide", "653b59f5b4c3147c67"],
   ["freeintv", "e5f84b6a322e5b01b0"],
-  ["azahar", "c30e374db1758c6405"],
+  ["azahar", "fb1d057cf55680d46a"],
   ["dosbox_pure", "ad4368ae51924e23f8"],
 ])("keeps the deployed %s core bytes during the frontend migration", (core, prefix) => {
   const target = emulatorJsProviderDefinition.targets.find(target => target.implementation.runtimeCore === core);

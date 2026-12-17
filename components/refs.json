@@ -467,18 +467,18 @@
     },
     {
       "id": "emulatorjs-fork-azahar",
-      "version": "retrom-core-g62cfcfb5e488-r3",
+      "version": "retrom-core-g62cfcfb5e488-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/azahar",
-          "tag": "retrom-core-g62cfcfb5e488-r3",
-          "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
+          "tag": "retrom-core-g62cfcfb5e488-r4",
+          "commit": "e3be5c79a4a1989f8a86918d4b133a9b7972f3bf",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 721,
-        "sha256": "cf0cd0a26a8fd030fb1dfcdcf1f738a65f269c6d050417dcb88b87695d55eda7"
+        "sha256": "e2dbfbf64d51c1c06f65aa94d12d34ee29a8443d98fc2e2f540e6bbc4cde51a7"
       }
     },
     {

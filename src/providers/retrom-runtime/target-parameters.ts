@@ -114,10 +114,13 @@ export function nativeRpg(
 ): NativeRpgParameters {
   const game = resource(envelope, "game", "NATIVE_WEB");
   if (implementation.bridgeProfile !== "RPGMV" && implementation.bridgeProfile !== "RPGMZ") {invalidRequest();}
+  const overlayRoot = envelope.targetOptions.overlayRoot === undefined ? null : envelope.targetOptions.overlayRoot;
+  if (overlayRoot !== null && typeof overlayRoot !== "string") {invalidRequest();}
   return {
     sessionId: envelope.session.id,
     bridgeProfile: implementation.bridgeProfile,
     uniqueOrigin: game.origin,
+    ...(overlayRoot !== null ? {overlayRoot} : {}),
   };
 }
 

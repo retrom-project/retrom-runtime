@@ -129,6 +129,20 @@ export class NativeContentFiles {
     }
     return result;
   }
+  /** Preload an active translation overlay dictionary; remains invisible when no overlay is mounted. */
+  async prepareRpgTranslationOverlay(): Promise<ArrayBuffer | null> {
+    const root = this.entryFile.slice(0, this.entryFile.lastIndexOf("/") + 1);
+    const file = this.overlayFiles.get(`${root}mtool-translation.json`);
+    if (!file) {return null;}
+    if (file.source.sizeBytes <= 0 || file.source.sizeBytes > 32 * 1024 * 1024) {
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    }
+    const bytes = new Uint8Array(file.source.sizeBytes);
+    for (let offset = 0; offset < bytes.length; offset += 262144) {
+      bytes.set(await this.read(file, offset, Math.min(262144, bytes.length - offset)), offset);
+    }
+    return bytes.buffer;
+  }
   async close(): Promise<void> {
     this.closed = true;
     await Promise.allSettled([...this.files.values(), ...this.overlayFiles.values()].map(async file => (await file.reader)?.close()));

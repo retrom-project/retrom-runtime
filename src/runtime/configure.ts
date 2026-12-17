@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -72,19 +72,25 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   if (input.platformId === "siglus" && "entryFile" in content) {
     return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
   }
-  if (content.kind === "SOFTPAL_PROJECT") {
-    return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
-  }
-  if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
-  if (content.kind === "TYRANOSCRIPT_PROJECT") {return tyranoScriptPatchCore(input, content.entryFile);}
-  if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
-  if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
-  if (content.kind === "WOLF_PROJECT") {return {wolf_web: {options: defaultWolfPatchOptions(input)}};}
-  if (content.kind === "CATSYSTEM2_PROJECT") {
+  const patched = constructPatchCores(input, content);
+  return patched !== null ? patched : staticCoreDefaults[input.platformId];
+}
+
+function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] | null {
+  switch (content.kind) {
+  case "SOFTPAL_PROJECT": return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
+  case "KIRIKIRI_PROJECT": return kirikiriPatchCore(input, content.entryFile);
+  case "TYRANOSCRIPT_PROJECT": return tyranoScriptPatchCore(input, content.entryFile);
+  case "RPG_MAKER_PROJECT": return rpgMakerPatchCore(input, content.entryFile, content.engine);
+  case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};
+  case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(input)}};
+  case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(input)}};
+  case "CATSYSTEM2_PROJECT": {
     const options = defaultCatSystem2PatchOptions(input);
     return options ? {catsystem2_web: {options}} : undefined;
   }
-  return staticCoreDefaults[input.platformId];
+  default: return null;
+  }
 }
 
 function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
@@ -95,6 +101,11 @@ function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeC
 function tyranoScriptPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
   const options = defaultTyranoScriptPatchOptions({...input, entryFile});
   return options ? {tyranoscript: {options}} : undefined;
+}
+
+function rpgMakerPatchCore(input: ConfigureRequest, entryFile: string, engine: RPGEngine): RuntimeConfiguration["cores"] {
+  const options = defaultRpgMakerPatchOptions({...input, entryFile, engine});
+  return options ? {rpgmaker: {options}} : undefined;
 }
 
 const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {
@@ -231,6 +242,33 @@ function chooseFile(input: ConfigureRequest, test: (name: string) => boolean): R
   if (candidates.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
   return candidates[0];
 }
+function rpgProjectEntries(
+  file: RuntimeContentFile,
+  engine: RPGEngine,
+  files: readonly RuntimeContentFile[],
+  filePaths: ReadonlySet<string>,
+  evidenceText: string,
+) {
+  const root = file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "");
+  const entryNames = [file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "index.html").toLowerCase()];
+  if (engine === "RPGMZ" && filePaths.has(`${root.toLowerCase()}js/plugins/fossil.js`)) {
+    entryNames.push(`${root.toLowerCase()}fossilindex.html`);
+  }
+  const rtp = declaredRtp(engine, evidenceText);
+  return files.filter(entry => entryNames.includes(entry.logicalKey.toLowerCase()))
+    .map(entry => ({kind: "RPG_MAKER_PROJECT" as const, entryFile: entry.logicalKey, engine, ...rtp ? {rtp} : {}}));
+}
+function defaultRpgProject(projects: readonly Extract<RuntimeContent, {kind: "RPG_MAKER_PROJECT"}>[]): RuntimeContent {
+  const roots = new Set(projects.map(project => project.entryFile.slice(0, project.entryFile.lastIndexOf("/") + 1).toLowerCase()));
+  const fossil = roots.size === 1
+    ? projects.filter(project => project.engine === "RPGMZ" && project.entryFile.toLowerCase().endsWith("fossilindex.html"))
+    : [];
+  if (fossil.length === 1) {return fossil[0];}
+  const defaults = projects.filter(project => projects.length === 1 ||
+    project.entryFile.toLowerCase() === "index.html" && projects.every(candidate => candidate.engine === project.engine));
+  if (defaults.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
+  return defaults[0];
+}
 function rpgContent(input: ConfigureRequest): RuntimeContent {
   const engines = new Map<RuntimeContentFile, RPGEngine>();
   for (const file of input.files) {
@@ -244,12 +282,9 @@ function rpgContent(input: ConfigureRequest): RuntimeContent {
       engines.set(file, detectLcfEngine(Uint8Array.from(atob(bytes), character => character.charCodeAt(0))));
     }
   }
-  const projects = [...engines].flatMap(([file, engine]) => {
-    const path = file.logicalKey.replace(/js\/(?:rpg_core|rmmz_core)\.js$/iu, "index.html");
-    const rtp = declaredRtp(engine, input.evidence?.[file.logicalKey]?.text ?? "");
-    return input.files.filter(entry => entry.logicalKey.toLowerCase() === path.toLowerCase())
-      .map(entry => ({kind: "RPG_MAKER_PROJECT" as const, entryFile: entry.logicalKey, engine, ...rtp ? {rtp} : {}}));
-  });
+  const filePaths = new Set(input.files.map(item => item.logicalKey.toLowerCase()));
+  const projects = [...engines].flatMap(([file, engine]) =>
+    rpgProjectEntries(file, engine, input.files, filePaths, input.evidence?.[file.logicalKey]?.text ?? ""));
   if (input.selection?.entryFile) {
     const selected = projects.filter(project => project.entryFile === input.selection!.entryFile);
     if (!selected.length) {configurationFailure("RUNTIME_RPG_ENTRY_INVALID");}
@@ -257,10 +292,7 @@ function rpgContent(input: ConfigureRequest): RuntimeContent {
     return selected[0];
   }
   if (!projects.length) {configurationFailure("RUNTIME_RPG_ENGINE_AMBIGUOUS");}
-  const defaults = projects.filter(project => projects.length === 1 ||
-    project.entryFile.toLowerCase() === "index.html" && projects.every(candidate => candidate.engine === project.engine));
-  if (defaults.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
-  return defaults[0];
+  return defaultRpgProject(projects);
 }
 function scummvmOptions(input: ConfigureRequest) {
   const options = input.selection?.scummvm;

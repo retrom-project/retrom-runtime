@@ -17,8 +17,8 @@ const maximumBytes = 64 * 1024 * 1024;
 
 /** Raw native storage is installed before engine boot; no DataManager save/load or scene manipulation. */
 export function createRpgWebSaves(global: SaveWindow, engine: "RPGMV" | "RPGMZ",
-  initial: unknown, pluginFiles: PluginFiles | null) {
-  const restored = initial === null ? null : readWebSaveBundle(initial, engine);
+  initial: unknown, pluginFiles: PluginFiles | null, overlayRoot: string | null = null) {
+  const restored = initial === null ? null : readWebSaveBundle(initial, engine, overlayRoot);
   let forage: RpgCheckpointEntry[] = [];
   let ready = false;
   let initialization: Promise<void> | null = null;
@@ -36,7 +36,7 @@ export function createRpgWebSaves(global: SaveWindow, engine: "RPGMV" | "RPGMZ",
     validateSize(entries);
     return entries;
   };
-  const saves = new RpgGameSaves(engine, read, restored, entry => isProgress(entry, global, engine));
+  const saves = new RpgGameSaves(engine, read, restored, entry => isProgress(entry, global, engine), overlayRoot);
   // localStorage and desktop files are available as soon as CONNECT arrives, including to plugin scripts.
   if (restored) {global.localStorage.clear();}
   for (const entry of restored?.entries ?? []) {
@@ -74,16 +74,23 @@ export function createRpgWebSaves(global: SaveWindow, engine: "RPGMV" | "RPGMZ",
     },
     async availability() {if (!ready) {return {available: false, blocker: "NOT_READY"} as const;} await refresh(); return saves.availability();},
     async capture() {if (!ready) {throw new Error("RPG_GAME_SAVE_NOT_READY");} await refresh(); return saves.capture();},
-    acknowledge(bundle: unknown) {saves.acknowledgeBundle(readWebSaveBundle(bundle, engine));},
+    acknowledge(bundle: unknown) {saves.acknowledgeBundle(readWebSaveBundle(bundle, engine, overlayRoot));},
     isReady: () => ready,
   };
 }
 
-export function readWebSaveBundle(value: unknown, engine: "RPGMV" | "RPGMZ"): RpgCheckpointBundle {
+export function readWebSaveBundle(
+  value: unknown,
+  engine: "RPGMV" | "RPGMZ",
+  expectedOverlayRoot: string | null = null,
+): RpgCheckpointBundle {
   if (!value || typeof value !== "object" || !("engine" in value) || value.engine !== engine ||
     !("entries" in value) || !Array.isArray(value.entries) || !value.entries.length || value.entries.length > 512) {
     throw new Error("RPG_GAME_SAVE_INVALID");
   }
+  const rawOverlay = "overlayRoot" in value ? value.overlayRoot : undefined;
+  const overlayRoot = rawOverlay === undefined ? null : typeof rawOverlay === "string" && rawOverlay ? rawOverlay : Symbol("invalid");
+  if (overlayRoot !== expectedOverlayRoot) {throw new Error("RPG_GAME_SAVE_INVALID");}
   const entries: RpgCheckpointEntry[] = [], seen = new Set<string>();
   for (const entry of value.entries as Array<Record<string, unknown>>) {
     const parsed = parseWebEntry(entry, engine);
@@ -93,7 +100,7 @@ export function readWebSaveBundle(value: unknown, engine: "RPGMV" | "RPGMZ"): Rp
     entries.push(parsed);
   }
   validateSize(entries);
-  return {engine, entries};
+  return {engine, ...(typeof overlayRoot === "string" ? {overlayRoot} : {}), entries};
 }
 
 function parseWebEntry(entry: Record<string, unknown>, engine: "RPGMV" | "RPGMZ"): RpgCheckpointEntry {

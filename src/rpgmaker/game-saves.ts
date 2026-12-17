@@ -9,7 +9,8 @@ export class RpgGameSaves {
   private baseline: string;
   private baselineEntries: RpgCheckpointEntry[];
   constructor(private readonly engine: RpgCheckpointEngine, private readonly read: () => RpgCheckpointEntry[],
-    restored: RpgCheckpointBundle | null, private readonly isProgress: (entry: RpgCheckpointEntry) => boolean = () => true) {
+    restored: RpgCheckpointBundle | null, private readonly isProgress: (entry: RpgCheckpointEntry) => boolean = () => true,
+    private readonly overlayRoot: string | null = null) {
     this.baseline = signature(restored?.entries ?? []);
     this.baselineEntries = copyEntries(restored?.entries ?? []);
   }
@@ -24,15 +25,17 @@ export class RpgGameSaves {
     const entries = this.read();
     if (!entries.length || signature(entries) === this.baseline) {throw new Error("RPG_GAME_SAVE_UNAVAILABLE");}
     const unchanged = signature(entries.filter(this.isProgress)) === signature(this.baselineEntries.filter(this.isProgress));
-    return {bytes: await encodeRpgCheckpoint({engine: this.engine, entries}),
+    return {bytes: await encodeRpgCheckpoint({engine: this.engine, ...(this.overlayRoot ? {overlayRoot: this.overlayRoot} : {}), entries}),
       ...(unchanged ? {screenshot: "UNCHANGED" as const} : {})};
   }
   async acknowledge(bytes: Uint8Array) {
-    const bundle = await decodeRpgCheckpoint(bytes, this.engine);
+    const bundle = await decodeRpgCheckpoint(bytes, this.engine, this.overlayRoot);
     this.acknowledgeBundle(bundle);
   }
   acknowledgeBundle(bundle: RpgCheckpointBundle) {
-    if (bundle.engine !== this.engine) {throw new Error("RPG_GAME_SAVE_INVALID");}
+    if (bundle.engine !== this.engine || (bundle.overlayRoot ?? null) !== this.overlayRoot) {
+      throw new Error("RPG_GAME_SAVE_INVALID");
+    }
     this.baseline = signature(bundle.entries);
     this.baselineEntries = copyEntries(bundle.entries);
   }

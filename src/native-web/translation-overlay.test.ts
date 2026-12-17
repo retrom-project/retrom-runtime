@@ -1,0 +1,253 @@
+import {describe, expect, it, vi} from "vitest";
+import {decodeRpgCheckpoint, encodeRpgCheckpoint} from "../checkpoint.js";
+import {RpgGameSaves} from "../rpgmaker/game-saves.js";
+import {createRpgWebSaves} from "./game-saves.js";
+import {NativeContentFiles} from "./content-files.js";
+import {installRpgTranslationOverlay, parseRpgTranslationOverlay, translateRpgText, type RpgTranslationGlobal} from "./translation-overlay.js";
+import {rangePolicy} from "../provider/content-policies.js";
+import type {ContentSessionAccess} from "../provider/content-inputs.js";
+import type {ProgressContentReader} from "../content-io/range-reader.js";
+
+const policy = rangePolicy("ASYNC", 64 * 1024 * 1024);
+
+function memorySession(contents: Record<string, Uint8Array>): ContentSessionAccess {
+  return {
+    open: async (source): Promise<ProgressContentReader> => {
+      const data = contents[source.url];
+      if (!data) {throw new Error(`missing ${source.url}`);}
+      return {
+        id: source.url,
+        abi: "content-io-v1",
+        sizeBytes: data.byteLength,
+        async readInto(offset, target) {target.set(data.subarray(offset, offset + target.byteLength)); return target.byteLength;},
+        tryReadInto: () => null,
+        stream: async function* () {yield data;},
+        async close() {},
+      };
+    },
+    materialize: vi.fn(),
+    closeFile: vi.fn(),
+  };
+}
+
+describe("RPG Maker MTool translation overlay", () => {
+  it("translates exact, trimmed, escape-segmented, and multiline RPG Maker strings", () => {
+    const dict = parseRpgTranslationOverlay(new TextEncoder().encode(JSON.stringify({
+      "ニューゲーム": "开始游戏",
+      "セリアの中で理性と本能の狭間で揺れ動く。": "塞莉娅在理性与本能之间摇摆不定。",
+      "「なっ！恥ずかしいよ…っ…！」": "「什！好害羞啊……！……！」",
+      "【リゼ】": "【莉泽】",
+      "「ザリガニ釣りに行ってくるんじゃなかったの？\n\u3000忘れ物？」": "「你不是说去钓小龙虾了吗？\n\u3000忘东西了？」",
+      "はぁはぁ……ありがとう、助かったよ。": "哈……哈……谢谢，得救了。",
+      "これだと費用は": "这样的话费用就是",
+      "になるね。": "呢。",
+      "強化するかい？": "要强化吗？",
+      "「ひっ……いやぁ……！」": "「呀……不要啊……！」",
+      "\\C[6]シドゥ\\C[0]\\": "\\C[6]西杜\\C[0]\\",
+      "！\u3000今すぐ生徒指導室に来なさい」": "！  现在立刻到学生指导室来。」",
+      "生徒": "学生",
+      "「はいってます」": "「我进来了。」",
+      "今は使用できません": "现在无法使用",
+      "unchanged": "unchanged",
+    })).buffer)!;
+
+    expect(dict.has("unchanged")).toBe(false);
+    expect(translateRpgText("ニューゲーム", dict)).toBe("开始游戏");
+    expect(translateRpgText("セリアの中で理性と本能の狭間で揺れ動く。\u3000", dict))
+      .toBe("塞莉娅在理性与本能之间摇摆不定。\u3000");
+    expect(translateRpgText("【\\C[6]\\N[1]\\C[0]】「なっ！恥ずかしいよ…っ…！」", dict))
+      .toBe("【\\C[6]\\N[1]\\C[0]】「什！好害羞啊……！……！」");
+    expect(translateRpgText("【\\C[6]\\N[1]\\C[0]\\】「ひっ……いやぁ……！」\n\n\n", dict))
+      .toBe("【\\C[6]\\N[1]\\C[0]\\】「呀……不要啊……！」\n\n\n");
+    expect(translateRpgText("【\\C[6]シドゥ\\C[0]\\】「\\N[1]！\u3000今すぐ生徒指導室に来なさい」", dict))
+      .toBe("【\\C[6]西杜\\C[0]\\】「\\N[1]！  现在立刻到学生指导室来。」");
+    expect(translateRpgText("【生徒】「はいってます」", dict))
+      .toBe("【学生】「我进来了。」");
+    expect(translateRpgText("■\n\\ac今は使用できません", dict))
+      .toBe("■\n\\ac现在无法使用");
+    expect(translateRpgText("【リゼ】\n\\SE[magao]「ザリガニ釣りに行ってくるんじゃなかったの？\n\u3000忘れ物？」", dict))
+      .toBe("【莉泽】\n\\SE[magao]「你不是说去钓小龙虾了吗？\n\u3000忘东西了？」");
+    expect(translateRpgText("はぁはぁ……ありがとう、助かったよ。\\|\\^", dict))
+      .toBe("哈……哈……谢谢，得救了。\\|\\^");
+    expect(translateRpgText("これだと費用は \\C[17]\\V[918]\\G\\C[0] になるね。\n強化するかい？\n\\$", dict))
+      .toBe("这样的话费用就是 \\C[17]\\V[918]\\G\\C[0] 呢。\n要强化吗？\n\\$");
+  });
+
+  it("rejects malformed translation overlay payloads", () => {
+    expect(parseRpgTranslationOverlay(null)).toBeNull();
+    expect(() => parseRpgTranslationOverlay(new ArrayBuffer(0))).toThrow("RPG_TRANSLATION_OVERLAY_INVALID");
+    expect(() => parseRpgTranslationOverlay(new TextEncoder().encode("[]").buffer)).toThrow("RPG_TRANSLATION_OVERLAY_INVALID");
+    expect(() => parseRpgTranslationOverlay(new TextEncoder().encode(JSON.stringify({a: 123})).buffer)).toThrow("RPG_TRANSLATION_OVERLAY_INVALID");
+  });
+
+  it("translates only display fields without mutating note, event names, or scripts", () => {
+    const dict = new Map([
+      ["魔法学園", "魔法学园"],
+      ["ニューゲーム", "开始游戏"],
+      ["ポーション", "药水"],
+      ["HPを回復する", "恢复HP"],
+      ["危険なタグ", "不应被修改"],
+      ["宿屋", "旅店"],
+      ["【リゼ】", "【莉泽】"],
+      ["こんにちは\n世界", "你好\n世界"],
+      ["はい", "是"],
+    ]);
+    const drawn: string[] = [];
+    const drawnEx: string[] = [];
+    const globalObj = {
+      DataManager: {onLoad: vi.fn()},
+      Game_Message: {
+        prototype: {
+          _texts: ["こんにちは", "世界"],
+          _speaker: "",
+          _choices: [] as string[],
+          allText() {return this._texts.join("\n");},
+          setSpeakerName(name: string) {this._speaker = name;},
+          setChoices(choices: string[]) {this._choices = choices;},
+        },
+      },
+      Window_NameBox: {
+        prototype: {
+          _name: "",
+          setName(name: string) {this._name = name;},
+        },
+      },
+      Window_Base: {
+        prototype: {
+          convertEscapeCharacters(text: string) {return text;},
+          drawText(text: string) {drawn.push(text);},
+          drawTextEx(text: string) {
+            drawnEx.push(text);
+            this.drawText(text);
+          },
+        },
+      },
+      $dataSystem: {gameTitle: "魔法学園", currencyUnit: "G", terms: {commands: ["ニューゲーム"], messages: {}}},
+      $dataItems: [null, {id: 1, name: "ポーション", description: "HPを回復する", note: "<tag:危険なタグ>"}],
+      $dataMap: {displayName: "宿屋", note: "危険なタグ", events: [null, {id: 1, name: "危険なタグ"}]},
+    };
+
+    const restore = installRpgTranslationOverlay(globalObj as unknown as RpgTranslationGlobal, dict);
+    globalObj.DataManager.onLoad(globalObj.$dataSystem);
+    globalObj.DataManager.onLoad(globalObj.$dataItems);
+    globalObj.DataManager.onLoad(globalObj.$dataMap);
+
+    expect(globalObj.$dataSystem.gameTitle).toBe("魔法学园");
+    expect(globalObj.$dataSystem.terms.commands[0]).toBe("开始游戏");
+    expect(globalObj.$dataItems[1]!.name).toBe("药水");
+    expect(globalObj.$dataItems[1]!.description).toBe("恢复HP");
+    expect(globalObj.$dataItems[1]!.note).toBe("<tag:危険なタグ>");
+    expect(globalObj.$dataMap.displayName).toBe("旅店");
+    expect(globalObj.$dataMap.note).toBe("危険なタグ");
+    expect(globalObj.$dataMap.events[1]!.name).toBe("危険なタグ");
+
+    expect(globalObj.Game_Message.prototype.allText()).toBe("你好\n世界");
+    globalObj.Game_Message.prototype.setSpeakerName("【リゼ】");
+    expect(globalObj.Game_Message.prototype._speaker).toBe("【莉泽】");
+    globalObj.Game_Message.prototype.setChoices(["はい"]);
+    expect(globalObj.Game_Message.prototype._choices).toEqual(["是"]);
+
+    globalObj.Window_NameBox.prototype.setName("【リゼ】");
+    expect(globalObj.Window_NameBox.prototype._name).toBe("【莉泽】");
+    expect(globalObj.Window_Base.prototype.convertEscapeCharacters("こんにちは\n世界")).toBe("你好\n世界");
+    globalObj.Window_Base.prototype.drawText("ニューゲーム");
+    globalObj.Window_Base.prototype.drawTextEx("ポーション");
+    expect(drawn).toEqual(["开始游戏", "药水"]);
+    expect(drawnEx).toEqual(["药水"]);
+
+    restore();
+  });
+
+  it("keeps translation overlay invisible in original mode and loads it only when overlayRoot is active", async () => {
+    const dictBytes = new TextEncoder().encode(JSON.stringify({"戦う": "战斗"}));
+    const htmlBytes = new TextEncoder().encode("<html></html>");
+    const indexPayload = {
+      schemaVersion: 1,
+      files: [
+        {path: "www/index.html", sizeBytes: htmlBytes.byteLength, url: "https://game.test/www/index.html", mediaType: "text/html"},
+        {
+          path: "www/.retrom/patches/mtool/mtool-translation.json",
+          sizeBytes: dictBytes.byteLength,
+          url: "https://game.test/dict.json",
+          mediaType: "application/json",
+        },
+      ],
+    };
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(indexPayload), {
+      status: 200,
+      headers: {"content-type": "application/json"},
+    }));
+    const resource = {
+      role: "game" as const,
+      ordinal: 0,
+      kind: "NATIVE_WEB" as const,
+      entryUrl: "https://game.test/www/index.html",
+      entryFile: "www/index.html",
+      contentDigest: "c".repeat(64),
+      indexUrl: "https://game.test/index.json",
+      origin: "https://isolated.test",
+      bridgeUrl: "https://game.test/bridge.js",
+    };
+    try {
+      const originalFiles = new NativeContentFiles(memorySession({
+        "https://game.test/www/index.html": htmlBytes,
+        "https://game.test/dict.json": dictBytes,
+      }), policy);
+      await originalFiles.load(resource, false, null);
+      expect(await originalFiles.prepareRpgTranslationOverlay()).toBeNull();
+      expect((await originalFiles.request({type: "STAT", path: "www/mtool-translation.json"})).status).toBe(404);
+      await originalFiles.close();
+
+      const patchedFiles = new NativeContentFiles(memorySession({
+        "https://game.test/www/index.html": htmlBytes,
+        "https://game.test/dict.json": dictBytes,
+      }), policy);
+      await patchedFiles.load(resource, false, ".retrom/patches/mtool");
+      const loaded = await patchedFiles.prepareRpgTranslationOverlay();
+      expect(loaded).not.toBeNull();
+      expect(JSON.parse(new TextDecoder().decode(new Uint8Array(loaded!)))).toEqual({"戦う": "战斗"});
+      await patchedFiles.close();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("isolates checkpoint save identity between original and patched overlayRoot", async () => {
+    const entry = {
+      store: "LOCAL_STORAGE" as const,
+      key: "RPG File1",
+      mediaType: "application/octet-stream" as const,
+      data: new TextEncoder().encode("save-data"),
+    };
+    const originalBytes = await encodeRpgCheckpoint({engine: "RPGMV", entries: [entry]});
+    const patchedBytes = await encodeRpgCheckpoint({engine: "RPGMV", overlayRoot: ".retrom/patches/mtool", entries: [entry]});
+
+    await expect(decodeRpgCheckpoint(originalBytes, "RPGMV", null)).resolves.toMatchObject({engine: "RPGMV"});
+    await expect(decodeRpgCheckpoint(patchedBytes, "RPGMV", ".retrom/patches/mtool")).resolves.toMatchObject({
+      engine: "RPGMV", overlayRoot: ".retrom/patches/mtool",
+    });
+    // Cross-scheme restore must fail closed
+    await expect(decodeRpgCheckpoint(originalBytes, "RPGMV", ".retrom/patches/mtool")).rejects.toThrow("RPG_CHECKPOINT_INVALID");
+    await expect(decodeRpgCheckpoint(patchedBytes, "RPGMV", null)).rejects.toThrow("RPG_CHECKPOINT_INVALID");
+    await expect(decodeRpgCheckpoint(patchedBytes, "RPGMV", ".retrom/patches/other")).rejects.toThrow("RPG_CHECKPOINT_INVALID");
+
+    const saves = new RpgGameSaves("RPGMV", () => [entry], null, () => true, ".retrom/patches/mtool");
+    const captured = await saves.capture();
+    await expect(decodeRpgCheckpoint(captured.bytes, "RPGMV", ".retrom/patches/mtool")).resolves.toBeDefined();
+    await expect(decodeRpgCheckpoint(captured.bytes, "RPGMV", null)).rejects.toThrow("RPG_CHECKPOINT_INVALID");
+
+    const storageMap = new Map<string, string>();
+    const fakeStorage = {
+      get length() {return storageMap.size;},
+      clear() {storageMap.clear();},
+      key(i: number) {return [...storageMap.keys()][i] ?? null;},
+      getItem(k: string) {return storageMap.get(k) ?? null;},
+      setItem(k: string, v: string) {storageMap.set(k, v);},
+      removeItem(k: string) {storageMap.delete(k);},
+    } as Storage;
+    expect(() => createRpgWebSaves({localStorage: fakeStorage}, "RPGMV", {
+      engine: "RPGMV",
+      entries: [{store: "LOCAL_STORAGE", key: "RPG File1", mediaType: "application/octet-stream", data: entry.data.slice().buffer}],
+    }, null, ".retrom/patches/mtool")).toThrow("RPG_GAME_SAVE_INVALID");
+  });
+});

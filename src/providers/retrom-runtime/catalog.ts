@@ -44,6 +44,14 @@ import {
 const noOptionsSchema = {
   additionalProperties: false, properties: {}, required: [], type: "object",
 } as const satisfies TargetOptionsSchema;
+const nativeRpgOptionsSchema = {
+  additionalProperties: false,
+  properties: {
+    overlayRoot: {format: "safe-path", maxLength: 240, type: "string"},
+  },
+  required: [],
+  type: "object",
+} as const satisfies TargetOptionsSchema;
 const onsOptionsSchema = {
   additionalProperties: false,
   properties: {scriptEncoding: {enum: ["gbk", "sjis", "utf8"], type: "string"}},
@@ -385,7 +393,7 @@ function easyRpgTarget(
 
 function nativeRpgTarget(id: string, displayName: string, bridgeProfile: "RPGMV" | "RPGMZ") {
   return defineTarget({...target(
-    id, displayName, "native-web", noOptionsSchema, false, "ISOLATED_ORIGIN_RESOURCE",
+    id, displayName, "native-web", nativeRpgOptionsSchema, false, "ISOLATED_ORIGIN_RESOURCE",
     "NATIVE_WEB", 64 * 1024 * 1024, ["assets/native/bridge.js"], {bridgeProfile},
   ), coreAssetPaths: []});
 }

@@ -90,6 +90,42 @@ it("restores every native slot and shared plugin file before a caching plugin bo
   await first.request("CLEANUP"); await second.request("CLEANUP");
 });
 
+it("accepts MV saves whose global title was customized by a save-window plugin in the isolated run", async () => {
+  const game = nativeGameFixture("MV", null, {
+    beforeConnect: `
+      var $dataSystem = {gameTitle: "Main Game Title"};
+      DataManager._globalId = "RPGMV";
+      StorageManager.exists = slot => localStorage.getItem("RPG File" + slot) !== null;
+      DataManager.isThisGameFile = function(id) {
+        var info = this.loadGlobalInfo();
+        var item = info && info[id];
+        return Boolean(item && item.globalId === this._globalId && item.title === $dataSystem.gameTitle);
+      };
+      DataManager.saveGame = function(slot) {
+        localStorage.setItem("RPG File" + slot, JSON.stringify({position: 99}));
+        var info = this.loadGlobalInfo();
+        info[slot] = {globalId: "RPGMV", title: "Chapter 1"};
+        localStorage.setItem("RPG Global", JSON.stringify(info));
+        return true;
+      };
+    `,
+  });
+  await game.boot();
+  game.read("DataManager.saveGame(1)");
+  expect(game.read("DataManager.isThisGameFile(1)")).toBe(true);
+  expect(game.read("DataManager.isThisGameFile(2)")).toBe(false);
+  game.read(`
+    var info = DataManager.loadGlobalInfo();
+    info[3] = {globalId: "OTHER", title: "Chapter 1"};
+    localStorage.setItem("RPG File3", "{}");
+    info[4] = {globalId: "RPGMV", title: "Missing payload"};
+    localStorage.setItem("RPG Global", JSON.stringify(info));
+  `);
+  expect(game.read("DataManager.isThisGameFile(3)")).toBe(false);
+  expect(game.read("DataManager.isThisGameFile(4)")).toBe(false);
+  await game.request("CLEANUP");
+});
+
 it("waits for asynchronous MZ storage import before starting the engine, retaining all native encodings", async () => {
   const bytes = new TextEncoder().encode('native compressed bytes \u0000\u00ff');
   const game = nativeGameFixture("MZ", {engine: "RPGMZ", entries: [

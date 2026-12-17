@@ -112,9 +112,9 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       {...contentOptions(context), signal: context.signal, onFailure: reportFailure});
   case "NATIVE_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
-      (loading, pluginFiles) => mountNativeRpg(parameters.nativeRpg(envelope, declaration.implementation), requireFrame(context),
+      (loading, pluginFiles, translationOverlay) => mountNativeRpg(parameters.nativeRpg(envelope, declaration.implementation), requireFrame(context),
         restorePayload, reportExitRequested, {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled,
-          touchStickMode: context.touchStickMode}, pluginFiles), context.signal, reportFailure);
+          touchStickMode: context.touchStickMode}, pluginFiles, translationOverlay), context.signal, reportFailure);
   case "ONS_YURI_WEB":
     return mountOnsYuri(parameters.ons(envelope), target, frameWindow, restorePayload, reportProgress, reportExitRequested,
       {...contentOptions(context), signal: context.signal, onFailure: reportFailure});

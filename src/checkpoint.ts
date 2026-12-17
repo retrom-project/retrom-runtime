@@ -13,6 +13,7 @@ export type RpgCheckpointEntry = {
 
 export type RpgCheckpointBundle = {
   engine: RpgCheckpointEngine;
+  overlayRoot?: string;
   entries: RpgCheckpointEntry[];
 };
 
@@ -25,6 +26,7 @@ type ManifestEntry = Omit<RpgCheckpointEntry, "data"> & {
 type Manifest = {
   schemaVersion: 1;
   engine: RpgCheckpointEngine;
+  overlayRoot?: string;
   entries: ManifestEntry[];
 };
 
@@ -55,8 +57,15 @@ function validKey(store: RpgCheckpointStore, key: string) {
     key.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 
+function validOverlayRoot(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 240 &&
+    !value.includes("\0") && !value.includes("\\") && value.normalize("NFC") === value &&
+    value.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+}
+
 function assertHeader(bundle: RpgCheckpointBundle) {
-  if (!validEngine(bundle.engine) || !Array.isArray(bundle.entries) || !bundle.entries.length || bundle.entries.length > 512) {
+  if (!validEngine(bundle.engine) || !Array.isArray(bundle.entries) || !bundle.entries.length || bundle.entries.length > 512 ||
+    bundle.overlayRoot !== undefined && !validOverlayRoot(bundle.overlayRoot)) {
     throw new Error("RPG_CHECKPOINT_INVALID");
   }
 }
@@ -95,6 +104,7 @@ export async function encodeRpgCheckpoint(bundle: RpgCheckpointBundle) {
       sizeBytes: entry.sizeBytes,
       store: entry.store,
     })),
+    ...(bundle.overlayRoot ? {overlayRoot: bundle.overlayRoot} : {}),
     schemaVersion: 1,
   };
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
@@ -129,17 +139,28 @@ function parseManifest(bytes: Uint8Array): { manifest: Manifest; payload: Uint8A
   return { manifest: parsed as Manifest, payload: bytes.subarray(end) };
 }
 
-export async function decodeRpgCheckpoint(bytes: Uint8Array, expectedEngine: RpgCheckpointEngine) {
+export async function decodeRpgCheckpoint(
+  bytes: Uint8Array,
+  expectedEngine: RpgCheckpointEngine,
+  expectedOverlayRoot: string | null = null,
+) {
   const { manifest, payload } = parseManifest(bytes);
-  if (!validManifestHeader(manifest, expectedEngine)) {
+  if (!validManifestHeader(manifest, expectedEngine, expectedOverlayRoot)) {
     throw new Error("RPG_CHECKPOINT_INVALID");
   }
   const entries = await decodeManifestEntries(manifest.entries, payload);
-  return { engine: expectedEngine, entries } satisfies RpgCheckpointBundle;
+  return {
+    engine: expectedEngine,
+    ...(manifest.overlayRoot ? {overlayRoot: manifest.overlayRoot} : {}),
+    entries,
+  } satisfies RpgCheckpointBundle;
 }
 
-function validManifestHeader(manifest: Manifest, expectedEngine: RpgCheckpointEngine) {
+function validManifestHeader(manifest: Manifest, expectedEngine: RpgCheckpointEngine, expectedOverlayRoot: string | null) {
+  const overlayValid = manifest?.overlayRoot === undefined || validOverlayRoot(manifest.overlayRoot);
+  const actualOverlay = manifest?.overlayRoot ?? null;
   return manifest && manifest.schemaVersion === 1 && manifest.engine === expectedEngine &&
+    overlayValid && actualOverlay === expectedOverlayRoot &&
     Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 512;
 }
 

@@ -72,11 +72,11 @@ function addResources(bytes        , tree              ) {
   }
   node(tree); bytes.writeUInt32LE(va(start) - base, 0x108); bytes.writeUInt32LE(cursor, 0x10c);
 }
-function executable(native        ) {
+function executable(native        , extraStrings = []) {
   const bytes = pe(), salt = Buffer.from(Array.from({length: 8192}, (_, i) => i * 37 & 255)); salt.copy(bytes, 0x9000);
   const word = (value        ) => {const b = Buffer.alloc(4); b.writeUInt32LE(value); return b;};
   Buffer.from([0xc7, 5, ...word(va(0xb100)), ...word(va(0x9000)), 0xc7, 5, ...word(va(0xb104)), 0, 0x20, 0, 0, 0xc3]).copy(bytes, 0x650);
-  const startup = tjs([prefix, "bres://./native/bootstrap", media, "startup.tjs"]), zipped = deflateSync(native);
+  const startup = tjs([prefix, "bres://./native/bootstrap", media, "startup.tjs", ...extraStrings]), zipped = deflateSync(native);
   const packed = Buffer.concat([word(zipped.length), word(native.length), zipped]);
   const lang = (value        )               => new Map([[1033, value]]);
   const tree               = new Map();
@@ -123,5 +123,5 @@ export function hxFixture() {
   const descriptor = Buffer.alloc(14); descriptor.writeBigUInt64LE(BigInt(offset)); descriptor.writeUInt32LE(payload.length, 8); descriptor.writeUInt16LE(1, 12);
   const index = Buffer.concat([chunk("Hxv4", descriptor), ...rows]);
   const archive = Buffer.concat([magic, uint64(offset + payload.length), ...bodies, payload, Buffer.from([0]), uint64(index.length), index]);
-  return {exe: executable(dll()), archive, resources, media};
+  return {exe: executable(dll()), alternateExe: executable(dll(), ["alternate-launcher-startup"]), archive, resources, media};
 }

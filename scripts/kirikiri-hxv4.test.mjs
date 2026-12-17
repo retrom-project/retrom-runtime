@@ -105,3 +105,18 @@ test("does not publish any staging result when an authenticated body's complete 
   await assert.rejects(normalizeContent(input), /CHECKSUM_MISMATCH/u);
   await assert.rejects(access(input.outputRoot));
 });
+test("deduplicates identical authenticated Hxv4 material across multiple executables with distinct startup bytecode", async t => {
+  const {fixture, input} = await fixtureInput(t);
+  const path = join(input.outputRoot, "..", "alternate-exe");
+  await writeFile(path, fixture.alternateExe);
+  input.files.push({
+    logicalKey: "engine-alt.application",
+    name: "engine-alt.application",
+    sizeBytes: fixture.alternateExe.length,
+    sha256: createHash("sha256").update(fixture.alternateExe).digest("hex"),
+  });
+  input.locators["engine-alt.application"] = {path, offset: 0, sizeBytes: fixture.alternateExe.length};
+  const result = await normalizeContent(input);
+  assert.equal(result.normalization?.verifiedEntries, 3);
+  assert.deepEqual(result.normalization.formatCounts, {"hxv4-decoded": 1});
+});

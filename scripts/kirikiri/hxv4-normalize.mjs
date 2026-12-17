@@ -45,6 +45,10 @@ async function bootstrapProfiles(input) {
   }
   requireFormat(found.size > 0 || !unsupported, "HXV4_BOOTSTRAP_UNAVAILABLE"); return [...found.values()];
 }
+function candidateKey({material, mediaName}) {
+  const table = Buffer.from(material.table.buffer, material.table.byteOffset, material.table.byteLength);
+  return `${material.key.toString("hex")}:${material.nonce0.toString("hex")}:${material.nonce1.toString("hex")}:${material.params.toString("hex")}:${hxDigest(table)}:${mediaName}`;
+}
 function authenticate(profile, archives, signal) {
   const accepted = new Map();
   for (const prefix of profile.prefixes) {
@@ -57,8 +61,8 @@ function authenticate(profile, archives, signal) {
         }
       } catch (error) {if (error.message === "RUNTIME_KIRIKIRI_HXV4_AUTHENTICATION_FAILED") {continue;} throw error;}
       const mediaName = selectHxMedia(profile, decoded.flatMap(item => item.records));
-      const key = `${material.key.toString("hex")}:${material.nonce0.toString("hex")}:${material.nonce1.toString("hex")}`;
-      accepted.set(key, {material, decoded, profile, mediaName, prefix, seed});
+      const candidate = {material, decoded, profile, mediaName, prefix, seed};
+      accepted.set(candidateKey(candidate), candidate);
     }
   }
   return [...accepted.values()];
@@ -124,9 +128,15 @@ async function probe(input) {
   const profiles = await bootstrapProfiles(input); if (!profiles.length) {return [];}
   const archives = [];
   for (const {file, locator} of pending) {archives.push(await container(file, locator, input.signal));}
-  const accepted = profiles.flatMap(profile => authenticate(profile, archives, input.signal));
-  requireFormat(accepted.length > 0, "HXV4_BOOTSTRAP_UNAVAILABLE"); requireFormat(accepted.length === 1, "FILTER_AMBIGUOUS");
-  const selected = accepted[0]; await bind(selected.decoded, selected.mediaName, input.signal);
+  const accepted = new Map();
+  for (const profile of profiles) {
+    for (const candidate of authenticate(profile, archives, input.signal)) {
+      const key = candidateKey(candidate);
+      if (!accepted.has(key)) {accepted.set(key, candidate);}
+    }
+  }
+  requireFormat(accepted.size > 0, "HXV4_BOOTSTRAP_UNAVAILABLE"); requireFormat(accepted.size === 1, "FILTER_AMBIGUOUS");
+  const selected = [...accepted.values()][0]; await bind(selected.decoded, selected.mediaName, input.signal);
   const filter = filterFor(createHxManager(selected.material)); await verifySamples(selected.decoded, filter, input.signal);
   const claims = archives.map(a => a.file.logicalKey);
   return [{format: "hxv4-decoded", claims, outputs: claims, archives, filter, selected}];

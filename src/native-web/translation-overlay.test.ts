@@ -42,6 +42,12 @@ describe("RPG Maker MTool translation overlay", () => {
       "これだと費用は": "这样的话费用就是",
       "になるね。": "呢。",
       "強化するかい？": "要强化吗？",
+      "「ひっ……いやぁ……！」": "「呀……不要啊……！」",
+      "\\C[6]シドゥ\\C[0]\\": "\\C[6]西杜\\C[0]\\",
+      "！\u3000今すぐ生徒指導室に来なさい」": "！  现在立刻到学生指导室来。」",
+      "生徒": "学生",
+      "「はいってます」": "「我进来了。」",
+      "今は使用できません": "现在无法使用",
       "unchanged": "unchanged",
     })).buffer)!;
 
@@ -51,6 +57,14 @@ describe("RPG Maker MTool translation overlay", () => {
       .toBe("塞莉娅在理性与本能之间摇摆不定。\u3000");
     expect(translateRpgText("【\\C[6]\\N[1]\\C[0]】「なっ！恥ずかしいよ…っ…！」", dict))
       .toBe("【\\C[6]\\N[1]\\C[0]】「什！好害羞啊……！……！」");
+    expect(translateRpgText("【\\C[6]\\N[1]\\C[0]\\】「ひっ……いやぁ……！」\n\n\n", dict))
+      .toBe("【\\C[6]\\N[1]\\C[0]\\】「呀……不要啊……！」\n\n\n");
+    expect(translateRpgText("【\\C[6]シドゥ\\C[0]\\】「\\N[1]！\u3000今すぐ生徒指導室に来なさい」", dict))
+      .toBe("【\\C[6]西杜\\C[0]\\】「\\N[1]！  现在立刻到学生指导室来。」");
+    expect(translateRpgText("【生徒】「はいってます」", dict))
+      .toBe("【学生】「我进来了。」");
+    expect(translateRpgText("■\n\\ac今は使用できません", dict))
+      .toBe("■\n\\ac现在无法使用");
     expect(translateRpgText("【リゼ】\n\\SE[magao]「ザリガニ釣りに行ってくるんじゃなかったの？\n\u3000忘れ物？」", dict))
       .toBe("【莉泽】\n\\SE[magao]「你不是说去钓小龙虾了吗？\n\u3000忘东西了？」");
     expect(translateRpgText("はぁはぁ……ありがとう、助かったよ。\\|\\^", dict))
@@ -92,8 +106,15 @@ describe("RPG Maker MTool translation overlay", () => {
           setChoices(choices: string[]) {this._choices = choices;},
         },
       },
+      Window_NameBox: {
+        prototype: {
+          _name: "",
+          setName(name: string) {this._name = name;},
+        },
+      },
       Window_Base: {
         prototype: {
+          convertEscapeCharacters(text: string) {return text;},
           drawText(text: string) {drawn.push(text);},
           drawTextEx(text: string) {
             drawnEx.push(text);
@@ -126,6 +147,9 @@ describe("RPG Maker MTool translation overlay", () => {
     globalObj.Game_Message.prototype.setChoices(["はい"]);
     expect(globalObj.Game_Message.prototype._choices).toEqual(["是"]);
 
+    globalObj.Window_NameBox.prototype.setName("【リゼ】");
+    expect(globalObj.Window_NameBox.prototype._name).toBe("【莉泽】");
+    expect(globalObj.Window_Base.prototype.convertEscapeCharacters("こんにちは\n世界")).toBe("你好\n世界");
     globalObj.Window_Base.prototype.drawText("ニューゲーム");
     globalObj.Window_Base.prototype.drawTextEx("ポーション");
     expect(drawn).toEqual(["开始游戏", "药水"]);

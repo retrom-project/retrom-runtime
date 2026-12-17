@@ -1,7 +1,10 @@
 const maximumDictionaryBytes = 32 * 1024 * 1024;
-const escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[.$|!><^{}\\]|\\[Gg](?![A-Za-z0-9_]))+)/u;
+const speakerPrefixPattern = /^([□■〼]?【)([^【】]+)(】)(.*)$/su;
+const bgPrefixPattern = /^([□■〼])(.+)$/su;
+const escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2}(?![A-Za-z0-9_[])|\\[.$|!><^{}\\]|\\(?![A-Za-z0-9_]))+)/u;
 const edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su;
 const leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su;
+const translatedValuesCache = new WeakMap<RpgTranslationDictionary, ReadonlySet<string>>();
 
 export type RpgTranslationDictionary = ReadonlyMap<string, string>;
 
@@ -14,7 +17,11 @@ export type RpgTranslationGlobal = {
     setChoices?: (choices: unknown, ...rest: unknown[]) => unknown;
     setSpeakerName?: (speakerName: unknown, ...rest: unknown[]) => unknown;
   }};
+  Window_NameBox?: {prototype?: {
+    setName?: (name: unknown, ...rest: unknown[]) => unknown;
+  }};
   Window_Base?: {prototype?: {
+    convertEscapeCharacters?: (text: unknown, ...rest: unknown[]) => unknown;
     drawText?: (text: unknown, ...rest: unknown[]) => unknown;
     drawTextEx?: (text: unknown, ...rest: unknown[]) => unknown;
   }};
@@ -57,67 +64,107 @@ export function parseRpgTranslationOverlay(data: unknown): RpgTranslationDiction
   return entries;
 }
 
-function lookupDirectOrTrimmed(text: string, dict: RpgTranslationDictionary): string | null {
+function translatedValuesFor(dict: RpgTranslationDictionary): ReadonlySet<string> {
+  let values = translatedValuesCache.get(dict);
+  if (!values) {
+    values = new Set(dict.values());
+    translatedValuesCache.set(dict, values);
+  }
+  return values;
+}
+
+function lookupDirectOrTrimmed(text: string, dict: RpgTranslationDictionary, vals: ReadonlySet<string>): string | null {
   const direct = dict.get(text);
   if (direct !== undefined) {return direct;}
+  if (vals.has(text)) {return text;}
   const match = edgeWhitespacePattern.exec(text);
   if (!match) {return null;}
   const [, pre, core, post] = match;
   if (!core) {return null;}
   const trimmed = dict.get(core);
   if (trimmed !== undefined) {return `${pre}${trimmed}${post}`;}
+  if (vals.has(core)) {return text;}
   return null;
 }
 
-function translateSegment(segment: string, dict: RpgTranslationDictionary): string | null {
+function translateSegment(segment: string, dict: RpgTranslationDictionary, vals: ReadonlySet<string>): string | null {
   if (!segment) {return null;}
-  const direct = lookupDirectOrTrimmed(segment, dict);
+  const direct = lookupDirectOrTrimmed(segment, dict, vals);
   if (direct !== null) {return direct;}
   const bracketMatch = leadingCloseBracketPattern.exec(segment);
   if (bracketMatch) {
     const [, lead, rest] = bracketMatch;
-    const translatedRest = lookupDirectOrTrimmed(rest, dict);
+    const translatedRest = lookupDirectOrTrimmed(rest, dict, vals);
     if (translatedRest !== null) {return `${lead}${translatedRest}`;}
   }
   if (!segment.includes("\n")) {return null;}
   const lines = segment.split("\n");
   let changed = false;
   const translatedLines = lines.map(line => {
-    const translated = translateSegment(line, dict);
-    if (translated !== null) {changed = true; return translated;}
+    const translated = translateSegment(line, dict, vals);
+    if (translated !== null && translated !== line) {changed = true; return translated;}
     return line;
   });
   return changed ? translatedLines.join("\n") : null;
 }
 
-function translateWithEscapes(text: string, dict: RpgTranslationDictionary): string | null {
+function translateWithEscapes(text: string, dict: RpgTranslationDictionary, vals: ReadonlySet<string>): string | null {
   const parts = text.split(escapeCodePattern);
   if (parts.length <= 1) {return null;}
   let changed = false;
   const out = parts.map((part, index) => {
     if (index % 2 === 1 || !part) {return part;}
-    const translated = translateSegment(part, dict);
-    if (translated !== null) {changed = true; return translated;}
+    const translated = translateSegment(part, dict, vals);
+    if (translated !== null && translated !== part) {changed = true; return translated;}
     return part;
   });
   return changed ? out.join("") : null;
 }
 
-export function translateRpgText(text: string, dict: RpgTranslationDictionary): string {
+function translatePrefixedText(text: string, dict: RpgTranslationDictionary, vals: ReadonlySet<string>): string | null {
+  const speakerMatch = speakerPrefixPattern.exec(text);
+  if (speakerMatch) {
+    const [, openBracket, speaker, closeBracket, body] = speakerMatch;
+    const fullTag = `${openBracket}${speaker}${closeBracket}`;
+    const directTag = lookupDirectOrTrimmed(fullTag, dict, vals);
+    const translatedTag = directTag !== null ? directTag : `${openBracket}${translateTextInternal(speaker, dict, vals)}${closeBracket}`;
+    const translatedBody = translateTextInternal(body, dict, vals);
+    if (translatedTag !== fullTag || translatedBody !== body) {
+      return `${translatedTag}${translatedBody}`;
+    }
+    return null;
+  }
+  const bgMatch = bgPrefixPattern.exec(text);
+  if (bgMatch) {
+    const [, prefix, body] = bgMatch;
+    const translatedBody = translateTextInternal(body, dict, vals);
+    if (translatedBody !== body) {return `${prefix}${translatedBody}`;}
+  }
+  return null;
+}
+
+function translateTextInternal(text: string, dict: RpgTranslationDictionary, vals: ReadonlySet<string>): string {
   if (!text || !dict.size) {return text;}
-  const direct = lookupDirectOrTrimmed(text, dict);
+  const direct = lookupDirectOrTrimmed(text, dict, vals);
   if (direct !== null) {return direct;}
-  const escaped = translateWithEscapes(text, dict);
+  const prefixed = translatePrefixedText(text, dict, vals);
+  if (prefixed !== null) {return prefixed;}
+  const escaped = translateWithEscapes(text, dict, vals);
   if (escaped !== null) {return escaped;}
   if (!text.includes("\n")) {return text;}
   const lines = text.split("\n");
   let changed = false;
   const translatedLines = lines.map(line => {
-    const translated = translateRpgText(line, dict);
+    const translated = translateTextInternal(line, dict, vals);
     if (translated !== line) {changed = true;}
     return translated;
   });
   return changed ? translatedLines.join("\n") : text;
+}
+
+export function translateRpgText(text: string, dict: RpgTranslationDictionary): string {
+  if (!text || !dict.size) {return text;}
+  return translateTextInternal(text, dict, translatedValuesFor(dict));
 }
 
 function translateStringField(target: AnyRecord, key: string, dict: RpgTranslationDictionary) {
@@ -234,10 +281,32 @@ function wrapGameMessage(global: RpgTranslationGlobal, dict: RpgTranslationDicti
   }
 }
 
+function wrapNameBox(global: RpgTranslationGlobal, dict: RpgTranslationDictionary, cleanups: Array<() => void>) {
+  const proto = global.Window_NameBox?.prototype;
+  if (!proto || typeof proto.setName !== "function") {return;}
+  const originalSetName = proto.setName;
+  proto.setName = function runtimeTranslatedSetName(name: unknown, ...rest: unknown[]) {
+    const next = typeof name === "string" ? translateRpgText(name, dict) : name;
+    return originalSetName.call(this, next, ...rest);
+  };
+  cleanups.push(() => {proto.setName = originalSetName;});
+}
+
 function wrapWindowBase(global: RpgTranslationGlobal, dict: RpgTranslationDictionary, cleanups: Array<() => void>) {
   const proto = global.Window_Base?.prototype;
   if (!proto) {return;}
   let inDrawTextEx = false;
+  let inConvertEscape = false;
+  if (typeof proto.convertEscapeCharacters === "function") {
+    const originalConvert = proto.convertEscapeCharacters;
+    proto.convertEscapeCharacters = function runtimeTranslatedConvertEscape(text: unknown, ...rest: unknown[]) {
+      if (inConvertEscape || typeof text !== "string") {return originalConvert.call(this, text, ...rest);}
+      inConvertEscape = true;
+      try {return originalConvert.call(this, translateRpgText(text, dict), ...rest);}
+      finally {inConvertEscape = false;}
+    };
+    cleanups.push(() => {proto.convertEscapeCharacters = originalConvert;});
+  }
   if (typeof proto.drawText === "function") {
     const originalDrawText = proto.drawText;
     proto.drawText = function runtimeTranslatedDrawText(text: unknown, ...rest: unknown[]) {
@@ -264,6 +333,7 @@ export function installRpgTranslationOverlay(global: RpgTranslationGlobal, dict:
   const cleanups: Array<() => void> = [];
   wrapDataManager(global, dict, cleanups);
   wrapGameMessage(global, dict, cleanups);
+  wrapNameBox(global, dict, cleanups);
   wrapWindowBase(global, dict, cleanups);
   return () => {
     for (const cleanup of cleanups.reverse()) {cleanup();}

@@ -6,7 +6,7 @@ representations, independently of the browser engine. No game-name branch,
 game bytes, extracted control table, native execution or x86 emulator is shipped.
 
 - `xp3.mjs` reads bounded XP3 indexes and CxFilterFS name tables. Logical names
-  from `eliF`, `hnfn`, `Yuzu`, `neko` and `sen:` use ASCII-only case folding and
+  from `eliF`, `hnfn`, `Yuzu`, `neko`, `smil` and `sen:` use ASCII-only case folding and
   the archive's optional UTF16 title salt.
 - `cxdec-pe.mjs` discovers supported PE32 constructor/generator relationships
   and bounded embedded modules. Legacy extraction callbacks are identified by

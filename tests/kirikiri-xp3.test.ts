@@ -53,12 +53,12 @@ it("does not claim an unknown XP3 index representation merely from its container
   expect(await normalizeContent(request)).toEqual({files: request.files});
   await expect(access(request.outputRoot)).rejects.toThrow();
 });
-it.each(["eliF", "neko"])("rejects malformed %s name tables without returning unchanged original facts", async tag => {
+it.each(["eliF", "neko", "smil"])("rejects malformed %s name tables without returning unchanged original facts", async tag => {
   const request = await input(indexFile(chunk(tag, Buffer.alloc(5)), true));
   await expect(normalizeContent(request)).rejects.toThrow("RUNTIME_KIRIKIRI_ARCHIVE_INVALID");
   await expect(access(request.outputRoot)).rejects.toThrow();
 });
-it.each(["eliF", "neko"])("never downgrades known %s to unmatched after a later index error", async tag => {
+it.each(["eliF", "neko", "smil"])("never downgrades known %s to unmatched after a later index error", async tag => {
   for (const index of [Buffer.from(tag), Buffer.concat([chunk(tag, Buffer.alloc(6)), Buffer.from("truncated")])]) {
     const request = await input(indexFile(index));
     await expect(normalizeContent(request)).rejects.toThrow("RUNTIME_KIRIKIRI_ARCHIVE_INVALID");
@@ -364,6 +364,14 @@ it("normalizes a neko name table using statically recovered dual Tiny keys", asy
   const items = resources(), request = await withModule(protectedXP3(items, "neko", 0x69), tinyFirstBytePE());
   const original = await readFile(request.locators["data.xp3"].path), result = await normalizeContent(request);
   expect(result.normalization).toMatchObject({archiveCount: 1, verifiedEntries: 3, formatCounts: {"cxfilterfs-neko": 1}});
+  const decoded = decodedResources(await readFile(result.files.find(file => file.logicalKey === "data.xp3")!.path!));
+  for (const item of items) expect(decoded.get(item.name.replace(/[A-Z]/gu, c => c.toLowerCase()))).toEqual(item.bytes);
+  expect(await readFile(request.locators["data.xp3"].path)).toEqual(original);
+});
+it("normalizes a smil name table using statically recovered dual Tiny keys", async () => {
+  const items = resources(), request = await withModule(protectedXP3(items, "smil", 0x69), tinyFirstBytePE());
+  const original = await readFile(request.locators["data.xp3"].path), result = await normalizeContent(request);
+  expect(result.normalization).toMatchObject({archiveCount: 1, verifiedEntries: 3, formatCounts: {"cxfilterfs-smil": 1}});
   const decoded = decodedResources(await readFile(result.files.find(file => file.logicalKey === "data.xp3")!.path!));
   for (const item of items) expect(decoded.get(item.name.replace(/[A-Z]/gu, c => c.toLowerCase()))).toEqual(item.bytes);
   expect(await readFile(request.locators["data.xp3"].path)).toEqual(original);

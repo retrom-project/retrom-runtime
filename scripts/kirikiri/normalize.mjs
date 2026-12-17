@@ -265,4 +265,4 @@ async function convert(input, plan) {
 }
 
 export const cxFilterFS = Object.freeze({id: "kirikiri-cxfilterfs", phase: "resource", version: 1, priority: 100, platforms: ["kirikiri"],
-  formats: ["cxfilterfs-elif", "cxfilterfs-hnfn", "cxfilterfs-yuzu", "cxfilterfs-neko", "cxfilterfs-sen", "xp3-fixed-xor", "xp3-pe", "xp3-native"], probe, convert});
+  formats: ["cxfilterfs-elif", "cxfilterfs-hnfn", "cxfilterfs-yuzu", "cxfilterfs-neko", "cxfilterfs-smil", "cxfilterfs-sen", "xp3-fixed-xor", "xp3-pe", "xp3-native"], probe, convert});

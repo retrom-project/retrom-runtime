@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -72,19 +72,25 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   if (input.platformId === "siglus" && "entryFile" in content) {
     return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
   }
-  if (content.kind === "SOFTPAL_PROJECT") {
-    return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
-  }
-  if (content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchCore(input, content.entryFile);}
-  if (content.kind === "TYRANOSCRIPT_PROJECT") {return tyranoScriptPatchCore(input, content.entryFile);}
-  if (content.kind === "BGI_PROJECT") {return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};}
-  if (content.kind === "SHIINA_PROJECT") {return {openshiina: {options: defaultShiinaPatchOptions(input)}};}
-  if (content.kind === "WOLF_PROJECT") {return {wolf_web: {options: defaultWolfPatchOptions(input)}};}
-  if (content.kind === "CATSYSTEM2_PROJECT") {
+  const patched = constructPatchCores(input, content);
+  return patched !== null ? patched : staticCoreDefaults[input.platformId];
+}
+
+function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] | null {
+  switch (content.kind) {
+  case "SOFTPAL_PROJECT": return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
+  case "KIRIKIRI_PROJECT": return kirikiriPatchCore(input, content.entryFile);
+  case "TYRANOSCRIPT_PROJECT": return tyranoScriptPatchCore(input, content.entryFile);
+  case "RPG_MAKER_PROJECT": return rpgMakerPatchCore(input, content.entryFile, content.engine);
+  case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};
+  case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(input)}};
+  case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(input)}};
+  case "CATSYSTEM2_PROJECT": {
     const options = defaultCatSystem2PatchOptions(input);
     return options ? {catsystem2_web: {options}} : undefined;
   }
-  return staticCoreDefaults[input.platformId];
+  default: return null;
+  }
 }
 
 function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
@@ -95,6 +101,11 @@ function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeC
 function tyranoScriptPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
   const options = defaultTyranoScriptPatchOptions({...input, entryFile});
   return options ? {tyranoscript: {options}} : undefined;
+}
+
+function rpgMakerPatchCore(input: ConfigureRequest, entryFile: string, engine: RPGEngine): RuntimeConfiguration["cores"] {
+  const options = defaultRpgMakerPatchOptions({...input, entryFile, engine});
+  return options ? {rpgmaker: {options}} : undefined;
 }
 
 const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {

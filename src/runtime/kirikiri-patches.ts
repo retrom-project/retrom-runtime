@@ -6,7 +6,7 @@ import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
-import type {RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
+import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
 
 type Input = Pick<ConfigureRequest, "files" | "evidence">;
@@ -27,10 +27,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH";
   encodings?: readonly E[];
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
@@ -38,6 +38,7 @@ type OverlayPatchSpec<E extends string = string> = {
   defaultEncoding?: E;
   maxManifestBytes?: number;
   maxResources?: number;
+  supportsConfiguration?: (configuration: RuntimeConfiguration) => boolean;
   resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
 };
 
@@ -98,7 +99,20 @@ const wolfOverlaySpec: OverlayPatchSpec<WolfTextEncoding> = {
   resolveProjectRoot: input => wolfProjectRoot(input.files),
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec];
+const rpgMakerOverlaySpec: OverlayPatchSpec = {
+  platformId: "rpgmaker",
+  contentKind: "RPG_MAKER_PROJECT",
+  coreId: "rpgmaker",
+  manifestKind: "RPGMAKER_TRANSLATION_PATCH",
+  supportsConfiguration: configuration => configuration.content.kind === "RPG_MAKER_PROJECT" &&
+    (configuration.content.engine === "RPGMV" || configuration.content.engine === "RPGMZ"),
+  resolveProjectRoot: (_input, configuration, entryFile) => {
+    const entry = entryFile ?? (configuration?.content.kind === "RPG_MAKER_PROJECT" ? configuration.content.entryFile : undefined);
+    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
+  },
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -139,6 +153,7 @@ export function kirikiriPatchLaunches(input: Input & {configuration: RuntimeConf
 function overlayPatchLaunches(spec: OverlayPatchSpec, input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   const {configuration} = input;
   if (configuration.content.kind !== spec.contentKind) {return {items: [], selectedId: ""};}
+  if (spec.supportsConfiguration && !spec.supportsConfiguration(configuration)) {return {items: [], selectedId: ""};}
   const projectRoot = spec.resolveProjectRoot(input, configuration);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
   const current = configuration.cores?.[spec.coreId]?.options?.overlayRoot;
@@ -168,6 +183,11 @@ export function tyranoScriptPatchLaunches(input: Input & {configuration: Runtime
 /** Project Original + Patched launch schemes for WOLF RPG Editor projects with verified `.retrom/launches/` manifests. */
 export function wolfPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   return overlayPatchLaunches(wolfOverlaySpec, input);
+}
+
+/** Project Original + Patched launch schemes for RPG Maker MV/MZ projects with verified `.retrom/launches/` manifests. */
+export function rpgMakerPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(rpgMakerOverlaySpec, input);
 }
 
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
@@ -246,6 +266,17 @@ export function defaultNativeVnPatchOptions(input: Input) {
 export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
   const projectRoot = tyranoScriptOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(tyranoScriptOverlaySpec, req, files, manifest));
+  if (patches.length > 1) {
+    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
+  }
+  return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
+}
+
+/** RPG Maker MV/MZ import selects a unique proven translation patch as default; 0 patches keeps empty core options. */
+export function defaultRpgMakerPatchOptions(input: Input & {entryFile?: string; engine?: RPGEngine}): {overlayRoot: string} | undefined {
+  if (input.engine !== "RPGMV" && input.engine !== "RPGMZ") {return undefined;}
+  const projectRoot = rpgMakerOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
+  const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(rpgMakerOverlaySpec, req, files, manifest));
   if (patches.length > 1) {
     configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
   }

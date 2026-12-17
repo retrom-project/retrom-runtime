@@ -9,7 +9,7 @@ import {NativeReadQueue} from "./read-queue.js";
 
 /** The frame receives only reads from the current immutable game, never the cache or its transport credentials. */
 export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: HTMLIFrameElement,
-  session: AdapterContentSession, mount: (loading: NativeContentActivity, pluginFiles: RpgPluginFile[]) => Promise<MountedRuntimeAdapter>, signal?: AbortSignal,
+  session: AdapterContentSession, mount: (loading: NativeContentActivity, pluginFiles: RpgPluginFile[], translationOverlay: ArrayBuffer | null) => Promise<MountedRuntimeAdapter>, signal?: AbortSignal,
   reportFailure: (error: Error) => void = () => {}) {
   const resource = envelope.resources.find(item => item.role === "game" && (item.kind === "NATIVE_WEB" || item.kind === "ISOLATED_WEB"));
   if (!resource || !("origin" in resource)) {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
@@ -63,12 +63,13 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     const overlayRoot = typeof envelope.targetOptions.overlayRoot === "string" ? envelope.targetOptions.overlayRoot : null;
     await files.load(resource, envelope.runtime.targetId === "rpgmaker-mv", overlayRoot);
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
-    const pluginFiles = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId)
-      ? await files.prepareRpgPluginFiles() : [];
+    const isRpgNative = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId);
+    const pluginFiles = isRpgNative ? await files.prepareRpgPluginFiles() : [];
+    const translationOverlay = isRpgNative ? await files.prepareRpgTranslationOverlay() : null;
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
     window.addEventListener("message", receive);
     signal?.addEventListener("abort", abort, {once: true});
-    const adapter = await mount(loading, pluginFiles);
+    const adapter = await mount(loading, pluginFiles, translationOverlay);
     return {...adapter, exit: async () => {try {await adapter.exit();} finally {await close();}}};
   } catch (error) {await close(); throw error;}
 }

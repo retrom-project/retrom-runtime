@@ -28,7 +28,8 @@ vi.mock("../../catsystem2/adapter.js", async (original) => ({
 }));
 vi.mock("../../fantasy-console/adapter.js", () => ({mountFantasyConsole: vi.fn()}));
 vi.mock("../../native-web/content-bridge.js", () => ({
-  mountWithNativeContent: vi.fn((_envelope: unknown, _frame: unknown, _session: unknown, mount: (loading: NativeContentActivity, files: []) => Promise<unknown>) => mount(new NativeContentActivity(), [])),
+  mountWithNativeContent: vi.fn((_envelope: unknown, _frame: unknown, _session: unknown,
+    mount: (loading: NativeContentActivity, files: [], translationOverlay: ArrayBuffer | null) => Promise<unknown>) => mount(new NativeContentActivity(), [], null)),
 }));
 beforeEach(() => {vi.clearAllMocks();});
 
@@ -135,7 +136,7 @@ describe("Provider to core-private parameters", () => {
       expect(mountNativeRpg).toHaveBeenCalledWith({
         sessionId: request.session.id, bridgeProfile,
         uniqueOrigin: "https://runtime.test",
-      }, options.frame, null, options.reportExitRequested, {loading: expect.any(NativeContentActivity), signal: options.signal}, []);
+      }, options.frame, null, options.reportExitRequested, {loading: expect.any(NativeContentActivity), signal: options.signal}, [], null);
     },
   );
 

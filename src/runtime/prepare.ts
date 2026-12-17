@@ -232,6 +232,12 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
     }
     const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
     validateOverlayPathOptions("tyranoscript", root, options, files);
+  } else if (target.id === "rpgmaker-mv" || target.id === "rpgmaker-mz") {
+    if (config.content.kind !== "RPG_MAKER_PROJECT") {
+      configurationFailure("RUNTIME_ENTRY_INVALID");
+    }
+    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
+    validateOverlayPathOptions("rpgmaker", root, options, files);
   } else if (target.id === "catsystem2") {
     validateCatSystem2OverlayOptions(config, options, files);
   }

@@ -11219,7 +11219,13 @@
         ],
         "targetOptionsSchema": {
           "additionalProperties": false,
-          "properties": {},
+          "properties": {
+            "overlayRoot": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            }
+          },
           "required": [],
           "type": "object"
         }
@@ -11268,7 +11274,13 @@
         ],
         "targetOptionsSchema": {
           "additionalProperties": false,
-          "properties": {},
+          "properties": {
+            "overlayRoot": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": "string"
+            }
+          },
           "required": [],
           "type": "object"
         }

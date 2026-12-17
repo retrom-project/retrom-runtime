@@ -49,8 +49,9 @@ export async function mountNativeRpg(
   reportExitRequested: RuntimeExitReporter = () => undefined,
   readyOptions: NativeReadyOptions & {touchGamepadEnabled?: boolean; touchStickMode?: RuntimeTouchStickModeV1} = {},
   pluginFiles: RpgPluginFile[] = [],
+  translationOverlay: ArrayBuffer | null = null,
 ) {
-  const channel = new NativeChannel(config, reportExitRequested, pluginFiles);
+  const channel = new NativeChannel(config, reportExitRequested, pluginFiles, translationOverlay);
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-pointer-lock allow-modals");
   frame.referrerPolicy = "no-referrer";
   let expectedEngine: "RPGMV" | "RPGMZ";
@@ -139,7 +140,12 @@ export class NativeChannel {
   private statusActive = false;
   private exiting = false;
 
-  constructor(config: NativeRpgParameters, private readonly reportExitRequested: RuntimeExitReporter, private readonly pluginFiles: RpgPluginFile[] = []) {
+  constructor(
+    config: NativeRpgParameters,
+    private readonly reportExitRequested: RuntimeExitReporter,
+    private readonly pluginFiles: RpgPluginFile[] = [],
+    private readonly translationOverlay: ArrayBuffer | null = null,
+  ) {
     this.config = config;
     this.port.port1.onmessage = (event) => this.receive(event.data);
     this.port.port1.start();
@@ -149,11 +155,17 @@ export class NativeChannel {
     if (this.connected) {throw new Error("RPG_NATIVE_PROTOCOL_INVALID");}
     this.connected = true;
     const bundle = saves ? transferredBundle(saves) : null;
+    const overlayRoot = this.config.overlayRoot ?? null;
+    const translationOverlay = this.translationOverlay;
+    const transfers: Transferable[] = [this.port.port2, ...this.pluginFiles.map(file => file.data), ...transferables(bundle)];
+    if (translationOverlay) {transfers.push(translationOverlay);}
     target.postMessage({
       type: "RPG_RUNTIME_NATIVE_CONNECT", protocolVersion,
       launchId: this.config.sessionId, nonce: this.nonce, parentOrigin: window.location.origin,
       profile: this.config.bridgeProfile, pluginFiles: this.pluginFiles, saves: bundle,
-    }, this.config.uniqueOrigin, [this.port.port2, ...this.pluginFiles.map(file => file.data), ...transferables(bundle)]);
+      ...(overlayRoot ? {overlayRoot} : {}),
+      ...(translationOverlay ? {translationOverlay} : {}),
+    }, this.config.uniqueOrigin, transfers);
   }
 
   ready(options: NativeReadyOptions = {}) {
@@ -206,7 +218,7 @@ export class NativeChannel {
 
   async acknowledge(checkpoint: RuntimeCheckpoint) {
     if (checkpoint.format !== rpgGameSaveFormat) {throw new Error("RPG_GAME_SAVE_INVALID");}
-    const bundle = await decodeRpgCheckpoint(checkpoint.bytes, this.config.bridgeProfile);
+    const bundle = await decodeRpgCheckpoint(checkpoint.bytes, this.config.bridgeProfile, this.config.overlayRoot ?? null);
     const reply = await this.request("ACKNOWLEDGE_SAVE", {bundle: transferredBundle(bundle)});
     if (reply.type !== "ACKNOWLEDGE_SAVE_RESULT") {throw new Error("RPG_GAME_SAVE_ACKNOWLEDGE_FAILED");}
     this.availability = readAvailability(reply.body.availability);
@@ -218,7 +230,7 @@ export class NativeChannel {
       throw new Error("RPG_GAME_SAVE_INVALID");
     }
     const bytes = new Uint8Array(data);
-    await decodeRpgCheckpoint(bytes, engine);
+    await decodeRpgCheckpoint(bytes, engine, this.config.overlayRoot ?? null);
     return {bytes, format: rpgGameSaveFormat};
   }
 
@@ -373,7 +385,7 @@ async function bootstrapNativeFrame(config: NativeRpgParameters, frame: HTMLIFra
       if (nativeBootstrapAction(event.data) !== "CONNECT" || connecting) {return;}
       connecting = true;
       void (async () => {
-        const saves = restorePayload ? await decodeRpgCheckpoint(restorePayload, config.bridgeProfile) : null;
+        const saves = restorePayload ? await decodeRpgCheckpoint(restorePayload, config.bridgeProfile, config.overlayRoot ?? null) : null;
         if (finished) {return;}
         signal?.throwIfAborted();
         channel.connect(runtimeWindow, saves);
@@ -408,9 +420,13 @@ function readReady(body: Record<string, unknown>) {
 }
 
 function transferredBundle(bundle: RpgCheckpointBundle) {
-  return {engine: bundle.engine, entries: bundle.entries.map(entry => ({
-    store: entry.store, key: entry.key, mediaType: entry.mediaType, data: entry.data.slice().buffer,
-  }))};
+  return {
+    engine: bundle.engine,
+    ...(bundle.overlayRoot ? {overlayRoot: bundle.overlayRoot} : {}),
+    entries: bundle.entries.map(entry => ({
+      store: entry.store, key: entry.key, mediaType: entry.mediaType, data: entry.data.slice().buffer,
+    })),
+  };
 }
 
 function readAvailability(value: unknown): CheckpointAvailability {

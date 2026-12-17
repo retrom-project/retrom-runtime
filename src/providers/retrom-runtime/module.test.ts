@@ -102,9 +102,10 @@ describe("retrom-runtime Provider Module V1", () => {
     expect(player).not.toHaveProperty("runValidationProbe");
     expect(player.getCapabilities()).not.toHaveProperty("validationProbes");
     for (const target of retromRuntimeProviderDefinition.targets.filter((entry) => entry.id.startsWith("rpgmaker-"))) {
-      expect(target.targetOptionsSchema).toEqual({
-        additionalProperties: false, properties: {}, required: [], type: "object",
-      });
+      const expected = ["rpgmaker-mv", "rpgmaker-mz"].includes(target.id)
+        ? {additionalProperties: false, properties: {overlayRoot: {format: "safe-path", maxLength: 240, type: "string"}}, required: [], type: "object"}
+        : {additionalProperties: false, properties: {}, required: [], type: "object"};
+      expect(target.targetOptionsSchema).toEqual(expected);
     }
     await player.exit();
   });

@@ -1,6 +1,7 @@
 import {createRpgWebSaves} from "../../../src/native-web/game-saves.ts";
 import {createRpgPluginFiles} from "../../../src/native-web/plugin-files.ts";
 import {installRpgPluginTextXhr} from "../../../src/native-web/plugin-text-xhr.ts";
+import {installRpgTranslationOverlay, parseRpgTranslationOverlay} from "../../../src/native-web/translation-overlay.ts";
 import {createRpgVariableEditor, pageEditorEntries} from "../../../src/native-web/editor-variables.ts";
 import {createRuntimeAudioObserver} from "../../../src/provider/audio-diagnostics.ts";
 import {createResourceNetworkObserver} from "../../../src/provider/network-diagnostics.ts";
@@ -44,6 +45,8 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   let nativeSaves = null;
   let closed = false;
   let pluginFiles = null;
+  let translationDict = null;
+  let restoreTranslationOverlay = null;
   const pluginReads = new Set();
   let inputDiagnostics = null;
   let audioDiagnosticsEnabled = false;
@@ -56,10 +59,11 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   const variableEditor = createRpgVariableEditor(() => global.$gameVariables,
     id => Number.isSafeInteger(id) && id > 0 && id < (global.$dataSystem?.variables?.length || 0));
 
-  function ownKeys(value, expected) {
+  function ownKeys(value, expected, optional = []) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const keys = Object.keys(value).sort();
-    return keys.length === expected.length && keys.every((key, index) => key === expected[index]);
+    const keys = Object.keys(value);
+    return expected.every(key => Object.hasOwn(value, key)) &&
+      keys.every(key => expected.includes(key) || optional.includes(key));
   }
 
 
@@ -932,23 +936,29 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     manager.run = function runtimeStart() {
       const args = arguments, owner = this;
       void waitForNativeStorage().then(() => {
-        if (!closed) run.apply(owner, args);
+        if (closed) return;
+        if (translationDict && !restoreTranslationOverlay) {
+          restoreTranslationOverlay = installRpgTranslationOverlay(global, translationDict);
+        }
+        run.apply(owner, args);
       }).catch(error => event("ERROR", {code: error.message || "RPG_GAME_SAVE_IMPORT_FAILED"}));
     };
   }, true);
   global.addEventListener("pagehide", () => {
     closed = true;
     restorePluginTextXhr();
+    if (restoreTranslationOverlay) restoreTranslationOverlay();
     if (restoreViewport) restoreViewport();
   }, {once: true});
 
   global.addEventListener("message", function connect(eventMessage) {
     const message = eventMessage.data;
-    if (eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"]) ||
+    if (eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"], ["overlayRoot", "translationOverlay"]) ||
       message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== PROTOCOL_VERSION ||
       typeof message.launchId !== "string" || typeof message.nonce !== "string" ||
       typeof message.parentOrigin !== "string" || eventMessage.origin !== message.parentOrigin ||
       (message.profile !== "RPGMV" && message.profile !== "RPGMZ") ||
+      (message.overlayRoot !== undefined && (typeof message.overlayRoot !== "string" || !message.overlayRoot)) ||
       eventMessage.ports.length !== 1 || port) {
       return;
     }
@@ -962,7 +972,9 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     port.start();
     try { pluginFiles = createRpgPluginFiles(global.location.href, message.pluginFiles); }
     catch (error) { event("ERROR", {code: error.message}); return; }
-    try {nativeSaves = createRpgWebSaves(global, profile, message.saves, profile === "RPGMV" ? pluginFiles : null);}
+    try { translationDict = parseRpgTranslationOverlay(message.translationOverlay); }
+    catch (error) { event("ERROR", {code: error.message}); return; }
+    try {nativeSaves = createRpgWebSaves(global, profile, message.saves, profile === "RPGMV" ? pluginFiles : null, message.overlayRoot ?? null);}
     catch (error) {event("ERROR", {code: error.message}); return;}
     pollForEngine();
   }, true);

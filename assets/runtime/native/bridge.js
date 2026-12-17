@@ -1188,8 +1188,11 @@
   function validKey(store, key) {
     return !key || new TextEncoder().encode(key).byteLength > 1024 || key.includes("\0") || key.normalize("NFC") !== key ? !1 : store !== "FILESYSTEM" ? !0 : !key.startsWith("/") && !key.includes("\\") && !key.includes("//") && key.split("/").every((part) => part !== "" && part !== "." && part !== "..");
   }
+  function validOverlayRoot(value) {
+    return typeof value == "string" && value.length > 0 && value.length <= 240 && !value.includes("\0") && !value.includes("\\") && value.normalize("NFC") === value && value.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+  }
   function assertHeader(bundle) {
-    if (!validEngine(bundle.engine) || !Array.isArray(bundle.entries) || !bundle.entries.length || bundle.entries.length > 512)
+    if (!validEngine(bundle.engine) || !Array.isArray(bundle.entries) || !bundle.entries.length || bundle.entries.length > 512 || bundle.overlayRoot !== void 0 && !validOverlayRoot(bundle.overlayRoot))
       throw new Error("RPG_CHECKPOINT_INVALID");
   }
   async function encodeRpgCheckpoint(bundle) {
@@ -1218,6 +1221,7 @@
         sizeBytes: entry.sizeBytes,
         store: entry.store
       })),
+      ...bundle.overlayRoot ? { overlayRoot: bundle.overlayRoot } : {},
       schemaVersion: 1
     }, manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)), total = rpgCheckpointMagic.length + 4 + manifestBytes.byteLength + offset;
     if (!manifestBytes.byteLength || manifestBytes.byteLength > 262144 || total > 67108864)
@@ -1243,15 +1247,20 @@
     }
     return { manifest: parsed, payload: bytes.subarray(end) };
   }
-  async function decodeRpgCheckpoint(bytes, expectedEngine) {
+  async function decodeRpgCheckpoint(bytes, expectedEngine, expectedOverlayRoot = null) {
     let { manifest, payload } = parseManifest(bytes);
-    if (!validManifestHeader(manifest, expectedEngine))
+    if (!validManifestHeader(manifest, expectedEngine, expectedOverlayRoot))
       throw new Error("RPG_CHECKPOINT_INVALID");
     let entries = await decodeManifestEntries(manifest.entries, payload);
-    return { engine: expectedEngine, entries };
+    return {
+      engine: expectedEngine,
+      ...manifest.overlayRoot ? { overlayRoot: manifest.overlayRoot } : {},
+      entries
+    };
   }
-  function validManifestHeader(manifest, expectedEngine) {
-    return manifest && manifest.schemaVersion === 1 && manifest.engine === expectedEngine && Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 512;
+  function validManifestHeader(manifest, expectedEngine, expectedOverlayRoot) {
+    let overlayValid = manifest?.overlayRoot === void 0 || validOverlayRoot(manifest.overlayRoot), actualOverlay = manifest?.overlayRoot ?? null;
+    return manifest && manifest.schemaVersion === 1 && manifest.engine === expectedEngine && overlayValid && actualOverlay === expectedOverlayRoot && Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 512;
   }
   async function decodeManifestEntries(manifestEntries, payload) {
     let entries = [], offset = 0, previous = "";
@@ -1279,10 +1288,11 @@
 
   // src/rpgmaker/game-saves.ts
   var inGameSave = { capture: "IN_GAME", restore: "IN_GAME", captureAvailable: !1 }, RpgGameSaves = class {
-    constructor(engine, read, restored, isProgress2 = () => !0) {
+    constructor(engine, read, restored, isProgress2 = () => !0, overlayRoot = null) {
       this.engine = engine;
       this.read = read;
       this.isProgress = isProgress2;
+      this.overlayRoot = overlayRoot;
       this.baseline = signature(restored?.entries ?? []), this.baselineEntries = copyEntries(restored?.entries ?? []);
     }
     baseline;
@@ -1300,16 +1310,16 @@
         throw new Error("RPG_GAME_SAVE_UNAVAILABLE");
       let unchanged = signature(entries.filter(this.isProgress)) === signature(this.baselineEntries.filter(this.isProgress));
       return {
-        bytes: await encodeRpgCheckpoint({ engine: this.engine, entries }),
+        bytes: await encodeRpgCheckpoint({ engine: this.engine, ...this.overlayRoot ? { overlayRoot: this.overlayRoot } : {}, entries }),
         ...unchanged ? { screenshot: "UNCHANGED" } : {}
       };
     }
     async acknowledge(bytes) {
-      let bundle = await decodeRpgCheckpoint(bytes, this.engine);
+      let bundle = await decodeRpgCheckpoint(bytes, this.engine, this.overlayRoot);
       this.acknowledgeBundle(bundle);
     }
     acknowledgeBundle(bundle) {
-      if (bundle.engine !== this.engine)
+      if (bundle.engine !== this.engine || (bundle.overlayRoot ?? null) !== this.overlayRoot)
         throw new Error("RPG_GAME_SAVE_INVALID");
       this.baseline = signature(bundle.entries), this.baselineEntries = copyEntries(bundle.entries);
     }
@@ -1437,8 +1447,8 @@
 
   // src/native-web/game-saves.ts
   var encoder2 = new TextEncoder(), decoder2 = new TextDecoder("utf-8", { fatal: !0 }), maximumBytes2 = 64 * 1024 * 1024;
-  function createRpgWebSaves(global, engine, initial, pluginFiles) {
-    let restored = initial === null ? null : readWebSaveBundle(initial, engine), forage = [], ready = !1, initialization = null, read = () => {
+  function createRpgWebSaves(global, engine, initial, pluginFiles, overlayRoot = null) {
+    let restored = initial === null ? null : readWebSaveBundle(initial, engine, overlayRoot), forage = [], ready = !1, initialization = null, read = () => {
       let entries = [], storage = global.localStorage;
       if (storage.length > 512)
         throw new Error("RPG_GAME_SAVE_INVALID");
@@ -1454,7 +1464,7 @@
           data: new Uint8Array(file.data)
         });
       return entries.push(...forage), validateSize(entries), entries;
-    }, saves = new RpgGameSaves(engine, read, restored, (entry) => isProgress(entry, global, engine));
+    }, saves = new RpgGameSaves(engine, read, restored, (entry) => isProgress(entry, global, engine), overlayRoot);
     restored && global.localStorage.clear();
     for (let entry of restored?.entries ?? [])
       entry.store === "LOCAL_STORAGE" && global.localStorage.setItem(entry.key, decoder2.decode(entry.data));
@@ -1499,13 +1509,16 @@
         return await refresh(), saves.capture();
       },
       acknowledge(bundle) {
-        saves.acknowledgeBundle(readWebSaveBundle(bundle, engine));
+        saves.acknowledgeBundle(readWebSaveBundle(bundle, engine, overlayRoot));
       },
       isReady: () => ready
     };
   }
-  function readWebSaveBundle(value, engine) {
+  function readWebSaveBundle(value, engine, expectedOverlayRoot = null) {
     if (!value || typeof value != "object" || !("engine" in value) || value.engine !== engine || !("entries" in value) || !Array.isArray(value.entries) || !value.entries.length || value.entries.length > 512)
+      throw new Error("RPG_GAME_SAVE_INVALID");
+    let rawOverlay = "overlayRoot" in value ? value.overlayRoot : void 0, overlayRoot = rawOverlay === void 0 ? null : typeof rawOverlay == "string" && rawOverlay ? rawOverlay : Symbol("invalid");
+    if (overlayRoot !== expectedOverlayRoot)
       throw new Error("RPG_GAME_SAVE_INVALID");
     let entries = [], seen = /* @__PURE__ */ new Set();
     for (let entry of value.entries) {
@@ -1514,7 +1527,7 @@
         throw new Error("RPG_GAME_SAVE_INVALID");
       seen.add(identity), entries.push(parsed);
     }
-    return validateSize(entries), { engine, entries };
+    return validateSize(entries), { engine, ...typeof overlayRoot == "string" ? { overlayRoot } : {}, entries };
   }
   function parseWebEntry(entry, engine) {
     if (!entry || typeof entry != "object" || typeof entry.key != "string" || !entry.key || encoder2.encode(entry.key).length > 1024 || entry.key.includes("\0") || entry.key.normalize("NFC") !== entry.key || entry.mediaType !== "application/octet-stream" || !(entry.data instanceof ArrayBuffer) || !validStore2(entry.store, entry.key, engine))
@@ -1619,6 +1632,248 @@
       for (let url of active)
         realm.URL.revokeObjectURL(url);
       active.clear(), prototype.open === wrappedOpen && (prototype.open = open), prototype.send === wrappedSend && (prototype.send = send), prototype.abort === wrappedAbort && (prototype.abort = abort);
+    };
+  }
+
+  // src/native-web/translation-overlay.ts
+  var escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[.$|!><^{}\\]|\\[Gg](?![A-Za-z0-9_]))+)/u, edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su, leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su;
+  function isArrayBuffer(value) {
+    return value instanceof ArrayBuffer || Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+  }
+  function parseRpgTranslationOverlay(data) {
+    if (data == null)
+      return null;
+    if (!isArrayBuffer(data) || !data.byteLength || data.byteLength > 33554432)
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    let parsed;
+    try {
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: !0, ignoreBOM: !0 }).decode(new Uint8Array(data)));
+    } catch {
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    }
+    if (!parsed || typeof parsed != "object" || Array.isArray(parsed))
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    let entries = /* @__PURE__ */ new Map();
+    for (let [key, value] of Object.entries(parsed)) {
+      if (typeof value != "string")
+        throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+      value !== "" && value !== key && entries.set(key, value);
+    }
+    return entries;
+  }
+  function lookupDirectOrTrimmed(text, dict) {
+    let direct = dict.get(text);
+    if (direct !== void 0)
+      return direct;
+    let match = edgeWhitespacePattern.exec(text);
+    if (!match)
+      return null;
+    let [, pre, core, post] = match;
+    if (!core)
+      return null;
+    let trimmed = dict.get(core);
+    return trimmed !== void 0 ? `${pre}${trimmed}${post}` : null;
+  }
+  function translateSegment(segment, dict) {
+    if (!segment)
+      return null;
+    let direct = lookupDirectOrTrimmed(segment, dict);
+    if (direct !== null)
+      return direct;
+    let bracketMatch = leadingCloseBracketPattern.exec(segment);
+    if (bracketMatch) {
+      let [, lead, rest] = bracketMatch, translatedRest = lookupDirectOrTrimmed(rest, dict);
+      if (translatedRest !== null)
+        return `${lead}${translatedRest}`;
+    }
+    if (!segment.includes(`
+`))
+      return null;
+    let lines = segment.split(`
+`), changed = !1, translatedLines = lines.map((line) => {
+      let translated = translateSegment(line, dict);
+      return translated !== null ? (changed = !0, translated) : line;
+    });
+    return changed ? translatedLines.join(`
+`) : null;
+  }
+  function translateWithEscapes(text, dict) {
+    let parts = text.split(escapeCodePattern);
+    if (parts.length <= 1)
+      return null;
+    let changed = !1, out = parts.map((part, index) => {
+      if (index % 2 === 1 || !part)
+        return part;
+      let translated = translateSegment(part, dict);
+      return translated !== null ? (changed = !0, translated) : part;
+    });
+    return changed ? out.join("") : null;
+  }
+  function translateRpgText(text, dict) {
+    if (!text || !dict.size)
+      return text;
+    let direct = lookupDirectOrTrimmed(text, dict);
+    if (direct !== null)
+      return direct;
+    let escaped = translateWithEscapes(text, dict);
+    if (escaped !== null)
+      return escaped;
+    if (!text.includes(`
+`))
+      return text;
+    let lines = text.split(`
+`), changed = !1, translatedLines = lines.map((line) => {
+      let translated = translateRpgText(line, dict);
+      return translated !== line && (changed = !0), translated;
+    });
+    return changed ? translatedLines.join(`
+`) : text;
+  }
+  function translateStringField(target, key, dict) {
+    let value = target[key];
+    typeof value == "string" && value && (target[key] = translateRpgText(value, dict));
+  }
+  function translateStringArray(value, dict) {
+    if (Array.isArray(value))
+      for (let index = 0; index < value.length; index++)
+        typeof value[index] == "string" && value[index] && (value[index] = translateRpgText(value[index], dict));
+  }
+  function translateObjectArrayFields(list, fields, dict) {
+    if (Array.isArray(list))
+      for (let item of list) {
+        if (!item || typeof item != "object" || Array.isArray(item))
+          continue;
+        let record = item;
+        for (let field of fields)
+          translateStringField(record, field, dict);
+      }
+  }
+  function translateSystemObject(system, dict) {
+    translateStringField(system, "gameTitle", dict), translateStringField(system, "currencyUnit", dict);
+    for (let arrayKey of ["elements", "skillTypes", "weaponTypes", "armorTypes", "equipTypes"])
+      translateStringArray(system[arrayKey], dict);
+    let terms = system.terms;
+    if (!terms || typeof terms != "object" || Array.isArray(terms))
+      return;
+    let termsRecord = terms;
+    for (let key of ["basic", "commands", "params"])
+      translateStringArray(termsRecord[key], dict);
+    let messages = termsRecord.messages;
+    if (messages && typeof messages == "object" && !Array.isArray(messages)) {
+      let msgRecord = messages;
+      for (let key of Object.keys(msgRecord))
+        translateStringField(msgRecord, key, dict);
+    }
+  }
+  function translateLoadedData(global, loaded, dict) {
+    if (!loaded || typeof loaded != "object")
+      return;
+    if (loaded === global.$dataSystem) {
+      translateSystemObject(loaded, dict);
+      return;
+    }
+    if (loaded === global.$dataMap) {
+      translateStringField(loaded, "displayName", dict);
+      return;
+    }
+    let arrayRules = [
+      [global.$dataActors, ["name", "nickname", "profile"]],
+      [global.$dataClasses, ["name"]],
+      [global.$dataSkills, ["name", "description", "message1", "message2"]],
+      [global.$dataItems, ["name", "description"]],
+      [global.$dataWeapons, ["name", "description"]],
+      [global.$dataArmors, ["name", "description"]],
+      [global.$dataEnemies, ["name"]],
+      [global.$dataStates, ["name", "message1", "message2", "message3", "message4"]],
+      [global.$dataMapInfos, ["name"]]
+    ];
+    for (let [target, fields] of arrayRules)
+      if (loaded === target) {
+        translateObjectArrayFields(loaded, fields, dict);
+        return;
+      }
+  }
+  function wrapDataManager(global, dict, cleanups) {
+    let manager = global.DataManager;
+    if (!manager || typeof manager.onLoad != "function")
+      return;
+    let original = manager.onLoad;
+    manager.onLoad = function(object) {
+      let result = original.call(this, object);
+      return translateLoadedData(global, object, dict), result;
+    }, cleanups.push(() => {
+      manager.onLoad = original;
+    });
+  }
+  function wrapGameMessage(global, dict, cleanups) {
+    let proto = global.Game_Message?.prototype;
+    if (proto) {
+      if (typeof proto.allText == "function") {
+        let originalAllText = proto.allText;
+        proto.allText = function() {
+          let value = originalAllText.call(this);
+          return typeof value == "string" ? translateRpgText(value, dict) : value;
+        }, cleanups.push(() => {
+          proto.allText = originalAllText;
+        });
+      }
+      if (typeof proto.setSpeakerName == "function") {
+        let originalSpeaker = proto.setSpeakerName;
+        proto.setSpeakerName = function(speakerName, ...rest) {
+          let next = typeof speakerName == "string" ? translateRpgText(speakerName, dict) : speakerName;
+          return originalSpeaker.call(this, next, ...rest);
+        }, cleanups.push(() => {
+          proto.setSpeakerName = originalSpeaker;
+        });
+      }
+      if (typeof proto.setChoices == "function") {
+        let originalChoices = proto.setChoices;
+        proto.setChoices = function(choices, ...rest) {
+          let next = Array.isArray(choices) ? choices.map((item) => typeof item == "string" ? translateRpgText(item, dict) : item) : choices;
+          return originalChoices.call(this, next, ...rest);
+        }, cleanups.push(() => {
+          proto.setChoices = originalChoices;
+        });
+      }
+    }
+  }
+  function wrapWindowBase(global, dict, cleanups) {
+    let proto = global.Window_Base?.prototype;
+    if (!proto)
+      return;
+    let inDrawTextEx = !1;
+    if (typeof proto.drawText == "function") {
+      let originalDrawText = proto.drawText;
+      proto.drawText = function(text, ...rest) {
+        let next = !inDrawTextEx && typeof text == "string" ? translateRpgText(text, dict) : text;
+        return originalDrawText.call(this, next, ...rest);
+      }, cleanups.push(() => {
+        proto.drawText = originalDrawText;
+      });
+    }
+    if (typeof proto.drawTextEx == "function") {
+      let originalDrawTextEx = proto.drawTextEx;
+      proto.drawTextEx = function(text, ...rest) {
+        let next = typeof text == "string" ? translateRpgText(text, dict) : text, previous = inDrawTextEx;
+        inDrawTextEx = !0;
+        try {
+          return originalDrawTextEx.call(this, next, ...rest);
+        } finally {
+          inDrawTextEx = previous;
+        }
+      }, cleanups.push(() => {
+        proto.drawTextEx = originalDrawTextEx;
+      });
+    }
+  }
+  function installRpgTranslationOverlay(global, dict) {
+    if (!dict.size)
+      return () => {
+      };
+    let cleanups = [];
+    return wrapDataManager(global, dict, cleanups), wrapGameMessage(global, dict, cleanups), wrapWindowBase(global, dict, cleanups), () => {
+      for (let cleanup of cleanups.reverse())
+        cleanup();
     };
   }
 
@@ -2112,16 +2367,16 @@
       ["luk", "\u5E78\u8FD0"]
     ]);
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
-    let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver = createRuntimeAudioObserver();
+    let encoder3 = new TextEncoder(), launchId = null, nonce = null, parentOrigin = null, port = null, profile = null, lastRequestId = 0, requestPending = !1, controlQueue = [], frameCount = 0, engineReadySent = !1, sceneManagerHooked = !1, exitRequested = !1, nativeSaves = null, closed = !1, pluginFiles = null, translationDict = null, restoreTranslationOverlay = null, pluginReads = /* @__PURE__ */ new Set(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
     let networkDiagnosticsEnabled = !1, networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), restoreViewport = null, editorMapCache = /* @__PURE__ */ new Map(), variableEditor = createRpgVariableEditor(
       () => global.$gameVariables,
       (id) => Number.isSafeInteger(id) && id > 0 && id < (global.$dataSystem?.variables?.length || 0)
     );
-    function ownKeys(value, expected) {
+    function ownKeys(value, expected, optional = []) {
       if (!value || typeof value != "object" || Array.isArray(value)) return !1;
-      let keys = Object.keys(value).sort();
-      return keys.length === expected.length && keys.every((key, index) => key === expected[index]);
+      let keys = Object.keys(value);
+      return expected.every((key) => Object.hasOwn(value, key)) && keys.every((key) => expected.includes(key) || optional.includes(key));
     }
     function engine() {
       if (profile === "RPGMV") return "RPGMV";
@@ -2815,14 +3070,14 @@
       manager.run = function() {
         let args = arguments, owner = this;
         waitForNativeStorage().then(() => {
-          closed || run.apply(owner, args);
+          closed || (translationDict && !restoreTranslationOverlay && (restoreTranslationOverlay = installRpgTranslationOverlay(global, translationDict)), run.apply(owner, args));
         }).catch((error) => event("ERROR", { code: error.message || "RPG_GAME_SAVE_IMPORT_FAILED" }));
       };
     }, !0), global.addEventListener("pagehide", () => {
-      closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport();
+      closed = !0, restorePluginTextXhr(), restoreTranslationOverlay && restoreTranslationOverlay(), restoreViewport && restoreViewport();
     }, { once: !0 }), global.addEventListener("message", function(eventMessage) {
       let message = eventMessage.data;
-      if (!(eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"]) || message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== 1 || typeof message.launchId != "string" || typeof message.nonce != "string" || typeof message.parentOrigin != "string" || eventMessage.origin !== message.parentOrigin || message.profile !== "RPGMV" && message.profile !== "RPGMZ" || eventMessage.ports.length !== 1 || port)) {
+      if (!(eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"], ["overlayRoot", "translationOverlay"]) || message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== 1 || typeof message.launchId != "string" || typeof message.nonce != "string" || typeof message.parentOrigin != "string" || eventMessage.origin !== message.parentOrigin || message.profile !== "RPGMV" && message.profile !== "RPGMZ" || message.overlayRoot !== void 0 && (typeof message.overlayRoot != "string" || !message.overlayRoot) || eventMessage.ports.length !== 1 || port)) {
         eventMessage.stopImmediatePropagation(), launchId = message.launchId, nonce = message.nonce, parentOrigin = message.parentOrigin, profile = message.profile, port = eventMessage.ports[0], port.onmessage = (portEvent) => {
           receive(portEvent.data);
         }, port.start();
@@ -2833,7 +3088,13 @@
           return;
         }
         try {
-          nativeSaves = createRpgWebSaves(global, profile, message.saves, profile === "RPGMV" ? pluginFiles : null);
+          translationDict = parseRpgTranslationOverlay(message.translationOverlay);
+        } catch (error) {
+          event("ERROR", { code: error.message });
+          return;
+        }
+        try {
+          nativeSaves = createRpgWebSaves(global, profile, message.saves, profile === "RPGMV" ? pluginFiles : null, message.overlayRoot ?? null);
         } catch (error) {
           event("ERROR", { code: error.message });
           return;

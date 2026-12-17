@@ -1667,18 +1667,18 @@
     },
     {
       "id": "native-softpal",
-      "version": "retrom-core-g5ea58b0a02bd-r3",
+      "version": "retrom-core-g5ea58b0a02bd-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/softpal-rs",
-          "tag": "retrom-core-g5ea58b0a02bd-r3",
-          "commit": "20fd96732211702d9ecf2ea1cfba390e91436751",
+          "tag": "retrom-core-g5ea58b0a02bd-r4",
+          "commit": "7a02a5e8e753d054e72807c3ce53aefaadefc38f",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 2076,
-        "sha256": "3cfb1ea858cc60634a904dd6d8f6221c0a41254e0190f56b87069152cebc6073"
+        "sha256": "1933715c4cca3893e48b6a7760b91e14318b19fc3075f32f80f46f81acbe9793"
       }
     },
     {

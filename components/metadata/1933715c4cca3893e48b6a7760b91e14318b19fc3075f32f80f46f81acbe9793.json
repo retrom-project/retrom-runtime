@@ -6,7 +6,7 @@
     "fontSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
     "rust": "1.100.0"
   },
-  "commit": "20fd96732211702d9ecf2ea1cfba390e91436751",
+  "commit": "7a02a5e8e753d054e72807c3ce53aefaadefc38f",
   "files": [
     {
       "filename": "FONT-OFL.txt",
@@ -30,13 +30,13 @@
     },
     {
       "filename": "softpal-engine.mjs",
-      "sha256": "16bfe9ef32c1c7f08a5e6cccd27dcb7071b902f4303df76af0a321a670570339",
+      "sha256": "73f016c75b5052ebdd57241a1947c2c8712eb36b53afef2f21e08be059458d1e",
       "sizeBytes": 127095
     },
     {
       "filename": "softpal-source.tar.gz",
-      "sha256": "b128742b2b7919abc67f1c131228f29fcc6cd157f6c43a0a49c77bde04fea32e",
-      "sizeBytes": 23176737
+      "sha256": "a4e18273406606947d2cbce53fbe8d29af412b7c52202a22fb29e8b763066f86",
+      "sizeBytes": 23178566
     },
     {
       "filename": "softpal.mjs",
@@ -45,14 +45,14 @@
     },
     {
       "filename": "softpal.wasm",
-      "sha256": "173da0260afd97fc4fa7c01a1ab3f911772400da5dcad98911dfffa5d0f97f7b",
-      "sizeBytes": 13250852
+      "sha256": "6dbf4b6761b76ab3b53537612a876f0cfcdd600cdb346eb43b69bb7aff6f59f0",
+      "sizeBytes": 13253898
     }
   ],
   "repository": "https://github.com/retrom-project/softpal-rs",
   "schemaVersion": 1,
-  "sourceTreeSha256": "6f7665886cc6d706ba9052eb6d82908a57895181325487d8b7e6fbd9f6dffdcd",
-  "tag": "retrom-core-g5ea58b0a02bd-r3",
+  "sourceTreeSha256": "015aebd4fe47e34bf283a03b243e2774ccec87e1da9652997f1634d8e409c800",
+  "tag": "retrom-core-g5ea58b0a02bd-r4",
   "upstreams": [
     {
       "commit": "5ea58b0a02bd591b0267c8b48b6969147c76ccd3",

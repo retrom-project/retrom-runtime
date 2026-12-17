@@ -4,7 +4,7 @@ import {validateSourcePolicy} from "./policy.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {eagerPolicy} from "../provider/content-policies.js";
 const expected = {
-  signedDisc: 2147483647, np2kaiDisk: 536870912, firmwareFile: 67108864,
+  signedDisc: 2147483647, largeRom: 4294967296, np2kaiDisk: 536870912, firmwareFile: 67108864,
   gbeRom: 2097152, openborPak: 2147450880, webmsxMedia: 16777216,
   ruffleSwf: 67108864, fantasyFile: 8388608, wasm4Cart: 65536,
   nxengineFile: 33554432, vmrpFile: 33554432, pspAsset: 134217728, indexedFile: Number.MAX_SAFE_INTEGER,

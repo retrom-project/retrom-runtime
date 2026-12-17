@@ -1,5 +1,5 @@
 import {emulatorContentRequirements, emulatorArcadeDAT, emulatorRequirementAssets, emulatorROMSetSelection} from "./content-requirements.js";
-import {arcadeZipFetchPolicy, discRangeFetchPolicy, eagerPolicy, emulatorContentPolicies, emulatorDiscRangeCores} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, discRangeFetchPolicy, eagerPolicy, emulatorContentPolicies, emulatorDiscRangeCores, supermodelZipFetchPolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {providerVersion} from "../../provider/version.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
@@ -144,7 +144,7 @@ const cores: readonly CoreSource[] = [
   {...flycast, targetId: "flycast-naomi2"},
 
   core("a5200", "4.2.3", "a5200-wasm.data", 881560, "c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef", "c402648f858a8a566b39c8d0949470eeeda5f0346b8dfc6228dad312a0af295d"),
-  core("azahar", "4.2.3", "azahar-thread-wasm.data", 3965556, "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab", "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97", {inputMode: "POINTER", defaultOptions: {webgl2Enabled: "enabled"}}),
+  core("azahar", "4.2.3", "azahar-thread-wasm.data", 3973806, "fb1d057cf55680d46a538d7368b41cd9f3418d77243a941c633fc046693d7def", "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97", {inputMode: "POINTER", defaultOptions: {webgl2Enabled: "enabled"}}),
   core("beetle_vb", "4.2.3", "beetle_vb-wasm.data", 858313, "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692", "71604fbf1001fc5d053b08ce5f8396a1da456f176a0b3106eff08f7cac3e5986"),
   core("bsnes", "4.2.3", "bsnes-wasm.data", 1226327, "c0384975cf12d2227ccf31a03966ebf677c63fef44fc0852ef574efa2673fec1", "91994d91c9d828d8179936ada920d64b7a28cfb274ef75d560a60b46305fe610", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4b344745e387-r1"}),
   core("cap32", "4.2.3", "cap32-wasm.data", 1029996, "534321cbb8f3f62fd2d2c8cc01b34ae50f6315869755218f8f6fa6581aa5083b", "2b1bc24a3fef304aca5a1e2a240b3ecde947fe4f72a3af75624953ccfc4e8faf", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g310cc579b79b-r4", defaultOptions: {keyboardInput: "enabled"}}),
@@ -286,7 +286,8 @@ function targetInputs(entry: CoreSource, targetId: string) {
 }
 
 function targetFetchPolicy(targetId: string) {
-  if (["fbneo", "supermodel"].includes(targetId)) {return {fetchPolicy: arcadeZipFetchPolicy};}
+  if (targetId === "supermodel") {return {fetchPolicy: supermodelZipFetchPolicy};}
+  if (targetId === "fbneo") {return {fetchPolicy: arcadeZipFetchPolicy};}
   return emulatorDiscRangeCores.has(targetId) ? {fetchPolicy: discRangeFetchPolicy} : {};
 }
 

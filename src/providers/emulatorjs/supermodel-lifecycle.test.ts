@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {arcadeZipFetchPolicy} from "../../provider/content-policies.js";
+import {supermodelZipFetchPolicy} from "../../provider/content-policies.js";
 import {bootstrapContentSession} from "../../content-io/bootstrap.js";
 import {launchEnvelope} from "../../../tests/emulatorjs-provider-fixtures.js";
 import {createEmulatorJsPlayer} from "./provider-runtime.js";
@@ -32,7 +32,7 @@ it("keeps the Model 3 ZIP seekable on demand and reads its native state through 
     const mounting = player.mount(document.createElement("div"));
     const mounted = mounting.then(() => null, (error: unknown) => error);
     await vi.waitFor(() => expect(runtimeWindow.document.querySelector("script[data-retrom-loader]")).not.toBeNull());
-    expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: arcadeZipFetchPolicy}));
+    expect(bootstrapContentSession).toHaveBeenCalledWith(expect.objectContaining({fetchPolicy: supermodelZipFetchPolicy}));
     const nodes = new Map<string, {usedBytes: number; stream_ops: Record<string, unknown>}>();
     const fs = {
       writeFile: (path: string, bytes: Uint8Array) => {nodes.set(path, {usedBytes: bytes.length, stream_ops: {}});},

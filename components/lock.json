@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "261d22261f500704fa467f0ba8fd93a324255be53a4e85a66186f8202b1362e9",
-    "emulatorJsSourceCatalogSha256": "aec59aae1cd08294cc27aa82692f975f2790622d5363d4d619cddff4f85558eb"
+    "emulatorJsSourceCatalogSha256": "a264cc8dd0bf7a05d9000d0ab18662b64fc8cc19e299bc9a98b49a080a384f9b"
   },
   "artifacts": [
     {
@@ -110,12 +110,12 @@
       "sha256": "e20fc6a9eb405d37ebf675f6562e9a724d591f143addd356839213803b01886a"
     },
     {
-      "id": "emulatorjs-azahar-azahar-json-84ee253d31e1",
+      "id": "emulatorjs-azahar-azahar-json-454a323c2aac",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r3",
-        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
+        "tag": "retrom-core-g62cfcfb5e488-r4",
+        "commit": "e3be5c79a4a1989f8a86918d4b133a9b7972f3bf",
         "asset": "azahar.json"
       },
       "format": "raw",
@@ -123,25 +123,25 @@
       "sha256": "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97"
     },
     {
-      "id": "emulatorjs-azahar-azahar-thread-wasm-data-332ee314d571",
+      "id": "emulatorjs-azahar-azahar-thread-wasm-data-a3351e320ef8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r3",
-        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
+        "tag": "retrom-core-g62cfcfb5e488-r4",
+        "commit": "e3be5c79a4a1989f8a86918d4b133a9b7972f3bf",
         "asset": "azahar-thread-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 3965556,
-      "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab"
+      "sizeBytes": 3973806,
+      "sha256": "fb1d057cf55680d46a538d7368b41cd9f3418d77243a941c633fc046693d7def"
     },
     {
-      "id": "emulatorjs-azahar-license-0b17b1ba6462",
+      "id": "emulatorjs-azahar-license-69f896c626a5",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/azahar",
-        "tag": "retrom-core-g62cfcfb5e488-r3",
-        "commit": "5bf5dbf9eb73d87074068f156cc5db7938df0f80",
+        "tag": "retrom-core-g62cfcfb5e488-r4",
+        "commit": "e3be5c79a4a1989f8a86918d4b133a9b7972f3bf",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -5559,10 +5559,10 @@
         },
         {
           "path": "assets/4.2.3/data/cores/azahar-thread-wasm.data",
-          "sizeBytes": 3965556,
-          "sha256": "c30e374db1758c6405302db6a8db4678b294b21274517a2010b07d5b13696bab",
+          "sizeBytes": 3973806,
+          "sha256": "fb1d057cf55680d46a538d7368b41cd9f3418d77243a941c633fc046693d7def",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-azahar-azahar-thread-wasm-data-332ee314d571",
+          "artifactId": "emulatorjs-azahar-azahar-thread-wasm-data-a3351e320ef8",
           "member": null
         },
         {
@@ -6058,7 +6058,7 @@
           "sizeBytes": 208,
           "sha256": "f15c560df7dc5038d0e8026b45f6ab05e11bb8a5cacbb801059e81e4db586a97",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-azahar-azahar-json-84ee253d31e1",
+          "artifactId": "emulatorjs-azahar-azahar-json-454a323c2aac",
           "member": null
         },
         {
@@ -7714,7 +7714,7 @@
           "sizeBytes": 514513,
           "sha256": "a9235748f6769959c0a32e77316870b4d296933a7e914d4957741d10095c8c9a",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-azahar-license-0b17b1ba6462",
+          "artifactId": "emulatorjs-azahar-license-69f896c626a5",
           "member": null
         },
         {

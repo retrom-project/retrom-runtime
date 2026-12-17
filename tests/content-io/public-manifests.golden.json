@@ -614,7 +614,7 @@
             "kind": "SEEKABLE_BLOB",
             "optional": false,
             "role": "game",
-            "maxFileBytes": 2147483647
+            "maxFileBytes": 4294967296
           },
           {
             "cardinality": "ONE",

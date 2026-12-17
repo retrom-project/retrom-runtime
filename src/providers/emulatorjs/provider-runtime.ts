@@ -12,7 +12,7 @@ import {loadStartupRestore} from "../../provider/startup-restore.js";
 import {requireEmulatorImplementation} from "./implementation.js";
 import {StartupTasks} from "../../provider/startup.js";
 import {installStartupDownloads} from "./startup-downloads.js";
-import {observeEmulatorJsStartup} from "./startup-observer.js";
+import {contentTransferProgressBytes, observeEmulatorJsStartup} from "./startup-observer.js";
 import {bindOptionalTargetContent} from "../../provider/target-content.js";
 import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {ContentIOError} from "../../content-io/errors.js";
@@ -126,7 +126,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private cleanupBIOS?: () => void;
   private coreAssets: EmulatorCoreAssets | null = null;
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
-    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
+    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); if (this.state === "MOUNTING") {this.startupObserver?.reportContentProgress(contentTransferProgressBytes(diagnostic.counts));} this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
@@ -338,6 +338,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         error => this.fail(error.message, error), {
           onSuspendStart: () => {if (this.state === "MOUNTING") {this.startupObserver?.beginContentTransfer();}},
           onSuspendEnd: () => this.startupObserver?.endContentTransfer(),
+          onReadProgress: bytes => {if (this.state === "MOUNTING") {this.startupObserver?.reportContentRead(bytes);}},
         });
       this.cleanupExternalContent = external.cleanup; this.discRange = external.content;
       this.checkMountActive();

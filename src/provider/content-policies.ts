@@ -1,5 +1,5 @@
 import type {ContentInputPolicyV1, ManagedInputPolicyV1} from "../../contracts/content-io/v1/content-io.js";
-import type {FetchPolicy} from "../content-io/fetch-policy.js";
+import {MAX_FETCH_BYTES, type FetchPolicy} from "../content-io/fetch-policy.js";
 import {contentLimits as limits} from "../content-io/limits.js";
 import {BLOCK_BYTES} from "../content-io/source.js";
 
@@ -25,6 +25,12 @@ export const mkxpFetchPolicy: FetchPolicy = Object.freeze({
 export const arcadeZipFetchPolicy: FetchPolicy = Object.freeze({
   smallFileThresholdBytes: 4 * BLOCK_BYTES,
   networkWindowBytes: BLOCK_BYTES,
+});
+
+/** Fixed 2 MiB Range fetch policy (1 MiB whole-file threshold) for full-unpack arcade ZIP cores with non-sequential region seeks (Supermodel). */
+export const supermodelZipFetchPolicy: FetchPolicy = Object.freeze({
+  smallFileThresholdBytes: 4 * BLOCK_BYTES,
+  networkWindowBytes: MAX_FETCH_BYTES,
 });
 
 /** Adaptive 256 KiB-base Range fetch policy (1 MiB whole-file threshold) for on-demand disc/cartridge/PAK Range cores. */
@@ -83,8 +89,9 @@ export function runtimeGamePolicy(id: string): ContentInputPolicyV1 {
 export function emulatorContentPolicies(core: string): Readonly<Record<string, ContentInputPolicyV1>> {
   const arcadeZip = core === "fbneo" || core === "supermodel";
   const discRange = emulatorDiscRangeCores.has(core);
+  const gameMaxBytes = core === "azahar" ? limits.largeRom : limits.signedDisc;
   const game = ["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure"].includes(core) || core.startsWith("flycast") || arcadeZip || discRange
-    ? rangePolicy("ASYNC", limits.signedDisc) : eagerPolicy(limits.signedDisc);
+    ? rangePolicy("ASYNC", gameMaxBytes) : eagerPolicy(gameMaxBytes);
   return {
     game,
     bios: eagerPolicy(limits.signedDisc),

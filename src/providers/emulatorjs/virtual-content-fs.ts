@@ -21,6 +21,7 @@ export type VirtualContentMount = {
 export type VirtualContentActivity = {
   onSuspendStart?: () => void;
   onSuspendEnd?: () => void;
+  onReadProgress?: (bytes: number) => void;
 };
 
 export type VirtualContentSource = VirtualContentFile | VirtualContentFiles | readonly VirtualContentMount[];
@@ -97,7 +98,14 @@ export class VirtualContentFiles {
       ...(file.contents ? {contents: file.contents} : {}),
       read: (position, length) => {
         if (this.closing) {throw new ContentIOError("ABORTED");}
-        return file.read(position, length);
+        const result = file.read(position, length);
+        if (result instanceof Promise) {
+          return result.then(bytes => {
+            if (bytes.byteLength > 0) {this.activity?.onReadProgress?.(bytes.byteLength);}
+            return bytes;
+          });
+        }
+        return result;
       },
       begin: () => {
         this.begin();

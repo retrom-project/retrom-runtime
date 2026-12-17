@@ -3,7 +3,8 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {BlockPool, type BlockObject} from "../../content-io/block-pool.js";
 import {RangeReader} from "../../content-io/range-reader.js";
 import {fetchRangeBlock} from "../../content-io/http.js";
-import {createNeoCDRange, neoCDRangeBlockSize as B} from "./neocd-range.js";
+import {contentLimits} from "../../content-io/limits.js";
+import {createNeoCDRange, NeoCDRange, neoCDRangeBlockSize as B} from "./neocd-range.js";
 const disc = {sizeBytes: 400 * 1024 * 1024, sha256: "a".repeat(64)};
 const pools: BlockPool[] = [];
 function setup(sizeBytes = disc.sizeBytes) {
@@ -96,5 +97,21 @@ describe("NeoCD public Reader facade", () => {
     expect(() => reader.read(0, 17 * 1024 * 1024)).toThrow("BOUNDS");
     expect(fetcher).not.toHaveBeenCalled();
     expect((await reader.read(0, B)).length).toBe(B); await reader.dispose();
+  });
+  it("accepts >2 GiB large ROMs up to largeRom when maxFileBytes is explicitly widened and rejects above it", async () => {
+    const sizeBytes = 3_700_000_000;
+    const reader = {
+      abi: "content-io-v1" as const, id: "large-rom", sizeBytes,
+      tryReadInto: vi.fn(() => null),
+      readInto: vi.fn(async (_offset: number, output: Uint8Array) => {output.fill(7); return output.byteLength;}),
+      async *stream() {},
+      close: vi.fn(async () => {}),
+    };
+    expect(() => new NeoCDRange({...disc, sizeBytes}, reader, vi.fn(), "game.cci")).toThrow("SOURCE_INVALID");
+    const large = new NeoCDRange({...disc, sizeBytes}, reader, vi.fn(), "game.cci", contentLimits.largeRom);
+    expect(await large.read(sizeBytes - 4, 4)).toEqual(new Uint8Array([7, 7, 7, 7]));
+    await large.dispose();
+    expect(() => new NeoCDRange({...disc, sizeBytes: contentLimits.largeRom + 1},
+      {...reader, sizeBytes: contentLimits.largeRom + 1}, vi.fn(), "too-big.cci", contentLimits.largeRom)).toThrow("SOURCE_INVALID");
   });
 });

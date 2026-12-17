@@ -151,3 +151,75 @@ it("transcodes mixed GBK/Shift-JIS CSV files emitted from SoftPAL EVB patches to
   expect((await read(request, ".retrom/patches/patch_evb/csv/TIPS.CSV")).toString("utf8")).toBe('"圣殿","あ"\r\n');
   expect(await read(request, ".retrom/patches/patch_evb/TITLE.PGD")).toEqual(Buffer.from("pgd-bytes"));
 });
+
+function buildTextDat(records: [number, Buffer][], encrypt = false): Buffer {
+  const header = Buffer.alloc(16);
+  header.write("$TEXT_LIST__", 0, "latin1");
+  header.writeUInt32LE(records.length, 12);
+  const parts: Buffer[] = [header];
+  for (const [id, text] of records) {
+    const idBuf = Buffer.alloc(4);
+    idBuf.writeUInt32LE(id, 0);
+    parts.push(idBuf, text, Buffer.from([0]));
+  }
+  const plain = Buffer.concat(parts);
+  if (!encrypt) {return plain;}
+  const out = Buffer.from(plain);
+  const aligned = (out.length - 16) & ~3;
+  let rot = 4;
+  for (let off = 16; off < 16 + aligned; off += 4) {
+    const value = (out.readUInt32LE(off) ^ 0x084df873 ^ 0xff987dee) >>> 0;
+    out.writeUInt32LE(value, off);
+    const shift = rot & 7;
+    out[off] = ((out[off] >>> shift) | (out[off] << (8 - shift))) & 0xff;
+    rot = (rot + 1) >>> 0;
+  }
+  return out;
+}
+
+it("decrypts encrypted GBK TEXT.DAT inside SoftPAL EVB patches and sets textEncoding to gbk", async () => {
+  // Include untranslated Shift-JIS debug strings alongside GBK Chinese dialogue, matching real patches.
+  const gbkRecords: [number, Buffer][] = [
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0x83, 0x65, 0x83, 0x58, 0x83, 0x67])], // SJIS "テスト"
+    // GBK: "在一条平平无奇的胡同里，发生了一起车辆相撞的事故。"
+    [2, Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef])],
+    [3, Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca])],
+    [4, Buffer.from([0xce, 0xd2, 0xba, 0xcd, 0xc3, 0xc3, 0xc3, 0xc3, 0xd5, 0xb9, 0xbf, 0xaa, 0xc8, 0xab, 0xd0, 0xc2, 0xb5, 0xc4, 0xb9, 0xd8, 0xcf, 0xb5])],
+  ];
+  const plainTextDat = buildTextDat(gbkRecords, false);
+  const encryptedTextDat = buildTextDat(gbkRecords, true);
+  const exe = virtualBoxExecutable([], virtualBoxPackage([
+    {path: "patch/SCRIPT.SRC", data: Buffer.from("Sv20script")},
+    {path: "patch/TEXT.DAT", data: encryptedTextDat},
+  ])).bytes;
+  const request = await input({"data.pac": Buffer.from("base"), "game_cn.exe": exe}, "softpal");
+  const result = await runNormalization(request, normalizers);
+  expect(result.normalization?.formatCounts["softpal-evb-patch"]).toBe(1);
+  expect(await read(request, ".retrom/patches/game_cn/patch/TEXT.DAT")).toEqual(plainTextDat);
+  const manifest = JSON.parse((await read(request, ".retrom/launches/game_cn.json")).toString("utf8"));
+  expect(manifest.textEncoding).toBe("gbk");
+});
+
+it("detects utf8 and sjis encodings for raw TEXT.DAT in SoftPAL EVB patches", async () => {
+  const utf8Dat = buildTextDat([
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from("在一条平平无奇的胡同里。", "utf8")],
+  ], true);
+  const utf8Exe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: utf8Dat}])).bytes;
+  const utf8Req = await input({"data.pac": Buffer.from("base"), "patch_utf8.exe": utf8Exe}, "softpal");
+  await runNormalization(utf8Req, normalizers);
+  const utf8Manifest = JSON.parse((await read(utf8Req, ".retrom/launches/patch_utf8.json")).toString("utf8"));
+  expect(utf8Manifest.textEncoding).toBe("utf8");
+
+  // Shift-JIS kana dialogue: "こんにちは、世界！"
+  const sjisDat = buildTextDat([
+    [0, Buffer.from("DEF_BK_WIDTH", "ascii")],
+    [1, Buffer.from([0x82, 0xb1, 0x82, 0xf1, 0x82, 0xc9, 0x82, 0xbf, 0x82, 0xcd, 0x81, 0x41, 0x90, 0xa2, 0x8a, 0x45])],
+  ], true);
+  const sjisExe = virtualBoxExecutable([], virtualBoxPackage([{path: "patch/TEXT.DAT", data: sjisDat}])).bytes;
+  const sjisReq = await input({"data.pac": Buffer.from("base"), "patch_sjis.exe": sjisExe}, "softpal");
+  await runNormalization(sjisReq, normalizers);
+  const sjisManifest = JSON.parse((await read(sjisReq, ".retrom/launches/patch_sjis.json")).toString("utf8"));
+  expect(sjisManifest.textEncoding).toBe("sjis");
+});

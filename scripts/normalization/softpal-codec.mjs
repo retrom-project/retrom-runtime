@@ -56,6 +56,57 @@ export function normalizeLooseTextDat(bytes) {
   return decrypted;
 }
 
+function scoreDecodedText(decoder, bytes) {
+  let errors = 0, kana = 0, wide = 0;
+  for (const ch of decoder.decode(bytes)) {
+    const code = ch.codePointAt(0);
+    if (code === 0xfffd) {errors++;}
+    else if (code >= 0x80) {
+      wide++;
+      if (code >= 0x3040 && code <= 0x30ff) {kana++;}
+    }
+  }
+  return {errors, kana, wide};
+}
+
+/** Detect the byte encoding (`utf8`, `gbk`, or `sjis`) of a plaintext SoftPAL `TEXT.DAT` table. */
+export function detectTextDatEncoding(bytes) {
+  requireSoftpalPatch(bytes.length >= 16);
+  const magic = bytes.subarray(0, 12).toString("latin1");
+  requireSoftpalPatch(magic === "$TEXT_LIST__" || magic === "_TEXT_LIST__");
+  let nonAsciiRecords = 0, utf8Valid = 0, utf8Errors = 0;
+  let gbkErrors = 0, sjisErrors = 0, sjisKana = 0, sjisWide = 0;
+  const utf8Lossy = new TextDecoder("utf-8");
+  for (let pos = 16; pos + 4 < bytes.length;) {
+    const nul = bytes.indexOf(0, pos + 4);
+    if (nul < 0) {break;}
+    const text = bytes.subarray(pos + 4, nul);
+    pos = nul + 1;
+    if (!text.some(byte => byte >= 0x80)) {continue;}
+    nonAsciiRecords++;
+    try {
+      utf8Strict.decode(text);
+      utf8Valid++;
+    } catch {
+      utf8Errors += scoreDecodedText(utf8Lossy, text).errors;
+    }
+    const gbk = scoreDecodedText(gbkDecoder, text);
+    const sjis = scoreDecodedText(sjisDecoder, text);
+    gbkErrors += gbk.errors;
+    sjisErrors += sjis.errors;
+    sjisKana += sjis.kana;
+    sjisWide += sjis.wide;
+  }
+  if (nonAsciiRecords === 0) {return "utf8";}
+  if (utf8Valid === nonAsciiRecords ||
+      (utf8Valid * 10 >= nonAsciiRecords * 9 && utf8Errors < gbkErrors && utf8Errors < sjisErrors)) {
+    return "utf8";
+  }
+  // Most Shift_JIS byte pairs are also valid GBK, so Japanese text is recognized by its kana share.
+  if (sjisErrors <= gbkErrors && sjisKana * 20 >= sjisWide) {return "sjis";}
+  return gbkErrors <= sjisErrors ? "gbk" : "sjis";
+}
+
 /** Read one named member from a SoftPAL PAC v1 or PAC v2 archive without buffering the full archive. */
 export async function readPacMember(handle, sizeBytes, memberName, signal) {
   if (sizeBytes < 0x3fe) {return null;}

@@ -248,10 +248,10 @@ describe("independent package boundary", () => {
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r2",
-      commit: "fc1e295d5e1e221587f2c327cafaa02a367411f8", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r4",
+      commit: "187750eb0e31b902ca69a396dc30dfe9edd8d283", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
-        sha256: "f4c81f32b3af9468f205a485b19beb4b0bf6d9b19f39fa29890719cffdd81627"})]),
+        sha256: "81f4ac9a78e465b62a56be47d35fdee26ac1544b01420888682303fb36ecc9a7"})]),
     }));
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",

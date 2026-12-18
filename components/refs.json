@@ -1283,18 +1283,18 @@
     },
     {
       "id": "native-ethornell",
-      "version": "retrom-core-gf789215aec81-r2",
+      "version": "retrom-core-gf789215aec81-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/ethornell-rs",
-          "tag": "retrom-core-gf789215aec81-r2",
-          "commit": "fc1e295d5e1e221587f2c327cafaa02a367411f8",
+          "tag": "retrom-core-gf789215aec81-r4",
+          "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1990,
-        "sha256": "8a8f502e31ea83d1fd8f775c386ab05840efefc84b3cb569b9aa061b56adfd4a"
+        "sha256": "87b7b8e4f91063bc367e85d307fbddd46dcb63b015f1f77c0f69890044bf6053"
       }
     },
     {

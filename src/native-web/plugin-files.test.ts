@@ -7,9 +7,11 @@ it("lists bounded plugin text directories and reads exact immutable bytes throug
   const files = createRpgPluginFiles(href, [
     {path: "js/plugins/data/1_0001_9999.talk", data},
     {path: "js/plugins/data/nested/config.json", data},
+    {path: "img/system/common/texture.json", data: new TextEncoder().encode('{"frames":[]}').buffer},
   ]);
   expect(files.fs.readdirSync("./js/plugins/data/")).toEqual(["1_0001_9999.talk", "nested"]);
   expect(files.fs.readFileSync("./js/plugins/data/1_0001_9999.talk", "utf8")).toBe("actor\tHello world");
+  expect(files.fs.readFileSync("img/system/common/texture.json", "utf8")).toBe('{"frames":[]}');
   expect(files.fs.readFileSync("/run/id/Game Name/www/js/plugins/data/1_0001_9999.talk", "utf8"))
     .toBe("actor\tHello world");
   expect(files.fs.existsSync("./js/plugins/data/")).toBe(true);

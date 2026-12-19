@@ -1341,7 +1341,7 @@
       let leaf = path.slice(path.lastIndexOf("/") + 1);
       return !standardDatabaseJson.test(leaf);
     }
-    return /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
+    return /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json)|img\/.+\.json)$/iu.test(path);
   }
 
   // src/native-web/plugin-files.ts

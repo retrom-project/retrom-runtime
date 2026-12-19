@@ -195,3 +195,55 @@ it("retains the current run's native data on a reload without a restore descript
   expect((await game.request("STATUS")).body.availability).toMatchObject({available: true});
   await game.request("CLEANUP");
 });
+
+it.each(["MV", "MZ"] as const)("%s provides pure POSIX path helpers without exposing Node process", async engine => {
+  const game = nativeGameFixture(engine);
+  expect(game.read("typeof process")).toBe("undefined");
+  expect(game.read("require('path') === require('path/posix')")).toBe(true);
+  expect(game.read("require('path').join('audio', 'se', '../bgm/theme.ogg')")).toBe("audio/bgm/theme.ogg");
+  expect(game.read("require('path').dirname('data/Map001.json')")).toBe("data");
+  expect(game.read("require('path').basename('data/Map001.json', '.json')")).toBe("Map001");
+  expect(game.read("require('path').extname('data/Map001.json')")).toBe(".json");
+  expect(game.read("require('path').sep")).toBe("/");
+  await game.boot();
+  await game.request("CLEANUP");
+});
+
+it("isolates pre-boot desktop-only plugin errors while propagating non-plugin errors", async () => {
+  const game = nativeGameFixture("MZ");
+  game.read(`
+    var seen = [];
+    window.addEventListener("error", e => seen.push(e.filename + ":" + (e.error && e.error.message)));
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Text2Frame.js",
+      error: new ReferenceError("process is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/SceneCustomMenuEditor.js",
+      error: new ReferenceError("nw is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Tool.js",
+      error: new Error("RPG_PLUGIN_MODULE_UNSUPPORTED"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/rmmz_core.js",
+      error: new ReferenceError("process is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Broken.js",
+      error: new TypeError("cannot read x"),
+    });
+  `);
+  expect(game.read("seen")).toEqual([
+    "https://game.test/run/1/js/rmmz_core.js:process is not defined",
+    "https://game.test/run/1/js/plugins/Broken.js:cannot read x",
+  ]);
+  await game.boot();
+  await game.request("CLEANUP");
+});

@@ -870,8 +870,89 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     }
   }
 
+  function createPluginPosixPath() {
+    const clean = (value) => String(value ?? "").replace(/\\/gu, "/");
+    const normalizeSegments = (parts, absolute) => {
+      const out = [];
+      for (const part of parts) {
+        if (!part || part === ".") continue;
+        if (part === "..") {
+          if (out.length && out[out.length - 1] !== "..") out.pop();
+          else if (!absolute) out.push("..");
+        } else out.push(part);
+      }
+      return out;
+    };
+    const normalize = (raw) => {
+      const value = clean(raw);
+      if (!value) return ".";
+      const absolute = value.startsWith("/");
+      const trailing = value.endsWith("/") && value.length > 1;
+      const body = normalizeSegments(value.split("/"), absolute).join("/");
+      if (!body) return absolute ? "/" : trailing ? "./" : ".";
+      return (absolute ? "/" : "") + body + (trailing ? "/" : "");
+    };
+    const join = (...segments) => {
+      const parts = segments.map(clean).filter(Boolean);
+      return parts.length ? normalize(parts.join("/")) : ".";
+    };
+    const resolve = (...segments) => {
+      let resolved = "";
+      for (let i = segments.length - 1; i >= 0; i--) {
+        const part = clean(segments[i]);
+        if (!part) continue;
+        resolved = resolved ? `${part}/${resolved}` : part;
+        if (part.startsWith("/")) break;
+      }
+      const absolute = resolved.startsWith("/");
+      const body = normalizeSegments(resolved.split("/"), absolute).join("/");
+      return absolute ? `/${body}` : `/${body}`;
+    };
+    const dirname = (raw) => {
+      const value = clean(raw).replace(/\/+$/u, "");
+      if (!value) return raw && clean(raw).startsWith("/") ? "/" : ".";
+      const index = value.lastIndexOf("/");
+      if (index < 0) return ".";
+      return index === 0 ? "/" : value.slice(0, index);
+    };
+    const basename = (raw, ext) => {
+      const value = clean(raw).replace(/\/+$/u, "");
+      const base = value.slice(value.lastIndexOf("/") + 1);
+      return ext && base.endsWith(ext) ? base.slice(0, -ext.length) : base;
+    };
+    const extname = (raw) => {
+      const base = basename(raw);
+      const index = base.lastIndexOf(".");
+      return index <= 0 ? "" : base.slice(index);
+    };
+    const isAbsolute = (raw) => clean(raw).startsWith("/");
+    const relative = (from, to) => {
+      const a = resolve(from).split("/").filter(Boolean);
+      const b = resolve(to).split("/").filter(Boolean);
+      let common = 0;
+      while (common < a.length && common < b.length && a[common] === b[common]) common++;
+      return [...Array(a.length - common).fill(".."), ...b.slice(common)].join("/");
+    };
+    const parse = (raw) => {
+      const value = clean(raw), root = value.startsWith("/") ? "/" : "";
+      const dir = dirname(value), base = basename(value), ext = extname(base);
+      return {root, dir: dir === "." && !value.includes("/") ? "" : dir, base, ext, name: ext ? base.slice(0, -ext.length) : base};
+    };
+    const format = (obj) => {
+      if (!obj || typeof obj !== "object") return "";
+      const dir = obj.dir || obj.root || "";
+      const base = obj.base || `${obj.name || ""}${obj.ext || ""}`;
+      if (!dir) return base;
+      return dir === obj.root ? `${dir}${base}` : `${dir}/${base}`;
+    };
+    const posix = {sep: "/", delimiter: ":", normalize, join, resolve, dirname, basename, extname, isAbsolute, relative, parse, format};
+    posix.posix = posix;
+    return Object.freeze(posix);
+  }
+
   function installPluginModules() {
     const os = Object.freeze({EOL: "\n"});
+    const posixPath = createPluginPosixPath();
     const writes = new Set(["mkdirSync", "writeFileSync", "unlinkSync"]);
     const fs = Object.freeze({...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes]
       .map(name => [name, (...args) => {
@@ -881,9 +962,28 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
       }])), readFile: readPluginFile});
     global.require = function requirePluginModule(name) {
       if (name === "os") return os;
+      if (name === "path" || name === "path/posix") return posixPath;
       if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
       return fs;
     };
+  }
+
+  function isDesktopOnlyPluginBootError(errorEvent) {
+    if (engineReadySent || !errorEvent) return false;
+    const filename = typeof errorEvent.filename === "string" ? errorEvent.filename : "";
+    if (!/\/js\/plugins\/.+\.js(?:[?#]|$)/iu.test(filename)) return false;
+    const err = errorEvent.error;
+    const msg = String(err && err.message || errorEvent.message || "");
+    if (msg === "RPG_PLUGIN_MODULE_UNSUPPORTED") return true;
+    const isRef = err instanceof Error && err.name === "ReferenceError" || /\bReferenceError\b/u.test(msg);
+    return isRef && /\b(?:process|nw)\b.*not defined/iu.test(msg);
+  }
+
+  function installDesktopPluginErrorIsolation() {
+    global.addEventListener("error", (errorEvent) => {
+      if (!isDesktopOnlyPluginBootError(errorEvent)) return;
+      errorEvent.stopImmediatePropagation();
+    }, true);
   }
 
   function readPluginFile(path, options, callback) {
@@ -921,6 +1021,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   }
 
   installCanvasTextAlignCompatibility();
+  installDesktopPluginErrorIsolation();
   installPluginModules();
   const restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
   // Install after plugins have wrapped Boot.start, before the game's window.onload runs it.

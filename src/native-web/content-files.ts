@@ -22,7 +22,7 @@ export class NativeContentFiles {
   private closed = false;
   constructor(private readonly session: ContentSessionAccess, private readonly policy: ManagedInputPolicyV1,
     private readonly signal?: AbortSignal) {}
-  async load(resource: RuntimeWebResourceV1, rpgMakerMv = false, overlayRoot: string | null = null): Promise<void> {
+  async load(resource: RuntimeWebResourceV1, rpgEncryptedImages: boolean | "RPGMV" | "RPGMZ" = false, overlayRoot: string | null = null): Promise<void> {
     this.nativeAudio = resource.kind === "NATIVE_WEB";
     this.entryFile = resource.entryFile;
     if (!canonicalPath(resource.entryFile)) {throw invalid();}
@@ -37,7 +37,8 @@ export class NativeContentFiles {
     }
     if (activeOverlayPrefix && this.overlayFiles.size === 0) {throw invalid();}
     if (!this.overlayFiles.has(resource.entryFile) && !this.files.has(resource.entryFile)) {throw invalid();}
-    if (rpgMakerMv && this.nativeAudio) {await this.prepareMvImages();}
+    const imageMode = rpgEncryptedImages === true ? "RPGMV" : rpgEncryptedImages || null;
+    if (imageMode && this.nativeAudio) {await this.prepareMvImages(imageMode);}
   }
   private registerEntry(path: string, file: File, root: string, activeOverlayPrefix: string | null) {
     if (activeOverlayPrefix && path.startsWith(activeOverlayPrefix)) {
@@ -86,12 +87,14 @@ export class NativeContentFiles {
     await reader.readInto(offset, bytes, this.signal, undefined, progress);
     return bytes;
   }
-  private async prepareMvImages() {
+  private async prepareMvImages(mode: "RPGMV" | "RPGMZ") {
     const root = this.entryFile.slice(0, this.entryFile.lastIndexOf("/") + 1);
     const imageRoot = asciiFold(root + "img/");
+    const suffixPattern = mode === "RPGMV" ? /\.rpgmvp$/iu : /\.png_$/iu;
+    const suffixLength = mode === "RPGMV" ? 7 : 5;
     const images = [...this.files].filter(([path, file]) => asciiFold(path).startsWith(imageRoot) &&
-      /\.rpgmvp$/iu.test(path) && file.source.sizeBytes >= 32 && this.folded.get(asciiFold(path)) !== null &&
-      this.find(path.slice(0, -7) + ".png") === undefined);
+      suffixPattern.test(path) && file.source.sizeBytes >= 32 && this.folded.get(asciiFold(path)) !== null &&
+      this.find(path.slice(0, -suffixLength) + ".png") === undefined);
     if (!images.length) {return;}
     const systemPath = this.find(root + "data/System.json");
     const system = systemPath ? this.files.get(systemPath) : undefined;
@@ -103,11 +106,11 @@ export class NativeContentFiles {
     }
     const key = mvImageKey(bytes);
     if (!key) {return;}
-    // Some desktop plugins request images while their script loads, before MV
-    // initializes Decrypter from System.json. Expose a seekable PNG view while
+    // Some desktop plugins request images while their script loads, before MV/MZ
+    // initializes Decrypter/Utils from System.json. Expose a seekable PNG view while
     // keeping transport, cache identity and stored game bytes encrypted.
     for (const [path, file] of images) {
-      const pngPath = path.slice(0, -7) + ".png";
+      const pngPath = path.slice(0, -suffixLength) + ".png";
       if (this.find(pngPath) !== undefined) {continue;}
       this.files.set(pngPath, {source: file.source, mediaType: "image/png", imageKey: key});
       this.folded.set(asciiFold(pngPath), pngPath);

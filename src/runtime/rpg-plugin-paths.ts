@@ -7,10 +7,13 @@ export function rpgPluginScenarioPath(entry: string, path: string): string | nul
   return path.startsWith(`${root}scenario/`) && /\.(sl|txt)$/iu.test(path) ? path.slice(root.length) : null;
 }
 
+const standardDatabaseJson = /^(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu;
+
 /** Small data files synchronously consumed by desktop-style MV/MZ plugins. */
 export function isRpgPluginTextPath(path: string) {
   if (/^data\/.+\.json$/iu.test(path)) {
-    return !/^data\/(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu.test(path);
+    const leaf = path.slice(path.lastIndexOf("/") + 1);
+    return !standardDatabaseJson.test(leaf);
   }
   return /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
 }

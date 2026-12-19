@@ -1335,8 +1335,13 @@
   }
 
   // src/runtime/rpg-plugin-paths.ts
+  var standardDatabaseJson = /^(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu;
   function isRpgPluginTextPath(path) {
-    return /^data\/.+\.json$/iu.test(path) ? !/^data\/(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu.test(path) : /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
+    if (/^data\/.+\.json$/iu.test(path)) {
+      let leaf = path.slice(path.lastIndexOf("/") + 1);
+      return !standardDatabaseJson.test(leaf);
+    }
+    return /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
   }
 
   // src/native-web/plugin-files.ts
@@ -3066,18 +3071,79 @@
         };
       }
     }
+    function createPluginPosixPath() {
+      let clean2 = (value) => String(value ?? "").replace(/\\/gu, "/"), normalizeSegments = (parts, absolute) => {
+        let out = [];
+        for (let part of parts)
+          !part || part === "." || (part === ".." ? out.length && out[out.length - 1] !== ".." ? out.pop() : absolute || out.push("..") : out.push(part));
+        return out;
+      }, normalize = (raw) => {
+        let value = clean2(raw);
+        if (!value) return ".";
+        let absolute = value.startsWith("/"), trailing = value.endsWith("/") && value.length > 1, body = normalizeSegments(value.split("/"), absolute).join("/");
+        return body ? (absolute ? "/" : "") + body + (trailing ? "/" : "") : absolute ? "/" : trailing ? "./" : ".";
+      }, join = (...segments) => {
+        let parts = segments.map(clean2).filter(Boolean);
+        return parts.length ? normalize(parts.join("/")) : ".";
+      }, resolve = (...segments) => {
+        let resolved = "";
+        for (let i = segments.length - 1; i >= 0; i--) {
+          let part = clean2(segments[i]);
+          if (part && (resolved = resolved ? `${part}/${resolved}` : part, part.startsWith("/")))
+            break;
+        }
+        let absolute = resolved.startsWith("/"), body = normalizeSegments(resolved.split("/"), absolute).join("/");
+        return absolute ? `/${body}` : `/${body}`;
+      }, dirname = (raw) => {
+        let value = clean2(raw).replace(/\/+$/u, "");
+        if (!value) return raw && clean2(raw).startsWith("/") ? "/" : ".";
+        let index = value.lastIndexOf("/");
+        return index < 0 ? "." : index === 0 ? "/" : value.slice(0, index);
+      }, basename = (raw, ext) => {
+        let value = clean2(raw).replace(/\/+$/u, ""), base = value.slice(value.lastIndexOf("/") + 1);
+        return ext && base.endsWith(ext) ? base.slice(0, -ext.length) : base;
+      }, extname = (raw) => {
+        let base = basename(raw), index = base.lastIndexOf(".");
+        return index <= 0 ? "" : base.slice(index);
+      }, posix = { sep: "/", delimiter: ":", normalize, join, resolve, dirname, basename, extname, isAbsolute: (raw) => clean2(raw).startsWith("/"), relative: (from, to) => {
+        let a = resolve(from).split("/").filter(Boolean), b = resolve(to).split("/").filter(Boolean), common = 0;
+        for (; common < a.length && common < b.length && a[common] === b[common]; ) common++;
+        return [...Array(a.length - common).fill(".."), ...b.slice(common)].join("/");
+      }, parse: (raw) => {
+        let value = clean2(raw), root = value.startsWith("/") ? "/" : "", dir = dirname(value), base = basename(value), ext = extname(base);
+        return { root, dir: dir === "." && !value.includes("/") ? "" : dir, base, ext, name: ext ? base.slice(0, -ext.length) : base };
+      }, format: (obj) => {
+        if (!obj || typeof obj != "object") return "";
+        let dir = obj.dir || obj.root || "", base = obj.base || `${obj.name || ""}${obj.ext || ""}`;
+        return dir ? dir === obj.root ? `${dir}${base}` : `${dir}/${base}` : base;
+      } };
+      return posix.posix = posix, Object.freeze(posix);
+    }
     function installPluginModules() {
       let os = Object.freeze({ EOL: `
-` }), writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
+` }), posixPath = createPluginPosixPath(), writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
         if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
         if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
         return pluginFiles.fs[name](...args);
       }])), readFile: readPluginFile });
       global.require = function(name) {
         if (name === "os") return os;
+        if (name === "path" || name === "path/posix") return posixPath;
         if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
         return fs;
       };
+    }
+    function isDesktopOnlyPluginBootError(errorEvent) {
+      if (engineReadySent || !errorEvent) return !1;
+      let filename = typeof errorEvent.filename == "string" ? errorEvent.filename : "";
+      if (!/\/js\/plugins\/.+\.js(?:[?#]|$)/iu.test(filename)) return !1;
+      let err = errorEvent.error, msg = String(err && err.message || errorEvent.message || "");
+      return msg === "RPG_PLUGIN_MODULE_UNSUPPORTED" ? !0 : (err instanceof Error && err.name === "ReferenceError" || /\bReferenceError\b/u.test(msg)) && /\b(?:process|nw)\b.*not defined/iu.test(msg);
+    }
+    function installDesktopPluginErrorIsolation() {
+      global.addEventListener("error", (errorEvent) => {
+        isDesktopOnlyPluginBootError(errorEvent) && errorEvent.stopImmediatePropagation();
+      }, !0);
     }
     function readPluginFile(path, options, callback) {
       if (typeof options == "function" && (callback = options, options = void 0), typeof callback != "function") throw new TypeError("RPG_PLUGIN_CALLBACK_REQUIRED");
@@ -3109,7 +3175,7 @@
       }
       for (await nativeSaves.initialize(); pluginReads.size; ) await Promise.all([...pluginReads]);
     }
-    installCanvasTextAlignCompatibility(), installPluginModules();
+    installCanvasTextAlignCompatibility(), installDesktopPluginErrorIsolation(), installPluginModules();
     let restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
     global.addEventListener("load", function(loadEvent) {
       if (loadEvent.target !== global.document) return;

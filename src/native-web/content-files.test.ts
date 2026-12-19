@@ -126,6 +126,8 @@ it("preloads plugin data text through Content I/O while leaving engine JSON and 
     {...entries[1], path: "data/PluginSettings.json", sizeBytes: 8},
     {...entries[1], path: "data/Map001.json", sizeBytes: 8},
     {...entries[1], path: "data/CommonEvents.json", sizeBytes: 8},
+    {...entries[1], path: "data/data/Tilesets.json", sizeBytes: 8},
+    {...entries[1], path: "data/data/Map081.json", sizeBytes: 8},
   ]);
   expect((await content.prepareRpgPluginFiles()).map(file => file.path))
     .toEqual(["js/plugins/data/1_0001_9999.talk", "js/plugins/data/options.json", "csv/Menu.csv", "translations/nested/dialogue.csv",

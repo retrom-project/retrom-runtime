@@ -78,3 +78,61 @@ it("rejects a damaged encrypted header before returning image bytes", async () =
   await expect(content.request({type: "READ", path: "www/img/system/Gauge.png", offset: 0, length: 8})).rejects.toThrow("CONTENT_IO_SOURCE_INVALID");
   await content.close();
 });
+
+it("skips MV image pre-decryption cleanly when System.json is plugin-encrypted or omits encryptionKey", async () => {
+  for (const systemBytes of [
+    new TextEncoder().encode("kPk8B5cU5HQYo7LB23DTXezvhoBZ94f7"),
+    new TextEncoder().encode(JSON.stringify({hasEncryptedImages: true})),
+  ]) {
+    const data = new Map([
+      ["www/index.html", new TextEncoder().encode("game")],
+      ["www/data/System.json", systemBytes],
+      ["www/img/system/Gauge.rpgmvp", encrypted()],
+    ]);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1,
+      files: [...data].map(([path, bytes]) => ({path, sizeBytes: bytes.length, url: "/bytes/" + encodeURIComponent(path),
+        mediaType: "application/octet-stream"})),
+    }))));
+    const session = {open: vi.fn<ContentSessionAccess["open"]>(async source => {
+      if (source.identity.kind !== "INDEX_ENTRY") {throw new Error("fixture");}
+      const bytes = data.get(source.identity.logicalPath)!;
+      return {abi: "content-io-v1", id: source.identity.logicalPath, sizeBytes: bytes.length,
+        close: async () => undefined, tryReadInto: () => null, stream: async function* () {yield bytes;},
+        readInto: async (offset, into) => {into.set(bytes.subarray(offset, offset + into.length)); return into.length;}};
+    }), materialize: vi.fn(), closeFile: vi.fn()} satisfies ContentSessionAccess;
+    const content = new NativeContentFiles(session, rangePolicy("ASYNC", 1024));
+    const resource = rpgMvEnvelope().resources[0];
+    if (resource.kind !== "NATIVE_WEB") {throw new Error("fixture");}
+    await content.load({...resource, entryFile: "www/index.html"}, "RPGMV");
+    expect(await content.request({type: "STAT", path: "www/img/system/Gauge.png"})).toEqual({status: 404});
+    expect(await content.request({type: "STAT", path: "www/img/system/Gauge.rpgmvp"})).toMatchObject({status: 200});
+    await content.close();
+  }
+});
+
+it("serves an MZ plugin's early PNG request from a packaged encrypted .png_ image", async () => {
+  const data = new Map([
+    ["index.html", new TextEncoder().encode("game")],
+    ["data/System.json", new TextEncoder().encode(JSON.stringify({hasEncryptedImages: true,
+      encryptionKey: [...key].map(byte => byte.toString(16).padStart(2, "0")).join("")}))],
+    ["img/pictures/8.png_", encrypted()],
+  ]);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1,
+    files: [...data].map(([path, bytes]) => ({path, sizeBytes: bytes.length, url: "/bytes/" + encodeURIComponent(path),
+      mediaType: "application/octet-stream"})),
+  }))));
+  const session = {open: vi.fn<ContentSessionAccess["open"]>(async source => {
+    if (source.identity.kind !== "INDEX_ENTRY") {throw new Error("fixture");}
+    const bytes = data.get(source.identity.logicalPath)!;
+    return {abi: "content-io-v1", id: source.identity.logicalPath, sizeBytes: bytes.length,
+      close: async () => undefined, tryReadInto: () => null, stream: async function* () {yield bytes;},
+      readInto: async (offset, into) => {into.set(bytes.subarray(offset, offset + into.length)); return into.length;}};
+  }), materialize: vi.fn(), closeFile: vi.fn()} satisfies ContentSessionAccess;
+  const content = new NativeContentFiles(session, rangePolicy("ASYNC", 1024));
+  const resource = rpgMvEnvelope().resources[0];
+  if (resource.kind !== "NATIVE_WEB") {throw new Error("fixture");}
+  await content.load({...resource, entryFile: "index.html"}, "RPGMZ");
+  expect(await content.request({type: "STAT", path: "img/pictures/8.png"})).toMatchObject({status: 200, sizeBytes: png.length, mediaType: "image/png"});
+  expect((await content.request({type: "READ", path: "img/pictures/8.png", offset: 0, length: 8})).bytes).toEqual(png.slice(0, 8));
+  await content.close();
+});

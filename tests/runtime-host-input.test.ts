@@ -94,6 +94,11 @@ it("reads bounded immutable configuration evidence and real DOS executable membe
   const ini = await tree({"project/Game.ini": Buffer.from("[Game]\nScripts=Data/Scripts.rxdata\n")});
   const request = {...ini, platformId: "rpgmaker", coreIds: ["rpgmaker"]};
   expect((await configureHostInput(request)).evidence?.["project/Game.ini"]?.text).toContain("Scripts.rxdata");
+  const utf16Ini = await tree({
+    "project/Game.ini": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("[Game]\r\nScripts=Data\\Scripts.rvdata2\r\n", "utf16le")]),
+  });
+  expect((await configureHostInput({...utf16Ini, platformId: "rpgmaker", coreIds: ["rpgmaker"]})).evidence?.["project/Game.ini"]?.text)
+    .toContain("Scripts.rvdata2");
   ini.files[0].sha256 = "0".repeat(64);
   await expect(configureHostInput(request)).rejects.toThrow("RUNTIME_CONTENT_CHANGED");
   const dos = await tree({"game.zip": zipSync({"folder/game.exe": Uint8Array.of(1), "readme.txt": Uint8Array.of(2)})});

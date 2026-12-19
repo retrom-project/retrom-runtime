@@ -269,19 +269,28 @@ function defaultRpgProject(projects: readonly Extract<RuntimeContent, {kind: "RP
   if (defaults.length !== 1) {configurationFailure("RUNTIME_ENTRY_REQUIRED");}
   return defaults[0];
 }
-function rpgContent(input: ConfigureRequest): RuntimeContent {
+function detectRpgEngines(input: ConfigureRequest) {
   const engines = new Map<RuntimeContentFile, RPGEngine>();
+  let sawGameIni = false;
   for (const file of input.files) {
     const name = file.logicalKey.toLowerCase();
     if (/(?:^|\/)js\/rmmz_core\.js$/u.test(name)) {engines.set(file, "RPGMZ");}
-    if (/(?:^|\/)js\/rpg_core\.js$/u.test(name)) {engines.set(file, "RPGMV");}
-    if (/(?:^|\/)game\.ini$/u.test(name)) {engines.set(file, rgssEngine(input.evidence?.[file.logicalKey]?.text ?? ""));}
-    if (/(?:^|\/)rpg_rt\.ldb$/u.test(name)) {
+    else if (/(?:^|\/)js\/rpg_core\.js$/u.test(name)) {engines.set(file, "RPGMV");}
+    else if (/(?:^|\/)game\.ini$/u.test(name)) {
+      sawGameIni = true;
+      const detected = tryRgssEngine(input.evidence?.[file.logicalKey]?.text ?? "");
+      if (detected) {engines.set(file, detected);}
+    } else if (/(?:^|\/)rpg_rt\.ldb$/u.test(name)) {
       const bytes = input.evidence?.[file.logicalKey]?.bytesBase64;
       if (!bytes) {configurationFailure("RUNTIME_RPG_EVIDENCE_REQUIRED");}
       engines.set(file, detectLcfEngine(Uint8Array.from(atob(bytes), character => character.charCodeAt(0))));
     }
   }
+  return {engines, sawGameIni};
+}
+
+function rpgContent(input: ConfigureRequest): RuntimeContent {
+  const {engines, sawGameIni} = detectRpgEngines(input);
   const filePaths = new Set(input.files.map(item => item.logicalKey.toLowerCase()));
   const projects = [...engines].flatMap(([file, engine]) =>
     rpgProjectEntries(file, engine, input.files, filePaths, input.evidence?.[file.logicalKey]?.text ?? ""));
@@ -291,7 +300,7 @@ function rpgContent(input: ConfigureRequest): RuntimeContent {
     if (selected.length !== 1) {configurationFailure("RUNTIME_RPG_ENGINE_AMBIGUOUS");}
     return selected[0];
   }
-  if (!projects.length) {configurationFailure("RUNTIME_RPG_ENGINE_AMBIGUOUS");}
+  if (!projects.length) {configurationFailure(sawGameIni ? "RUNTIME_RPG_EVIDENCE_REQUIRED" : "RUNTIME_RPG_ENGINE_AMBIGUOUS");}
   return defaultRpgProject(projects);
 }
 function scummvmOptions(input: ConfigureRequest) {
@@ -344,11 +353,9 @@ function packageMainHtmlEntry(
   return files.get(candidate) ?? null;
 }
 
-function rgssEngine(text: string): RPGEngine {
+function tryRgssEngine(text: string): RPGEngine | null {
   const scripts = /^scripts\s*=\s*[^\r\n]*\.(rxdata|rvdata2?)$/imu.exec(text)?.[1]?.toLowerCase();
-  const engine = scripts === "rxdata" ? "RPGXP" : scripts === "rvdata" ? "RPGVX" : scripts === "rvdata2" ? "RPGVXACE" : null;
-  if (!engine) {configurationFailure("RUNTIME_RPG_EVIDENCE_REQUIRED");}
-  return engine;
+  return scripts === "rxdata" ? "RPGXP" : scripts === "rvdata" ? "RPGVX" : scripts === "rvdata2" ? "RPGVXACE" : null;
 }
 
 function choosePreferred(input: ConfigureRequest, patterns: readonly RegExp[]): RuntimeContentFile {

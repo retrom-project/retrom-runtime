@@ -3421,11 +3421,75 @@
       let os = Object.freeze({ EOL: `
 ` }), posixPath = createPluginPosixPath(), PluginBuffer = createPluginBuffer(), bufferModule = Object.freeze({ Buffer: PluginBuffer });
       typeof global.Buffer > "u" && (global.Buffer = PluginBuffer);
-      let writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
+      let writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), MAX_EPHEMERAL_FILES = 32, MAX_EPHEMERAL_BYTES = 4 * 1024 * 1024, ephemeralFiles = /* @__PURE__ */ new Map(), openDescriptors = /* @__PURE__ */ new Map(), nextFd = 100;
+      function ephemeralTotalBytes() {
+        let total = 0;
+        for (let bytes of ephemeralFiles.values()) total += bytes.byteLength;
+        return total;
+      }
+      function openSync(path, flags = "r") {
+        if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+        let target = String(path ?? ""), mode = String(flags ?? "r"), writable = /[wa+]/u.test(mode), data = new Uint8Array(0);
+        if (!writable || mode.startsWith("a") || mode.startsWith("r+"))
+          if (ephemeralFiles.has(target)) data = new Uint8Array(ephemeralFiles.get(target));
+          else
+            try {
+              let raw = pluginFiles.fs.readFileSync(target);
+              data = raw instanceof Uint8Array ? new Uint8Array(raw) : encoder3.encode(String(raw));
+            } catch (error) {
+              if (!writable) throw error;
+            }
+        let fd = nextFd++;
+        return openDescriptors.set(fd, {
+          path: target,
+          writable,
+          data,
+          position: mode.startsWith("a") ? data.byteLength : 0
+        }), fd;
+      }
+      function readSync(fd, buffer, offset = 0, length = 0, position = null) {
+        let desc = openDescriptors.get(fd);
+        if (!desc) throw new Error("EBADF");
+        let pos = position == null ? desc.position : Number(position), count = Math.max(0, Math.min(Number(length) || 0, desc.data.byteLength - pos, buffer.byteLength - offset));
+        return count > 0 && new Uint8Array(buffer.buffer, buffer.byteOffset + offset, count).set(desc.data.subarray(pos, pos + count)), position == null && (desc.position = pos + count), count;
+      }
+      function writeSync(fd, data, offsetOrPos, lengthOrEnc, positionOrNull) {
+        let desc = openDescriptors.get(fd);
+        if (!desc || !desc.writable) throw new Error("EBADF");
+        let chunk, pos;
+        if (typeof data == "string") {
+          let enc = typeof lengthOrEnc == "string" ? lengthOrEnc : "utf8";
+          chunk = PluginBuffer.from(data, enc), pos = typeof offsetOrPos == "number" ? offsetOrPos : desc.position;
+        } else if (ArrayBuffer.isView(data)) {
+          let off = typeof offsetOrPos == "number" ? offsetOrPos : 0, len = typeof lengthOrEnc == "number" ? lengthOrEnc : data.byteLength - off;
+          chunk = new Uint8Array(data.buffer, data.byteOffset + off, Math.max(0, Math.min(len, data.byteLength - off))), pos = typeof positionOrNull == "number" ? positionOrNull : desc.position;
+        } else
+          throw new TypeError("Invalid writeSync buffer");
+        let end = pos + chunk.byteLength;
+        if (end > MAX_EPHEMERAL_BYTES) throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
+        if (end > desc.data.byteLength) {
+          let grown = new Uint8Array(end);
+          grown.set(desc.data), desc.data = grown;
+        }
+        return desc.data.set(chunk, pos), desc.position = end, chunk.byteLength;
+      }
+      function closeSync(fd) {
+        let desc = openDescriptors.get(fd);
+        if (!desc || (openDescriptors.delete(fd), !desc.writable)) return;
+        if (profile === "RPGMV")
+          try {
+            pluginFiles.fs.writeFileSync(desc.path, desc.data);
+            return;
+          } catch {
+          }
+        let prev = ephemeralFiles.get(desc.path)?.byteLength ?? 0;
+        ephemeralFiles.size >= MAX_EPHEMERAL_FILES && !ephemeralFiles.has(desc.path) || ephemeralTotalBytes() - prev + desc.data.byteLength > MAX_EPHEMERAL_BYTES || ephemeralFiles.set(desc.path, desc.data);
+      }
+      let fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
         if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
         if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
         return pluginFiles.fs[name](...args);
-      }])), readFile: readPluginFile });
+      }])), readFile: readPluginFile, openSync, readSync, writeSync, closeSync });
       global.require = function(name) {
         if (name === "os") return os;
         if (name === "path" || name === "path/posix") return posixPath;

@@ -996,12 +996,106 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
       global.Buffer = PluginBuffer;
     }
     const writes = new Set(["mkdirSync", "writeFileSync", "unlinkSync"]);
+    const MAX_EPHEMERAL_FILES = 32;
+    const MAX_EPHEMERAL_BYTES = 4 * 1024 * 1024;
+    const ephemeralFiles = new Map();
+    const openDescriptors = new Map();
+    let nextFd = 100;
+    function ephemeralTotalBytes() {
+      let total = 0;
+      for (const bytes of ephemeralFiles.values()) total += bytes.byteLength;
+      return total;
+    }
+    function openSync(path, flags = "r") {
+      if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+      const target = String(path ?? "");
+      const mode = String(flags ?? "r");
+      const writable = /[wa+]/u.test(mode);
+      let data = new Uint8Array(0);
+      if (!writable || mode.startsWith("a") || mode.startsWith("r+")) {
+        if (ephemeralFiles.has(target)) data = new Uint8Array(ephemeralFiles.get(target));
+        else {
+          try {
+            const raw = pluginFiles.fs.readFileSync(target);
+            data = raw instanceof Uint8Array ? new Uint8Array(raw) : encoder.encode(String(raw));
+          } catch (error) {
+            if (!writable) throw error;
+          }
+        }
+      }
+      const fd = nextFd++;
+      openDescriptors.set(fd, {
+        path: target,
+        writable,
+        data,
+        position: mode.startsWith("a") ? data.byteLength : 0,
+      });
+      return fd;
+    }
+    function readSync(fd, buffer, offset = 0, length = 0, position = null) {
+      const desc = openDescriptors.get(fd);
+      if (!desc) throw new Error("EBADF");
+      const pos = position === null || position === undefined ? desc.position : Number(position);
+      const count = Math.max(0, Math.min(Number(length) || 0, desc.data.byteLength - pos, buffer.byteLength - offset));
+      if (count > 0) {
+        new Uint8Array(buffer.buffer, buffer.byteOffset + offset, count).set(desc.data.subarray(pos, pos + count));
+      }
+      if (position === null || position === undefined) desc.position = pos + count;
+      return count;
+    }
+    function writeSync(fd, data, offsetOrPos, lengthOrEnc, positionOrNull) {
+      const desc = openDescriptors.get(fd);
+      if (!desc || !desc.writable) throw new Error("EBADF");
+      let chunk, pos;
+      if (typeof data === "string") {
+        const enc = typeof lengthOrEnc === "string" ? lengthOrEnc : "utf8";
+        chunk = PluginBuffer.from(data, enc);
+        pos = typeof offsetOrPos === "number" ? offsetOrPos : desc.position;
+      } else if (ArrayBuffer.isView(data)) {
+        const off = typeof offsetOrPos === "number" ? offsetOrPos : 0;
+        const len = typeof lengthOrEnc === "number" ? lengthOrEnc : data.byteLength - off;
+        chunk = new Uint8Array(data.buffer, data.byteOffset + off, Math.max(0, Math.min(len, data.byteLength - off)));
+        pos = typeof positionOrNull === "number" ? positionOrNull : desc.position;
+      } else {
+        throw new TypeError("Invalid writeSync buffer");
+      }
+      const end = pos + chunk.byteLength;
+      if (end > MAX_EPHEMERAL_BYTES) throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
+      if (end > desc.data.byteLength) {
+        const grown = new Uint8Array(end);
+        grown.set(desc.data);
+        desc.data = grown;
+      }
+      desc.data.set(chunk, pos);
+      desc.position = end;
+      return chunk.byteLength;
+    }
+    function closeSync(fd) {
+      const desc = openDescriptors.get(fd);
+      if (!desc) return;
+      openDescriptors.delete(fd);
+      if (!desc.writable) return;
+      if (profile === "RPGMV") {
+        try {
+          pluginFiles.fs.writeFileSync(desc.path, desc.data);
+          return;
+        } catch {
+          // Non-save writes stay in bounded per-run ephemeral memory only.
+        }
+      }
+      const prev = ephemeralFiles.get(desc.path)?.byteLength ?? 0;
+      if ((ephemeralFiles.size >= MAX_EPHEMERAL_FILES && !ephemeralFiles.has(desc.path)) ||
+        ephemeralTotalBytes() - prev + desc.data.byteLength > MAX_EPHEMERAL_BYTES) {
+        return;
+      }
+      ephemeralFiles.set(desc.path, desc.data);
+    }
     const fs = Object.freeze({...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes]
       .map(name => [name, (...args) => {
         if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
         if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
         return pluginFiles.fs[name](...args);
-      }])), readFile: readPluginFile});
+      }])), readFile: readPluginFile, openSync, readSync, writeSync, closeSync});
     global.require = function requirePluginModule(name) {
       if (name === "os") return os;
       if (name === "path" || name === "path/posix") return posixPath;

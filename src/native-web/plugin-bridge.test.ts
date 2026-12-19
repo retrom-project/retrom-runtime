@@ -279,5 +279,17 @@ it.each(["MV", "MZ"] as const)("%s provides global Buffer and require('buffer') 
   expect(game.read("Buffer.from('aGVsbG8=', 'base64').toString('utf8')")).toBe("hello");
   expect(game.read("new Buffer('5rWL6K+V', 'base64').toString('utf8')")).toBe("测试");
   await game.boot();
+  game.read(`
+    var fs = require('fs');
+    var fd = fs.openSync('ephemeral-marker', 'w');
+    fs.writeSync(fd, Buffer.from('ok', 'utf8'));
+    fs.closeSync(fd);
+    var rfd = fs.openSync('ephemeral-marker', 'r');
+    var out = Buffer.alloc(2);
+    var readBytes = fs.readSync(rfd, out, 0, 2, 0);
+    fs.closeSync(rfd);
+    var ephemeralResult = readBytes + ':' + out.toString('utf8');
+  `);
+  expect(game.read("ephemeralResult")).toBe("2:ok");
   await game.request("CLEANUP");
 });

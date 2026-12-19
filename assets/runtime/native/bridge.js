@@ -3023,16 +3023,49 @@
         event("EXIT_REQUESTED", {});
       })());
     }
+    let updateMainDepth = 0;
+    function wrapSceneManagerUpdateMain(fn) {
+      return typeof fn != "function" ? fn : function() {
+        updateMainDepth += 1;
+        try {
+          return fn.apply(this, arguments);
+        } finally {
+          updateMainDepth -= 1, updateMainDepth === 0 && observeFrame();
+        }
+      };
+    }
+    function wrapSceneManagerExit(fn) {
+      return typeof fn != "function" ? fn : function() {
+        return requestExit(), fn.apply(this, arguments);
+      };
+    }
     function installSceneManagerHook() {
       let manager = global.SceneManager;
       if (sceneManagerHooked || !manager || typeof manager.updateMain != "function") return;
-      let original = manager.updateMain, originalExit = manager.exit;
-      manager.updateMain = function() {
-        let result = original.apply(this, arguments);
-        return observeFrame(), result;
-      }, typeof originalExit == "function" && (manager.exit = function() {
-        return requestExit(), originalExit.apply(this, arguments);
-      }), sceneManagerHooked = !0;
+      let currentUpdateMain = wrapSceneManagerUpdateMain(manager.updateMain), updateDescriptor = Object.getOwnPropertyDescriptor(manager, "updateMain");
+      if (!updateDescriptor || updateDescriptor.configurable ? Object.defineProperty(manager, "updateMain", {
+        configurable: !0,
+        enumerable: !0,
+        get() {
+          return currentUpdateMain;
+        },
+        set(next) {
+          currentUpdateMain = wrapSceneManagerUpdateMain(next);
+        }
+      }) : manager.updateMain = currentUpdateMain, typeof manager.exit == "function") {
+        let currentExit = wrapSceneManagerExit(manager.exit), exitDescriptor = Object.getOwnPropertyDescriptor(manager, "exit");
+        !exitDescriptor || exitDescriptor.configurable ? Object.defineProperty(manager, "exit", {
+          configurable: !0,
+          enumerable: !0,
+          get() {
+            return currentExit;
+          },
+          set(next) {
+            currentExit = wrapSceneManagerExit(next);
+          }
+        }) : manager.exit = currentExit;
+      }
+      sceneManagerHooked = !0;
     }
     function pollForEngine() {
       installSceneManagerHook(), sceneManagerHooked || global.requestAnimationFrame(pollForEngine);

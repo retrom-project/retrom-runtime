@@ -247,3 +247,26 @@ it("isolates pre-boot desktop-only plugin errors while propagating non-plugin er
   await game.boot();
   await game.request("CLEANUP");
 });
+
+it("keeps observing frames and emitting READY when a plugin replaces SceneManager.updateMain", async () => {
+  const game = nativeGameFixture("MV");
+  // Boot hooks SceneManager.updateMain once; simulate a high-Hz plugin replacing it wholesale.
+  await game.boot();
+  const before = (await game.request("STATUS")).body.frameCount as number;
+  game.read(`
+    var customRan = 0;
+    SceneManager.updateMain = function() { customRan += 1; };
+    SceneManager.updateMain();
+    SceneManager.updateMain();
+  `);
+  expect(game.read("customRan")).toBe(2);
+  expect((await game.request("STATUS")).body.frameCount).toBe(before + 2);
+  // Also ensure chained overrides only count one frame per outer updateMain call.
+  game.read(`
+    var prev = SceneManager.updateMain;
+    SceneManager.updateMain = function() { return prev.apply(this, arguments); };
+    SceneManager.updateMain();
+  `);
+  expect((await game.request("STATUS")).body.frameCount).toBe(before + 3);
+  await game.request("CLEANUP");
+});

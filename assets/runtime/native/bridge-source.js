@@ -791,21 +791,57 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     })();
   }
 
+  let updateMainDepth = 0;
+
+  function wrapSceneManagerUpdateMain(fn) {
+    if (typeof fn !== "function") return fn;
+    return function runtimeUpdateMain() {
+      updateMainDepth += 1;
+      try {
+        return fn.apply(this, arguments);
+      } finally {
+        updateMainDepth -= 1;
+        if (updateMainDepth === 0) observeFrame();
+      }
+    };
+  }
+
+  function wrapSceneManagerExit(fn) {
+    if (typeof fn !== "function") return fn;
+    return function runtimeExit() {
+      requestExit();
+      return fn.apply(this, arguments);
+    };
+  }
+
   function installSceneManagerHook() {
     const manager = global.SceneManager;
     if (sceneManagerHooked || !manager || typeof manager.updateMain !== "function") return;
-    const original = manager.updateMain;
-    const originalExit = manager.exit;
-    manager.updateMain = function runtimeUpdateMain() {
-      const result = original.apply(this, arguments);
-      observeFrame();
-      return result;
-    };
-    if (typeof originalExit === "function") {
-      manager.exit = function runtimeExit() {
-        requestExit();
-        return originalExit.apply(this, arguments);
-      };
+    let currentUpdateMain = wrapSceneManagerUpdateMain(manager.updateMain);
+    const updateDescriptor = Object.getOwnPropertyDescriptor(manager, "updateMain");
+    if (!updateDescriptor || updateDescriptor.configurable) {
+      Object.defineProperty(manager, "updateMain", {
+        configurable: true,
+        enumerable: true,
+        get() { return currentUpdateMain; },
+        set(next) { currentUpdateMain = wrapSceneManagerUpdateMain(next); },
+      });
+    } else {
+      manager.updateMain = currentUpdateMain;
+    }
+    if (typeof manager.exit === "function") {
+      let currentExit = wrapSceneManagerExit(manager.exit);
+      const exitDescriptor = Object.getOwnPropertyDescriptor(manager, "exit");
+      if (!exitDescriptor || exitDescriptor.configurable) {
+        Object.defineProperty(manager, "exit", {
+          configurable: true,
+          enumerable: true,
+          get() { return currentExit; },
+          set(next) { currentExit = wrapSceneManagerExit(next); },
+        });
+      } else {
+        manager.exit = currentExit;
+      }
     }
     sceneManagerHooked = true;
   }

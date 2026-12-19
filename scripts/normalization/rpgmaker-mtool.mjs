@@ -97,7 +97,13 @@ function extractSystemTerms(system) {
   return {commands: [...commands], allTerms: [...allTerms]};
 }
 
-async function readJsonFile(input, file) {
+function parseJsonc(text) {
+  const withoutComments = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//gu, (_, quoted) => quoted ?? "");
+  const withoutTrailingCommas = withoutComments.replace(/("(?:\\.|[^"\\])*")|,\s*(?=[}\]])/gu, (_, quoted) => quoted ?? "");
+  return JSON.parse(withoutTrailingCommas);
+}
+
+async function readJsonFile(input, file, {allowJsonc = false} = {}) {
   input.signal?.throwIfAborted();
   let bytes;
   try {
@@ -105,10 +111,12 @@ async function readJsonFile(input, file) {
   } catch {
     return null;
   }
+  const text = utf8Decoder.decode(bytes);
   try {
-    return JSON.parse(utf8Decoder.decode(bytes));
+    return JSON.parse(text);
   } catch {
-    return null;
+    if (!allowJsonc) {return null;}
+    try {return parseJsonc(text);} catch {return null;}
   }
 }
 
@@ -181,7 +189,7 @@ async function detectProjectDictionaries(input, project, claimedSources) {
   const matched = [];
   for (const file of candidateJsonFiles(input.files, project.projectRoot)) {
     if (claimedSources.has(file.logicalKey)) {continue;}
-    const parsed = await readJsonFile(input, file);
+    const parsed = await readJsonFile(input, file, {allowJsonc: true});
     const dict = parseMtoolDictionary(parsed);
     if (!dict || !matchesSystemTerms(dict.raw, systemTerms)) {continue;}
     matched.push({file, cleaned: dict.cleaned, translatedCount: dict.translatedCount});

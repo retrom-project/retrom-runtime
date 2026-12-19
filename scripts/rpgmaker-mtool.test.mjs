@@ -159,8 +159,11 @@ describe("rpgmaker-mtool normalizer", () => {
   });
 
   it("detects RPGMV MTool JSON placed beside www/ and emits under www/.retrom/", async () => {
+    const commentedDict = sampleMtoolDict({"http://example.com": "https://example.com/zh"})
+      .replace(/^\{/u, "{\n/// translator note\n/* block note */\n")
+      .replace(/\}$/u, ",\n}");
     const fixture = await createFixture({
-      "gameUC.json": sampleMtoolDict(),
+      "gameUC.json": commentedDict,
       "www/index.html": "<html></html>",
       "www/js/rpg_core.js": "// mv",
       "www/data/System.json": sampleSystemJson(),

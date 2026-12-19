@@ -270,3 +270,14 @@ it("keeps observing frames and emitting READY when a plugin replaces SceneManage
   expect((await game.request("STATUS")).body.frameCount).toBe(before + 3);
   await game.request("CLEANUP");
 });
+
+it.each(["MV", "MZ"] as const)("%s provides global Buffer and require('buffer') without exposing Node process", async engine => {
+  const game = nativeGameFixture(engine);
+  expect(game.read("typeof process")).toBe("undefined");
+  expect(game.read("typeof Buffer")).toBe("function");
+  expect(game.read("require('buffer').Buffer === Buffer")).toBe(true);
+  expect(game.read("Buffer.from('aGVsbG8=', 'base64').toString('utf8')")).toBe("hello");
+  expect(game.read("new Buffer('5rWL6K+V', 'base64').toString('utf8')")).toBe("测试");
+  await game.boot();
+  await game.request("CLEANUP");
+});

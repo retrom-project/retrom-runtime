@@ -1,5 +1,6 @@
 import {createRpgWebSaves} from "../../../src/native-web/game-saves.ts";
 import {createRpgPluginFiles} from "../../../src/native-web/plugin-files.ts";
+import {createPluginBuffer} from "../../../src/native-web/plugin-buffer.ts";
 import {installRpgPluginTextXhr} from "../../../src/native-web/plugin-text-xhr.ts";
 import {installRpgTranslationOverlay, parseRpgTranslationOverlay} from "../../../src/native-web/translation-overlay.ts";
 import {createRpgVariableEditor, pageEditorEntries} from "../../../src/native-web/editor-variables.ts";
@@ -989,6 +990,11 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   function installPluginModules() {
     const os = Object.freeze({EOL: "\n"});
     const posixPath = createPluginPosixPath();
+    const PluginBuffer = createPluginBuffer();
+    const bufferModule = Object.freeze({Buffer: PluginBuffer});
+    if (typeof global.Buffer === "undefined") {
+      global.Buffer = PluginBuffer;
+    }
     const writes = new Set(["mkdirSync", "writeFileSync", "unlinkSync"]);
     const fs = Object.freeze({...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes]
       .map(name => [name, (...args) => {
@@ -999,6 +1005,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     global.require = function requirePluginModule(name) {
       if (name === "os") return os;
       if (name === "path" || name === "path/posix") return posixPath;
+      if (name === "buffer") return bufferModule;
       if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
       return fs;
     };

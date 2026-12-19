@@ -137,6 +137,35 @@ describe("ONS Yuri runtime", () => {
     } finally {await runtime.exit();}
   });
 
+  it("flushes in-memory global save data before capturing a checkpoint", async () => {
+    const module = fakeModule();
+    module._onsyuri_host_flush_save_data.mockImplementation(() => {
+      module.FS.writeFile("/save/gloval.sav", Uint8Array.of(9, 8, 7));
+    });
+    (window as HostWindow).onsyuri = vi.fn(async options => {
+      Object.assign(options, module);
+      const configured = options as FakeModule;
+      configured.preRun?.();
+      return configured;
+    });
+    mockIndex();
+    const runtime = await createRuntime(config(), currentWindowHost(null));
+    const mounting = runtime.mount(document.createElement("div"));
+    await loadRuntimeScript(); await mounting;
+    try {
+      module.FS.writeFile("/save/save1.dat", Uint8Array.of(1, 2));
+      module.FS.writeFile("/save/gloval.sav", Uint8Array.of(0));
+      (window as HostWindow).flush_save?.();
+      const saved = await runtime.checkpoint();
+      expect(module._onsyuri_host_flush_save_data).toHaveBeenCalledOnce();
+      const restored = await decodeOnsCheckpoint(await decodeStoredCheckpoint(saved.bytes, saved.format, 64 * 1024 * 1024));
+      expect(restored.entries).toEqual([
+        {path: "gloval.sav", data: Uint8Array.of(9, 8, 7)},
+        {path: "save1.dat", data: Uint8Array.of(1, 2)},
+      ]);
+    } finally {await runtime.exit();}
+  });
+
   it.each(["startup", "exit"])("cleans globals when native stop throws during %s", async phase => {
     const module = fakeModule();
     module._onsyuri_host_stop.mockImplementation(() => {throw new Error("ONS_STOP_FAILED");});

@@ -45,6 +45,7 @@ export function fakeModule(): FakeModule {
     }),
     _onsyuri_host_set_paused: vi.fn(),
     _onsyuri_host_set_restore_slot: vi.fn(),
+    _onsyuri_host_flush_save_data: vi.fn(),
     _onsyuri_host_stop: vi.fn(),
   };
   return module;
@@ -63,6 +64,7 @@ export type FakeModule = {
   _onsyuri_host_save: ReturnType<typeof vi.fn>;
   _onsyuri_host_set_paused: ReturnType<typeof vi.fn>;
   _onsyuri_host_set_restore_slot: ReturnType<typeof vi.fn>;
+  _onsyuri_host_flush_save_data: ReturnType<typeof vi.fn>;
   _onsyuri_host_stop: ReturnType<typeof vi.fn>;
   [key: string]: unknown;
 };

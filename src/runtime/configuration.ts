@@ -9,7 +9,7 @@ const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", 
 const entrylessKinds = [
   "SOFTPAL_PROJECT",
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
-  "CMVS_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
+  "CMVS_PROJECT", "LIVEMAKER_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
   "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT", "WOLF_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
@@ -65,6 +65,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   YURIS_PROJECT: validateYurisFiles,
   RENPY_PROJECT: validateRenpyFiles,
   CMVS_PROJECT: validateCmvsFiles,
+  LIVEMAKER_PROJECT: validateLivemakerFiles,
   SYSTEMNNN_PROJECT: validateSystemNnnFiles,
   REALLIVE_PROJECT: validateRealLiveFiles,
   AVG32_PROJECT: validateAvg32Files,
@@ -325,4 +326,15 @@ export function validateWolfFiles(files: readonly RuntimeContentFile[]): void {
     configurationFailure("RUNTIME_WOLF_PROJECT_INVALID");
   }
   wolfProjectRoot(files);
+}
+
+export function validateLivemakerFiles(files: readonly RuntimeContentFile[]): void {
+  const keys = files.map(file => file.logicalKey.toLowerCase());
+  const hasContent = files.some(file =>
+    !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 &&
+    /(?:^|\/)(?:live\.dll|[^/]+\.(?:exe|dat|ext|lsb|lpm|lpb))$/iu.test(file.logicalKey),
+  );
+  if (files.length === 0 || new Set(keys).size !== keys.length || !hasContent) {
+    configurationFailure("RUNTIME_LIVEMAKER_PROJECT_INVALID");
+  }
 }

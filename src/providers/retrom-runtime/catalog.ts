@@ -22,6 +22,7 @@ import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
 import {catsystem2Adapter, catsystem2Target} from "./catsystem2-declaration.js";
 import {softpal} from "./native-vn-declaration.js";
 import {cmvsAdapter, cmvsTarget} from "./cmvs-declaration.js";
+import {livenyanAdapter, livemakerTarget} from "./livenyan-declaration.js";
 import {yurisAdapter, yurisTarget} from "./yuris-declaration.js";
 import {rfvpAdapter, fvpTarget} from "./fvp-declaration.js";
 import {renpyAdapter, renpyTarget} from "./renpy-declaration.js";
@@ -84,7 +85,7 @@ const adapters = [
   avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
-  cmvsAdapter, softpal.adapter,
+  cmvsAdapter, livenyanAdapter, softpal.adapter,
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
@@ -205,6 +206,7 @@ const targets = [
       "assets/kirikiri/vlfs.js"],
   ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
   videoModes: ["original", "smooth"]}),
+  livemakerTarget,
   loveTarget,
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,

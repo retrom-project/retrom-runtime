@@ -9926,6 +9926,71 @@
         "assetPaths": [
           "assets/content-io/sync-client.mjs",
           "assets/content-io/worker.mjs",
+          "assets/livenyan/audio-worklet.mjs",
+          "assets/livenyan/font.ttf",
+          "assets/livenyan/livenyan-worker.mjs",
+          "assets/livenyan/livenyan.mjs",
+          "assets/livenyan/livenyan_bg.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "livenyan-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "livenyan-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "LiveMaker (livenyan)",
+        "id": "livemaker",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "sjis",
+                "utf8"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
           "assets/love/love-bridge.mjs",
           "assets/love/love.js",
           "assets/love/love.wasm",
@@ -12410,18 +12475,18 @@
           }
         ],
         "targetOptionsSchema": {
+          "type": "object",
           "additionalProperties": false,
           "properties": {
             "memoryProfile": {
+              "type": "string",
               "enum": [
                 "legacy600k",
                 "standard"
-              ],
-              "type": "string"
+              ]
             }
           },
-          "required": [],
-          "type": "object"
+          "required": []
         }
       },
       {

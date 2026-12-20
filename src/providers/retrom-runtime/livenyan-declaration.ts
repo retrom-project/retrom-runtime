@@ -1,0 +1,53 @@
+import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {contentLimits} from "../../content-io/limits.js";
+import {livenyanBrowserAssets, livenyanTextEncodings} from "../../livenyan/adapter.js";
+import {livenyanSaveFormat, livenyanSaveMaximum} from "../../livenyan/checkpoint.js";
+
+const files = livenyanBrowserAssets.map(file => `assets/livenyan/${file}`);
+
+export const livenyanAdapter = defineAdapter({
+  id: "livenyan-web",
+  kind: "LIVEMAKER_WEB",
+  abi: "livenyan-host-v1",
+  capabilities: {
+    checkpoint: true,
+    frameCounter: true,
+    pause: true,
+    screenshot: true,
+    standardGamepad: true,
+    volume: true,
+  },
+  checkpoint: {
+    semantics: "GAME_SAVE",
+    writeFormat: livenyanSaveFormat,
+    readFormats: [livenyanSaveFormat],
+  },
+});
+
+export const livemakerTarget = defineTarget({
+  id: "livemaker",
+  displayName: "LiveMaker (livenyan)",
+  adapterId: livenyanAdapter.id,
+  assetPaths: files,
+  coreAssetPaths: files,
+  checkpointMaxBytes: livenyanSaveMaximum,
+  frameMode: "SAME_ORIGIN_BLANK",
+  implementation: {},
+  inputFilter: true,
+  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  nativeSettings: false,
+  requiresThreads: true,
+  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
+  contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+  fetchPolicy: archiveFetchPolicy,
+  targetOptionsSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["textEncoding"],
+    properties: {
+      textEncoding: {type: "string", enum: livenyanTextEncodings},
+    },
+  },
+  videoModes: ["original", "smooth"],
+});

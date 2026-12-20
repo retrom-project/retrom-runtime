@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -49,6 +49,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   yuris: {yuris: {options: {textEncoding: "auto"}}},
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
+  livemaker: {livenyan: {options: {textEncoding: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
   reallive: {siglus: {options: {nls: "auto"}}},
   avg32: {siglus: {options: {nls: "auto"}}},
@@ -116,6 +117,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   yuris: {kind: "YURIS_PROJECT", validate: validateYurisFiles},
   renpy: {kind: "RENPY_PROJECT", validate: validateRenpyFiles},
   cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
+  livemaker: {kind: "LIVEMAKER_PROJECT", validate: validateLivemakerFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
   reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
   avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},

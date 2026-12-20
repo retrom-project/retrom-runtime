@@ -10,7 +10,8 @@ import {artemisMedia} from "./artemis-media.mjs";
 import {softpalPatchNormalizer} from "./softpal-patch.mjs";
 import {rpgMakerMtool} from "./rpgmaker-mtool.mjs";
 import {kirikiriPatchDescriptors} from "./kirikiri-patch-descriptors.mjs";
+import {xpckResourcePatch} from "./xpck.mjs";
 
 // Explicit, reviewed host-only registrations. No discovery, game-name dispatch or
 // browser imports: adding a format requires only a plugin and this registration.
-export const normalizers = Object.freeze([molebox4, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool]);
+export const normalizers = Object.freeze([molebox4, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, xpckResourcePatch, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool]);

@@ -11,7 +11,8 @@ import {tinyPE, tinyFirstBytePE} from "./kirikiri-pe-fixture.js";
 import {configuredPE} from "./kirikiri-configured-fixture.js";
 import {rollingPE} from "./kirikiri-rolling-fixture.js";
 import {inlineCrypt, inlinePE, inlineTlgPE, tlg5Pixel} from "./kirikiri-inline-fixture.js";
-import {createTinyFilter} from "../scripts/kirikiri/cxdec.mjs";
+import {createCxFilter, createTinyFilter} from "../scripts/kirikiri/cxdec.mjs";
+import {fixture as classicFixture, profile as classicProfile} from "./kirikiri-classic-fixture.js";
 import {cxFilterFS} from "../scripts/kirikiri/normalize.mjs";
 import {runNormalization, type Normalizer} from "../scripts/normalization/pipeline.mjs";
 
@@ -522,6 +523,24 @@ it("audits a uniform seed-only patch and still rejects checksum errors in mixed-
   const mixed = await withModule(protectedXP3([...resources(), ...patch], "Yuzu"));
   await expect(normalizeContent(mixed)).rejects.toThrow("RUNTIME_KIRIKIRI_CHECKSUM_MISMATCH");
   await expect(access(mixed.outputRoot)).rejects.toThrow();
+});
+it("audits a uniform seed-only CxFilterFS patch under a verified classic CxDec filter", async () => {
+  const filter = createCxFilter(classicProfile());
+  const encodeClassic = (items: Resource[]) => protectedXP3(items.map(item => {
+    const h = item.h ?? adler(item.bytes), body = Buffer.from(item.bytes);
+    filter.apply(body, h, 0);
+    return {...item, h, bytes: body, raw: true};
+  }), "hnfn");
+  const base = resources(), patch = base.slice(0, 2).map((item, i) => ({...item, name: `patch-${i}.tjs`, h: 0}));
+  const request = await withModule(encodeClassic(base), classicFixture());
+  const bytes = encodeClassic(patch), path = join(request.outputRoot, "..", "classic-patch"); await writeFile(path, bytes);
+  request.files.push({logicalKey: "patch.xp3", name: "patch.xp3", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
+  request.locators["patch.xp3"] = {path, offset: 0, sizeBytes: bytes.length};
+  const result = await normalizeContent(request);
+  expect(result.normalization).toMatchObject({archiveCount: 2, verifiedEntries: 3, metadataCorrections: 2});
+  expect(result.normalization!.details.map(row => row.code)).toEqual(["REUSED_FILTER_SEED", "REUSED_FILTER_SEED"]);
+  const output = await readFile(result.files.find(file => file.logicalKey === "patch.xp3")!.path!);
+  expect([...decodedResources(output).values()]).toEqual(patch.map(item => item.bytes));
 });
 it("converts every protected archive group while preserving ordinary archives, patch paths and deterministic content", async () => {
   const items = resources(), request = await withModule(protectedXP3(items));

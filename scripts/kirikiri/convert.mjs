@@ -61,7 +61,7 @@ async function transformed(archive, entry, filter, target, signal) {
       // Modified CxFilterFS tables can reuse h as a filter seed for different
       // contents. The native reader does not validate it as a decoded checksum.
       // Require the repeated seed structure and an independently validated filter.
-      requireFormat(filter.kind === "tiny" && entry.seedOnly && filter.verified, "CHECKSUM_MISMATCH");
+      requireFormat(["tiny", "classic"].includes(filter.kind) && entry.seedOnly && filter.verified, "CHECKSUM_MISMATCH");
       corrections.push("REUSED_FILTER_SEED");
     }
   }

@@ -99,23 +99,39 @@ function storesRegister(bytes, start, end, reg, displacement) {
 function boundaries(bytes, pe) {
   const out = [];
   for (const s of pe.sections.filter(s => s.executable)) {
-    for (let i = s.raw; i + 12 < s.end; ++i) {
-      if (bytes[i] !== 0x81 || (bytes[i + 1] & 0xf8) !== 0xe0) continue;
-      const reg = bytes[i + 1] & 7, mask = u32(bytes, i + 2);
+    for (let i = s.raw; i + 6 < s.end; ++i) {
+      let reg, mask, andLen;
+      if (bytes[i] === 0x81 && (bytes[i + 1] & 0xf8) === 0xe0 && i + 6 <= s.end) {
+        reg = bytes[i + 1] & 7; mask = u32(bytes, i + 2); andLen = 6;
+      } else if (bytes[i] === 0x25 && i + 5 <= s.end) {
+        reg = 0; mask = u32(bytes, i + 1); andLen = 5;
+      } else if (bytes[i] === 0x83 && (bytes[i + 1] & 0xf8) === 0xe0 && i + 3 <= s.end) {
+        const imm = bytes.readInt8(i + 2);
+        if (imm <= 0) continue;
+        reg = bytes[i + 1] & 7; mask = imm; andLen = 3;
+      } else continue;
       if (!mask || mask > 0xffffff) continue;
       const before = storesRegister(bytes, Math.max(s.raw, i - 16), i, reg, 4);
       if (!before.length) continue;
-      for (let a = i + 6; a + 6 <= Math.min(i + 30, s.end); ++a) {
-        if (bytes[a] !== 0x81 || bytes[a + 1] !== (0xc0 | reg)) continue;
-        const offset = u32(bytes, a + 2);
+      for (let a = i + andLen; a + 3 <= Math.min(i + andLen + 24, s.end); ++a) {
+        let offset, addLen;
+        if (bytes[a] === 0x81 && bytes[a + 1] === (0xc0 | reg) && a + 6 <= s.end) {
+          offset = u32(bytes, a + 2); addLen = 6;
+        } else if (bytes[a] === 0x83 && bytes[a + 1] === (0xc0 | reg) && a + 3 <= s.end) {
+          const imm = bytes.readInt8(a + 2);
+          if (imm <= 0) continue;
+          offset = imm; addLen = 3;
+        } else if (reg === 0 && bytes[a] === 0x05 && a + 5 <= s.end) {
+          offset = u32(bytes, a + 1); addLen = 5;
+        } else continue;
         if (!offset || offset > 0xffffff) continue;
-        const end = Math.min(s.end, a + 24), after = storesRegister(bytes, a + 6, end, reg, 8);
+        const end = Math.min(s.end, a + addLen + 18), after = storesRegister(bytes, a + addLen, end, reg, 8);
         if (after.some(base => before.includes(base))) out.push({mask, offset, at: i});
-        const separated = storesRegister(bytes, a + 6, end, reg, 16).filter(base => before.includes(base));
+        const separated = storesRegister(bytes, a + addLen, end, reg, 16).filter(base => before.includes(base));
         for (let p = Math.max(s.raw, i - 24); p + 7 <= i; p++) {
           const copy = registerMove(bytes, p);
           if (copy?.from === reg && shiftIs(bytes, p + 2, copy.to, 16) && xor32Is(bytes, p + 5, copy.to, reg) &&
-              storesRegister(bytes, a + 6, end, copy.to, 8).some(base => separated.includes(base))) {
+              storesRegister(bytes, a + addLen, end, copy.to, 8).some(base => separated.includes(base))) {
             out.push({mask, offset, at: i, separated: true});
           }
         }

@@ -214,6 +214,17 @@ describe("bounded static PE recovery", () => {
     expect(discoverCxProfiles(b)).toHaveLength(1);
     expect(discoverCxProfiles(b)[0].oddBranchOrder).toEqual(profile().oddBranchOrder);
   });
+  it("recovers short-immediate add reg, imm8 boundary offsets in stream constructors", () => {
+    const b = fixture();
+    // Replace 6-byte `add ecx, 0x357` (81 c1 ...) at 0x449 with 3-byte `add ecx, 0x4d` (83 c1 4d).
+    Buffer.from([0x83, 0xc1, 0x4d, 0x89, 0x48, 8, 0xc3, 0x90, 0x90, 0x90]).copy(b, 0x449);
+    const found = discoverCxProfiles(b);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({...profile(), offset: 0x4d});
+    // Non-positive sign-extended imm8 must be rejected.
+    const neg = Buffer.from(b); neg[0x44b] = 0x80;
+    expect(discoverCxProfiles(neg)).toEqual([]);
+  });
   it("extracts only complete bounded zlib PE records and rejects trailing bytes/oversized declarations", () => {
     const pe = fixture(); const packed = deflateSync(pe);
     const record = (extra = Buffer.alloc(0), size = pe.length) => {

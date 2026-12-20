@@ -79,18 +79,38 @@ async function warning(archive, entry, record, signal) {
 }
 async function bind(decoded, mediaName, signal) {
   for (const {archive, records} of decoded) {
-    const ids = new Map(), bound = new Set();
+    const ids = new Map(), bound = new Set(), shadowedIndices = new Set();
     for (let i = 0; i < archive.entries.length; i++) {
       const id = hxEntryId(archive.entries[i].physical);
       if (id !== null) {requireFormat(!ids.has(id), "NAME_MAP_INVALID"); ids.set(id, i);}
     }
+    for (const shadow of records.shadowed ?? []) {
+      requireFormat(shadow.archiveSlot === 0 && ids.has(shadow.entryId) && !bound.has(shadow.entryId), "NAME_MAP_INVALID");
+      bound.add(shadow.entryId); shadowedIndices.add(ids.get(shadow.entryId));
+    }
     for (const record of records) {
       requireFormat(record.archiveSlot === 0 && ids.has(record.entryId) && !bound.has(record.entryId), "NAME_MAP_INVALID");
-      bound.add(record.entryId); record.fileIndex = ids.get(record.entryId);
+      bound.add(record.entryId);
+    }
+    requireFormat(bound.size === ids.size, "NAME_MAP_INVALID");
+    if (shadowedIndices.size) {
+      const kept = [];
+      for (let i = 0; i < archive.entries.length; i++) {
+        if (shadowedIndices.has(i)) {archive.omitted.push(archive.entries[i]);}
+        else {kept.push(archive.entries[i]);}
+      }
+      archive.entries = kept;
+      ids.clear();
+      for (let i = 0; i < archive.entries.length; i++) {
+        const id = hxEntryId(archive.entries[i].physical);
+        if (id !== null) {ids.set(id, i);}
+      }
+    }
+    for (const record of records) {
+      record.fileIndex = ids.get(record.entryId);
       const entry = archive.entries[record.fileIndex]; entry.hxRecord = record;
       await warning(archive, entry, record, signal);
     }
-    requireFormat(bound.size === ids.size, "NAME_MAP_INVALID");
     for (const entry of archive.entries) {if (!entry.hxRecord) {await warning(archive, entry, null, signal);}}
     archive.records = records; archive.extraIndexChunks = [chunk("RHx4", encodeHxNamespace(mediaName, records))];
   }

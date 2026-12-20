@@ -2,6 +2,7 @@ import {
   decodeUtf16Le,
   MAXIMUM_KIRIKIRI_METADATA_FILES,
   peView,
+  readBoundedFileRange,
   readKirikiriPeMetadata,
   requireKirikiriMetadataValid,
   walkKirikiriPeResources,
@@ -12,18 +13,47 @@ export type KirikiriEngineMode = "AUTO" | "KIRIKIRI2" | "KIRIKIRI_Z";
 type NativeMode = Exclude<KirikiriEngineMode, "AUTO">;
 const align = (value: number) => Math.ceil(value / 4) * 4;
 
-// Read PE metadata as data through the same bounded Content I/O readers as the
-// filesystem. Executables are never loaded, and names do not identify an engine.
-async function executableModes(file: KirikiriMetadataFile, signal?: AbortSignal): Promise<Set<NativeMode>> {
-  const modes = new Set<NativeMode>();
-  const meta = await readKirikiriPeMetadata(file, signal);
-  if (!meta?.resourceBytes) {return modes;}
+function collectResourceModes(meta: NonNullable<Awaited<ReturnType<typeof readKirikiriPeMetadata>>>, modes: Set<NativeMode>) {
+  if (!meta.resourceBytes) {return;}
   walkKirikiriPeResources(meta.resourceBytes, meta.resourceRva, {
     matchType: (id, name) => name === null && id === 16, // RT_VERSION only.
     matchName: () => true,
     maxLeafBytes: 65535,
     onLeaf: leaf => {for (const mode of versionModes(leaf)) {modes.add(mode);}},
   });
+}
+
+// Read PE metadata as data through the same bounded Content I/O readers as the
+// filesystem. Executables are never loaded, and names do not identify an engine.
+async function executableModes(file: KirikiriMetadataFile, signal?: AbortSignal): Promise<Set<NativeMode>> {
+  const modes = new Set<NativeMode>();
+  const meta = await readKirikiriPeMetadata(file, signal);
+  if (!meta) {return modes;}
+  collectResourceModes(meta, modes);
+  if (modes.size > 0 || meta.imageEnd + 64 > file.reader.sizeBytes) {return modes;}
+  // Wrapper stubs (e.g. SoftDenchi SdW7) embed the KiriKiri PE at an aligned
+  // overlay offset. Inspect bounded 4 KiB slices strictly as data.
+  const scanEnd = Math.min(file.reader.sizeBytes - 64, meta.imageEnd + 256 * 1024);
+  let attempts = 0;
+  for (let base = meta.imageEnd; base <= scanEnd; base += 4096) {
+    const chunkLen = Math.min(4096, file.reader.sizeBytes - base);
+    if (chunkLen < 64) {break;}
+    const chunk = await readBoundedFileRange(file, base, chunkLen, signal);
+    const view = peView(chunk);
+    for (let off = 0; off + 64 <= chunk.length && base + off <= scanEnd; off += 0x200) {
+      if (chunk[off] !== 0x4d || chunk[off + 1] !== 0x5a) {continue;}
+      const peAt = view.getUint32(off + 60, true);
+      if (peAt < 64 || peAt > 1024 * 1024 || base + off + peAt + 24 > file.reader.sizeBytes) {continue;}
+      if (++attempts > 4) {return modes;}
+      try {
+        const inner = await readKirikiriPeMetadata(file, signal, base + off);
+        if (inner) {collectResourceModes(inner, modes);}
+      } catch {
+        signal?.throwIfAborted();
+      }
+      if (modes.size > 0) {return modes;}
+    }
+  }
   return modes;
 }
 

@@ -118,7 +118,7 @@ function unkeyedHashers(bytes, pe) {
     return false;
   });
 }
-export function discoverHxBootstrap(bytes) {
+function discoverSingleHxBootstrap(bytes, sourceModuleSha256) {
   const pe = parsePe(bytes); if (!pe) {return null;}
   const rc = resources(bytes, pe), startup = rc.get("10/STARTUP.TJS"), bootstrap = rc.get("10/BOOTSTRAP"), root = rc.get("TEXT/127");
   if (!startup || !bootstrap || !root) {return null;}
@@ -135,7 +135,27 @@ export function discoverHxBootstrap(bytes) {
     const prefixes = [...new Set([...strings.filter(s => s && s.length <= 4096 && printable(s)), unique])].sort((a, b) => b.length - a.length);
     requireFormat(prefixes.length <= 256, "MODULE_LIMIT");
     accepted.push({params, warning, unique, prefixes, seeds: seeds(dll, native), strings, bootstrapSha256: hxDigest(dll), startupSha256: hxDigest(plain),
-      sourceModuleSha256: createHash("sha256").update(bytes).digest("hex")});
+      sourceModuleSha256});
   }
   requireFormat(accepted.length === 1, "HXV4_BOOTSTRAP_UNAVAILABLE"); return accepted[0];
+}
+export function discoverHxBootstrap(bytes) {
+  const outer = parsePe(bytes); if (!outer) {return null;}
+  const sourceModuleSha256 = createHash("sha256").update(bytes).digest("hex");
+  const direct = discoverSingleHxBootstrap(bytes, sourceModuleSha256);
+  if (direct) {return direct;}
+  // Wrapper stubs (e.g. SoftDenchi SdW7) prepend a small loader PE before the
+  // aligned KiriKiri PE32 image in the overlay. Scan boundedly without running code.
+  const imageEnd = outer.sections.reduce((max, s) => Math.max(max, s.end), 0);
+  const limit = Math.min(bytes.length - 64, imageEnd + 256 * 1024);
+  let attempts = 0;
+  for (let at = imageEnd; at <= limit; at += 0x200) {
+    if (bytes[at] !== 0x4d || bytes[at + 1] !== 0x5a) {continue;}
+    const peAt = bytes.readUInt32LE(at + 60);
+    if (peAt < 64 || peAt > 1024 * 1024 || at + peAt + 24 > bytes.length || bytes.readUInt32LE(at + peAt) !== 0x4550) {continue;}
+    if (++attempts > 4) {break;}
+    const embedded = discoverSingleHxBootstrap(bytes.subarray(at), sourceModuleSha256);
+    if (embedded) {return embedded;}
+  }
+  return null;
 }

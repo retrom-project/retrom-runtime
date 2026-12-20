@@ -25,6 +25,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [Intellivision](intellivision.md) | `freeintv` |
 | [PC-88](pc88-quasi88.md) | `quasi88` |
 | [Uzebox](uzebox.md) | `uzem` |
+| [文曲星 LavaX](lavaxemu.md) | `lavaxemu` |
 | [Fantasy consoles and Lutro](tic80-fake08.md) | `lutro` and the native fantasy Targets below |
 | [EmulatorJS PSP](emulatorjs-psp.md) | Declared `emulatorjs/ppsspp`, without a product binding |
 

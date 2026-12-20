@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "3e79eb3643f442c4885199a8a258590628484f27d3e301266e3cb9aef1497a0d",
-    "emulatorJsSourceCatalogSha256": "a264cc8dd0bf7a05d9000d0ab18662b64fc8cc19e299bc9a98b49a080a384f9b"
+    "emulatorJsSourceCatalogSha256": "6eeb8222a66dac3e9d911765f168f8b7cd029bfb02b347c01a6c06e29f653b81"
   },
   "artifacts": [
     {
@@ -1434,6 +1434,58 @@
       "format": "raw",
       "sizeBytes": 6069879,
       "sha256": "64d49cbea099623b27d6af8b147fc822d61bfabc5108f0117a0c4f494ad3b229"
+    },
+    {
+      "id": "emulatorjs-lavaxemu-lavaxemu-wasm-data-a264308fa5a2",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/LavaXEmu",
+        "tag": "retrom-core-g889442eaea39-r1",
+        "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+        "asset": "lavaxemu-wasm.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1326404,
+      "sha256": "c0612461d59895be51775b785638093490f5436e96d26ad08e805f79af6872e5"
+    },
+    {
+      "id": "emulatorjs-lavaxemu-license-4809ad50c144",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/LavaXEmu",
+        "tag": "retrom-core-g889442eaea39-r1",
+        "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 35755,
+      "sha256": "f4e42dad1d09c16148209177394ad009bb9c2559e6259530654a53653d18b6fb"
+    },
+    {
+      "id": "emulatorjs-lavaxemu-rpg-runtime-release-json-bd4245354551",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/LavaXEmu",
+        "tag": "retrom-core-g889442eaea39-r1",
+        "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+        "asset": "rpg-runtime-release.json"
+      },
+      "format": "raw",
+      "sizeBytes": 789,
+      "sha256": "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af"
+    },
+    {
+      "id": "emulatorjs-lavaxemu-source-tar-gz-2941210286c9",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/LavaXEmu",
+        "tag": "retrom-core-g889442eaea39-r1",
+        "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+        "asset": "source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 555708,
+      "sha256": "e441ca8b0cc67cecdc5b8a077387b97be31d2498167311e89d9857679fa9df01"
     },
     {
       "id": "emulatorjs-libretro-atari800-atari800-wasm-data-204372a84178",
@@ -5822,6 +5874,14 @@
           "member": null
         },
         {
+          "path": "assets/4.2.3/data/cores/lavaxemu-wasm.data",
+          "sizeBytes": 1326404,
+          "sha256": "c0612461d59895be51775b785638093490f5436e96d26ad08e805f79af6872e5",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-lavaxemu-lavaxemu-wasm-data-a264308fa5a2",
+          "member": null
+        },
+        {
           "path": "assets/4.2.3/data/cores/lutro-wasm.data",
           "sizeBytes": 997735,
           "sha256": "78a74af63f9ef4a576ccff17f7e6c8c2f62a2cbf833a2ccb0d6d298653bca5bd",
@@ -6259,6 +6319,14 @@
           "sha256": "e07426660c57958568b18addc75034e38bd28cae739148bc7efbcbaf574022ad",
           "mediaType": "application/json; charset=utf-8",
           "artifactId": "emulatorjs-hatarib-rpg-runtime-release-json-b7877342abd6",
+          "member": null
+        },
+        {
+          "path": "assets/4.2.3/data/cores/reports/lavaxemu.json",
+          "sizeBytes": 789,
+          "sha256": "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af",
+          "mediaType": "application/json; charset=utf-8",
+          "artifactId": "emulatorjs-lavaxemu-rpg-runtime-release-json-bd4245354551",
           "member": null
         },
         {
@@ -7947,6 +8015,22 @@
           "sha256": "64d49cbea099623b27d6af8b147fc822d61bfabc5108f0117a0c4f494ad3b229",
           "mediaType": "application/octet-stream",
           "artifactId": "emulatorjs-hatarib-source-tar-gz-2af2f7cc7756",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/lavaxemu/LICENSE",
+          "sizeBytes": 35755,
+          "sha256": "f4e42dad1d09c16148209177394ad009bb9c2559e6259530654a53653d18b6fb",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "emulatorjs-lavaxemu-license-4809ad50c144",
+          "member": null
+        },
+        {
+          "path": "licenses/emulatorjs/4.2.3/licenses/forks/lavaxemu/source.tar.gz",
+          "sizeBytes": 555708,
+          "sha256": "e441ca8b0cc67cecdc5b8a077387b97be31d2498167311e89d9857679fa9df01",
+          "mediaType": "application/octet-stream",
+          "artifactId": "emulatorjs-lavaxemu-source-tar-gz-2941210286c9",
           "member": null
         },
         {

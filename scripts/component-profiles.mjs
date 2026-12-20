@@ -1,6 +1,7 @@
 import {loadComponentReferenceBuild} from "./component-references.mjs";
 import {jsonBytes} from "./component-index.mjs";
 import {loadProviderSources} from "./provider-sources.mjs";
+import {emulatorJsSourceCatalog} from "../src/providers/emulatorjs/source-catalog.ts";
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
 
@@ -16,6 +17,9 @@ export async function loadComponentProfiles({repositoryRoot, providerId, pfbCand
   const sources = pfbCandidate
     ? {...await loadProviderSources(pathToFileURL(join(repositoryRoot, "/"))), developmentInputs: []}
     : undefined;
-  const {profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot, sources});
+  const catalog = pfbCandidate
+    ? {...emulatorJsSourceCatalog, developmentForks: [], developmentCores: []}
+    : undefined;
+  const {profilesByProvider} = await loadComponentReferenceBuild({repositoryRoot, sources, catalog});
   return jsonBytes(profilesByProvider[providerId]);
 }

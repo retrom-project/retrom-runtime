@@ -321,6 +321,7 @@ function contentResources(config: RuntimeConfiguration, target: TargetDeclaratio
     resources[0].bridgeAssetPath = bridges[0];
   }
   resources.push(...cueResourcePlans(config, target, files, cueFiles));
+  resources.push(...lavaxResourcePlans(config, target, files));
   if (flycast) {
     resources.push(...flycastResourcePlans(flycast, files));
     return resources;
@@ -344,6 +345,21 @@ function cueResourcePlans(config: RuntimeConfiguration, target: TargetDeclaratio
   if (others.some(key => !files.some(file => file.logicalKey === key) || key === entryFile)) {configurationFailure("RUNTIME_CUE_INVALID");}
   return others.length ? [{role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: others,
     paths: projectPaths(others, entryFile)}] : [];
+}
+
+function lavaxResourcePlans(config: RuntimeConfiguration, target: TargetDeclaration,
+  files: readonly RuntimeContentFile[]): ResourcePlan[] {
+  if (target.id !== "lavaxemu" || config.content.kind !== "SINGLE_FILE") {return [];}
+  const entryFile = config.content.entryFile;
+  if (!target.inputs.some(input => input.role === "game-files")) {configurationFailure("RUNTIME_CONTENT_UNSUPPORTED");}
+  const others = files
+    .filter(file => file.logicalKey !== entryFile && !isRuntimeOverlayPath(file.logicalKey))
+    .map(file => file.logicalKey);
+  if (!others.length) {return [];}
+  const entryDir = entryFile.slice(0, entryFile.lastIndexOf("/") + 1);
+  const root = others.every(key => key.startsWith(entryDir)) ? entryDir : "";
+  return [{role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: others,
+    paths: projectPaths(others, entryFile, root)}];
 }
 
 function flycastResourcePlans(flycast: ReturnType<typeof flycastDependencies>, files: readonly RuntimeContentFile[]): ResourcePlan[] {

@@ -738,6 +738,22 @@
       }
     },
     {
+      "id": "emulatorjs-fork-lavaxemu",
+      "version": "retrom-core-g889442eaea39-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/LavaXEmu",
+          "tag": "retrom-core-g889442eaea39-r1",
+          "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 789,
+        "sha256": "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af"
+      }
+    },
+    {
       "id": "emulatorjs-fork-lutro",
       "version": "retrom-core-g6224157a615b-r1",
       "descriptor": {

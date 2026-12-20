@@ -10,15 +10,15 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 115 |
-| Bound cores (`coreId`) | 121 |
-| Product bindings | 130 |
-| Bound Provider Targets | 130 |
-| Declared Provider Targets | 131 |
+| Platforms (`platformId`) | 116 |
+| Bound cores (`coreId`) | 122 |
+| Product bindings | 131 |
+| Bound Provider Targets | 131 |
+| Declared Provider Targets | 132 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
-| `emulatorjs` | 76 | 75 |
+| `emulatorjs` | 77 | 76 |
 | `retrom-runtime` | 55 | 55 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
@@ -73,6 +73,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Mattel Intellivision (`intellivision`) | FreeIntv (`freeintv`) |
 | Java ME (`j2me`) | J2ME miniJVM (`j2me`) |
 | KiriKiri (`kirikiri`) | KiriKiri2 (`kirikiri2`) |
+| 文曲星 LavaX (`lavax`) | LavaXEmu (`lavaxemu`) |
 | LÖVE (`love2d`) | LÖVE (love.js) (`love`) |
 | Lutro (`lutro`) | Lutro (`lutro`) |
 | Atari Lynx (`lynx`) | Handy (`handy`) |
@@ -190,6 +191,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Genesis Plus GX Wide (`genesis_plus_gx_wide`) | Genesis Plus GX Wide (`genesis-plus-gx-wide`) | `megadrive` | `SINGLE_FILE` | `INSTANT` |
 | Handy (`handy`) | Handy (`handy`) | `lynx` | `SINGLE_FILE` | `INSTANT` |
 | HatariB (`hatarib`) | Hatarib (`hatarib`) | `atarist` | `SINGLE_FILE` | `INSTANT` |
+| LavaXEmu (`lavaxemu`) | LavaXEmu (`lavaxemu`) | `lavax` | `SINGLE_FILE` | `INSTANT` |
 | Lutro (`lutro`) | Lutro (`lutro`) | `lutro` | `SINGLE_FILE` | `GAME_SAVE` |
 | MAME 2003 (`mame2003`) | Mame2003 (`mame2003`) | `arcade` | `ARCADE` | `INSTANT` |
 | MAME 2003 Plus (`mame2003_plus`) | Mame2003 Plus (`mame2003-plus`) | `arcade` | `ARCADE` | `INSTANT` |

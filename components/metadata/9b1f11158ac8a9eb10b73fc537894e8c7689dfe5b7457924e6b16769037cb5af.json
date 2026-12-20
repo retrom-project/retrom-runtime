@@ -1,0 +1,25 @@
+{
+  "adapterAbi": "emulatorjs-state-v1",
+  "assets": [
+    {
+      "filename": "LICENSE",
+      "observedSha256": "f4e42dad1d09c16148209177394ad009bb9c2559e6259530654a53653d18b6fb",
+      "sizeBytes": 35755
+    },
+    {
+      "filename": "lavaxemu-wasm.data",
+      "observedSha256": "c0612461d59895be51775b785638093490f5436e96d26ad08e805f79af6872e5",
+      "sizeBytes": 1326404
+    },
+    {
+      "filename": "source.tar.gz",
+      "observedSha256": "e441ca8b0cc67cecdc5b8a077387b97be31d2498167311e89d9857679fa9df01",
+      "sizeBytes": 555708
+    }
+  ],
+  "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+  "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
+  "repository": "https://github.com/retrom-project/LavaXEmu",
+  "schemaVersion": 1,
+  "tag": "retrom-core-g889442eaea39-r1"
+}

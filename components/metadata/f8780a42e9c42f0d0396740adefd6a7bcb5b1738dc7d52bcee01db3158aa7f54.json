@@ -3,13 +3,13 @@
   "assets": [
     {
       "filename": "onsyuri.js",
-      "observedSha256": "a514d3f03e83f33300b55cb6ac5e8a1688709cefdd479774dc08c2934ccaff55",
-      "sizeBytes": 236404
+      "observedSha256": "3ae32089472e05bd5adbac5b85215efb89d787c7baa407e37118a676f370fe78",
+      "sizeBytes": 236574
     },
     {
       "filename": "onsyuri.wasm",
-      "observedSha256": "e0ec0831150b3954058a25b0bb930bfb4572b44de945a1f3bc65dd7b86a7cc6c",
-      "sizeBytes": 4812435
+      "observedSha256": "13987e242dab06b35bf6049dce5e331fc756e16464ed538e3ba3b1cf28856852",
+      "sizeBytes": 4812562
     },
     {
       "filename": "COPYING",
@@ -17,12 +17,12 @@
       "sizeBytes": 17992
     }
   ],
-  "commit": "f414c6ff732821b5a9208a1f562effadf377e9e4",
+  "commit": "b790b6964d3c7731399d91412a71a106c6ce633d",
   "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
   "repository": "https://github.com/retrom-project/OnscripterYuri",
   "schemaVersion": 1,
   "sourceCommits": {
     "engine": "08f744b31cc1907b66a15f0402e62321a131ed81"
   },
-  "tag": "retrom-core-0.7.7beta-r10"
+  "tag": "retrom-core-0.7.7beta-r11"
 }

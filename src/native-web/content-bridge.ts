@@ -61,7 +61,9 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
   const abort = () => {void close();};
   try {
     const overlayRoot = typeof envelope.targetOptions.overlayRoot === "string" ? envelope.targetOptions.overlayRoot : null;
-    await files.load(resource, envelope.runtime.targetId === "rpgmaker-mv", overlayRoot);
+    const encryptedImageMode = envelope.runtime.targetId === "rpgmaker-mv" ? "RPGMV"
+      : envelope.runtime.targetId === "rpgmaker-mz" ? "RPGMZ" : false;
+    await files.load(resource, encryptedImageMode, overlayRoot);
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
     const isRpgNative = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId);
     const pluginFiles = isRpgNative ? await files.prepareRpgPluginFiles() : [];

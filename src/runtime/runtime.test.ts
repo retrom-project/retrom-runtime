@@ -346,6 +346,15 @@ describe("unified runtime facts", () => {
       expect(configureRuntime({platformId: "rpgmaker", coreIds: ["rpgmaker"], files: [file("index.html"), file(`js/${core}.js`)]}).content)
         .toEqual({kind: "RPG_MAKER_PROJECT", entryFile: "index.html", engine});
     }
+    expect(configureRuntime({
+      platformId: "rpgmaker", coreIds: ["rpgmaker"],
+      files: [file("www/index.html"), file("www/js/rpg_core.js"), file("Tool/loaders/Wolf/Game.ini")],
+      evidence: {"Tool/loaders/Wolf/Game.ini": {text: "[Start]\nSE=1\n"}},
+    }).content).toEqual({kind: "RPG_MAKER_PROJECT", entryFile: "www/index.html", engine: "RPGMV"});
+    expect(() => configureRuntime({
+      platformId: "rpgmaker", coreIds: ["rpgmaker"], files: [file("Game.ini")],
+      evidence: {"Game.ini": {text: "[Start]\nSE=1\n"}},
+    })).toThrow("RUNTIME_RPG_EVIDENCE_REQUIRED");
   });
   it("separates strict save identity from deployment URLs and restores only the frozen core and content", () => {
     const current = {coreId: "fceumm", providerId: "emulatorjs", targetId: "fceumm", coreFingerprint: fingerprint, romHash: sha};

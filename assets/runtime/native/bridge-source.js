@@ -1,5 +1,6 @@
 import {createRpgWebSaves} from "../../../src/native-web/game-saves.ts";
 import {createRpgPluginFiles} from "../../../src/native-web/plugin-files.ts";
+import {createPluginBuffer} from "../../../src/native-web/plugin-buffer.ts";
 import {installRpgPluginTextXhr} from "../../../src/native-web/plugin-text-xhr.ts";
 import {installRpgTranslationOverlay, parseRpgTranslationOverlay} from "../../../src/native-web/translation-overlay.ts";
 import {createRpgVariableEditor, pageEditorEntries} from "../../../src/native-web/editor-variables.ts";
@@ -791,21 +792,57 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     })();
   }
 
+  let updateMainDepth = 0;
+
+  function wrapSceneManagerUpdateMain(fn) {
+    if (typeof fn !== "function") return fn;
+    return function runtimeUpdateMain() {
+      updateMainDepth += 1;
+      try {
+        return fn.apply(this, arguments);
+      } finally {
+        updateMainDepth -= 1;
+        if (updateMainDepth === 0) observeFrame();
+      }
+    };
+  }
+
+  function wrapSceneManagerExit(fn) {
+    if (typeof fn !== "function") return fn;
+    return function runtimeExit() {
+      requestExit();
+      return fn.apply(this, arguments);
+    };
+  }
+
   function installSceneManagerHook() {
     const manager = global.SceneManager;
     if (sceneManagerHooked || !manager || typeof manager.updateMain !== "function") return;
-    const original = manager.updateMain;
-    const originalExit = manager.exit;
-    manager.updateMain = function runtimeUpdateMain() {
-      const result = original.apply(this, arguments);
-      observeFrame();
-      return result;
-    };
-    if (typeof originalExit === "function") {
-      manager.exit = function runtimeExit() {
-        requestExit();
-        return originalExit.apply(this, arguments);
-      };
+    let currentUpdateMain = wrapSceneManagerUpdateMain(manager.updateMain);
+    const updateDescriptor = Object.getOwnPropertyDescriptor(manager, "updateMain");
+    if (!updateDescriptor || updateDescriptor.configurable) {
+      Object.defineProperty(manager, "updateMain", {
+        configurable: true,
+        enumerable: true,
+        get() { return currentUpdateMain; },
+        set(next) { currentUpdateMain = wrapSceneManagerUpdateMain(next); },
+      });
+    } else {
+      manager.updateMain = currentUpdateMain;
+    }
+    if (typeof manager.exit === "function") {
+      let currentExit = wrapSceneManagerExit(manager.exit);
+      const exitDescriptor = Object.getOwnPropertyDescriptor(manager, "exit");
+      if (!exitDescriptor || exitDescriptor.configurable) {
+        Object.defineProperty(manager, "exit", {
+          configurable: true,
+          enumerable: true,
+          get() { return currentExit; },
+          set(next) { currentExit = wrapSceneManagerExit(next); },
+        });
+      } else {
+        manager.exit = currentExit;
+      }
     }
     sceneManagerHooked = true;
   }
@@ -870,20 +907,220 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     }
   }
 
+  function createPluginPosixPath() {
+    const clean = (value) => String(value ?? "").replace(/\\/gu, "/");
+    const normalizeSegments = (parts, absolute) => {
+      const out = [];
+      for (const part of parts) {
+        if (!part || part === ".") continue;
+        if (part === "..") {
+          if (out.length && out[out.length - 1] !== "..") out.pop();
+          else if (!absolute) out.push("..");
+        } else out.push(part);
+      }
+      return out;
+    };
+    const normalize = (raw) => {
+      const value = clean(raw);
+      if (!value) return ".";
+      const absolute = value.startsWith("/");
+      const trailing = value.endsWith("/") && value.length > 1;
+      const body = normalizeSegments(value.split("/"), absolute).join("/");
+      if (!body) return absolute ? "/" : trailing ? "./" : ".";
+      return (absolute ? "/" : "") + body + (trailing ? "/" : "");
+    };
+    const join = (...segments) => {
+      const parts = segments.map(clean).filter(Boolean);
+      return parts.length ? normalize(parts.join("/")) : ".";
+    };
+    const resolve = (...segments) => {
+      let resolved = "";
+      for (let i = segments.length - 1; i >= 0; i--) {
+        const part = clean(segments[i]);
+        if (!part) continue;
+        resolved = resolved ? `${part}/${resolved}` : part;
+        if (part.startsWith("/")) break;
+      }
+      const absolute = resolved.startsWith("/");
+      const body = normalizeSegments(resolved.split("/"), absolute).join("/");
+      return absolute ? `/${body}` : `/${body}`;
+    };
+    const dirname = (raw) => {
+      const value = clean(raw).replace(/\/+$/u, "");
+      if (!value) return raw && clean(raw).startsWith("/") ? "/" : ".";
+      const index = value.lastIndexOf("/");
+      if (index < 0) return ".";
+      return index === 0 ? "/" : value.slice(0, index);
+    };
+    const basename = (raw, ext) => {
+      const value = clean(raw).replace(/\/+$/u, "");
+      const base = value.slice(value.lastIndexOf("/") + 1);
+      return ext && base.endsWith(ext) ? base.slice(0, -ext.length) : base;
+    };
+    const extname = (raw) => {
+      const base = basename(raw);
+      const index = base.lastIndexOf(".");
+      return index <= 0 ? "" : base.slice(index);
+    };
+    const isAbsolute = (raw) => clean(raw).startsWith("/");
+    const relative = (from, to) => {
+      const a = resolve(from).split("/").filter(Boolean);
+      const b = resolve(to).split("/").filter(Boolean);
+      let common = 0;
+      while (common < a.length && common < b.length && a[common] === b[common]) common++;
+      return [...Array(a.length - common).fill(".."), ...b.slice(common)].join("/");
+    };
+    const parse = (raw) => {
+      const value = clean(raw), root = value.startsWith("/") ? "/" : "";
+      const dir = dirname(value), base = basename(value), ext = extname(base);
+      return {root, dir: dir === "." && !value.includes("/") ? "" : dir, base, ext, name: ext ? base.slice(0, -ext.length) : base};
+    };
+    const format = (obj) => {
+      if (!obj || typeof obj !== "object") return "";
+      const dir = obj.dir || obj.root || "";
+      const base = obj.base || `${obj.name || ""}${obj.ext || ""}`;
+      if (!dir) return base;
+      return dir === obj.root ? `${dir}${base}` : `${dir}/${base}`;
+    };
+    const posix = {sep: "/", delimiter: ":", normalize, join, resolve, dirname, basename, extname, isAbsolute, relative, parse, format};
+    posix.posix = posix;
+    return Object.freeze(posix);
+  }
+
   function installPluginModules() {
     const os = Object.freeze({EOL: "\n"});
+    const posixPath = createPluginPosixPath();
+    const PluginBuffer = createPluginBuffer();
+    const bufferModule = Object.freeze({Buffer: PluginBuffer});
+    if (typeof global.Buffer === "undefined") {
+      global.Buffer = PluginBuffer;
+    }
     const writes = new Set(["mkdirSync", "writeFileSync", "unlinkSync"]);
+    const MAX_EPHEMERAL_FILES = 32;
+    const MAX_EPHEMERAL_BYTES = 4 * 1024 * 1024;
+    const ephemeralFiles = new Map();
+    const openDescriptors = new Map();
+    let nextFd = 100;
+    function ephemeralTotalBytes() {
+      let total = 0;
+      for (const bytes of ephemeralFiles.values()) total += bytes.byteLength;
+      return total;
+    }
+    function openSync(path, flags = "r") {
+      if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+      const target = String(path ?? "");
+      const mode = String(flags ?? "r");
+      const writable = /[wa+]/u.test(mode);
+      let data = new Uint8Array(0);
+      if (!writable || mode.startsWith("a") || mode.startsWith("r+")) {
+        if (ephemeralFiles.has(target)) data = new Uint8Array(ephemeralFiles.get(target));
+        else {
+          try {
+            const raw = pluginFiles.fs.readFileSync(target);
+            data = raw instanceof Uint8Array ? new Uint8Array(raw) : encoder.encode(String(raw));
+          } catch (error) {
+            if (!writable) throw error;
+          }
+        }
+      }
+      const fd = nextFd++;
+      openDescriptors.set(fd, {
+        path: target,
+        writable,
+        data,
+        position: mode.startsWith("a") ? data.byteLength : 0,
+      });
+      return fd;
+    }
+    function readSync(fd, buffer, offset = 0, length = 0, position = null) {
+      const desc = openDescriptors.get(fd);
+      if (!desc) throw new Error("EBADF");
+      const pos = position === null || position === undefined ? desc.position : Number(position);
+      const count = Math.max(0, Math.min(Number(length) || 0, desc.data.byteLength - pos, buffer.byteLength - offset));
+      if (count > 0) {
+        new Uint8Array(buffer.buffer, buffer.byteOffset + offset, count).set(desc.data.subarray(pos, pos + count));
+      }
+      if (position === null || position === undefined) desc.position = pos + count;
+      return count;
+    }
+    function writeSync(fd, data, offsetOrPos, lengthOrEnc, positionOrNull) {
+      const desc = openDescriptors.get(fd);
+      if (!desc || !desc.writable) throw new Error("EBADF");
+      let chunk, pos;
+      if (typeof data === "string") {
+        const enc = typeof lengthOrEnc === "string" ? lengthOrEnc : "utf8";
+        chunk = PluginBuffer.from(data, enc);
+        pos = typeof offsetOrPos === "number" ? offsetOrPos : desc.position;
+      } else if (ArrayBuffer.isView(data)) {
+        const off = typeof offsetOrPos === "number" ? offsetOrPos : 0;
+        const len = typeof lengthOrEnc === "number" ? lengthOrEnc : data.byteLength - off;
+        chunk = new Uint8Array(data.buffer, data.byteOffset + off, Math.max(0, Math.min(len, data.byteLength - off)));
+        pos = typeof positionOrNull === "number" ? positionOrNull : desc.position;
+      } else {
+        throw new TypeError("Invalid writeSync buffer");
+      }
+      const end = pos + chunk.byteLength;
+      if (end > MAX_EPHEMERAL_BYTES) throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
+      if (end > desc.data.byteLength) {
+        const grown = new Uint8Array(end);
+        grown.set(desc.data);
+        desc.data = grown;
+      }
+      desc.data.set(chunk, pos);
+      desc.position = end;
+      return chunk.byteLength;
+    }
+    function closeSync(fd) {
+      const desc = openDescriptors.get(fd);
+      if (!desc) return;
+      openDescriptors.delete(fd);
+      if (!desc.writable) return;
+      if (profile === "RPGMV") {
+        try {
+          pluginFiles.fs.writeFileSync(desc.path, desc.data);
+          return;
+        } catch {
+          // Non-save writes stay in bounded per-run ephemeral memory only.
+        }
+      }
+      const prev = ephemeralFiles.get(desc.path)?.byteLength ?? 0;
+      if ((ephemeralFiles.size >= MAX_EPHEMERAL_FILES && !ephemeralFiles.has(desc.path)) ||
+        ephemeralTotalBytes() - prev + desc.data.byteLength > MAX_EPHEMERAL_BYTES) {
+        return;
+      }
+      ephemeralFiles.set(desc.path, desc.data);
+    }
     const fs = Object.freeze({...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes]
       .map(name => [name, (...args) => {
         if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
         if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
         return pluginFiles.fs[name](...args);
-      }])), readFile: readPluginFile});
+      }])), readFile: readPluginFile, openSync, readSync, writeSync, closeSync});
     global.require = function requirePluginModule(name) {
       if (name === "os") return os;
+      if (name === "path" || name === "path/posix") return posixPath;
+      if (name === "buffer") return bufferModule;
       if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
       return fs;
     };
+  }
+
+  function isDesktopOnlyPluginBootError(errorEvent) {
+    if (engineReadySent || !errorEvent) return false;
+    const filename = typeof errorEvent.filename === "string" ? errorEvent.filename : "";
+    if (!/\/js\/plugins\/.+\.js(?:[?#]|$)/iu.test(filename)) return false;
+    const err = errorEvent.error;
+    const msg = String(err && err.message || errorEvent.message || "");
+    if (msg === "RPG_PLUGIN_MODULE_UNSUPPORTED") return true;
+    const isRef = err instanceof Error && err.name === "ReferenceError" || /\bReferenceError\b/u.test(msg);
+    return isRef && /\b(?:process|nw)\b.*not defined/iu.test(msg);
+  }
+
+  function installDesktopPluginErrorIsolation() {
+    global.addEventListener("error", (errorEvent) => {
+      if (!isDesktopOnlyPluginBootError(errorEvent)) return;
+      errorEvent.stopImmediatePropagation();
+    }, true);
   }
 
   function readPluginFile(path, options, callback) {
@@ -921,6 +1158,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   }
 
   installCanvasTextAlignCompatibility();
+  installDesktopPluginErrorIsolation();
   installPluginModules();
   const restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
   // Install after plugins have wrapped Boot.start, before the game's window.onload runs it.

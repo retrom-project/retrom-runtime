@@ -1427,18 +1427,18 @@
     },
     {
       "id": "native-mkxp",
-      "version": "retrom-core-f2efc98-r20",
+      "version": "retrom-core-f2efc98-r21",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-          "tag": "retrom-core-f2efc98-r20",
-          "commit": "80f776e4858271a424491c7b276794a46336a6d2",
+          "tag": "retrom-core-f2efc98-r21",
+          "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1037,
-        "sha256": "60c476fcff622dc8120c2f7d1f9811b6614efe48c3aad0567fc27e65ad50668d"
+        "sha256": "a1fba4052d13fe08218e42bd81d0ab0b74cab9727ed38a159bc5fa05d58a7523"
       }
     },
     {
@@ -1475,18 +1475,18 @@
     },
     {
       "id": "native-onsyuri",
-      "version": "retrom-core-0.7.7beta-r10",
+      "version": "retrom-core-0.7.7beta-r11",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/OnscripterYuri",
-          "tag": "retrom-core-0.7.7beta-r10",
-          "commit": "f414c6ff732821b5a9208a1f562effadf377e9e4",
+          "tag": "retrom-core-0.7.7beta-r11",
+          "commit": "b790b6964d3c7731399d91412a71a106c6ce633d",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 864,
-        "sha256": "76934a2761c81f027173a8f3d4c9cb36e7bbcca0e3b231f4bdda0fd7d76ffded"
+        "sha256": "f8780a42e9c42f0d0396740adefd6a7bcb5b1738dc7d52bcee01db3158aa7f54"
       }
     },
     {

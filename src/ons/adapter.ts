@@ -37,6 +37,7 @@ type OnsModule = {
   wait_video?: boolean;
   _onsyuri_host_is_ready(): number;
   _onsyuri_host_set_paused(paused: number): void;
+  _onsyuri_host_flush_save_data?(): void;
   _onsyuri_host_stop(): void;
 };
 
@@ -175,6 +176,9 @@ export async function mountOnsYuri(
     if (exited || !module) {throw new Error("ONS_RUNTIME_INVALID_STATE");}
     if (!hasProgress || revision <= acknowledged) {throw new Error("ONS_NO_SAVE");}
     const capturedRevision = revision;
+    if (!nativeExitRequested && typeof module._onsyuri_host_flush_save_data === "function") {
+      module._onsyuri_host_flush_save_data();
+    }
     // Copy the complete directory synchronously; hashing may yield to a later save.
     const entries = collectFiles(module.FS, saveRoot);
     const bytes = await encodeOnsCheckpoint({entries});

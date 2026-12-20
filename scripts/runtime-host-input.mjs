@@ -40,7 +40,7 @@ export async function configureHostInput(input, signal) {
       if (file.sizeBytes > maximum) {throw new Error("RUNTIME_EVIDENCE_TOO_LARGE");}
       const bytes = await readContent(requireLocator(input, file));
       if (bytes.length !== file.sizeBytes || sha256(bytes) !== file.sha256) {throw new Error("RUNTIME_CONTENT_CHANGED");}
-      evidence[file.logicalKey] = name === "rpg_rt.ldb" ? {bytesBase64: bytes.toString("base64")} : {text: new TextDecoder().decode(bytes)};
+      evidence[file.logicalKey] = name === "rpg_rt.ldb" ? {bytesBase64: bytes.toString("base64")} : {text: decodeTextEvidence(bytes)};
     }
     if (input.platformId === "ons" && onsScriptNames.includes(file.logicalKey.split("/").at(-1)) && !evidence[file.logicalKey] &&
       input.locators?.[file.logicalKey]) {
@@ -584,4 +584,13 @@ async function verifyArchiveEntries(entries, path) {
 function hasArchiveEntry(names, entry) {
   const wanted = entry.toLowerCase();
   return names.some(name => wanted.endsWith("/") ? name.toLowerCase().startsWith(wanted) : name.toLowerCase() === wanted);
+}
+
+/** Decode bounded text evidence respecting UTF-16LE/UTF-16BE BOMs used by Windows INI files. */
+function decodeTextEvidence(bytes) {
+  if (bytes.length >= 2) {
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) {return new TextDecoder("utf-16le").decode(bytes);}
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) {return new TextDecoder("utf-16be").decode(bytes);}
+  }
+  return new TextDecoder().decode(bytes);
 }

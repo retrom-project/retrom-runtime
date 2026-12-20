@@ -1335,8 +1335,13 @@
   }
 
   // src/runtime/rpg-plugin-paths.ts
+  var standardDatabaseJson = /^(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu;
   function isRpgPluginTextPath(path) {
-    return /^data\/.+\.json$/iu.test(path) ? !/^data\/(?:Actors|Animations|Armors|Classes|CommonEvents|Enemies|Items|MapInfos|Skills|States|System|Tilesets|Troops|Weapons|Map\d+)\.json$/iu.test(path) : /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json))$/iu.test(path);
+    if (/^data\/.+\.json$/iu.test(path)) {
+      let leaf = path.slice(path.lastIndexOf("/") + 1);
+      return !standardDatabaseJson.test(leaf);
+    }
+    return /\.csv$/iu.test(path) || /^(?:scenario\/.+\.(?:sl|txt)|js\/plugins\/.+\.(?:talk|txt|json)|img\/system\/.+\.json)$/iu.test(path);
   }
 
   // src/native-web/plugin-files.ts
@@ -1568,6 +1573,271 @@
       let name = global.DataManager?.makeSavename?.(slot);
       return name === void 0 ? void 0 : global.StorageManager?.forageKey?.(name);
     }
+  }
+
+  // src/native-web/plugin-buffer.ts
+  var textEncoder = new TextEncoder(), textDecoder = new TextDecoder("utf-8"), BUFFER_BRAND = Symbol("retrom.plugin.Buffer"), B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", B64_DECODE = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64_ALPHABET.length; i++)
+    B64_DECODE[B64_ALPHABET.charCodeAt(i)] = i;
+  function normalizeEncoding(encoding2) {
+    if (encoding2 == null || encoding2 === "")
+      return "utf8";
+    let lower = String(encoding2).toLowerCase();
+    if (lower === "utf8" || lower === "utf-8" || lower === "base64" || lower === "base64url" || lower === "hex" || lower === "latin1" || lower === "binary" || lower === "ascii" || lower === "utf16le" || lower === "ucs2" || lower === "ucs-2")
+      return lower;
+    throw new TypeError(`Unknown encoding: ${String(encoding2)}`);
+  }
+  function decodeBase64(input, urlSafe) {
+    let clean2 = input.replace(/\s+/gu, "");
+    urlSafe && (clean2 = clean2.replace(/-/gu, "+").replace(/_/gu, "/")), clean2 = clean2.replace(/=+$/u, "");
+    let out = new Uint8Array(Math.floor(clean2.length * 3 / 4)), pos = 0;
+    for (let i = 0; i < clean2.length; i += 4) {
+      let a = B64_DECODE[clean2.charCodeAt(i)] ?? -1, b = i + 1 < clean2.length ? B64_DECODE[clean2.charCodeAt(i + 1)] ?? -1 : 0, c = i + 2 < clean2.length ? B64_DECODE[clean2.charCodeAt(i + 2)] ?? -1 : 0, d = i + 3 < clean2.length ? B64_DECODE[clean2.charCodeAt(i + 3)] ?? -1 : 0;
+      if (a < 0 || b < 0 || c < 0 || d < 0)
+        break;
+      let n = a << 18 | b << 12 | c << 6 | d;
+      out[pos++] = n >>> 16 & 255, i + 2 < clean2.length && (out[pos++] = n >>> 8 & 255), i + 3 < clean2.length && (out[pos++] = n & 255);
+    }
+    return pos === out.length ? out : out.subarray(0, pos);
+  }
+  function encodeBase64(bytes, urlSafe) {
+    let parts = [];
+    for (let i = 0; i < bytes.length; i += 3) {
+      let a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0, n = a << 16 | b << 8 | c;
+      parts.push(
+        B64_ALPHABET[n >>> 18 & 63],
+        B64_ALPHABET[n >>> 12 & 63],
+        i + 1 < bytes.length ? B64_ALPHABET[n >>> 6 & 63] : "=",
+        i + 2 < bytes.length ? B64_ALPHABET[n & 63] : "="
+      );
+    }
+    let base64 = parts.join("");
+    return urlSafe ? base64.replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "") : base64;
+  }
+  function encodeString(value, encoding2) {
+    if (encoding2 === "utf8" || encoding2 === "utf-8")
+      return textEncoder.encode(value);
+    if (encoding2 === "hex") {
+      let clean2 = value.length % 2 === 0 ? value : value.slice(0, -1), out2 = new Uint8Array(clean2.length / 2);
+      for (let i = 0; i < out2.length; i++) {
+        let byte = Number.parseInt(clean2.slice(i * 2, i * 2 + 2), 16);
+        if (Number.isNaN(byte))
+          return out2.subarray(0, i);
+        out2[i] = byte;
+      }
+      return out2;
+    }
+    if (encoding2 === "base64" || encoding2 === "base64url")
+      return decodeBase64(value, encoding2 === "base64url");
+    if (encoding2 === "utf16le" || encoding2 === "ucs2" || encoding2 === "ucs-2") {
+      let out2 = new Uint8Array(value.length * 2);
+      for (let i = 0; i < value.length; i++) {
+        let code = value.charCodeAt(i);
+        out2[i * 2] = code & 255, out2[i * 2 + 1] = code >>> 8;
+      }
+      return out2;
+    }
+    let out = new Uint8Array(value.length);
+    for (let i = 0; i < value.length; i++)
+      out[i] = value.charCodeAt(i) & 255;
+    return out;
+  }
+  function decodeBytes(bytes, encoding2) {
+    if (encoding2 === "utf8" || encoding2 === "utf-8")
+      return textDecoder.decode(bytes);
+    if (encoding2 === "hex") {
+      let out = "";
+      for (let i = 0; i < bytes.length; i++)
+        out += bytes[i].toString(16).padStart(2, "0");
+      return out;
+    }
+    if (encoding2 === "base64" || encoding2 === "base64url")
+      return encodeBase64(bytes, encoding2 === "base64url");
+    if (encoding2 === "utf16le" || encoding2 === "ucs2" || encoding2 === "ucs-2") {
+      let chars2 = [];
+      for (let i = 0; i + 1 < bytes.length; i += 2)
+        chars2.push(String.fromCharCode(bytes[i] | bytes[i + 1] << 8));
+      return chars2.join("");
+    }
+    let chars = [], mask = encoding2 === "ascii" ? 127 : 255;
+    for (let i = 0; i < bytes.length; i++)
+      chars.push(String.fromCharCode(bytes[i] & mask));
+    return chars.join("");
+  }
+  function isArrayBufferLike(value) {
+    return value instanceof ArrayBuffer || typeof SharedArrayBuffer < "u" && value instanceof SharedArrayBuffer;
+  }
+  function isSerializedBuffer(value) {
+    return !!(value && typeof value == "object" && "type" in value && value.type === "Buffer" && "data" in value && Array.isArray(value.data));
+  }
+  function createPluginBuffer() {
+    class PluginBuffer extends Uint8Array {
+      [BUFFER_BRAND] = !0;
+      toString(encoding2, start, end) {
+        let slice = start === void 0 && end === void 0 ? this : this.subarray(start ?? 0, end ?? this.length);
+        return decodeBytes(slice, normalizeEncoding(encoding2));
+      }
+      slice(start, end) {
+        return bufferFrom(Uint8Array.prototype.subarray.call(this, start, end));
+      }
+      subarray(start, end) {
+        let sub = Uint8Array.prototype.subarray.call(this, start, end);
+        return wrapBytes(sub.buffer, sub.byteOffset, sub.byteLength);
+      }
+      copy(target, targetStart = 0, sourceStart = 0, sourceEnd = this.length) {
+        let slice = Uint8Array.prototype.subarray.call(this, sourceStart, sourceEnd), count = Math.min(slice.length, Math.max(0, target.length - targetStart));
+        return target.set(slice.subarray(0, count), targetStart), count;
+      }
+      write(value, offsetOrEncoding, lengthOrEncoding, encoding2) {
+        let offset = 0, maxLength = this.length, enc = "utf8";
+        typeof offsetOrEncoding == "string" ? enc = normalizeEncoding(offsetOrEncoding) : typeof offsetOrEncoding == "number" && (offset = offsetOrEncoding, typeof lengthOrEncoding == "string" ? enc = normalizeEncoding(lengthOrEncoding) : typeof lengthOrEncoding == "number" && (maxLength = lengthOrEncoding, enc = normalizeEncoding(encoding2)));
+        let bytes = encodeString(String(value), enc), count = Math.min(bytes.length, maxLength, Math.max(0, this.length - offset));
+        return this.set(bytes.subarray(0, count), offset), count;
+      }
+      equals(other) {
+        if (!(other instanceof Uint8Array) || other.length !== this.length)
+          return !1;
+        for (let i = 0; i < this.length; i++)
+          if (this[i] !== other[i])
+            return !1;
+        return !0;
+      }
+      compare(other) {
+        let limit = Math.min(this.length, other.length);
+        for (let i = 0; i < limit; i++)
+          if (this[i] !== other[i])
+            return this[i] < other[i] ? -1 : 1;
+        return this.length === other.length ? 0 : this.length < other.length ? -1 : 1;
+      }
+      toJSON() {
+        return { type: "Buffer", data: Array.from(this) };
+      }
+      readUInt8(offset = 0) {
+        return this[offset];
+      }
+      readInt8(offset = 0) {
+        let v = this[offset];
+        return v > 127 ? v - 256 : v;
+      }
+      readUInt16LE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getUint16(offset, !0);
+      }
+      readUInt16BE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getUint16(offset, !1);
+      }
+      readUInt32LE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getUint32(offset, !0);
+      }
+      readUInt32BE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getUint32(offset, !1);
+      }
+      readInt32LE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getInt32(offset, !0);
+      }
+      readInt32BE(offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).getInt32(offset, !1);
+      }
+      writeUInt8(value, offset = 0) {
+        return this[offset] = value & 255, offset + 1;
+      }
+      writeUInt16LE(value, offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).setUint16(offset, value, !0), offset + 2;
+      }
+      writeUInt16BE(value, offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).setUint16(offset, value, !1), offset + 2;
+      }
+      writeUInt32LE(value, offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).setUint32(offset, value, !0), offset + 4;
+      }
+      writeUInt32BE(value, offset = 0) {
+        return new DataView(this.buffer, this.byteOffset, this.byteLength).setUint32(offset, value, !1), offset + 4;
+      }
+    }
+    function wrapBytes(buffer, byteOffset, byteLength2) {
+      let view = new Uint8Array(buffer, byteOffset, byteLength2);
+      return Object.setPrototypeOf(view, PluginBuffer.prototype), Object.defineProperty(view, BUFFER_BRAND, { value: !0, enumerable: !1 }), view;
+    }
+    function copyBytes(bytes) {
+      let out = new PluginBuffer(bytes.length);
+      return out.set(bytes), out;
+    }
+    function bufferFrom(value, offsetOrEncoding, length) {
+      if (typeof value == "string")
+        return copyBytes(encodeString(value, normalizeEncoding(offsetOrEncoding)));
+      if (isArrayBufferLike(value)) {
+        let byteOffset = typeof offsetOrEncoding == "number" ? offsetOrEncoding : 0, byteLength2 = typeof length == "number" ? length : value.byteLength - byteOffset;
+        return wrapBytes(value, byteOffset, byteLength2);
+      }
+      if (ArrayBuffer.isView(value))
+        return copyBytes(new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
+      if (isSerializedBuffer(value))
+        return bufferFrom(value.data);
+      if (Array.isArray(value) || value && typeof value == "object" && Symbol.iterator in value) {
+        let arr = Array.from(value), out = new PluginBuffer(arr.length);
+        for (let i = 0; i < arr.length; i++)
+          out[i] = Number(arr[i]) & 255;
+        return out;
+      }
+      throw new TypeError("The first argument must be of type string, Buffer, ArrayBuffer, Array, or Array-like Object.");
+    }
+    function alloc(size, fill, encoding2) {
+      let length = Math.max(0, Math.trunc(Number(size) || 0)), out = new PluginBuffer(length);
+      if (fill !== void 0 && length > 0)
+        if (typeof fill == "number")
+          out.fill(fill & 255);
+        else {
+          let pattern = typeof fill == "string" ? encodeString(fill, normalizeEncoding(encoding2)) : fill;
+          if (pattern.length > 0)
+            for (let i = 0; i < length; i += pattern.length)
+              out.set(pattern.subarray(0, Math.min(pattern.length, length - i)), i);
+        }
+      return out;
+    }
+    function concat(list, totalLength) {
+      let total = totalLength ?? 0;
+      if (totalLength === void 0)
+        for (let item of list)
+          total += item.length;
+      let out = new PluginBuffer(Math.max(0, total)), offset = 0;
+      for (let item of list) {
+        if (offset >= out.length)
+          break;
+        let count = Math.min(item.length, out.length - offset);
+        out.set(item.subarray(0, count), offset), offset += count;
+      }
+      return out;
+    }
+    function isBuffer(value) {
+      return !!(value && typeof value == "object" && BUFFER_BRAND in value);
+    }
+    function isEncoding(value) {
+      try {
+        return normalizeEncoding(value), typeof value == "string" && value.length > 0;
+      } catch {
+        return !1;
+      }
+    }
+    function byteLength(value, encoding2) {
+      if (typeof value == "string")
+        return encodeString(value, normalizeEncoding(encoding2)).byteLength;
+      if (value instanceof ArrayBuffer || ArrayBuffer.isView(value))
+        return value.byteLength;
+      throw new TypeError("Invalid Buffer.byteLength argument");
+    }
+    function BufferCompat(arg, encodingOrOffset, length) {
+      return typeof arg == "number" ? alloc(arg) : bufferFrom(arg, encodingOrOffset, length);
+    }
+    return Object.setPrototypeOf(BufferCompat, PluginBuffer), BufferCompat.prototype = PluginBuffer.prototype, Object.assign(BufferCompat, {
+      from: bufferFrom,
+      alloc,
+      allocUnsafe: alloc,
+      allocUnsafeSlow: alloc,
+      concat,
+      isBuffer,
+      isEncoding,
+      byteLength,
+      compare: (a, b) => bufferFrom(a).compare(b)
+    }), BufferCompat;
   }
 
   // src/native-web/plugin-text-xhr.ts
@@ -3018,16 +3288,49 @@
         event("EXIT_REQUESTED", {});
       })());
     }
+    let updateMainDepth = 0;
+    function wrapSceneManagerUpdateMain(fn) {
+      return typeof fn != "function" ? fn : function() {
+        updateMainDepth += 1;
+        try {
+          return fn.apply(this, arguments);
+        } finally {
+          updateMainDepth -= 1, updateMainDepth === 0 && observeFrame();
+        }
+      };
+    }
+    function wrapSceneManagerExit(fn) {
+      return typeof fn != "function" ? fn : function() {
+        return requestExit(), fn.apply(this, arguments);
+      };
+    }
     function installSceneManagerHook() {
       let manager = global.SceneManager;
       if (sceneManagerHooked || !manager || typeof manager.updateMain != "function") return;
-      let original = manager.updateMain, originalExit = manager.exit;
-      manager.updateMain = function() {
-        let result = original.apply(this, arguments);
-        return observeFrame(), result;
-      }, typeof originalExit == "function" && (manager.exit = function() {
-        return requestExit(), originalExit.apply(this, arguments);
-      }), sceneManagerHooked = !0;
+      let currentUpdateMain = wrapSceneManagerUpdateMain(manager.updateMain), updateDescriptor = Object.getOwnPropertyDescriptor(manager, "updateMain");
+      if (!updateDescriptor || updateDescriptor.configurable ? Object.defineProperty(manager, "updateMain", {
+        configurable: !0,
+        enumerable: !0,
+        get() {
+          return currentUpdateMain;
+        },
+        set(next) {
+          currentUpdateMain = wrapSceneManagerUpdateMain(next);
+        }
+      }) : manager.updateMain = currentUpdateMain, typeof manager.exit == "function") {
+        let currentExit = wrapSceneManagerExit(manager.exit), exitDescriptor = Object.getOwnPropertyDescriptor(manager, "exit");
+        !exitDescriptor || exitDescriptor.configurable ? Object.defineProperty(manager, "exit", {
+          configurable: !0,
+          enumerable: !0,
+          get() {
+            return currentExit;
+          },
+          set(next) {
+            currentExit = wrapSceneManagerExit(next);
+          }
+        }) : manager.exit = currentExit;
+      }
+      sceneManagerHooked = !0;
     }
     function pollForEngine() {
       installSceneManagerHook(), sceneManagerHooked || global.requestAnimationFrame(pollForEngine);
@@ -3066,18 +3369,146 @@
         };
       }
     }
+    function createPluginPosixPath() {
+      let clean2 = (value) => String(value ?? "").replace(/\\/gu, "/"), normalizeSegments = (parts, absolute) => {
+        let out = [];
+        for (let part of parts)
+          !part || part === "." || (part === ".." ? out.length && out[out.length - 1] !== ".." ? out.pop() : absolute || out.push("..") : out.push(part));
+        return out;
+      }, normalize = (raw) => {
+        let value = clean2(raw);
+        if (!value) return ".";
+        let absolute = value.startsWith("/"), trailing = value.endsWith("/") && value.length > 1, body = normalizeSegments(value.split("/"), absolute).join("/");
+        return body ? (absolute ? "/" : "") + body + (trailing ? "/" : "") : absolute ? "/" : trailing ? "./" : ".";
+      }, join = (...segments) => {
+        let parts = segments.map(clean2).filter(Boolean);
+        return parts.length ? normalize(parts.join("/")) : ".";
+      }, resolve = (...segments) => {
+        let resolved = "";
+        for (let i = segments.length - 1; i >= 0; i--) {
+          let part = clean2(segments[i]);
+          if (part && (resolved = resolved ? `${part}/${resolved}` : part, part.startsWith("/")))
+            break;
+        }
+        let absolute = resolved.startsWith("/"), body = normalizeSegments(resolved.split("/"), absolute).join("/");
+        return absolute ? `/${body}` : `/${body}`;
+      }, dirname = (raw) => {
+        let value = clean2(raw).replace(/\/+$/u, "");
+        if (!value) return raw && clean2(raw).startsWith("/") ? "/" : ".";
+        let index = value.lastIndexOf("/");
+        return index < 0 ? "." : index === 0 ? "/" : value.slice(0, index);
+      }, basename = (raw, ext) => {
+        let value = clean2(raw).replace(/\/+$/u, ""), base = value.slice(value.lastIndexOf("/") + 1);
+        return ext && base.endsWith(ext) ? base.slice(0, -ext.length) : base;
+      }, extname = (raw) => {
+        let base = basename(raw), index = base.lastIndexOf(".");
+        return index <= 0 ? "" : base.slice(index);
+      }, posix = { sep: "/", delimiter: ":", normalize, join, resolve, dirname, basename, extname, isAbsolute: (raw) => clean2(raw).startsWith("/"), relative: (from, to) => {
+        let a = resolve(from).split("/").filter(Boolean), b = resolve(to).split("/").filter(Boolean), common = 0;
+        for (; common < a.length && common < b.length && a[common] === b[common]; ) common++;
+        return [...Array(a.length - common).fill(".."), ...b.slice(common)].join("/");
+      }, parse: (raw) => {
+        let value = clean2(raw), root = value.startsWith("/") ? "/" : "", dir = dirname(value), base = basename(value), ext = extname(base);
+        return { root, dir: dir === "." && !value.includes("/") ? "" : dir, base, ext, name: ext ? base.slice(0, -ext.length) : base };
+      }, format: (obj) => {
+        if (!obj || typeof obj != "object") return "";
+        let dir = obj.dir || obj.root || "", base = obj.base || `${obj.name || ""}${obj.ext || ""}`;
+        return dir ? dir === obj.root ? `${dir}${base}` : `${dir}/${base}` : base;
+      } };
+      return posix.posix = posix, Object.freeze(posix);
+    }
     function installPluginModules() {
       let os = Object.freeze({ EOL: `
-` }), writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
+` }), posixPath = createPluginPosixPath(), PluginBuffer = createPluginBuffer(), bufferModule = Object.freeze({ Buffer: PluginBuffer });
+      typeof global.Buffer > "u" && (global.Buffer = PluginBuffer);
+      let writes = /* @__PURE__ */ new Set(["mkdirSync", "writeFileSync", "unlinkSync"]), MAX_EPHEMERAL_FILES = 32, MAX_EPHEMERAL_BYTES = 4 * 1024 * 1024, ephemeralFiles = /* @__PURE__ */ new Map(), openDescriptors = /* @__PURE__ */ new Map(), nextFd = 100;
+      function ephemeralTotalBytes() {
+        let total = 0;
+        for (let bytes of ephemeralFiles.values()) total += bytes.byteLength;
+        return total;
+      }
+      function openSync(path, flags = "r") {
+        if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
+        let target = String(path ?? ""), mode = String(flags ?? "r"), writable = /[wa+]/u.test(mode), data = new Uint8Array(0);
+        if (!writable || mode.startsWith("a") || mode.startsWith("r+"))
+          if (ephemeralFiles.has(target)) data = new Uint8Array(ephemeralFiles.get(target));
+          else
+            try {
+              let raw = pluginFiles.fs.readFileSync(target);
+              data = raw instanceof Uint8Array ? new Uint8Array(raw) : encoder3.encode(String(raw));
+            } catch (error) {
+              if (!writable) throw error;
+            }
+        let fd = nextFd++;
+        return openDescriptors.set(fd, {
+          path: target,
+          writable,
+          data,
+          position: mode.startsWith("a") ? data.byteLength : 0
+        }), fd;
+      }
+      function readSync(fd, buffer, offset = 0, length = 0, position = null) {
+        let desc = openDescriptors.get(fd);
+        if (!desc) throw new Error("EBADF");
+        let pos = position == null ? desc.position : Number(position), count = Math.max(0, Math.min(Number(length) || 0, desc.data.byteLength - pos, buffer.byteLength - offset));
+        return count > 0 && new Uint8Array(buffer.buffer, buffer.byteOffset + offset, count).set(desc.data.subarray(pos, pos + count)), position == null && (desc.position = pos + count), count;
+      }
+      function writeSync(fd, data, offsetOrPos, lengthOrEnc, positionOrNull) {
+        let desc = openDescriptors.get(fd);
+        if (!desc || !desc.writable) throw new Error("EBADF");
+        let chunk, pos;
+        if (typeof data == "string") {
+          let enc = typeof lengthOrEnc == "string" ? lengthOrEnc : "utf8";
+          chunk = PluginBuffer.from(data, enc), pos = typeof offsetOrPos == "number" ? offsetOrPos : desc.position;
+        } else if (ArrayBuffer.isView(data)) {
+          let off = typeof offsetOrPos == "number" ? offsetOrPos : 0, len = typeof lengthOrEnc == "number" ? lengthOrEnc : data.byteLength - off;
+          chunk = new Uint8Array(data.buffer, data.byteOffset + off, Math.max(0, Math.min(len, data.byteLength - off))), pos = typeof positionOrNull == "number" ? positionOrNull : desc.position;
+        } else
+          throw new TypeError("Invalid writeSync buffer");
+        let end = pos + chunk.byteLength;
+        if (end > MAX_EPHEMERAL_BYTES) throw new Error("RPG_PLUGIN_FILES_TOO_LARGE");
+        if (end > desc.data.byteLength) {
+          let grown = new Uint8Array(end);
+          grown.set(desc.data), desc.data = grown;
+        }
+        return desc.data.set(chunk, pos), desc.position = end, chunk.byteLength;
+      }
+      function closeSync(fd) {
+        let desc = openDescriptors.get(fd);
+        if (!desc || (openDescriptors.delete(fd), !desc.writable)) return;
+        if (profile === "RPGMV")
+          try {
+            pluginFiles.fs.writeFileSync(desc.path, desc.data);
+            return;
+          } catch {
+          }
+        let prev = ephemeralFiles.get(desc.path)?.byteLength ?? 0;
+        ephemeralFiles.size >= MAX_EPHEMERAL_FILES && !ephemeralFiles.has(desc.path) || ephemeralTotalBytes() - prev + desc.data.byteLength > MAX_EPHEMERAL_BYTES || ephemeralFiles.set(desc.path, desc.data);
+      }
+      let fs = Object.freeze({ ...Object.fromEntries(["existsSync", "readdirSync", "readFileSync", ...writes].map((name) => [name, (...args) => {
         if (!pluginFiles) throw new Error("RPG_PLUGIN_FILES_NOT_READY");
         if (writes.has(name) && profile !== "RPGMV") throw new Error("RPG_PLUGIN_FILE_READ_ONLY");
         return pluginFiles.fs[name](...args);
-      }])), readFile: readPluginFile });
+      }])), readFile: readPluginFile, openSync, readSync, writeSync, closeSync });
       global.require = function(name) {
         if (name === "os") return os;
+        if (name === "path" || name === "path/posix") return posixPath;
+        if (name === "buffer") return bufferModule;
         if (name !== "fs") throw new Error("RPG_PLUGIN_MODULE_UNSUPPORTED");
         return fs;
       };
+    }
+    function isDesktopOnlyPluginBootError(errorEvent) {
+      if (engineReadySent || !errorEvent) return !1;
+      let filename = typeof errorEvent.filename == "string" ? errorEvent.filename : "";
+      if (!/\/js\/plugins\/.+\.js(?:[?#]|$)/iu.test(filename)) return !1;
+      let err = errorEvent.error, msg = String(err && err.message || errorEvent.message || "");
+      return msg === "RPG_PLUGIN_MODULE_UNSUPPORTED" ? !0 : (err instanceof Error && err.name === "ReferenceError" || /\bReferenceError\b/u.test(msg)) && /\b(?:process|nw)\b.*not defined/iu.test(msg);
+    }
+    function installDesktopPluginErrorIsolation() {
+      global.addEventListener("error", (errorEvent) => {
+        isDesktopOnlyPluginBootError(errorEvent) && errorEvent.stopImmediatePropagation();
+      }, !0);
     }
     function readPluginFile(path, options, callback) {
       if (typeof options == "function" && (callback = options, options = void 0), typeof callback != "function") throw new TypeError("RPG_PLUGIN_CALLBACK_REQUIRED");
@@ -3109,7 +3540,7 @@
       }
       for (await nativeSaves.initialize(); pluginReads.size; ) await Promise.all([...pluginReads]);
     }
-    installCanvasTextAlignCompatibility(), installPluginModules();
+    installCanvasTextAlignCompatibility(), installDesktopPluginErrorIsolation(), installPluginModules();
     let restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
     global.addEventListener("load", function(loadEvent) {
       if (loadEvent.target !== global.document) return;

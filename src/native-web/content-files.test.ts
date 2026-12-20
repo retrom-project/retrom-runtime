@@ -126,6 +126,8 @@ it("preloads plugin data text through Content I/O while leaving engine JSON and 
     {...entries[1], path: "data/PluginSettings.json", sizeBytes: 8},
     {...entries[1], path: "data/Map001.json", sizeBytes: 8},
     {...entries[1], path: "data/CommonEvents.json", sizeBytes: 8},
+    {...entries[1], path: "data/data/Tilesets.json", sizeBytes: 8},
+    {...entries[1], path: "data/data/Map081.json", sizeBytes: 8},
   ]);
   expect((await content.prepareRpgPluginFiles()).map(file => file.path))
     .toEqual(["js/plugins/data/1_0001_9999.talk", "js/plugins/data/options.json", "csv/Menu.csv", "translations/nested/dialogue.csv",
@@ -167,4 +169,28 @@ it("hides .retrom files on original launch and resolves active overlay precedenc
   await patched.content.close();
 
   await expect(fixture(entries, "ISOLATED_WEB", ".retrom/patches/missing")).rejects.toThrow("SOURCE_INVALID");
+});
+
+it("resolves NFD-indexed and NFC-indexed non-ASCII paths across both normalization forms", async () => {
+  const nfdPath = "audio/se/カート\u3099めくり3.ogg_";
+  const nfcPath = "audio/se/カードめくり3.ogg_";
+  expect(nfdPath).not.toBe(nfcPath);
+  expect(nfdPath.normalize("NFC")).toBe(nfcPath);
+
+  const nfdIndexed = await fixture([
+    entries[0],
+    {path: nfdPath, sizeBytes: 12, url: "/bytes/card-se", mediaType: "application/octet-stream"},
+  ], "NATIVE_WEB");
+  expect(await nfdIndexed.content.request({type: "STAT", path: nfdPath})).toMatchObject({status: 200, path: nfdPath, sizeBytes: 12});
+  expect(await nfdIndexed.content.request({type: "STAT", path: nfcPath})).toMatchObject({status: 200, path: nfdPath, sizeBytes: 12});
+  expect(await nfdIndexed.content.request({type: "STAT", path: "Audio/SE/カードめくり3.OGG_"})).toMatchObject({status: 200, path: nfdPath, sizeBytes: 12});
+  await nfdIndexed.content.close();
+
+  const nfcIndexed = await fixture([
+    entries[0],
+    {path: nfcPath, sizeBytes: 12, url: "/bytes/card-se-nfc", mediaType: "application/octet-stream"},
+  ], "NATIVE_WEB");
+  expect(await nfcIndexed.content.request({type: "STAT", path: nfdPath})).toMatchObject({status: 200, path: nfcPath, sizeBytes: 12});
+  expect(await nfcIndexed.content.request({type: "STAT", path: nfcPath})).toMatchObject({status: 200, path: nfcPath, sizeBytes: 12});
+  await nfcIndexed.content.close();
 });

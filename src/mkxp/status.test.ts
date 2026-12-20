@@ -55,6 +55,20 @@ describe("mkxp threaded-core status", () => {
     expect(await idle).toEqual(new Error("RPG_RUNTIME_TIMEOUT"));
   });
 
+  it("resets the idle deadline when subsequent content reads show active database loading", async () => {
+    const {value, status} = coreStatus();
+    let reading = false;
+    const mounting = waitForMkxpFrame(status, 0, () => reading).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(20_000);
+    reading = true;
+    await vi.advanceTimersByTimeAsync(100);
+    reading = false;
+    await vi.advanceTimersByTimeAsync(20_000);
+    value.frames = 1;
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await mounting).toBeUndefined();
+  });
+
   it("rejects malformed native observations", () => {
     const {value, status} = coreStatus();
     value.frames = NaN;

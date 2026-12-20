@@ -195,3 +195,101 @@ it("retains the current run's native data on a reload without a restore descript
   expect((await game.request("STATUS")).body.availability).toMatchObject({available: true});
   await game.request("CLEANUP");
 });
+
+it.each(["MV", "MZ"] as const)("%s provides pure POSIX path helpers without exposing Node process", async engine => {
+  const game = nativeGameFixture(engine);
+  expect(game.read("typeof process")).toBe("undefined");
+  expect(game.read("require('path') === require('path/posix')")).toBe(true);
+  expect(game.read("require('path').join('audio', 'se', '../bgm/theme.ogg')")).toBe("audio/bgm/theme.ogg");
+  expect(game.read("require('path').dirname('data/Map001.json')")).toBe("data");
+  expect(game.read("require('path').basename('data/Map001.json', '.json')")).toBe("Map001");
+  expect(game.read("require('path').extname('data/Map001.json')")).toBe(".json");
+  expect(game.read("require('path').sep")).toBe("/");
+  await game.boot();
+  await game.request("CLEANUP");
+});
+
+it("isolates pre-boot desktop-only plugin errors while propagating non-plugin errors", async () => {
+  const game = nativeGameFixture("MZ");
+  game.read(`
+    var seen = [];
+    window.addEventListener("error", e => seen.push(e.filename + ":" + (e.error && e.error.message)));
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Text2Frame.js",
+      error: new ReferenceError("process is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/SceneCustomMenuEditor.js",
+      error: new ReferenceError("nw is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Tool.js",
+      error: new Error("RPG_PLUGIN_MODULE_UNSUPPORTED"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/rmmz_core.js",
+      error: new ReferenceError("process is not defined"),
+    });
+    window.dispatchEvent({
+      type: "error",
+      filename: "https://game.test/run/1/js/plugins/Broken.js",
+      error: new TypeError("cannot read x"),
+    });
+  `);
+  expect(game.read("seen")).toEqual([
+    "https://game.test/run/1/js/rmmz_core.js:process is not defined",
+    "https://game.test/run/1/js/plugins/Broken.js:cannot read x",
+  ]);
+  await game.boot();
+  await game.request("CLEANUP");
+});
+
+it("keeps observing frames and emitting READY when a plugin replaces SceneManager.updateMain", async () => {
+  const game = nativeGameFixture("MV");
+  // Boot hooks SceneManager.updateMain once; simulate a high-Hz plugin replacing it wholesale.
+  await game.boot();
+  const before = (await game.request("STATUS")).body.frameCount as number;
+  game.read(`
+    var customRan = 0;
+    SceneManager.updateMain = function() { customRan += 1; };
+    SceneManager.updateMain();
+    SceneManager.updateMain();
+  `);
+  expect(game.read("customRan")).toBe(2);
+  expect((await game.request("STATUS")).body.frameCount).toBe(before + 2);
+  // Also ensure chained overrides only count one frame per outer updateMain call.
+  game.read(`
+    var prev = SceneManager.updateMain;
+    SceneManager.updateMain = function() { return prev.apply(this, arguments); };
+    SceneManager.updateMain();
+  `);
+  expect((await game.request("STATUS")).body.frameCount).toBe(before + 3);
+  await game.request("CLEANUP");
+});
+
+it.each(["MV", "MZ"] as const)("%s provides global Buffer and require('buffer') without exposing Node process", async engine => {
+  const game = nativeGameFixture(engine);
+  expect(game.read("typeof process")).toBe("undefined");
+  expect(game.read("typeof Buffer")).toBe("function");
+  expect(game.read("require('buffer').Buffer === Buffer")).toBe(true);
+  expect(game.read("Buffer.from('aGVsbG8=', 'base64').toString('utf8')")).toBe("hello");
+  expect(game.read("new Buffer('5rWL6K+V', 'base64').toString('utf8')")).toBe("测试");
+  await game.boot();
+  game.read(`
+    var fs = require('fs');
+    var fd = fs.openSync('ephemeral-marker', 'w');
+    fs.writeSync(fd, Buffer.from('ok', 'utf8'));
+    fs.closeSync(fd);
+    var rfd = fs.openSync('ephemeral-marker', 'r');
+    var out = Buffer.alloc(2);
+    var readBytes = fs.readSync(rfd, out, 0, 2, 0);
+    fs.closeSync(rfd);
+    var ephemeralResult = readBytes + ':' + out.toString('utf8');
+  `);
+  expect(game.read("ephemeralResult")).toBe("2:ok");
+  await game.request("CLEANUP");
+});

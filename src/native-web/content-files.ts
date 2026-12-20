@@ -22,7 +22,7 @@ export class NativeContentFiles {
   private closed = false;
   constructor(private readonly session: ContentSessionAccess, private readonly policy: ManagedInputPolicyV1,
     private readonly signal?: AbortSignal) {}
-  async load(resource: RuntimeWebResourceV1, rpgMakerMv = false, overlayRoot: string | null = null): Promise<void> {
+  async load(resource: RuntimeWebResourceV1, rpgEncryptedImages: boolean | "RPGMV" | "RPGMZ" = false, overlayRoot: string | null = null): Promise<void> {
     this.nativeAudio = resource.kind === "NATIVE_WEB";
     this.entryFile = resource.entryFile;
     if (!canonicalPath(resource.entryFile)) {throw invalid();}
@@ -37,7 +37,8 @@ export class NativeContentFiles {
     }
     if (activeOverlayPrefix && this.overlayFiles.size === 0) {throw invalid();}
     if (!this.overlayFiles.has(resource.entryFile) && !this.files.has(resource.entryFile)) {throw invalid();}
-    if (rpgMakerMv && this.nativeAudio) {await this.prepareMvImages();}
+    const imageMode = rpgEncryptedImages === true ? "RPGMV" : rpgEncryptedImages || null;
+    if (imageMode && this.nativeAudio) {await this.prepareMvImages(imageMode);}
   }
   private registerEntry(path: string, file: File, root: string, activeOverlayPrefix: string | null) {
     if (activeOverlayPrefix && path.startsWith(activeOverlayPrefix)) {
@@ -46,7 +47,7 @@ export class NativeContentFiles {
       const effective = root + rel;
       if (this.overlayFiles.has(effective)) {throw invalid();}
       this.overlayFiles.set(effective, file);
-      const folded = asciiFold(effective);
+      const folded = foldPath(effective);
       this.overlayFolded.set(folded, this.overlayFolded.has(folded) ? null : effective);
       return;
     }
@@ -54,13 +55,13 @@ export class NativeContentFiles {
     if (isRuntimeOverlayPath(rel)) {return;}
     if (this.files.has(path)) {throw invalid();}
     this.files.set(path, file);
-    const folded = asciiFold(path);
+    const folded = foldPath(path);
     this.folded.set(folded, this.folded.has(folded) ? null : path);
   }
   async request(value: unknown, progress?: ReadProgress): Promise<Record<string, unknown>> {
     if (this.closed || this.signal?.aborted) {throw new ContentIOError("ABORTED");}
     if (!record(value) || typeof value.path !== "string" || !canonicalPath(value.path)) {throw invalid();}
-    const resolved = this.resolve(value.path.normalize("NFC"));
+    const resolved = this.resolve(value.path);
     if (!resolved) {return {status: 404};}
     const {name, file} = resolved;
     const sizeBytes = file.source.sizeBytes - (file.imageKey ? 16 : 0);
@@ -86,12 +87,14 @@ export class NativeContentFiles {
     await reader.readInto(offset, bytes, this.signal, undefined, progress);
     return bytes;
   }
-  private async prepareMvImages() {
+  private async prepareMvImages(mode: "RPGMV" | "RPGMZ") {
     const root = this.entryFile.slice(0, this.entryFile.lastIndexOf("/") + 1);
-    const imageRoot = asciiFold(root + "img/");
-    const images = [...this.files].filter(([path, file]) => asciiFold(path).startsWith(imageRoot) &&
-      /\.rpgmvp$/iu.test(path) && file.source.sizeBytes >= 32 && this.folded.get(asciiFold(path)) !== null &&
-      this.find(path.slice(0, -7) + ".png") === undefined);
+    const imageRoot = foldPath(root + "img/");
+    const suffixPattern = mode === "RPGMV" ? /\.rpgmvp$/iu : /\.png_$/iu;
+    const suffixLength = mode === "RPGMV" ? 7 : 5;
+    const images = [...this.files].filter(([path, file]) => foldPath(path).startsWith(imageRoot) &&
+      suffixPattern.test(path) && file.source.sizeBytes >= 32 && this.folded.get(foldPath(path)) !== null &&
+      this.find(path.slice(0, -suffixLength) + ".png") === undefined);
     if (!images.length) {return;}
     const systemPath = this.find(root + "data/System.json");
     const system = systemPath ? this.files.get(systemPath) : undefined;
@@ -103,14 +106,14 @@ export class NativeContentFiles {
     }
     const key = mvImageKey(bytes);
     if (!key) {return;}
-    // Some desktop plugins request images while their script loads, before MV
-    // initializes Decrypter from System.json. Expose a seekable PNG view while
+    // Some desktop plugins request images while their script loads, before MV/MZ
+    // initializes Decrypter/Utils from System.json. Expose a seekable PNG view while
     // keeping transport, cache identity and stored game bytes encrypted.
     for (const [path, file] of images) {
-      const pngPath = path.slice(0, -7) + ".png";
+      const pngPath = path.slice(0, -suffixLength) + ".png";
       if (this.find(pngPath) !== undefined) {continue;}
       this.files.set(pngPath, {source: file.source, mediaType: "image/png", imageKey: key});
-      this.folded.set(asciiFold(pngPath), pngPath);
+      this.folded.set(foldPath(pngPath), pngPath);
     }
   }
   /** Preload bounded plugin text; engine data and media remain demand-paged. */
@@ -148,8 +151,8 @@ export class NativeContentFiles {
     await Promise.allSettled([...this.files.values(), ...this.overlayFiles.values()].map(async file => (await file.reader)?.close()));
     this.files.clear(); this.folded.clear(); this.overlayFiles.clear(); this.overlayFolded.clear();
   }
-  private find(path: string) {return this.files.has(path) ? path : this.folded.get(asciiFold(path));}
-  private findOverlay(path: string) {return this.overlayFiles.has(path) ? path : this.overlayFolded.get(asciiFold(path));}
+  private find(path: string) {return this.files.has(path) ? path : this.folded.get(foldPath(path));}
+  private findOverlay(path: string) {return this.overlayFiles.has(path) ? path : this.overlayFolded.get(foldPath(path));}
   private findEntry(path: string): {name: string; file: File} | null | undefined {
     const overlayName = this.findOverlay(path);
     if (overlayName !== undefined) {
@@ -176,7 +179,7 @@ function alternateAudioPath(path: string) {
   const extension = match[1]!.toLowerCase();
   return path.slice(0, -extension.length) + formats[extension];
 }
-function asciiFold(value: string) {return value.replace(/[A-Z]/gu, character => character.toLowerCase());}
+function foldPath(value: string) {return value.normalize("NFC").replace(/[A-Z]/gu, character => character.toLowerCase());}
 function invalid() {return new ContentIOError("SOURCE_INVALID");}
 
 function parseEntry(item: unknown, base: URL, digest: string, maximum: number): {path: string; file: File} {

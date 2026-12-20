@@ -15,6 +15,15 @@ export function nativeGameFixture(engine: "MV" | "MZ", restored: RpgCheckpointBu
     engine, existing, parent: {postMessage() {}}, document: {}, location: {href: "https://game.test/run/id/A%20Game/www/index.html"},
     requestAnimationFrame() {},
     addEventListener: (name: string, callback: (event: unknown) => void) => listeners.set(name, [...listeners.get(name) ?? [], callback]),
+    dispatchEvent: (event: {type: string; stopImmediatePropagation?: () => void}) => {
+      let stopped = false;
+      const wrapped = {...event, stopImmediatePropagation() {stopped = true;}};
+      for (const listener of listeners.get(event.type) ?? []) {
+        if (stopped) {break;}
+        listener(wrapped);
+      }
+      return !stopped;
+    },
   });
   runInContext(`window = globalThis;
     var local = new Map(), forage = new Map(), trace = [], blockImport = null;

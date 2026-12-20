@@ -7,10 +7,9 @@ const pngHeader = [137, 80, 78, 71, 13, 10, 26, 10];
 export function mvImageKey(bytes: Uint8Array): Uint8Array | null {
   let system: unknown;
   try {system = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));}
-  catch {throw invalid();}
-  if (!record(system)) {throw invalid();}
-  if (system.hasEncryptedImages !== true) {return null;}
-  if (typeof system.encryptionKey !== "string" || !/^[0-9a-f]{32}$/iu.test(system.encryptionKey)) {throw invalid();}
+  catch {return null;}
+  if (!record(system) || system.hasEncryptedImages !== true) {return null;}
+  if (typeof system.encryptionKey !== "string" || !/^[0-9a-f]{32}$/iu.test(system.encryptionKey)) {return null;}
   const key = system.encryptionKey;
   return Uint8Array.from({length: 16}, (_, index) => parseInt(key.slice(index * 2, index * 2 + 2), 16));
 }

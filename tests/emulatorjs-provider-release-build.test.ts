@@ -26,7 +26,7 @@ describe("EmulatorJS Provider release build", () => {
       "fbalpha-wasm.data", "fbalpha-arcade.dat", "fbalpha-content-pair.json", "rpg-runtime-release.json",
     ]));
   });
-  it("builds all 76 targets from one verified materialized input without downloads", {timeout: 30_000}, async () => {
+  it("builds all 77 targets from one verified materialized input without downloads", {timeout: 30_000}, async () => {
     const root = await temporaryRoot();
     try {
       const sourceRoot = join(root, "source");
@@ -82,7 +82,7 @@ describe("EmulatorJS Provider release build", () => {
         providerId: string; targets: unknown[];
       };
       expect(provider.providerId).toBe("emulatorjs");
-      expect(provider.targets).toHaveLength(76);
+      expect(provider.targets).toHaveLength(77);
       const profileBytes = await readFile(join(result.bundleRoot, "component-profiles.json"));
       expect(JSON.parse(profileBytes.toString())).toMatchObject({schemaVersion: 1, providerId: "emulatorjs"});
       const integrity = JSON.parse(await readFile(join(result.bundleRoot, "integrity.json"), "utf8"));
@@ -90,7 +90,7 @@ describe("EmulatorJS Provider release build", () => {
         .toMatchObject({sha256: createHash("sha256").update(profileBytes).digest("hex"), sizeBytes: profileBytes.length});
       const identity = JSON.parse(await readFile(join(result.bundleRoot, "runtime-fingerprints.json"), "utf8"));
       expect(identity.providerId).toBe("emulatorjs");
-      expect(Object.keys(identity.targets)).toHaveLength(76);
+      expect(Object.keys(identity.targets)).toHaveLength(77);
       expect(identity.targets.fceumm.fingerprint).toMatch(/^[a-f0-9]{64}$/u);
       const provenance = JSON.parse(await readFile(join(result.bundleRoot, "provenance.json"), "utf8"));
       expect(provenance.forks).toEqual(sourceCatalog.forks);

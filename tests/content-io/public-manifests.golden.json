@@ -3890,6 +3890,115 @@
           "assets/4.2.3/data/compression/extract7z.js",
           "assets/4.2.3/data/compression/extractzip.js",
           "assets/4.2.3/data/cores/cores.json",
+          "assets/4.2.3/data/cores/lavaxemu-wasm.data",
+          "assets/4.2.3/data/cores/reports/lavaxemu.json",
+          "assets/4.2.3/data/emulator.css",
+          "assets/4.2.3/data/emulator.min.css",
+          "assets/4.2.3/data/emulator.min.js",
+          "assets/4.2.3/data/loader.js",
+          "assets/4.2.3/data/localization/en-US.json",
+          "assets/4.2.3/data/localization/retroarch.json",
+          "assets/4.2.3/data/localization/zh-CN.json",
+          "assets/4.2.3/data/src/GameManager.js",
+          "assets/4.2.3/data/src/compression.js",
+          "assets/4.2.3/data/src/emulator.js",
+          "assets/4.2.3/data/src/gamepad.js",
+          "assets/4.2.3/data/src/nipplejs.js",
+          "assets/4.2.3/data/src/shaders.js",
+          "assets/4.2.3/data/src/socket.io.min.js",
+          "assets/4.2.3/data/src/storage.js",
+          "assets/content-io/worker.mjs"
+        ],
+        "capabilities": {
+          "contentLoading": "PRELOAD_ONLY",
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": true,
+          "pause": true,
+          "requiresThreads": false,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "adaptive-sharpen",
+            "original",
+            "pixel",
+            "sharp-bilinear",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 268435456,
+          "readFormats": [
+            "lavaxemu-state-v1-storage-v1"
+          ],
+          "writeFormat": "lavaxemu-state-v1-storage-v1",
+          "semantics": "INSTANT"
+        },
+        "displayName": "LavaXEmu",
+        "id": "lavaxemu",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 2147483647
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "BIOS_BUNDLE",
+            "optional": true,
+            "role": "bios",
+            "maxFileBytes": 2147483647
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "EXTERNAL_FILE_SET",
+            "optional": true,
+            "role": "parent",
+            "maxFileBytes": 2147483647
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "EXTERNAL_FILE_SET",
+            "optional": true,
+            "role": "external",
+            "maxFileBytes": 2147483647
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "EXTERNAL_FILE_SET",
+            "optional": true,
+            "role": "game-files",
+            "maxFileBytes": 2147483647
+          }
+        ],
+        "targetOptionsSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "dosEntryPath": {
+              "format": "safe-path",
+              "maxLength": 240,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "dosEntryPath"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/4.2.3/data/compression/extract7z.js",
+          "assets/4.2.3/data/compression/extractzip.js",
+          "assets/4.2.3/data/cores/cores.json",
           "assets/4.2.3/data/cores/lutro-wasm.data",
           "assets/4.2.3/data/cores/reports/lutro.json",
           "assets/4.2.3/data/emulator.css",
@@ -11292,8 +11401,8 @@
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
         "capabilities": {
-          "checkpoint": true,
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
           "inputFilter": true,
@@ -11356,8 +11465,8 @@
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
         "capabilities": {
-          "checkpoint": true,
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
           "inputFilter": true,
@@ -11420,8 +11529,8 @@
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
         "capabilities": {
-          "checkpoint": true,
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
           "inputFilter": true,
@@ -12431,18 +12540,18 @@
           }
         ],
         "targetOptionsSchema": {
+          "type": "object",
           "additionalProperties": false,
           "properties": {
             "memoryProfile": {
+              "type": "string",
               "enum": [
                 "legacy600k",
                 "standard"
-              ],
-              "type": "string"
+              ]
             }
           },
-          "required": [],
-          "type": "object"
+          "required": []
         }
       },
       {

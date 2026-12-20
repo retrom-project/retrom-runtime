@@ -8,7 +8,22 @@ import type {DevelopmentFork} from "../../../scripts/emulatorjs-development-fork
 export const emulatorJsSourceCatalog = {
   schemaVersion: 1,
   developmentCores: [] as readonly EmulatorJsCoreSource[],
-  developmentForks: [] as readonly DevelopmentFork[],
+  developmentForks: [
+    {
+      runtimeCore: "lavaxemu",
+      repository: "https://github.com/retrom-project/LavaXEmu",
+      upstreamCommit: "889442eaea39230e6c1f6f7c3550ea68cd430a8a",
+      commit: "b549fd47cac3c5c7886c2bbd451327a904f708e5",
+      sourceTreeSha256: "0398452d35a8c8005156e6159fcd269ee5521b0c53c8dc2c290ba18f9a885dba",
+      adapterAbi: "emulatorjs-state-v1",
+      assets: [
+        {filename: "LICENSE", sha256: "f4e42dad1d09c16148209177394ad009bb9c2559e6259530654a53653d18b6fb", sizeBytes: 35755},
+        {filename: "lavaxemu-wasm.data", sha256: "c656640a4d21c6515c68454375df905a5f6eec013282ba623977baeef204e044", sizeBytes: 1326407},
+        {filename: "retrom-core-candidate.json", sha256: "474d7673973d2ff634035b553b4ba9fec5d063254e0c87e0e5d491d6b65eae74", sizeBytes: 725},
+        {filename: "source.tar.gz", sha256: "86e8791fc791b61ba3721832134af8262670acaa0a623b37d2ed761ef0faf603", sizeBytes: 555706},
+      ],
+    },
+  ] as readonly DevelopmentFork[],
   forks: [
     ...emulatorJsContentCoreForks,
     ...emulatorJsPlatformCoreForks,

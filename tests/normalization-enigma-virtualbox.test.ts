@@ -100,6 +100,31 @@ it("coalesces byte-identical EVB wrappers and isolates multi-launcher KiriKiri p
   ]);
 });
 
+it("extracts EVB Layout-1 inline payloads with +0x6c full-mask config and isolates single KiriKiri patch launchers beside a sibling EXE", async () => {
+  const layout1Pack = virtualBoxPackage([
+    {path: "Project/cn.ks", data: Buffer.from("layout1-cn-script")},
+    {path: "patch.xp3", data: Buffer.from("XP3-patch-bytes")},
+  ], {layout: 1});
+  const exe = virtualBoxExecutable([], layout1Pack, {fullMasks: true, fullMaskSizeOffset: 0x6c}).bytes;
+  const request = await input({
+    "original.exe": Buffer.from("MZ-original-game-launcher"),
+    "game_cn.exe": exe,
+    "data.xp3": Buffer.from("base-data-xp3"),
+  });
+  const result = await runNormalization(request, normalizers);
+  const keys = result.files.map(file => file.logicalKey);
+  expect(keys).toEqual(expect.arrayContaining([
+    ".retrom/patches/game_cn.exe/Project/cn.ks",
+    ".retrom/patches/game_cn.exe/patch.xp3",
+    ".retrom/launches/game_cn.exe.json",
+  ]));
+  expect(keys).not.toContain("Project/cn.ks");
+  expect(await read(request, ".retrom/patches/game_cn.exe/Project/cn.ks")).toEqual(Buffer.from("layout1-cn-script"));
+  expect(await read(request, ".retrom/patches/game_cn.exe/patch.xp3")).toEqual(Buffer.from("XP3-patch-bytes"));
+  const manifest = JSON.parse((await read(request, ".retrom/launches/game_cn.exe.json")).toString("utf8"));
+  expect(manifest).toMatchObject({kind: "KIRIKIRI_RESOURCE_PATCH", version: 1, overlayRoot: ".retrom/patches/game_cn.exe"});
+});
+
 it("rejects malformed indexed aPLib offsets rather than copying compressed bytes", async () => {
   const pack = virtualBoxPackage([{path: "scene/a.cst", data: Buffer.alloc(70000, 7), compressed: true}]);
   const metadata = pack.readUInt32LE(64), payload = 68 + metadata;

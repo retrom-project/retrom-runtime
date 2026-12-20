@@ -45,7 +45,7 @@ async function resolveLauncherPackages(context, exeFile, prefix, profile) {
   const exeLocator = requireLocator(context, exeFile);
   const exeHandle = await openContent(exeLocator);
   try {
-    const inline = await inspectMolebox2Package(exeHandle, exeLocator.sizeBytes, profile, context.signal);
+    const inline = await inspectMolebox2Package(exeHandle, exeLocator.sizeBytes, profile, context.signal, {inlineExe: true});
     if (inline) {matched.push({sourceFile: exeFile, ...inline});}
   } finally {await exeHandle.close();}
 

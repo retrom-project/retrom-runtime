@@ -29,7 +29,10 @@ function parsePe32Sections(exe) {
       rsize: exe.readUInt32LE(o + 16), raw: exe.readUInt32LE(o + 20),
     });
   }
-  return {imageBase, sections};
+  const cert = optSize >= 0x80 && pe + 0xa0 <= exe.length
+    ? {offset: exe.readUInt32LE(pe + 0x98), size: exe.readUInt32LE(pe + 0x9c)}
+    : null;
+  return {imageBase, sections, cert: cert && cert.offset > 0 && cert.size > 0 ? cert : null};
 }
 
 function rawToVa(rawOffset, pe) {
@@ -219,9 +222,9 @@ export async function inspectMolebox2Exe(handle, sizeBytes, signal) {
     requireMolebox(sboxRaw !== null && sboxRaw + 256 <= exe.length);
     const sbox = Buffer.from(exe.subarray(sboxRaw, sboxRaw + 256));
     requireMolebox(new Set(sbox).size === 256);
-    return {format: "molebox2-feistel", decrypt: makeFeistelDecrypt(pwd16, sbox), xorByte, packageName, externalMask};
+    return {format: "molebox2-feistel", decrypt: makeFeistelDecrypt(pwd16, sbox), xorByte, packageName, externalMask, cert: pe.cert};
   }
-  return {format: "molebox2-idea", decrypt: makeIdeaDecrypt(pwd16), xorByte, packageName, externalMask};
+  return {format: "molebox2-idea", decrypt: makeIdeaDecrypt(pwd16), xorByte, packageName, externalMask, cert: pe.cert};
 }
 
 function decodeEntryName(raw, offset) {
@@ -235,15 +238,15 @@ function decodeEntryName(raw, offset) {
   return name;
 }
 
-export async function inspectMolebox2Package(handle, sizeBytes, profile, signal) {
-  if (sizeBytes < FOOTER_SIZE + 8) {return null;}
-  const footer = await readMoleboxAt(handle, sizeBytes, sizeBytes - FOOTER_SIZE, FOOTER_SIZE, signal);
+async function inspectMolebox2AtEnd(handle, endOffset, profile, signal) {
+  if (endOffset < FOOTER_SIZE + 8) {return null;}
+  const footer = await readMoleboxAt(handle, endOffset, endOffset - FOOTER_SIZE, FOOTER_SIZE, signal);
   const dirSize = footer.readUInt32LE(0), dirOffset = footer.readUInt32LE(8);
   const namesSize = footer.readUInt32LE(12), fileCount = footer.readUInt32LE(16), archSize = footer.readUInt32LE(20);
-  if (archSize !== sizeBytes || fileCount === 0 || fileCount > moleboxLimits.entries ||
+  if (archSize !== endOffset || fileCount === 0 || fileCount > moleboxLimits.entries ||
       dirSize === 0 || (dirSize & 7) !== 0 || dirSize > moleboxLimits.metadata ||
-      dirOffset + dirSize > sizeBytes - FOOTER_SIZE || namesSize + fileCount * 16 > dirSize) {return null;}
-  const dirRaw = await readMoleboxAt(handle, sizeBytes, dirOffset, dirSize, signal);
+      dirOffset + dirSize > endOffset - FOOTER_SIZE || namesSize + fileCount * 16 > dirSize) {return null;}
+  const dirRaw = await readMoleboxAt(handle, endOffset, dirOffset, dirSize, signal);
   const plain = profile.decrypt(dirRaw);
   const expectedMd5 = footer.subarray(24, 40);
   if (!createHash("md5").update(plain).digest().equals(expectedMd5)) {return null;}
@@ -264,6 +267,23 @@ export async function inspectMolebox2Package(handle, sizeBytes, profile, signal)
     rows.push({name, dataOffset, tableOffset, chunkCount, sizeBytes: entrySize, flags, dirOffset});
   }
   return {rows, signature: footer.readUInt32LE(40), fileCount};
+}
+
+export async function inspectMolebox2Package(handle, sizeBytes, profile, signal, {inlineExe = false} = {}) {
+  const direct = await inspectMolebox2AtEnd(handle, sizeBytes, profile, signal);
+  if (direct) {return direct;}
+  // Authenticode-signed MoleBox 2.x EXEs append an 8-byte-aligned PE Security
+  // Directory certificate table after the MoleBox archive footer.
+  if (!inlineExe || !profile.cert || profile.cert.offset + profile.cert.size !== sizeBytes) {return null;}
+  const certStart = profile.cert.offset;
+  if (certStart < FOOTER_SIZE + 8) {return null;}
+  const padProbe = await readMoleboxAt(handle, sizeBytes, certStart - 7, 7, signal);
+  for (let pad = 0; pad <= 7; pad++) {
+    if (pad > 0 && padProbe[7 - pad] !== 0) {break;}
+    const found = await inspectMolebox2AtEnd(handle, certStart - pad, profile, signal);
+    if (found) {return found;}
+  }
+  return null;
 }
 
 export async function* molebox2Resource(handle, sizeBytes, row, profile, signal) {

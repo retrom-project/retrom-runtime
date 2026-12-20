@@ -75,32 +75,52 @@ async function candidateNamespaceKey(context, candidate, resource) {
   return `${candidate.prefix.toUpperCase()}\0${digests.join("\n")}`;
 }
 
+function hasSiblingKirikiriGame(context, prefix, launcherKeys) {
+  let hasExe = false, hasEntry = false;
+  for (const file of context.files) {
+    if (!file.logicalKey.startsWith(prefix) || file.logicalKey.split("/").includes(".retrom")) {continue;}
+    if (launcherKeys.has(file.logicalKey)) {continue;}
+    const rel = file.logicalKey.slice(prefix.length);
+    if (rel.includes("/")) {continue;}
+    if (/\.exe$/iu.test(rel)) {hasExe = true;}
+    if (/^(?:data\.xp3|startup\.tjs)$/iu.test(rel)) {hasEntry = true;}
+  }
+  return hasExe && hasEntry;
+}
+
 /**
  * Coalesce duplicate launchers whose resolved virtual file namespaces are
- * byte-identical. When 2+ distinct KiriKiri launchers remain in the same root,
- * isolate each into `.retrom/patches/<exe>/` + `.retrom/launches/<exe>.json`.
+ * byte-identical. For KiriKiri, isolate into `.retrom/patches/<exe>/` +
+ * `.retrom/launches/<exe>.json` whenever 2+ distinct launchers exist OR a
+ * single patch launcher sits alongside an original sibling game executable.
  */
 export async function finalizeEnigmaPlans(context, candidates, format, resource) {
-  if (candidates.length < 2) {return candidates;}
+  if (!candidates.length) {return [];}
   const unique = new Map();
-  for (const candidate of candidates) {
-    const key = await candidateNamespaceKey(context, candidate, resource);
-    const existing = unique.get(key);
-    if (!existing) {
-      unique.set(key, candidate);
-    } else if (compare(candidate.file.logicalKey, existing.file.logicalKey) < 0) {
-      const aliases = [...(existing.evidence.coalescedLaunchers ?? []), existing.file.logicalKey];
-      candidate.evidence.coalescedLaunchers = aliases;
-      unique.set(key, candidate);
-    } else {
-      existing.evidence.coalescedLaunchers = [...(existing.evidence.coalescedLaunchers ?? []), candidate.file.logicalKey];
+  if (candidates.length === 1) {
+    unique.set("single", candidates[0]);
+  } else {
+    for (const candidate of candidates) {
+      const key = await candidateNamespaceKey(context, candidate, resource);
+      const existing = unique.get(key);
+      if (!existing) {
+        unique.set(key, candidate);
+      } else if (compare(candidate.file.logicalKey, existing.file.logicalKey) < 0) {
+        const aliases = [...(existing.evidence.coalescedLaunchers ?? []), existing.file.logicalKey];
+        candidate.evidence.coalescedLaunchers = aliases;
+        unique.set(key, candidate);
+      } else {
+        existing.evidence.coalescedLaunchers = [...(existing.evidence.coalescedLaunchers ?? []), candidate.file.logicalKey];
+      }
     }
   }
   const distinct = [...unique.values()].sort((a, b) => compare(a.file.logicalKey, b.file.logicalKey));
-  if (distinct.length === 1 || context.platformId !== "kirikiri") {return distinct;}
+  if (context.platformId !== "kirikiri") {return distinct;}
   const prefixes = new Set(distinct.map(item => item.prefix));
   if (prefixes.size !== 1) {return distinct;}
   const prefix = distinct[0].prefix;
+  const launcherKeys = new Set(candidates.flatMap(item => item.sources.map(source => source.logicalKey)));
+  if (distinct.length === 1 && !hasSiblingKirikiriGame(context, prefix, launcherKeys)) {return distinct;}
   const allSources = new Map();
   const outputs = new Set(), launches = [];
   for (const item of distinct) {

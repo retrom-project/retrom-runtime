@@ -380,4 +380,50 @@ describe("MoleBox 2.x normalization", () => {
       expect(launches.items.map(item => item.id)).toEqual(["original", ".retrom/patches/cn.exe"]);
     } finally {await rm(root, {recursive: true, force: true});}
   });
+
+  it("extracts Authenticode-signed inline MoleBox 2.x EXE with alignment padding before the PE security table", async () => {
+    const root = await mkdtemp(join(tmpdir(), "retrom-mb2-signed-"));
+    try {
+      const pwd16 = Buffer.from("0123456789abcdef", "ascii");
+      const exeBase = buildMolebox2Exe({mode: "idea", pwd16, xorByte: 0x11, packageName: "signed.BOX"});
+      const ksBytes = Buffer.from("*start\nChinese signed script\n", "utf8");
+      const exeWithPkg = buildMolebox2Package(
+        [{name: "patch\\01.ks", bytes: ksBytes, flags: 0x13, compress: false}],
+        b => ideaEncrypt(b, pwd16),
+        0x11,
+        exeBase,
+      );
+      // Append 2-byte zero alignment padding + Authenticode certificate blob and record PE32 Security Directory
+      const pad = Buffer.alloc(2);
+      const certBlob = Buffer.alloc(64, 0x30);
+      const certOffset = exeWithPkg.length + pad.length;
+      const signedExe = Buffer.concat([exeWithPkg, pad, certBlob]);
+      // PE32 optional header at 0x98; DataDirectory[4] (Security) is at pe(0x80) + 0x98 = 0x118
+      signedExe.writeUInt32LE(certOffset, 0x80 + 0x98);
+      signedExe.writeUInt32LE(certBlob.length, 0x80 + 0x9c);
+      // Ensure NumberOfRvaAndSizes >= 5 at pe(0x80) + 0x74 = 0xf4
+      signedExe.writeUInt32LE(16, 0x80 + 0x74);
+
+      const dataXp3 = Buffer.from("XP3\r\n \n\x1a\x8bg\x01base", "binary");
+      const exePath = join(root, "signed_cn.exe"), dataPath = join(root, "data.xp3"), outRoot = join(root, "out");
+      await writeFile(exePath, signedExe); await writeFile(dataPath, dataXp3);
+
+      const result = await runNormalization({
+        platformId: "kirikiri",
+        files: [
+          {logicalKey: "data.xp3", name: "data.xp3", sizeBytes: dataXp3.length, sha256: sha256(dataXp3)},
+          {logicalKey: "signed_cn.exe", name: "signed_cn.exe", sizeBytes: signedExe.length, sha256: sha256(signedExe)},
+        ],
+        locators: {
+          "data.xp3": {path: dataPath, offset: 0, sizeBytes: dataXp3.length},
+          "signed_cn.exe": {path: exePath, offset: 0, sizeBytes: signedExe.length},
+        },
+        outputRoot: outRoot,
+      }, [molebox2]);
+
+      const extracted = result.files.find(f => f.logicalKey === ".retrom/patches/signed_cn.exe/patch/01.ks");
+      expect(extracted?.sha256).toBe(sha256(ksBytes));
+      expect(result.files.some(f => f.logicalKey === ".retrom/launches/signed_cn.exe.json")).toBe(true);
+    } finally {await rm(root, {recursive: true, force: true});}
+  });
 });

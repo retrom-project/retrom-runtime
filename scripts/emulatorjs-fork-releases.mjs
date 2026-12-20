@@ -12,6 +12,7 @@ const identities = {
   supermodel: {repository: "https://github.com/retrom-project/Libretro-Supermodel", baseline: "g84bc106b45b2", license: "LICENSE", source: "source.tar.gz", release: "4.2.3"},
   theodore: {repository: "https://github.com/retrom-project/theodore", baseline: "g4d469ce0f71e", license: "LICENSE", source: "source.tar.gz"},
   gam4980: {repository: "https://github.com/retrom-project/gam4980", baseline: "geeaa531b55e7", license: "LICENSE", source: "source.tar.gz"},
+  lavaxemu: {repository: "https://github.com/retrom-project/LavaXEmu", baseline: "g889442eaea39", license: "LICENSE", source: "source.tar.gz"},
   uzem: {repository: "https://github.com/retrom-project/libretro-uzem", baseline: "gd991ee94547c", license: "LICENSE", source: "source.tar.gz"},
   o2em: {repository: "https://github.com/retrom-project/libretro-o2em", baseline: "g679d6fec0496", license: "LICENSE", source: "source.tar.gz"},
   gearboy: {repository: "https://github.com/retrom-project/Gearboy", baseline: "g340ebe3c2588", license: "LICENSE", source: "source.tar.gz"},

@@ -1283,18 +1283,18 @@
     },
     {
       "id": "native-ethornell",
-      "version": "retrom-core-gf789215aec81-r4",
+      "version": "retrom-core-gf789215aec81-r5",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/ethornell-rs",
-          "tag": "retrom-core-gf789215aec81-r4",
-          "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+          "tag": "retrom-core-gf789215aec81-r5",
+          "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1990,
-        "sha256": "87b7b8e4f91063bc367e85d307fbddd46dcb63b015f1f77c0f69890044bf6053"
+        "sha256": "d963fa539aa61db44e7eb1554e109c6571ce07d5f0bbb0c3fa0e38d5446c1d3f"
       }
     },
     {
@@ -1795,18 +1795,18 @@
     },
     {
       "id": "native-wolf_web",
-      "version": "v0.4.6",
+      "version": "v0.4.7",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/wolf-web",
-          "tag": "v0.4.6",
-          "commit": "31b6416b96564af2d5947240466c22f7107f83c2",
+          "tag": "v0.4.7",
+          "commit": "f37a31b2b98875dde0d3b4543a9253ca6b2b08ab",
           "asset": "wolf-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1052,
-        "sha256": "45369c88425a6739e09580b63f3f8c52a2dfcec5224e756c22e7775473bd0416"
+        "sha256": "2568299810f86cdd88835f1b4af155f7888fba4e1d5fdca875c9d8d8df2e8415"
       }
     },
     {

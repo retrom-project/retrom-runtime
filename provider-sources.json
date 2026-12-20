@@ -3284,9 +3284,9 @@
       "repository": "https://github.com/retrom-project/ethornell-rs",
       "upstreamCommit": "f789215aec8197168f885632f5134f39ca501834",
       "adapterAbi": "ethornell-host-v1",
-      "tag": "retrom-core-gf789215aec81-r4",
-      "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
-      "metadataUrl": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/rpg-runtime-release.json",
+      "tag": "retrom-core-gf789215aec81-r5",
+      "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
+      "metadataUrl": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "ethornell.mjs",
@@ -3294,7 +3294,7 @@
           "sizeBytes": 9109,
           "output": "runtime/ethornell/ethornell.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/ethornell.mjs"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/ethornell.mjs"
         },
         {
           "filename": "ethornell-worker.mjs",
@@ -3302,15 +3302,15 @@
           "sizeBytes": 46338,
           "output": "runtime/ethornell/ethornell-worker.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/ethornell-worker.mjs"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/ethornell-worker.mjs"
         },
         {
           "filename": "ethornell_bg.wasm",
-          "sha256": "81f4ac9a78e465b62a56be47d35fdee26ac1544b01420888682303fb36ecc9a7",
-          "sizeBytes": 15463899,
+          "sha256": "dbea80cd449c5c1ee6ea6709a20d75fc4c2d589e1d3bf7939f00dfb11f17e7dc",
+          "sizeBytes": 15472838,
           "output": "runtime/ethornell/ethornell_bg.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/ethornell_bg.wasm"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/ethornell_bg.wasm"
         },
         {
           "filename": "audio-worklet.mjs",
@@ -3318,7 +3318,7 @@
           "sizeBytes": 1545,
           "output": "runtime/ethornell/audio-worklet.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/audio-worklet.mjs"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/audio-worklet.mjs"
         },
         {
           "filename": "font.ttf",
@@ -3326,7 +3326,7 @@
           "sizeBytes": 16437364,
           "output": "runtime/ethornell/font.ttf",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/font.ttf"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/font.ttf"
         },
         {
           "filename": "LICENSE-MPL-2.0",
@@ -3334,7 +3334,7 @@
           "sizeBytes": 16726,
           "output": "licenses/ethornell/LICENSE-MPL-2.0",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/LICENSE-MPL-2.0"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/LICENSE-MPL-2.0"
         },
         {
           "filename": "FONT-OFL.txt",
@@ -3342,7 +3342,7 @@
           "sizeBytes": 4301,
           "output": "licenses/ethornell/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
@@ -3350,15 +3350,15 @@
           "sizeBytes": 433162,
           "output": "licenses/ethornell/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/THIRD-PARTY-NOTICES.md"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "ethornell-source.tar.gz",
-          "sha256": "923954c1fa2191567aa216bfc996ce291445a3989803528a9c52160db9211801",
-          "sizeBytes": 20291826,
+          "sha256": "484cb536f084e108a2ec2695358ca758cd3572e8c575db5847020537ec89a8fd",
+          "sizeBytes": 20304244,
           "output": "licenses/ethornell/ethornell-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r4/ethornell-source.tar.gz"
+          "url": "https://github.com/retrom-project/ethornell-rs/releases/download/retrom-core-gf789215aec81-r5/ethornell-source.tar.gz"
         }
       ]
     },
@@ -4425,11 +4425,11 @@
       "id": "wolf_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/wolf-web",
-      "tag": "v0.4.6",
-      "commit": "31b6416b96564af2d5947240466c22f7107f83c2",
+      "tag": "v0.4.7",
+      "commit": "f37a31b2b98875dde0d3b4543a9253ca6b2b08ab",
       "adapterAbi": "wolf-host-v1",
       "metadataFilename": "wolf-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.6/wolf-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.7/wolf-web-release.json",
       "assets": [
         {
           "filename": "wolf-web-LICENSE.txt",
@@ -4437,15 +4437,15 @@
           "sizeBytes": 16726,
           "output": "licenses/wolf_web/wolf-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.6/wolf-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.7/wolf-web-LICENSE.txt"
         },
         {
           "filename": "wolf-web.tar.gz",
-          "sha256": "50db58c82f095a5c9914f66195d8934dd2fb320f51b1ad7c407a57b8e482e55a",
-          "sizeBytes": 20774840,
+          "sha256": "9aad59a7e0f7492e7734d929d31cd3103891bad2c6885a5f97919d4cbba9e752",
+          "sizeBytes": 20789112,
           "output": "runtime/wolf_web/wolf-web.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.6/wolf-web.tar.gz"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.4.7/wolf-web.tar.gz"
         }
       ],
       "distribution": {

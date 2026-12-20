@@ -232,6 +232,43 @@ async function inspectRoot(context, root, rootFiles) {
   return plans;
 }
 
+async function refreshStaleLaunchManifests(context) {
+  const byKey = new Map(context.files.map(file => [file.logicalKey, file]));
+  const plans = [];
+  for (const file of context.files) {
+    if (!/(?:^|\/)\.retrom\/launches\/[^/]+\.json$/u.test(file.logicalKey) || file.sizeBytes > 256 * 1024) {continue;}
+    let doc;
+    try {doc = JSON.parse((await readVerified(context, file)).toString("utf8"));}
+    catch {continue;}
+    if (!doc || typeof doc !== "object" || doc.kind !== "KIRIKIRI_RESOURCE_PATCH" || doc.version !== 1) {continue;}
+    let changed = false;
+    const syncList = list => {
+      if (!Array.isArray(list)) {return list;}
+      return list.map(entry => {
+        const live = typeof entry?.logicalKey === "string" ? byKey.get(entry.logicalKey) : null;
+        if (!live || (live.sha256 === entry.sha256 && live.sizeBytes === entry.sizeBytes)) {return entry;}
+        changed = true;
+        return fact(live);
+      });
+    };
+    const updated = {
+      ...doc,
+      ...(doc.resources !== undefined ? {resources: syncList(doc.resources)} : {}),
+      ...(doc.sourceFiles !== undefined ? {sourceFiles: syncList(doc.sourceFiles)} : {}),
+      ...(doc.overlayArchives !== undefined ? {overlayArchives: syncList(doc.overlayArchives)} : {}),
+    };
+    if (changed) {
+      plans.push({
+        format: "kirikiri-patch-descriptor",
+        claims: [file.logicalKey],
+        outputs: [file.logicalKey],
+        refresh: {manifestKey: file.logicalKey, manifest: updated},
+      });
+    }
+  }
+  return plans;
+}
+
 async function probe(context) {
   const byRoot = new Map();
   for (const file of context.files) {
@@ -240,7 +277,7 @@ async function probe(context) {
     if (!byRoot.has(root)) {byRoot.set(root, []);}
     byRoot.get(root).push(file);
   }
-  const plans = [];
+  const plans = await refreshStaleLaunchManifests(context);
   for (const root of [...byRoot.keys()].sort(compare)) {
     plans.push(...await inspectRoot(context, root, byRoot.get(root)));
   }
@@ -248,6 +285,10 @@ async function probe(context) {
 }
 
 async function convert(context, plan) {
+  if (plan.refresh) {
+    const file = await destination(context, plan.refresh.manifestKey, [Buffer.from(JSON.stringify(plan.refresh.manifest, null, 2) + "\n")]);
+    return {files: [file], summary: {archiveCount: 1, verifiedEntries: plan.refresh.manifest.resources?.length ?? 1, details: []}};
+  }
   const {manifestKey, sourceFiles, startupXp3Path, overlayArchives} = plan.candidate;
   const manifest = {
     kind: "KIRIKIRI_RESOURCE_PATCH",

@@ -200,16 +200,26 @@ export function projectLaunchOptions(input: Input & {configuration: RuntimeConfi
   return spec ? overlayPatchLaunches(spec, input) : {items: [], selectedId: ""};
 }
 
-/** Import may select one proven patch; ambiguity requires an explicit launch choice. */
-export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string}):
-  {overlayRoot?: string; overlayArchives?: string[]; startupXp3Path?: string} | undefined {
-  const projectRoot = input.entryFile === undefined ? undefined : kirikiriProjectRoot(input.entryFile);
-  const patches = discover(input, projectRoot, parseKirikiriManifest);
+function selectDefaultPatch(patches: readonly Patch[], launch?: string): Patch | undefined {
+  if (launch === "original") {return undefined;}
+  if (launch !== undefined) {
+    const matched = patches.find(patch => patch.id === launch);
+    if (!matched) {configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});}
+    return matched;
+  }
   if (patches.length > 1) {
     configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});
   }
-  if (!patches.length) {return undefined;}
-  const patch = patches[0];
+  return patches[0];
+}
+
+/** Import may select one proven patch; ambiguity requires an explicit launch choice. */
+export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string; launch?: string}):
+  {overlayRoot?: string; overlayArchives?: string[]; startupXp3Path?: string} | undefined {
+  const projectRoot = input.entryFile === undefined ? undefined : kirikiriProjectRoot(input.entryFile);
+  const patches = discover(input, projectRoot, parseKirikiriManifest);
+  const patch = selectDefaultPatch(patches, input.launch);
+  if (!patch) {return undefined;}
   return {
     ...(patch.optionRoot !== undefined ? {overlayRoot: patch.optionRoot} : {}),
     ...(patch.optionArchives?.length ? {overlayArchives: [...patch.optionArchives]} : {}),
@@ -219,16 +229,13 @@ export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string})
 
 function defaultOverlayPatchOptions<E extends string>(
   spec: OverlayPatchSpec<E>,
-  input: Input & {entryFile?: string},
+  input: Input & {entryFile?: string; launch?: string},
 ): {textEncoding: E; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   const projectRoot = spec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
   if (spec.verifiedOverlaysOnly) {validateVerifiedOverlaySelection(input, projectRoot, patches);}
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});
-  }
-  if (!patches.length) {return {textEncoding: (spec.defaultEncoding ?? "auto") as E};}
-  const patch = patches[0];
+  const patch = selectDefaultPatch(patches, input.launch);
+  if (!patch) {return {textEncoding: (spec.defaultEncoding ?? "auto") as E};}
   return {
     textEncoding: (patch.textEncoding ?? spec.defaultEncoding ?? "auto") as E,
     overlayRoot: patch.optionRoot!,
@@ -238,22 +245,22 @@ function defaultOverlayPatchOptions<E extends string>(
 }
 
 /** BGI import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultBgiPatchOptions(input: Input & {entryFile?: string; launch?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(bgiOverlaySpec, input);
 }
 
 /** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultShiinaPatchOptions(input: Input & {launch?: string}): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
 }
 
 /** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultWolfPatchOptions(input: Input): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultWolfPatchOptions(input: Input & {launch?: string}): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(wolfOverlaySpec, input);
 }
 
 /** Existing CatSystem2 projects retain automatic engine/text selection when no patch is present. */
-export function defaultCatSystem2PatchOptions(input: Input) {
+export function defaultCatSystem2PatchOptions(input: Input & {launch?: string}) {
   const options = defaultOverlayPatchOptions(catSystem2OverlaySpec, input);
   return options.overlayRoot === undefined ? undefined : options;
 }
@@ -268,29 +275,25 @@ function validateVerifiedOverlaySelection(input: Input, projectRoot: string | un
 }
 
 /** A unique native VN patch shares the same integrity and selection rules. */
-export function defaultNativeVnPatchOptions(input: Input) {
+export function defaultNativeVnPatchOptions(input: Input & {launch?: string}) {
   return defaultOverlayPatchOptions(softpalOverlaySpec, input);
 }
 
 /** TyranoScript import selects a unique proven patch as default; 0 patches keeps empty core options. */
-export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
+export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string; launch?: string}): {overlayRoot: string} | undefined {
   const projectRoot = tyranoScriptOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(tyranoScriptOverlaySpec, req, files, manifest));
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});
-  }
-  return patches.length ? {overlayRoot: patches[0].optionRoot!} : undefined;
+  const patch = selectDefaultPatch(patches, input.launch);
+  return patch ? {overlayRoot: patch.optionRoot!} : undefined;
 }
 
 /** RPG Maker MV/MZ import selects a unique proven translation patch as default; 0 patches keeps empty core options. */
-export function defaultRpgMakerPatchOptions(input: Input & {entryFile?: string; engine?: RPGEngine}): {overlayRoot: string} | undefined {
+export function defaultRpgMakerPatchOptions(input: Input & {entryFile?: string; engine?: RPGEngine; launch?: string}): {overlayRoot: string} | undefined {
   if (input.engine !== "RPGMV" && input.engine !== "RPGMZ") {return undefined;}
   const projectRoot = rpgMakerOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(rpgMakerOverlaySpec, req, files, manifest));
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});
-  }
-  return patches.length ? {overlayRoot: patches[0].optionRoot!} : undefined;
+  const patch = selectDefaultPatch(patches, input.launch);
+  return patch ? {overlayRoot: patch.optionRoot!} : undefined;
 }
 
 function sameStringArray(left: unknown, right?: readonly string[]): boolean {

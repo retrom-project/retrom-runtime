@@ -1427,18 +1427,18 @@
     },
     {
       "id": "native-mkxp",
-      "version": "retrom-core-f2efc98-r21",
+      "version": "retrom-core-f2efc98-r22",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-          "tag": "retrom-core-f2efc98-r21",
-          "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
+          "tag": "retrom-core-f2efc98-r22",
+          "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1037,
-        "sha256": "a1fba4052d13fe08218e42bd81d0ab0b74cab9727ed38a159bc5fa05d58a7523"
+        "sha256": "bcbf1a3b5a06f39b446d13b326549676b8fb1fcc2f05ba9743a2fd47c0afea05"
       }
     },
     {

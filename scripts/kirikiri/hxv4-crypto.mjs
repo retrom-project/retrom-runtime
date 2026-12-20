@@ -80,18 +80,31 @@ export function parseHxTable(bytes) {
   const array = () => {requireFormat(take(1)[0] === 0x81); const count = take(4).readInt32BE(); requireFormat(count >= 0 && count <= 500000); return count;};
   const octet = size => {requireFormat(take(1)[0] === 3 && take(4).readInt32BE() === size); return Buffer.from(take(size));};
   const integer = () => {requireFormat(take(1)[0] === 4); return take(8).readBigInt64BE();};
-  const domains = array(), records = [], seen = new Set(); requireFormat(domains > 0 && domains % 2 === 0);
+  const domains = array(), records = [], seen = new Map(), seenIds = new Set(), shadowed = [];
+  requireFormat(domains > 0 && domains % 2 === 0);
   for (let i = 0; i < domains; i += 2) {
     const pathHash = octet(8), count = array(); requireFormat(count > 0 && count % 2 === 0);
     for (let j = 0; j < count; j += 2) {
       const fileHash = octet(32); requireFormat(array() === 2);
       const packed = integer(), entryKey = BigInt.asUintN(64, integer()); requireFormat(packed >= 0n);
       const entryId = Number(packed & 0xffffffffn), archiveSlot = Number(packed >> 48n), localFlags = Number(packed >> 32n & 65535n);
-      const identity = `${pathHash.toString("hex")}:${fileHash.toString("hex")}`; requireFormat(!seen.has(identity), "NAME_MAP_INVALID"); seen.add(identity);
-      records.push({pathHash, fileHash, entryId, archiveSlot, localFlags, entryKey}); requireFormat(records.length <= 250000, "ARCHIVE_LIMIT");
+      requireFormat(!seenIds.has(entryId), "NAME_MAP_INVALID"); seenIds.add(entryId);
+      const identity = `${pathHash.toString("hex")}:${fileHash.toString("hex")}`;
+      const record = {pathHash, fileHash, entryId, archiveSlot, localFlags, entryKey};
+      if (seen.has(identity)) {
+        const prevIndex = seen.get(identity);
+        shadowed.push(records[prevIndex]);
+        records[prevIndex] = record;
+      } else {
+        seen.set(identity, records.length);
+        records.push(record);
+      }
+      requireFormat(records.length + shadowed.length <= 250000, "ARCHIVE_LIMIT");
     }
   }
-  requireFormat(at === bytes.length && records.length > 0); return records;
+  requireFormat(at === bytes.length && records.length > 0);
+  if (shadowed.length) {records.shadowed = shadowed;}
+  return records;
 }
 
 export function encodeHxNamespace(mediaName, records) {

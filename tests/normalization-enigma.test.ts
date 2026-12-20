@@ -25,6 +25,21 @@ it.each([false, true])("extracts virtual resources from statically recovered PE 
   expect(await readFile(join(request.outputRoot, "nested/assets/story.txt"))).toEqual(built.payload);
   expect(await readFile(join(request.outputRoot, "nested/run.exe"))).toEqual(built.bytes);
 });
+it("accepts 5-byte polymorphic handoff and isolates multiple Enigma Protector launchers into .retrom/patches", async () => {
+  const a = protectedEnigma({polyHandoff: true, path: "scn/a.scn"}), b = protectedEnigma({path: "scn/b.scn"});
+  const request = await input(a.bytes);
+  const pathB = join(roots.at(-1)!, "source-b"); await writeFile(pathB, b.bytes);
+  request.files.push({logicalKey: "nested/alt.exe", name: "alt.exe", sha256: sha(b.bytes), sizeBytes: b.bytes.length});
+  request.locators["nested/alt.exe"] = {path: pathB, offset: 0, sizeBytes: b.bytes.length};
+  const result = await runNormalization(request, normalizers);
+  const keys = result.files.map(file => file.logicalKey);
+  expect(keys).toEqual(expect.arrayContaining([
+    "nested/.retrom/patches/run.exe/scn/a.scn",
+    "nested/.retrom/launches/run.exe.json",
+    "nested/.retrom/patches/alt.exe/scn/b.scn",
+    "nested/.retrom/launches/alt.exe.json",
+  ]));
+});
 it("decodes indexed compressed blocks across the 65536-byte logical boundary", async () => {
   const built = protectedEnigma({large: true, compressed: true}), request = await input(built.bytes);
   const result = await runNormalization(request, normalizers);

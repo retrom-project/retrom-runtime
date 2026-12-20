@@ -22,7 +22,7 @@ import {arcadeMissingROMMembers, type MissingROMMember} from "./arcade-completen
 import {contentHash, restorability} from "./identity.js";
 import {canonicalJsonBytes} from "../provider/contract.js";
 import type {RuntimeContentFile, RuntimeDirectory, RuntimeIdentity, ResourcePlan, RuntimeConfiguration, SaveContext} from "./types.js";
-import {configurationFailure, digest, exact, identifier, isRuntimeOverlayPath, object} from "./validation.js";
+import {configurationFailure, digest, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 
 export type PrepareRuntimeRequest = {
   directory: RuntimeDirectory;
@@ -288,15 +288,20 @@ function validateOverlayPathOptions(coreId: string, root: string, options: Targe
 
 function prepareKirikiriOptions(config: RuntimeConfiguration, options: TargetOptionsV1, files: readonly RuntimeContentFile[]): TargetOptionsV1 {
   if (config.content.kind !== "KIRIKIRI_PROJECT") {configurationFailure();}
+  const root = kirikiriProjectRoot(config.content.entryFile);
+  const available = new Set(files.map(file => file.logicalKey));
   try {
     kirikiriEngineArguments(options.engineArguments);
-    const root = kirikiriProjectRoot(config.content.entryFile);
-    const available = new Set(files.map(file => file.logicalKey));
     if (kirikiriOverlayArchives(options.overlayArchives).some(path => !available.has(root + path))) {throw new Error();}
+    if (options.startupXp3Path !== undefined && options.startupXp3Path !== null &&
+      (typeof options.startupXp3Path !== "string" || !logicalPath(options.startupXp3Path) || !available.has(root + options.startupXp3Path))) {
+      throw new Error();
+    }
   }
   catch {configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "kirikiri2"});}
+  if (typeof options.startupXp3Path === "string") {return options;}
   // A root startup script is the engine default; any other entry is selected explicitly.
-  const relative = projectPaths([config.content.entryFile], config.content.entryFile, kirikiriProjectRoot(config.content.entryFile));
+  const relative = projectPaths([config.content.entryFile], config.content.entryFile, root);
   const startup = relative[config.content.entryFile];
   return {...options, startupXp3Path: /^startup\.tjs$/iu.test(startup) ? null : startup};
 }

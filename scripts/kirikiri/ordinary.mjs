@@ -10,7 +10,7 @@ export async function ordinaryArchive(locator, signal) {
   }
   if (!archive || archive.format || !archive.entries?.length) {return null;}
   const seedOnly = archive.entries.length > 1 && archive.entries.every(entry => entry.flags === 0 && entry.adler === 0);
-  return {...archive, omitted: [], entries: archive.entries.map(entry => ({...entry, h: entry.adler, seedOnly}))};
+  return {...archive, omitted: archive.omitted ?? [], entries: archive.entries.map(entry => ({...entry, h: entry.adler, seedOnly}))};
 }
 
 // Protection flags do not identify an algorithm. A fixed byte XOR is accepted

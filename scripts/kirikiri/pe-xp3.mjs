@@ -34,8 +34,9 @@ export async function peXp3(locator, signal) {
       if (found < 0) {break;}
       requireFormat(++attempts <= 32, "ARCHIVE_LIMIT"); cursor = found + magic.length;
       const offset = end + found, slice = {...locator, offset: locator.offset + offset, sizeBytes: locator.sizeBytes - offset};
+      const headerPrefix = found > 0 ? tail.subarray(Math.max(0, found - 4096), found) : undefined;
       let archive;
-      try {archive = await readXp3(slice, {signal, includePlainEntries: true});}
+      try {archive = await readXp3(slice, {signal, includePlainEntries: true, headerPrefix});}
       catch (error) {
         if (signal?.aborted || !/^RUNTIME_KIRIKIRI_ARCHIVE_/u.test(error.message ?? "")) {throw error;}
         continue;

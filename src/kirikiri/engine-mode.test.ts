@@ -11,6 +11,13 @@ describe("KiriKiri engine mode selection", () => {
   it.each([false, true])("recognizes a renamed Z executable from its typed version resource (PE64=%s)", async pe64 => {
     expect(await resolveKirikiriEngineMode("AUTO", [file("任意名字.EXE", kirikiriPe(undefined, pe64))])).toBe("KIRIKIRI_Z");
   });
+  it("recognizes a Z executable embedded inside a wrapper PE overlay (e.g. SdW7)", async () => {
+    const outer = kirikiriPe("Other wrapper stub"), pad = new Uint8Array(0x10000);
+    pad.set(new TextEncoder().encode("SdW7"), 0);
+    const wrapped = new Uint8Array(outer.length + pad.length + kirikiriPe().length);
+    wrapped.set(outer, 0); wrapped.set(pad, outer.length); wrapped.set(kirikiriPe(), outer.length + pad.length);
+    expect(await resolveKirikiriEngineMode("AUTO", [file("wrapped.exe", wrapped)])).toBe("KIRIKIRI_Z");
+  });
   it("keeps explicit choices without reading executables", async () => {
     const source = file("game.exe");
     for (const mode of ["KIRIKIRI2", "KIRIKIRI_Z"] as const) {

@@ -83,6 +83,11 @@ describe("KiriKiri static patch descriptors", () => {
     ]));
     const kz = await run({"data.xp3": plainXp3(), "chs.xp3": plainXp3("startup.tjs", "z"), "game_chs.exe": kzExe});
     expect(defaultKirikiriPatchOptions({files: kz.result.files, evidence: kz.evidence, entryFile: "data.xp3"})).toEqual({startupXp3Path: "chs.xp3"});
+
+    const paddedExe = peWithData(Buffer.from("content-data\0harukacn.xp3     \0Aborted\0", "ascii"));
+    const padded = await run({"data.xp3": plainXp3(), "harukacn.xp3": plainXp3("startup.tjs", "cn"), "game_chs.exe": paddedExe});
+    expect(defaultKirikiriPatchOptions({files: padded.result.files, evidence: padded.evidence, entryFile: "data.xp3"}))
+      .toEqual({startupXp3Path: "harukacn.xp3"});
   });
 
   it("emits overlayArchives manifests for CialloHook INI, GalPatch DLL, and krkr_hxv4_patch DLL", async () => {

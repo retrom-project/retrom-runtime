@@ -70,7 +70,8 @@ async function readExeSections(context, file) {
 function extractPatchedStartupName(sections) {
   const found = new Set();
   const zLead = Buffer.from("content-data\0", "utf16le"), zTail = Buffer.from("data.exe\0", "utf16le");
-  const k2Lead = Buffer.from("content-data\0", "ascii"), k2Tail = Buffer.from("data.exe\0", "ascii");
+  const k2Lead = Buffer.from("content-data\0", "ascii");
+  const k2Tails = [Buffer.from("data.exe\0", "ascii"), Buffer.from("Aborted\0", "ascii")];
   for (const data of sections) {
     for (let at = data.indexOf(zLead); at >= 0; at = data.indexOf(zLead, at + 2)) {
       let p = at + zLead.length;
@@ -84,16 +85,17 @@ function extractPatchedStartupName(sections) {
       let end = p;
       while (end < tailAt && data.readUInt16LE(end) !== 0) {end += 2;}
       if (end <= p || !data.subarray(end, tailAt).every(b => b === 0)) {continue;}
-      const name = data.subarray(p, end).toString("utf16le");
+      const name = data.subarray(p, end).toString("utf16le").replace(/ +$/u, "");
       if (isSafeLeaf(name)) {found.add(name);}
     }
     for (let at = data.indexOf(k2Lead); at >= 0; at = data.indexOf(k2Lead, at + 1)) {
-      const p = at + k2Lead.length, tailAt = data.indexOf(k2Tail, p);
-      if (tailAt < 0 || tailAt - p > 72) {continue;}
+      const p = at + k2Lead.length;
+      const tailAt = k2Tails.map(t => data.indexOf(t, p)).filter(pos => pos >= 0 && pos - p <= 72).sort((a, b) => a - b)[0] ?? -1;
+      if (tailAt < 0) {continue;}
       let end = p;
       while (end < tailAt && data[end] !== 0) {end++;}
       if (end <= p || !data.subarray(end, tailAt).every(b => b === 0)) {continue;}
-      const name = data.subarray(p, end).toString("ascii");
+      const name = data.subarray(p, end).toString("ascii").replace(/ +$/u, "");
       if (isSafeLeaf(name) && [...name].every(ch => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) < 127)) {found.add(name);}
     }
   }

@@ -29,6 +29,18 @@ export async function indexes(handle, signal, onTag, {headerPrefix} = {}) {
   }
   throw new Error("RUNTIME_KIRIKIRI_ARCHIVE_LIMIT");
 }
+function parsePhysicalName(info, canonicalizeInfoSize) {
+  const count = info.readUInt16LE(20);
+  if (!canonicalizeInfoSize) {return {physical: text16(info, 22, count), corruptName: false};}
+  requireFormat(count > 0 && count <= 32767 && 22 + count * 2 <= info.length);
+  const end = 22 + count * 2, tail = info.subarray(end);
+  requireFormat(tail.length === 0 || tail.length === 2 && tail.readUInt16LE() === 0);
+  let raw;
+  try {raw = new TextDecoder("utf-16le", {fatal: true, ignoreBOM: true}).decode(info.subarray(22, end));}
+  catch {throw new Error("RUNTIME_KIRIKIRI_ARCHIVE_INVALID");}
+  if (!raw.includes("\0")) {return {physical: raw, corruptName: false};}
+  return {physical: `corrupt-name:${info.subarray(22, end).toString("hex")}`, corruptName: true};
+}
 export function parseFile(data, sourceSize, canonicalizeInfoSize) {
   const fields = new Map(); let infoSizeCorrection;
   for (let at = 0; at < data.length;) {
@@ -48,7 +60,8 @@ export function parseFile(data, sourceSize, canonicalizeInfoSize) {
   }
   const info = fields.get("info"), segm = fields.get("segm"), checksum = fields.get("adlr"), time = fields.get("time");
   requireFormat(info?.length >= 22 && segm?.length > 0 && segm.length % 28 === 0 && checksum?.length === 4 && (!time || time.length === 8));
-  const physical = text16(info, 22, info.readUInt16LE(20)), size = number64(info, 4), packed = number64(info, 12), flags = info.readUInt32LE();
+  const {physical, corruptName} = parsePhysicalName(info, canonicalizeInfoSize);
+  const size = number64(info, 4), packed = number64(info, 12), flags = info.readUInt32LE();
   requireFormat((flags === 0 || flags === 0x80000000) && size <= maximumFile && packed <= maximumFile, "ARCHIVE_UNSUPPORTED");
   const segments = [];
   let readable = 0, stored = 0;
@@ -60,6 +73,7 @@ export function parseFile(data, sourceSize, canonicalizeInfoSize) {
     segments.push({mode, offset, expanded, packed: count});
   }
   const entry = {physical, name: physical, size, packed, flags, segments, readable, adler: checksum.readUInt32LE(), time,
+    ...(corruptName ? {corruptName: true} : {}),
     ...(infoSizeCorrection ? {infoSizeCorrection} : {})};
   requireFormat(stored <= packed && readable <= size && (stored === packed && readable === size || shortWarningShape(entry)));
   return entry;
@@ -135,9 +149,11 @@ export async function readXp3(locator, {signal, includePlainEntries = false, can
     if (protectedNames) {requireFormat(rows.every(row => ["File", "eliF", "hnfn", "Yuzu", "neko", "smil", "sen:"].includes(row.tag)), "ARCHIVE_UNSUPPORTED");}
     const files = rows.filter(row => row.tag === "File").map(row => parseFile(row.bytes, locator.sizeBytes, canonicalizeInfoSize));
     if (!protectedNames) {
-      await validateWarningMetadata(locator, files, signal);
-      return {locator, format: null, entries: files};
+      const omitted = files.filter(entry => entry.corruptName), valid = files.filter(entry => !entry.corruptName);
+      await validateWarningMetadata(locator, valid, signal);
+      return {locator, format: null, entries: valid, omitted};
     }
+    requireFormat(!files.some(entry => entry.corruptName));
     const table = await nameTable(rows, handle);
     const linked = linkEntries(files, table); await validateWarningMetadata(locator, linked.entries, signal);
     return {locator, ...table, ...linked};

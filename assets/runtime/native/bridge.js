@@ -3248,7 +3248,7 @@
         case "EDITOR_SELF_SWITCH_SET":
           return { type: "EDITOR_SELF_SWITCH_SET_RESULT", body: await editorSetSelfSwitch(message.body) };
         case "CLEANUP":
-          return closed = !0, restorePluginTextXhr(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), { type: "CLEANUP_RESULT", body: {} };
+          return closed = !0, restorePluginTextXhr(), restoreDprCap(), restoreViewport && restoreViewport(), pluginFiles && pluginFiles.close(), inputFilter.stop(), inputDiagnostics && inputDiagnostics.stop(), inputDiagnostics = null, audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), { type: "CLEANUP_RESULT", body: {} };
         default:
           throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       }
@@ -3347,6 +3347,39 @@
           valid.has(value) && descriptor.set.call(this, value);
         }
       });
+    }
+    function installDprResolutionCap() {
+      let hadOwn = Object.prototype.hasOwnProperty.call(global, "devicePixelRatio"), ownDescriptor = hadOwn ? Object.getOwnPropertyDescriptor(global, "devicePixelRatio") : void 0;
+      if (ownDescriptor && ownDescriptor.configurable === !1) return () => {
+      };
+      let sourceDescriptor = ownDescriptor;
+      if (!sourceDescriptor) {
+        let cursor = Object.getPrototypeOf(global);
+        for (; cursor && !sourceDescriptor; )
+          sourceDescriptor = Object.getOwnPropertyDescriptor(cursor, "devicePixelRatio"), cursor = Object.getPrototypeOf(cursor);
+      }
+      let readReal = () => {
+        let value = sourceDescriptor && sourceDescriptor.get ? sourceDescriptor.get.call(global) : sourceDescriptor ? sourceDescriptor.value : 1;
+        return typeof value == "number" && Number.isFinite(value) && value > 0 ? value : 1;
+      }, installed = !1;
+      try {
+        Object.defineProperty(global, "devicePixelRatio", {
+          configurable: !0,
+          enumerable: ownDescriptor ? !!ownDescriptor.enumerable : !0,
+          get() {
+            let rawDpr = readReal(), cssW = Number.isFinite(global.innerWidth) && global.innerWidth > 0 ? global.innerWidth : 0, cssH = Number.isFinite(global.innerHeight) && global.innerHeight > 0 ? global.innerHeight : 0;
+            if (!cssW || !cssH) return rawDpr;
+            let rawW = cssW * rawDpr, rawH = cssH * rawDpr, pixels = rawW * rawH, maxDim = Math.max(rawW, rawH), pixelScale = pixels > 2073600 ? Math.sqrt(2073600 / pixels) : 1, edgeScale = maxDim > 4096 ? 4096 / maxDim : 1, scale = Math.min(1, pixelScale, edgeScale);
+            if (scale >= 1) return rawDpr;
+            let effective = rawDpr * scale, nudged = Math.min(rawDpr, effective * (1 + 1e-12)), nw = Math.floor(cssW * nudged), nh = Math.floor(cssH * nudged);
+            return nw * nh <= 2073600 && nw <= 4096 && nh <= 4096 && (nw > Math.floor(cssW * effective) || nh > Math.floor(cssH * effective)) ? nudged : effective;
+          }
+        }), installed = !0;
+      } catch {
+      }
+      return () => {
+        installed && (installed = !1, hadOwn && ownDescriptor ? Object.defineProperty(global, "devicePixelRatio", ownDescriptor) : delete global.devicePixelRatio);
+      };
     }
     function installViewportFit() {
       let graphics = global.Graphics;
@@ -3540,7 +3573,9 @@
       }
       for (await nativeSaves.initialize(); pluginReads.size; ) await Promise.all([...pluginReads]);
     }
-    installCanvasTextAlignCompatibility(), installDesktopPluginErrorIsolation(), installPluginModules();
+    installCanvasTextAlignCompatibility();
+    let restoreDprCap = installDprResolutionCap();
+    installDesktopPluginErrorIsolation(), installPluginModules();
     let restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
     global.addEventListener("load", function(loadEvent) {
       if (loadEvent.target !== global.document) return;
@@ -3558,7 +3593,7 @@
         }).catch((error) => event("ERROR", { code: error.message || "RPG_GAME_SAVE_IMPORT_FAILED" }));
       };
     }, !0), global.addEventListener("pagehide", () => {
-      closed = !0, restorePluginTextXhr(), restoreTranslationOverlay && restoreTranslationOverlay(), restoreViewport && restoreViewport();
+      closed = !0, restorePluginTextXhr(), restoreDprCap(), restoreTranslationOverlay && restoreTranslationOverlay(), restoreViewport && restoreViewport();
     }, { once: !0 }), global.addEventListener("message", function(eventMessage) {
       let message = eventMessage.data;
       if (!(eventMessage.source !== global.parent || !ownKeys(message, ["launchId", "nonce", "parentOrigin", "pluginFiles", "profile", "protocolVersion", "saves", "type"], ["overlayRoot", "translationOverlay"]) || message.type !== "RPG_RUNTIME_NATIVE_CONNECT" || message.protocolVersion !== 1 || typeof message.launchId != "string" || typeof message.nonce != "string" || typeof message.parentOrigin != "string" || eventMessage.origin !== message.parentOrigin || message.profile !== "RPGMV" && message.profile !== "RPGMZ" || message.overlayRoot !== void 0 && (typeof message.overlayRoot != "string" || !message.overlayRoot) || eventMessage.ports.length !== 1 || port)) {

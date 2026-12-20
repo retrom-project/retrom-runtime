@@ -2174,21 +2174,21 @@
           "output": "runtime/mkxp/mkxp-z_libretro.js",
           "maxSizeBytes": 1048576,
           "sizeBytes": 260532,
-          "sha256": "486bcdb5e559226900a898e5d8665903a0849923912f065d84f0f40e62db26bd",
-          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r21/mkxp-z_libretro.js"
+          "sha256": "f497baf5d024844a5cfb34683e4a5f35452ce718bf43d2743e8208ea89bcd6c8",
+          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/mkxp-z_libretro.js"
         },
         {
           "filename": "mkxp-z_libretro.wasm",
           "output": "runtime/mkxp/mkxp-z_libretro.wasm",
           "maxSizeBytes": 67108864,
-          "sizeBytes": 46996100,
-          "sha256": "f1ef5b3644803967b8b73a66e5b9ed508ef1e239e5d9d6d44e1bb7eadee6f0c4",
-          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r21/mkxp-z_libretro.wasm"
+          "sizeBytes": 47065663,
+          "sha256": "61a84c23e50ab34888b2cd39c920a2d5e210f81a5dfb8c110519f910488f8c60",
+          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/mkxp-z_libretro.wasm"
         }
       ],
-      "tag": "retrom-core-f2efc98-r21",
-      "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
-      "metadataUrl": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r21/rpg-runtime-release.json"
+      "tag": "retrom-core-f2efc98-r22",
+      "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
+      "metadataUrl": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/rpg-runtime-release.json"
     },
     {
       "id": "kirikiri2",

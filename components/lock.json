@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "4f137806d0b7cb9d2175aea7cdc4639ff2b044500e5260434ede565bb46ae001",
+    "providerSourcesSha256": "e5692f7d98b184d41b75cef2eeee658400611e1fa09932b5cc7a890d1dc7a7d1",
     "emulatorJsSourceCatalogSha256": "a264cc8dd0bf7a05d9000d0ab18662b64fc8cc19e299bc9a98b49a080a384f9b"
   },
   "artifacts": [
@@ -3646,30 +3646,30 @@
       "sha256": "07e6f30069ea7cf6756e3d03678a7f24e0ec9390800edbc57fae4629163fadc0"
     },
     {
-      "id": "native-mkxp-mkxp-z-libretro-js-5e27cb5f7f9c",
+      "id": "native-mkxp-mkxp-z-libretro-js-1cfe854c7c4d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-        "tag": "retrom-core-f2efc98-r21",
-        "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
+        "tag": "retrom-core-f2efc98-r22",
+        "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
         "asset": "mkxp-z_libretro.js"
       },
       "format": "raw",
       "sizeBytes": 260532,
-      "sha256": "486bcdb5e559226900a898e5d8665903a0849923912f065d84f0f40e62db26bd"
+      "sha256": "f497baf5d024844a5cfb34683e4a5f35452ce718bf43d2743e8208ea89bcd6c8"
     },
     {
-      "id": "native-mkxp-mkxp-z-libretro-wasm-b59bb3372a96",
+      "id": "native-mkxp-mkxp-z-libretro-wasm-f7eb6e30d6fa",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-        "tag": "retrom-core-f2efc98-r21",
-        "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
+        "tag": "retrom-core-f2efc98-r22",
+        "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
         "asset": "mkxp-z_libretro.wasm"
       },
       "format": "raw",
-      "sizeBytes": 46996100,
-      "sha256": "f1ef5b3644803967b8b73a66e5b9ed508ef1e239e5d9d6d44e1bb7eadee6f0c4"
+      "sizeBytes": 47065663,
+      "sha256": "61a84c23e50ab34888b2cd39c920a2d5e210f81a5dfb8c110519f910488f8c60"
     },
     {
       "id": "native-np2kai-font-bmp-12cb23454094",
@@ -14037,17 +14037,17 @@
         {
           "path": "assets/mkxp/mkxp-z_libretro.js",
           "sizeBytes": 260532,
-          "sha256": "486bcdb5e559226900a898e5d8665903a0849923912f065d84f0f40e62db26bd",
+          "sha256": "f497baf5d024844a5cfb34683e4a5f35452ce718bf43d2743e8208ea89bcd6c8",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-mkxp-mkxp-z-libretro-js-5e27cb5f7f9c",
+          "artifactId": "native-mkxp-mkxp-z-libretro-js-1cfe854c7c4d",
           "member": null
         },
         {
           "path": "assets/mkxp/mkxp-z_libretro.wasm",
-          "sizeBytes": 46996100,
-          "sha256": "f1ef5b3644803967b8b73a66e5b9ed508ef1e239e5d9d6d44e1bb7eadee6f0c4",
+          "sizeBytes": 47065663,
+          "sha256": "61a84c23e50ab34888b2cd39c920a2d5e210f81a5dfb8c110519f910488f8c60",
           "mediaType": "application/wasm",
-          "artifactId": "native-mkxp-mkxp-z-libretro-wasm-b59bb3372a96",
+          "artifactId": "native-mkxp-mkxp-z-libretro-wasm-f7eb6e30d6fa",
           "member": null
         },
         {

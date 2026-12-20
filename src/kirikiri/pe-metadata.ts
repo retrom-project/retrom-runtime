@@ -44,9 +44,11 @@ export async function readBoundedFileRange(
 export async function readKirikiriPeMetadata(
   file: KirikiriMetadataFile,
   signal?: AbortSignal,
+  baseOffset = 0,
 ): Promise<KirikiriPeMetadata | null> {
-  const read = (offset: number, length: number) => readBoundedFileRange(file, offset, length, signal);
-  if (file.reader.sizeBytes < 64) {return null;}
+  const available = file.reader.sizeBytes - baseOffset;
+  const read = (offset: number, length: number) => readBoundedFileRange(file, baseOffset + offset, length, signal);
+  if (baseOffset < 0 || available < 64) {return null;}
   const dos = peView(await read(0, 64));
   if (dos.getUint16(0, true) !== 0x5a4d) {return null;}
   const peAt = dos.getUint32(60, true);
@@ -64,10 +66,10 @@ export async function readKirikiriPeMetadata(
   const length = hasResourceDirectory ? header.getUint32(directories + 20, true) : 0;
   if (rva && length) {requireKirikiriMetadataValid(length <= MAXIMUM_KIRIKIRI_RESOURCE_BYTES);}
   const headerEnd = peAt + 24 + header.byteLength;
-  const {matches, imageEnd} = inspectSections(header, optional, count, rva, length, headerEnd, file.reader.sizeBytes);
-  if (!rva || !length) {return {resourceRva: 0, resourceBytes: null, imageEnd, read};}
+  const {matches, imageEnd} = inspectSections(header, optional, count, rva, length, headerEnd, available);
+  if (!rva || !length) {return {resourceRva: 0, resourceBytes: null, imageEnd: baseOffset + imageEnd, read};}
   requireKirikiriMetadataValid(matches.length === 1);
-  return {resourceRva: rva, resourceBytes: await read(matches[0]!, length), imageEnd, read};
+  return {resourceRva: rva, resourceBytes: await read(matches[0]!, length), imageEnd: baseOffset + imageEnd, read};
 }
 
 function inspectSections(

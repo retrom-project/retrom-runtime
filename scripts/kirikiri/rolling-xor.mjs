@@ -9,14 +9,43 @@ const rotation = Buffer.from([0x30, 0x4c, 0x15, 0xdc, 0x8b, 0xc1, 0x83, 0xe0, 0x
 const consumer = Buffer.from([0x8b, 0x77, 0x0c, 0x33, 0xc0, 0x8b, 0xcb, 0x03, 0x4f, 4, 0x6a, 0,
   0x13, 0x47, 8, 0x6a, 0x1f, 0x50, 0x51, 0xe8]);
 const consumerTail = Buffer.from([0x8a, 0x44, 0x05, 0xdc, 0x30, 0x04, 0x1e, 0x43, 0x3b, 0x5f, 0x10, 0x72, 0xdb]);
+const fpoPrologue = [0x83, 0xec, 0x24, 0xa1, null, null, null, null, 0x33, 0xc4, 0x89, 0x44, 0x24, 0x20,
+  0x56, 0x57, 0x8b, 0x7c, 0x24, 0x30, 0x83, 0x3f, 0x18];
+const fpoSeed = Buffer.from([0x8b, 0x47, 0x14, 0x25, 0xff, 0xff, 0xff, 0x7f, 0x8b, 0xc8, 0xc1, 0xe1, 0x1f, 0x0b, 0xc1, 0x33, 0xc9]);
+const fpoRotation = [0x8b, 0xd0, 0x88, 0x44, 0x0c, null, 0x83, 0xe2, 0xfe, 0xc1, 0xe2, 0x17,
+  0xc1, 0xe8, 8, 0x41, 0x0b, 0xc2, 0x83, 0xf9, 0x1f, 0x7c, 0xe9];
+const fpoConsumer = Buffer.from([0x8b, 0x47, 0x0c, 0x33, 0xd2, 0x8b, 0xce, 0x03, 0x4f, 4, 0x6a, 0,
+  0x13, 0x57, 8, 0x6a, 0x1f, 0x52, 0x51, 0x8d, 0x1c, 0x30, 0xe8]);
+const fpoConsumerTail = [0x8a, 0x44, 4, null, 0x30, 3, 0x46, 0x3b, 0x77, 0x10, 0x72, 0xd9];
 
 function within(bytes, pattern, start, end) {
   const at = bytes.indexOf(pattern, start);
   return at >= start && at + pattern.length <= end ? at : -1;
 }
+function fpoCallbackTable(bytes, pe, start, end) {
+  if (!matches(bytes, start, fpoPrologue, end)) {return null;}
+  const seedAt = within(bytes, fpoSeed, start + fpoPrologue.length, Math.min(start + 96, end));
+  if (seedAt < 0) {return null;}
+  let rotAt = seedAt + fpoSeed.length;
+  if (matches(bytes, rotAt, [0x8d, 0x64, 0x24, 0], end)) {rotAt += 4;}
+  if (!matches(bytes, rotAt, fpoRotation, end)) {return null;}
+  const slot = bytes[rotAt + 5];
+  if (slot > 0x20) {return null;}
+  let afterRot = rotAt + fpoRotation.length;
+  if (!matches(bytes, afterRot, [0x33, 0xf6, 0x39, 0x77, 0x10, 0x76, null, 0x53], end)) {return null;}
+  afterRot += 8;
+  if (afterRot < end && bytes[afterRot] === 0x90) {afterRot++;}
+  if (!bytes.subarray(afterRot, afterRot + fpoConsumer.length).equals(fpoConsumer) ||
+      pe.callTarget(afterRot + fpoConsumer.length - 1) === null) {return null;}
+  const tailAt = afterRot + fpoConsumer.length + 4;
+  if (!matches(bytes, tailAt, fpoConsumerTail, end) || bytes[tailAt + 3] !== slot + 4) {return null;}
+  return Buffer.alloc(31);
+}
 function callbackTable(bytes, pe, address) {
   const start = pe.fromVa(address, 1, true); if (start === null) {return null;}
   const end = Math.min(start + 512, pe.sectionAt(start).end);
+  const fpo = fpoCallbackTable(bytes, pe, start, end);
+  if (fpo) {return fpo;}
   if (!bytes.subarray(start, start + header.length).equals(header) || within(bytes, abi, start, Math.min(start + 32, end)) < 0) {return null;}
   const seedAt = within(bytes, seed, start, Math.min(start + 96, end)); if (seedAt < 0) {return null;}
   const rotateAt = within(bytes, rotation, seedAt + seed.length, end); if (rotateAt < 0) {return null;}
@@ -124,7 +153,8 @@ export function createRollingFilter(profile) {
   if (!Number.isInteger(xorConstant) || xorConstant < 0 || xorConstant > 0xffffffff ||
       (profile.xorConstant === undefined ? initial.length !== 31 :
         initial.length < 2 || initial.length > 128 || (initial.length & (initial.length - 1)) !== 0)) {throw new Error("CX_PROFILE: invalid rolling table");}
-  return {apply(bytes, seed, offset = 0) {
+  const zeroInitial = initial.every(byte => byte === 0);
+  return {unchangedSeed: seed => zeroInitial && ((seed ^ xorConstant) & 0x7fffffff) === 0, apply(bytes, seed, offset = 0) {
     if (!(bytes instanceof Uint8Array) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
         !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(offset + bytes.length)) {throw new Error("CX_PROFILE: invalid resource range");}
     let value = (seed ^ xorConstant) & 0x7fffffff; value = (value | value << 31) >>> 0;

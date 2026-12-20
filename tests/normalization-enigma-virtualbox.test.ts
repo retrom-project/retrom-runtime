@@ -56,6 +56,75 @@ it("reads full-mask PE32 configuration and indexed 64KiB aPLib payload blocks", 
   expect(await read(request, "run.exe")).toEqual(exe);
 });
 
+it("supports EVB File Action 3 (prefer disk), bare relative masks, and non-eax full-mask list add", async () => {
+  const virtualOnly = Buffer.from("from-virtual-action-3"), diskKept = Buffer.from("existing-physical");
+  const pack = virtualBoxPackage([
+    {path: "Project/new.tjs", data: virtualOnly, fileAction: 3},
+    {path: "Project/kept.tjs", data: Buffer.from("virtual-ignored"), fileAction: 3},
+  ]);
+  const exe = virtualBoxExecutable(["ext.chs"], virtualBoxPackage([]), {fullMasks: true, prefix: "", fullMaskReg: 7}).bytes;
+  const request = await input({"game_chs.exe": exe, "ext.chs": pack, "Project/kept.tjs": diskKept});
+  const result = await runNormalization(request, normalizers);
+  expect(await read(request, "Project/new.tjs")).toEqual(virtualOnly);
+  expect(result.files.find(file => file.logicalKey === "Project/kept.tjs")?.sha256).toBe(sha(diskKept));
+});
+
+it("coalesces byte-identical EVB wrappers and isolates multi-launcher KiriKiri packages into .retrom/patches", async () => {
+  const shared = virtualBoxPackage([{path: "Project/common.ks", data: Buffer.from("shared-cn")}], {timestamp: 10});
+  const dlExe = virtualBoxExecutable(["*.pck"], virtualBoxPackage([]), {fullMasks: true}).bytes;
+  const pakExe = virtualBoxExecutable(["*.pck"], virtualBoxPackage([{path: "Project/default.tjs", data: Buffer.from("pak-init")}], {timestamp: 20}), {fullMasks: true}).bytes;
+  const request = await input({
+    "dl_a.exe": dlExe,
+    "dl_b.exe": Buffer.from(dlExe),
+    "pak_a.exe": pakExe,
+    "pak_b.exe": Buffer.from(pakExe),
+    "chsdata.pck": shared,
+    "data.xp3": Buffer.from("base"),
+  });
+  const result = await runNormalization(request, normalizers);
+  const keys = result.files.map(file => file.logicalKey);
+  expect(keys).toEqual(expect.arrayContaining([
+    ".retrom/patches/dl_a.exe/Project/common.ks",
+    ".retrom/launches/dl_a.exe.json",
+    ".retrom/patches/pak_a.exe/Project/common.ks",
+    ".retrom/patches/pak_a.exe/Project/default.tjs",
+    ".retrom/launches/pak_a.exe.json",
+  ]));
+  expect(keys).not.toContain(".retrom/launches/dl_b.exe.json");
+  expect(keys).not.toContain(".retrom/launches/pak_b.exe.json");
+  const manifest = JSON.parse((await read(request, ".retrom/launches/pak_a.exe.json")).toString("utf8"));
+  expect(manifest).toMatchObject({kind: "KIRIKIRI_RESOURCE_PATCH", version: 1, overlayRoot: ".retrom/patches/pak_a.exe"});
+  expect(manifest.resources.map((r: {logicalKey: string}) => r.logicalKey).sort()).toEqual([
+    ".retrom/patches/pak_a.exe/Project/common.ks",
+    ".retrom/patches/pak_a.exe/Project/default.tjs",
+  ]);
+});
+
+it("extracts EVB Layout-1 inline payloads with +0x6c full-mask config and isolates single KiriKiri patch launchers beside a sibling EXE", async () => {
+  const layout1Pack = virtualBoxPackage([
+    {path: "Project/cn.ks", data: Buffer.from("layout1-cn-script")},
+    {path: "patch.xp3", data: Buffer.from("XP3-patch-bytes")},
+  ], {layout: 1});
+  const exe = virtualBoxExecutable([], layout1Pack, {fullMasks: true, fullMaskSizeOffset: 0x6c}).bytes;
+  const request = await input({
+    "original.exe": Buffer.from("MZ-original-game-launcher"),
+    "game_cn.exe": exe,
+    "data.xp3": Buffer.from("base-data-xp3"),
+  });
+  const result = await runNormalization(request, normalizers);
+  const keys = result.files.map(file => file.logicalKey);
+  expect(keys).toEqual(expect.arrayContaining([
+    ".retrom/patches/game_cn.exe/Project/cn.ks",
+    ".retrom/patches/game_cn.exe/patch.xp3",
+    ".retrom/launches/game_cn.exe.json",
+  ]));
+  expect(keys).not.toContain("Project/cn.ks");
+  expect(await read(request, ".retrom/patches/game_cn.exe/Project/cn.ks")).toEqual(Buffer.from("layout1-cn-script"));
+  expect(await read(request, ".retrom/patches/game_cn.exe/patch.xp3")).toEqual(Buffer.from("XP3-patch-bytes"));
+  const manifest = JSON.parse((await read(request, ".retrom/launches/game_cn.exe.json")).toString("utf8"));
+  expect(manifest).toMatchObject({kind: "KIRIKIRI_RESOURCE_PATCH", version: 1, overlayRoot: ".retrom/patches/game_cn.exe"});
+});
+
 it("rejects malformed indexed aPLib offsets rather than copying compressed bytes", async () => {
   const pack = virtualBoxPackage([{path: "scene/a.cst", data: Buffer.alloc(70000, 7), compressed: true}]);
   const metadata = pack.readUInt32LE(64), payload = 68 + metadata;

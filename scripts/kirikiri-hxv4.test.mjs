@@ -52,6 +52,9 @@ test("rejects truncated, trailing, duplicate or differently shaped native tables
   for (const b of [bytes.subarray(0, -1), Buffer.concat([bytes, Buffer.from([0])]), arr([integer(1n)]), arr([])]) {assert.throws(() => parseHxTable(b));}
   const row = arr([integer(0n), integer(1n)]);
   assert.throws(() => parseHxTable(arr([octet(Buffer.alloc(8)), arr([octet(Buffer.alloc(32)), row, octet(Buffer.alloc(32)), row])])), /NAME_MAP_INVALID/u);
+  const shadowed = parseHxTable(arr([octet(Buffer.alloc(8)), arr([octet(Buffer.alloc(32)), arr([integer(1n), integer(10n)]), octet(Buffer.alloc(32)), arr([integer(2n), integer(20n)])])]));
+  assert.equal(shadowed.length, 1); assert.equal(shadowed[0].entryId, 2);
+  assert.equal(shadowed.shadowed?.length, 1); assert.equal(shadowed.shadowed[0].entryId, 1);
   assert.throws(() => encodeHxNamespace("media", [{...parseHxTable(table({packed: 1n << 48n}))[0], fileIndex: 1}]));
 });
 test("stream filter preserves arbitrary absolute split reads, prefix and sparse corrections", () => {
@@ -116,6 +119,22 @@ test("deduplicates identical authenticated Hxv4 material across multiple executa
     sha256: createHash("sha256").update(fixture.alternateExe).digest("hex"),
   });
   input.locators["engine-alt.application"] = {path, offset: 0, sizeBytes: fixture.alternateExe.length};
+  const result = await normalizeContent(input);
+  assert.equal(result.normalization?.verifiedEntries, 3);
+  assert.deepEqual(result.normalization.formatCounts, {"hxv4-decoded": 1});
+});
+test("discovers an Hxv4 bootstrap PE embedded inside an aligned wrapper PE overlay", async t => {
+  const {input} = await fixtureInput(t, f => {
+    // Minimal valid PE32 stub (0x600 bytes) + 0x10000-byte SdW7 wrapper header + real Hxv4 PE.
+    const outer = Buffer.alloc(0x600);
+    outer.write("MZ"); outer.writeUInt32LE(0x80, 60); outer.write("PE\0\0", 0x80, "binary");
+    outer.writeUInt16LE(0x14c, 0x84); outer.writeUInt16LE(1, 0x86); outer.writeUInt16LE(0xe0, 0x94);
+    outer.writeUInt16LE(0x10b, 0x98); outer.writeUInt32LE(0x400000, 0xb4);
+    outer.writeUInt32LE(0x200, 0x180); outer.writeUInt32LE(0x1000, 0x184);
+    outer.writeUInt32LE(0x200, 0x188); outer.writeUInt32LE(0x400, 0x18c); outer.writeUInt32LE(0x60000020, 0x19c);
+    const pad = Buffer.alloc(0x10000); pad.write("SdW7", 0, "ascii");
+    f.exe = Buffer.concat([outer, pad, f.exe]);
+  });
   const result = await normalizeContent(input);
   assert.equal(result.normalization?.verifiedEntries, 3);
   assert.deepEqual(result.normalization.formatCounts, {"hxv4-decoded": 1});

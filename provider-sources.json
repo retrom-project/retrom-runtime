@@ -2200,17 +2200,17 @@
           "filename": "index.js",
           "output": "runtime/kirikiri/index.js",
           "maxSizeBytes": 1048576,
-          "sizeBytes": 429063,
-          "sha256": "b6d2400ad427081d744da074864aaa0001b16160708e64a4289b5b42a63e7dae",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/index.js"
+          "sizeBytes": 429243,
+          "sha256": "dd484bd03b38ef73d39a7e9e08339ff6b6463f856b9c5eebfb4a6a57153409a6",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/index.js"
         },
         {
           "filename": "index.wasm",
           "output": "runtime/kirikiri/index.wasm",
           "maxSizeBytes": 67108864,
-          "sizeBytes": 24753601,
-          "sha256": "27e638ec7236def31ab79db170dedcdf12889212b320bf9a94992c89143b71a0",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/index.wasm"
+          "sizeBytes": 24807309,
+          "sha256": "2c2895c8106319d0db2fbe9b383a66d597b74b5e29c82862c03ef3f0eb76c9ba",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/index.wasm"
         },
         {
           "filename": "vlfs.js",
@@ -2218,15 +2218,15 @@
           "maxSizeBytes": 262144,
           "sizeBytes": 54750,
           "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/vlfs.js"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/vlfs.js"
         },
         {
           "filename": "assets.zip",
           "output": "runtime/kirikiri/assets.zip",
           "maxSizeBytes": 16777216,
           "sizeBytes": 16189290,
-          "sha256": "bdeb9cfb22237520f8bc1d9ad44a888bb88b119d2fb3dd4d8c52b5b11c1a3d9d",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/assets.zip"
+          "sha256": "0591a2b5a17c64900a448226f1e8d1f6bef654d22d9e86b2d2c8409b0754db67",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/assets.zip"
         },
         {
           "filename": "LICENSE",
@@ -2234,12 +2234,12 @@
           "maxSizeBytes": 65536,
           "sizeBytes": 44457,
           "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/LICENSE"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/LICENSE"
         }
       ],
-      "tag": "retrom-core-g13dda190f837-r27",
-      "commit": "9a373be9ea26d4fa56b9fe3f947f33393f0ec0a8",
-      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r27/rpg-runtime-release.json"
+      "tag": "retrom-core-g13dda190f837-r31",
+      "commit": "ffe37b1a01cc4ce37bf657f58f248e81f229f720",
+      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/rpg-runtime-release.json"
     },
     {
       "id": "jsbeeb",

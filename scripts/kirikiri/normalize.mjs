@@ -150,11 +150,12 @@ async function seedXorFilter(archives, signal) {
   }
   if (matches.length !== 1) {return null;}
   const mask = matches[0];
-  return {kind: "seed-xor", verified: true, inputProfile: {profile: {mask}}, apply(bytes, seed) {
-    const key = (seed & 255) ^ mask;
-    for (let i = 0; i < bytes.length; i++) {bytes[i] ^= key;}
-    return bytes;
-  }};
+  return {kind: "seed-xor", verified: true, unchangedSeed: seed => ((seed & 255) ^ mask) === 0,
+    inputProfile: {profile: {mask}}, apply(bytes, seed) {
+      const key = (seed & 255) ^ mask;
+      for (let i = 0; i < bytes.length; i++) {bytes[i] ^= key;}
+      return bytes;
+    }};
 }
 /** One whole-game probe produces a plan per related archive group. */
 async function probe(input) {
@@ -196,14 +197,15 @@ async function probe(input) {
     plans.push({format: archives[0].archive.format, claims, outputs: claims, archives, filter});
   }
   let filter = null;
-  if (native.length && profiles.length) {
+  const hasProtectedNative = native.some(item => item.embedded || item.archive.entries.some(entry => entry.flags === 0x80000000));
+  if (hasProtectedNative && profiles.length) {
     try {filter = await selectFilter(profiles, native.map(item => item.archive), signal);}
     catch (error) {
       if (error.message !== "RUNTIME_KIRIKIRI_FILTER_UNAVAILABLE") {throw error;}
       filter = await seedXorFilter(native.map(item => item.archive), signal);
       if (!filter) {throw error;}
     }
-  } else if (native.length) {filter = await seedXorFilter(native.map(item => item.archive), signal);}
+  } else if (hasProtectedNative) {filter = await seedXorFilter(native.map(item => item.archive), signal);}
   if (filter) {
     requireFormat(filter.verified, "FILTER_UNAVAILABLE");
     const apply = filter.apply;

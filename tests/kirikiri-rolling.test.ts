@@ -1,7 +1,7 @@
 // @vitest-environment node
 import {describe, expect, it} from "vitest";
 import {createRollingFilter, discoverRollingProfiles} from "../scripts/kirikiri/rolling-xor.mjs";
-import {inlineRollingPE, rollingPE} from "./kirikiri-rolling-fixture.js";
+import {fpoRollingPE, inlineRollingPE, rollingPE} from "./kirikiri-rolling-fixture.js";
 
 describe("module-supplied rolling XOR", () => {
   it("retains absolute positions across arbitrary split reads", () => {
@@ -22,6 +22,28 @@ describe("module-supplied rolling XOR", () => {
     if (defect === "rotation") module[module.indexOf(Buffer.from([0x30, 0x4c, 0x15, 0xdc]), 0xa00)] ^= 1;
     if (defect === "consumer") module[module.indexOf(Buffer.from([0x8b, 0x77, 0x0c, 0x33, 0xc0]), 0xa00)] ^= 1;
     expect(discoverRollingProfiles(module)).toEqual([]);
+  });
+  it("recovers an FPO zero-table 31-byte rolling callback and marks seed 0 as identity", () => {
+    const module = fpoRollingPE(), profiles = discoverRollingProfiles(module);
+    expect(profiles).toHaveLength(1);
+    expect(profiles[0].table).toEqual(Buffer.alloc(31));
+    const filter = createRollingFilter(profiles[0]), source = Buffer.alloc(1024, 0x5a);
+    expect(filter.unchangedSeed(0)).toBe(true);
+    expect(filter.unchangedSeed(0x80000000)).toBe(true);
+    expect(filter.unchangedSeed(1)).toBe(false);
+    expect(filter.apply(Buffer.from(source), 0)).toEqual(source);
+    const whole = filter.apply(Buffer.from(source), 0x12345678);
+    expect(whole).not.toEqual(source);
+    expect(filter.apply(whole, 0x12345678)).toEqual(source);
+    for (const defect of ["prologue", "seed", "rotation", "slot", "consumer"] as const) {
+      const bad = fpoRollingPE();
+      if (defect === "prologue") bad[0xa16] ^= 1;
+      if (defect === "seed") bad[0xa3b] ^= 1;
+      if (defect === "rotation") bad[0xa50] ^= 1;
+      if (defect === "slot") bad[bad.indexOf(Buffer.from([0x8a, 0x44, 0x04, 0x0c]), 0xa00) + 3] = 0x10;
+      if (defect === "consumer") bad[bad.indexOf(Buffer.from([0x8b, 0x47, 0x0c, 0x33, 0xd2]), 0xa00)] ^= 1;
+      expect(discoverRollingProfiles(bad)).toEqual([]);
+    }
   });
 });
 

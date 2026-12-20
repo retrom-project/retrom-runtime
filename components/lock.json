@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "656ed77302a94708b55c56eb71d8fe6fb96a488bc926296943831389bd9ff930",
+    "providerSourcesSha256": "db4c767b15e45063f2edec208c2596ef6636c9c2f1b557e67ddd3e010eee571d",
     "emulatorJsSourceCatalogSha256": "a264cc8dd0bf7a05d9000d0ab18662b64fc8cc19e299bc9a98b49a080a384f9b"
   },
   "artifacts": [
@@ -3152,12 +3152,12 @@
       "sha256": "39e9f4b885026157ae45fa8dbbf0bd16b31bee9a9cbf1ddd5ec3defeeebad4c4"
     },
     {
-      "id": "native-ethornell-audio-worklet-mjs-b31740b1dd69",
+      "id": "native-ethornell-audio-worklet-mjs-7424aa44158e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "audio-worklet.mjs"
       },
       "format": "raw",
@@ -3165,25 +3165,25 @@
       "sha256": "fbddeac9b96851a4ab64c47e7e6aaa2a8da843b15fec6897065e125ed708e57c"
     },
     {
-      "id": "native-ethornell-ethornell-bg-wasm-3f711e19a57a",
+      "id": "native-ethornell-ethornell-bg-wasm-6b66470e3dfc",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "ethornell_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 15463899,
-      "sha256": "81f4ac9a78e465b62a56be47d35fdee26ac1544b01420888682303fb36ecc9a7"
+      "sizeBytes": 15472838,
+      "sha256": "dbea80cd449c5c1ee6ea6709a20d75fc4c2d589e1d3bf7939f00dfb11f17e7dc"
     },
     {
-      "id": "native-ethornell-ethornell-mjs-d39c8023f2ae",
+      "id": "native-ethornell-ethornell-mjs-b7fb0cfa4c0b",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "ethornell.mjs"
       },
       "format": "raw",
@@ -3191,25 +3191,25 @@
       "sha256": "c35443f738b359d34317426f8c94a99c643915ddc8afbf5e01ec81cb561c619b"
     },
     {
-      "id": "native-ethornell-ethornell-source-tar-gz-70b3e6cd528b",
+      "id": "native-ethornell-ethornell-source-tar-gz-81c7ffb630e3",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "ethornell-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 20291826,
-      "sha256": "923954c1fa2191567aa216bfc996ce291445a3989803528a9c52160db9211801"
+      "sizeBytes": 20304244,
+      "sha256": "484cb536f084e108a2ec2695358ca758cd3572e8c575db5847020537ec89a8fd"
     },
     {
-      "id": "native-ethornell-ethornell-worker-mjs-4d196c02e77d",
+      "id": "native-ethornell-ethornell-worker-mjs-39baa61e1cee",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "ethornell-worker.mjs"
       },
       "format": "raw",
@@ -3217,12 +3217,12 @@
       "sha256": "c62f7f1434b073c6e4ca817cd1a445cd98fe5f1f5ec212b484a9a6cb4eb18d97"
     },
     {
-      "id": "native-ethornell-font-ofl-txt-bcf7c8e6ec99",
+      "id": "native-ethornell-font-ofl-txt-865574615b6d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -3230,12 +3230,12 @@
       "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
     },
     {
-      "id": "native-ethornell-font-ttf-a1cbc938fb08",
+      "id": "native-ethornell-font-ttf-ceeb122120f7",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -3243,12 +3243,12 @@
       "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
     },
     {
-      "id": "native-ethornell-license-mpl-2-0-2ac07f34af9b",
+      "id": "native-ethornell-license-mpl-2-0-be5f9398ec1a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "LICENSE-MPL-2.0"
       },
       "format": "raw",
@@ -3256,12 +3256,12 @@
       "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
     },
     {
-      "id": "native-ethornell-third-party-notices-md-2225d369108c",
+      "id": "native-ethornell-third-party-notices-md-7e3e58821d47",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/ethornell-rs",
-        "tag": "retrom-core-gf789215aec81-r4",
-        "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+        "tag": "retrom-core-gf789215aec81-r5",
+        "commit": "4de39d3fe8674c1f0ac100a872cdda1548e45254",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -5141,12 +5141,12 @@
       "sha256": "b8a8dcd0ae403086c699e0c6bd61ba1f47a4ffe32a8d4af4438d8fb47cc9d68d"
     },
     {
-      "id": "native-wolf-web-wolf-web-license-txt-46789669a8a6",
+      "id": "native-wolf-web-wolf-web-license-txt-606b52dcb6c1",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.4.6",
-        "commit": "31b6416b96564af2d5947240466c22f7107f83c2",
+        "tag": "v0.4.7",
+        "commit": "f37a31b2b98875dde0d3b4543a9253ca6b2b08ab",
         "asset": "wolf-web-LICENSE.txt"
       },
       "format": "raw",
@@ -5154,17 +5154,17 @@
       "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
     },
     {
-      "id": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+      "id": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.4.6",
-        "commit": "31b6416b96564af2d5947240466c22f7107f83c2",
+        "tag": "v0.4.7",
+        "commit": "f37a31b2b98875dde0d3b4543a9253ca6b2b08ab",
         "asset": "wolf-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 20774840,
-      "sha256": "50db58c82f095a5c9914f66195d8934dd2fb320f51b1ad7c407a57b8e482e55a"
+      "sizeBytes": 20789112,
+      "sha256": "9aad59a7e0f7492e7734d929d31cd3103891bad2c6885a5f97919d4cbba9e752"
     },
     {
       "id": "native-xsystem35-copying-bae60c3ae36d",
@@ -12863,7 +12863,7 @@
           "sizeBytes": 1545,
           "sha256": "fbddeac9b96851a4ab64c47e7e6aaa2a8da843b15fec6897065e125ed708e57c",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-ethornell-audio-worklet-mjs-b31740b1dd69",
+          "artifactId": "native-ethornell-audio-worklet-mjs-7424aa44158e",
           "member": null
         },
         {
@@ -12871,7 +12871,7 @@
           "sizeBytes": 46338,
           "sha256": "c62f7f1434b073c6e4ca817cd1a445cd98fe5f1f5ec212b484a9a6cb4eb18d97",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-ethornell-ethornell-worker-mjs-4d196c02e77d",
+          "artifactId": "native-ethornell-ethornell-worker-mjs-39baa61e1cee",
           "member": null
         },
         {
@@ -12879,15 +12879,15 @@
           "sizeBytes": 9109,
           "sha256": "c35443f738b359d34317426f8c94a99c643915ddc8afbf5e01ec81cb561c619b",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-ethornell-ethornell-mjs-d39c8023f2ae",
+          "artifactId": "native-ethornell-ethornell-mjs-b7fb0cfa4c0b",
           "member": null
         },
         {
           "path": "assets/ethornell/ethornell_bg.wasm",
-          "sizeBytes": 15463899,
-          "sha256": "81f4ac9a78e465b62a56be47d35fdee26ac1544b01420888682303fb36ecc9a7",
+          "sizeBytes": 15472838,
+          "sha256": "dbea80cd449c5c1ee6ea6709a20d75fc4c2d589e1d3bf7939f00dfb11f17e7dc",
           "mediaType": "application/wasm",
-          "artifactId": "native-ethornell-ethornell-bg-wasm-3f711e19a57a",
+          "artifactId": "native-ethornell-ethornell-bg-wasm-6b66470e3dfc",
           "member": null
         },
         {
@@ -12895,7 +12895,7 @@
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-ethornell-font-ttf-a1cbc938fb08",
+          "artifactId": "native-ethornell-font-ttf-ceeb122120f7",
           "member": null
         },
         {
@@ -17103,7 +17103,7 @@
           "sizeBytes": 2762,
           "sha256": "137368f9d04ebd23a4db7ee18f9be53fbfb3a2c3ba576bcffb8f8725218b8665",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "audio-worklet.mjs"
         },
         {
@@ -17111,7 +17111,7 @@
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "font.ttf"
         },
         {
@@ -17119,7 +17119,7 @@
           "sizeBytes": 5969788,
           "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "soundfont.sf2"
         },
         {
@@ -17127,7 +17127,7 @@
           "sizeBytes": 288353,
           "sha256": "3959924a3f7fc02e71ca28631edf6d7abe22d554579d9918946299999a4f7c06",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "wolf-ogv.wasm"
         },
         {
@@ -17135,7 +17135,7 @@
           "sizeBytes": 172308,
           "sha256": "f99bd3c62dabcf9f8759b0249ee27df9da20a8c49cb0ccf0e65ab8e7d49fa767",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "wolf-worker.mjs"
         },
         {
@@ -17143,15 +17143,15 @@
           "sizeBytes": 89792,
           "sha256": "71a1bb05a82e9bc8df4818db590b3913c4577cb9306de1b36df744c1af334d23",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "wolf.mjs"
         },
         {
           "path": "assets/wolf_web/wolf_bg.wasm",
-          "sizeBytes": 6527156,
-          "sha256": "78aaba591a96481e50ae02f2dd1f2a88ffd2abe2a2d496be362b171dbb4efcc6",
+          "sizeBytes": 6539791,
+          "sha256": "b34d1925c1b998a6185a64dfd5e9cf0c9bcdf1516ee7f4a95c01b2da0f23f134",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "wolf_bg.wasm"
         },
         {
@@ -17623,7 +17623,7 @@
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-ethornell-font-ofl-txt-bcf7c8e6ec99",
+          "artifactId": "native-ethornell-font-ofl-txt-865574615b6d",
           "member": null
         },
         {
@@ -17631,7 +17631,7 @@
           "sizeBytes": 16726,
           "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-ethornell-license-mpl-2-0-2ac07f34af9b",
+          "artifactId": "native-ethornell-license-mpl-2-0-be5f9398ec1a",
           "member": null
         },
         {
@@ -17639,15 +17639,15 @@
           "sizeBytes": 433162,
           "sha256": "eb83e042f5525659fe9bf5e0a5f6c0cefa255acf73bf3769702c038f76c804b6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-ethornell-third-party-notices-md-2225d369108c",
+          "artifactId": "native-ethornell-third-party-notices-md-7e3e58821d47",
           "member": null
         },
         {
           "path": "licenses/ethornell/ethornell-source.tar.gz",
-          "sizeBytes": 20291826,
-          "sha256": "923954c1fa2191567aa216bfc996ce291445a3989803528a9c52160db9211801",
+          "sizeBytes": 20304244,
+          "sha256": "484cb536f084e108a2ec2695358ca758cd3572e8c575db5847020537ec89a8fd",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-ethornell-ethornell-source-tar-gz-70b3e6cd528b",
+          "artifactId": "native-ethornell-ethornell-source-tar-gz-81c7ffb630e3",
           "member": null
         },
         {
@@ -18311,7 +18311,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "FONT-OFL.txt"
         },
         {
@@ -18319,7 +18319,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "LICENSE"
         },
         {
@@ -18327,7 +18327,7 @@
           "sizeBytes": 18007,
           "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "SOUNDFONT-GPL-2.0.txt"
         },
         {
@@ -18335,23 +18335,23 @@
           "sizeBytes": 275936,
           "sha256": "616a5e21c171647ab4769ac3a1f8bf37a3b95e6e3a0a3cec258cff91ca98ff22",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "THIRD-PARTY-NOTICES.md"
         },
         {
           "path": "licenses/wolf_web/distribution/build.json",
           "sizeBytes": 1844,
-          "sha256": "94116243095848cd9d7c68558daea4da2d5c97e2e5bdb3029a177920cdb6c35d",
+          "sha256": "0a1e6a827e3c4e364c1b5f29e4a86e4bd080ca1058ecac995a40f7b3c21ebba3",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "build.json"
         },
         {
           "path": "licenses/wolf_web/distribution/wolf-source.tar.gz",
-          "sizeBytes": 1329468,
-          "sha256": "8f63f23e50632f959022799e2af4a8af7778c83c5d806f4e3412072caf579fa3",
+          "sizeBytes": 1339966,
+          "sha256": "1a9a1b16ce7b320a91d0d42f95acee6417f6d34b8e384191e5c0966d8e9cc5c3",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-c31138899d35",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-89060c8eb126",
           "member": "wolf-source.tar.gz"
         },
         {
@@ -18359,7 +18359,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-license-txt-46789669a8a6",
+          "artifactId": "native-wolf-web-wolf-web-license-txt-606b52dcb6c1",
           "member": null
         },
         {

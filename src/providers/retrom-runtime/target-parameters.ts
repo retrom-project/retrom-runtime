@@ -555,5 +555,11 @@ export function wolf(envelope: LaunchEnvelopeV1): WolfParameters {
 }
 
 export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
-  return textEncodedArchiveParameters(envelope, "livenyan", livenyanTextEncodings);
+  const textCodepagePath = envelope.targetOptions.textCodepagePath ?? null;
+  if (textCodepagePath !== null && typeof textCodepagePath !== "string") {invalidRequest();}
+  return {
+    ...textEncodedArchiveParameters(envelope, "livenyan", livenyanTextEncodings),
+    ...optionalOverlayParameters(envelope),
+    ...(textCodepagePath !== null ? {textCodepagePath} : {}),
+  };
 }

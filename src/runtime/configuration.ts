@@ -328,11 +328,26 @@ export function validateWolfFiles(files: readonly RuntimeContentFile[]): void {
   wolfProjectRoot(files);
 }
 
+const livemakerMarkerPattern = /(?:^|\/)(?:live\.dll|[^/]+\.(?:exe|dat|ext|lsb|lpm|lpb))$/iu;
+
+export function livemakerProjectRoot(files: readonly RuntimeContentFile[]): string {
+  const roots = [...new Set(files
+    .filter(file => !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 && livemakerMarkerPattern.test(file.logicalKey))
+    .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
+  if (roots.includes("")) {return "";}
+  if (roots.length === 1) {return roots[0];}
+  if (roots.length > 1) {
+    const minDepth = Math.min(...roots.map(dir => dir.split("/").length));
+    const shallowest = roots.filter(dir => dir.split("/").length === minDepth);
+    if (shallowest.length === 1) {return shallowest[0];}
+  }
+  return "";
+}
+
 export function validateLivemakerFiles(files: readonly RuntimeContentFile[]): void {
   const keys = files.map(file => file.logicalKey.toLowerCase());
   const hasContent = files.some(file =>
-    !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 &&
-    /(?:^|\/)(?:live\.dll|[^/]+\.(?:exe|dat|ext|lsb|lpm|lpb))$/iu.test(file.logicalKey),
+    !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 && livemakerMarkerPattern.test(file.logicalKey),
   );
   if (files.length === 0 || new Set(keys).size !== keys.length || !hasContent) {
     configurationFailure("RUNTIME_LIVEMAKER_PROJECT_INVALID");

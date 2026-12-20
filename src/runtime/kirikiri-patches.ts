@@ -1,10 +1,11 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
+import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
@@ -27,10 +28,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH";
   encodings?: readonly E[];
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
@@ -112,7 +113,18 @@ const rpgMakerOverlaySpec: OverlayPatchSpec = {
   },
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec];
+const livemakerOverlaySpec: OverlayPatchSpec<LivenyanTextEncoding> = {
+  platformId: "livemaker",
+  contentKind: "LIVEMAKER_PROJECT",
+  coreId: "livenyan",
+  manifestKind: "LIVEMAKER_RESOURCE_PATCH",
+  encodings: livenyanTextEncodings,
+  fontExtensions: ["ttf", "otf"],
+  textCodepageBytes: livenyanTextCodepageBytes,
+  resolveProjectRoot: input => livemakerProjectRoot(input.files),
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -190,6 +202,11 @@ export function rpgMakerPatchLaunches(input: Input & {configuration: RuntimeConf
   return overlayPatchLaunches(rpgMakerOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for LiveMaker projects with verified `.retrom/launches/` manifests. */
+export function livemakerPatchLaunches(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
+  return overlayPatchLaunches(livemakerOverlaySpec, input);
+}
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -240,6 +257,11 @@ export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShii
 /** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultWolfPatchOptions(input: Input): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(wolfOverlaySpec, input);
+}
+
+/** LiveMaker import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultLivemakerPatchOptions(input: Input): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
+  return defaultOverlayPatchOptions(livemakerOverlaySpec, input);
 }
 
 /** Existing CatSystem2 projects retain automatic engine/text selection when no patch is present. */

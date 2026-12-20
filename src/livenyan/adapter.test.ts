@@ -70,8 +70,8 @@ function fixture(exportExtra?: {screenshot?: Blob | "UNCHANGED"; screenshotUncha
     onFailure: vi.fn(),
     signal: new AbortController().signal,
   } as unknown as AdapterContentOptions;
-  const mount = (restore: Uint8Array | null = null) =>
-    mountLivenyan(parameters, document.body, window, restore, content, reportExit);
+  const mount = (restore: Uint8Array | null = null, extra?: Partial<typeof parameters & {overlayRoot?: string | null; overlayFontPath?: string | null; textCodepagePath?: string | null}>) =>
+    mountLivenyan({...parameters, ...extra}, document.body, window, restore, content, reportExit);
   return {
     game, create, closeContent, closeModule, mount, reportExit,
     triggerExit: () => triggerExit?.(),
@@ -135,4 +135,53 @@ it("acknowledges persisted matching revisions and handles NO_SAVE and exit scree
     await vi.waitFor(() => expect(noSave.reportExit).toHaveBeenCalledOnce());
     expect(noSave.reportExit).toHaveBeenCalledWith(undefined);
   } finally {await noSaveAdapter.exit();}
+});
+
+it("passes overlayRoots, overlayFontPath, textCodepagePath into core.create and isolates patched save scope from original", async () => {
+  const overlayRoot = ".retrom/patches/syyh_CHS";
+  const overlayFontPath = `${overlayRoot}/font.ttf`;
+  const textCodepagePath = `${overlayRoot}/metadata/text-codepage.bin`;
+  const patchedScope = `${parameters.contentDigest}:${overlayRoot}`;
+  const originalSave = encodeLivenyanSave(snapshot(), parameters.contentDigest);
+  const patchedSnap: LivenyanSnapshot = {...snapshot(), scope: patchedScope};
+  const patchedSave = encodeLivenyanSave(patchedSnap, patchedScope);
+
+  const f1 = fixture();
+  await expect(f1.mount(originalSave, {overlayRoot, overlayFontPath, textCodepagePath}))
+    .rejects.toThrow("LIVENYAN_CHECKPOINT_INVALID");
+
+  const f2 = fixture();
+  const patchedAdapter = await f2.mount(patchedSave, {overlayRoot, overlayFontPath, textCodepagePath});
+  try {
+    expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "LIVENYAN_PROJECT_INDEX_INVALID",
+      {overlayRoots: [overlayRoot]},
+    );
+    expect(f2.create.mock.calls[0]?.[0]).toMatchObject({
+      identity: patchedScope,
+      overlayRoots: [overlayRoot],
+      overlayFontPath,
+      textCodepagePath,
+    });
+  } finally {await patchedAdapter.exit();}
+
+  const f3 = fixture();
+  await expect(f3.mount(patchedSave)).rejects.toThrow("LIVENYAN_CHECKPOINT_INVALID");
+
+  const f4 = fixture();
+  const originalAdapter = await f4.mount(originalSave);
+  try {
+    expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "LIVENYAN_PROJECT_INDEX_INVALID",
+      {overlayRoots: []},
+    );
+    expect(f4.create.mock.calls[0]?.[0]).toMatchObject({
+      identity: parameters.contentDigest,
+      overlayRoots: [],
+      overlayFontPath: null,
+      textCodepagePath: null,
+    });
+  } finally {await originalAdapter.exit();}
 });

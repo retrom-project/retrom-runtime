@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -86,6 +86,7 @@ function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): 
   case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};
   case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(input)}};
   case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(input)}};
+  case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(input)}};
   case "CATSYSTEM2_PROJECT": {
     const options = defaultCatSystem2PatchOptions(input);
     return options ? {catsystem2_web: {options}} : undefined;

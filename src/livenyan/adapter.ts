@@ -3,15 +3,17 @@ import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {decodeLivenyanSave, encodeLivenyanSave, livenyanSaveFormat} from "./checkpoint.js";
-
-export const livenyanTextEncodings = ["auto", "gbk", "sjis", "utf8"] as const;
-export type LivenyanTextEncoding = (typeof livenyanTextEncodings)[number];
+import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "./encodings.js";
+export {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding};
 
 export type LivenyanParameters = {
   projectIndexURL: string;
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: LivenyanTextEncoding;
+  overlayRoot?: string | null;
+  overlayFontPath?: string | null;
+  textCodepagePath?: string | null;
 };
 
 export const livenyanBrowserAssets = [
@@ -30,6 +32,8 @@ export function mountLivenyan(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const overlayRoot = parameters.overlayRoot ?? null;
+  const overlayRoots = overlayRoot ? [overlayRoot] : [];
   return mountFileSaveCore({
     parameters,
     target,
@@ -37,8 +41,8 @@ export function mountLivenyan(
     restore,
     content,
     reportExit,
-    identity: parameters.contentDigest,
-    project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID"),
+    identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+    project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID", {overlayRoots}),
     abi: "livenyan-host-v1",
     prefix: "LIVENYAN",
     displayName: "LiveMaker (livenyan)",
@@ -54,6 +58,9 @@ export function mountLivenyan(
     },
     coreOptions: {
       textEncoding: parameters.textEncoding,
+      overlayRoots,
+      overlayFontPath: parameters.overlayFontPath ?? null,
+      textCodepagePath: parameters.textCodepagePath ?? null,
     },
     gamepadProtocol: "pointer",
     codec: {format: livenyanSaveFormat, encode: encodeLivenyanSave, decode: decodeLivenyanSave},

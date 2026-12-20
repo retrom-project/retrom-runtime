@@ -5,6 +5,7 @@ import {livenyanBrowserAssets, livenyanTextEncodings} from "../../livenyan/adapt
 import {livenyanSaveFormat, livenyanSaveMaximum} from "../../livenyan/checkpoint.js";
 
 const files = livenyanBrowserAssets.map(file => `assets/livenyan/${file}`);
+const safePathOption = {type: "string", format: "safe-path", maxLength: 240} as const;
 
 export const livenyanAdapter = defineAdapter({
   id: "livenyan-web",
@@ -46,6 +47,9 @@ export const livemakerTarget = defineTarget({
     additionalProperties: false,
     required: ["textEncoding"],
     properties: {
+      overlayRoot: safePathOption,
+      overlayFontPath: safePathOption,
+      textCodepagePath: safePathOption,
       textEncoding: {type: "string", enum: livenyanTextEncodings},
     },
   },

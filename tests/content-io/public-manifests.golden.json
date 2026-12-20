@@ -9975,6 +9975,21 @@
             "textEncoding"
           ],
           "properties": {
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "textCodepagePath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
             "textEncoding": {
               "type": "string",
               "enum": [

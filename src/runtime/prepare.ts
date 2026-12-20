@@ -5,6 +5,7 @@ import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {supportsOverlayFontPath} from "./kirikiri-patches.js";
 import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
+import {livenyanTextCodepageBytes} from "../livenyan/encodings.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
 import type {RuntimeCapabilitiesV1, TargetOptionsV1} from "../provider/module-api.js";
@@ -12,7 +13,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {catSystem2ProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
@@ -240,6 +241,11 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
     validateOverlayPathOptions("rpgmaker", root, options, files);
   } else if (target.id === "catsystem2") {
     validateCatSystem2OverlayOptions(config, options, files);
+  } else if (target.id === "livemaker") {
+    if (config.content.kind !== "LIVEMAKER_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
+    const root = livemakerProjectRoot(files);
+    validateOverlayPathOptions("livenyan", root, options, files);
+    validateTextCodepageOption("livenyan", root, options, files, livenyanTextCodepageBytes);
   }
 }
 
@@ -248,7 +254,7 @@ function validateCatSystem2OverlayOptions(config: RuntimeConfiguration, options:
   if (config.content.kind !== "CATSYSTEM2_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
   const root = catSystem2ProjectRoot(files);
   validateOverlayPathOptions("catsystem2_web", root, options, files);
-  validateTextCodepageOption(root, options, files);
+  validateTextCodepageOption("catsystem2_web", root, options, files, catSystem2TextCodepageBytes);
   if (options.enginePath !== undefined && (typeof options.enginePath !== "string" ||
     isRuntimeOverlayPath(options.enginePath) || !/\.exe$/iu.test(options.enginePath) ||
     !files.some(file => file.logicalKey === root + options.enginePath))) {
@@ -259,12 +265,12 @@ function validateCatSystem2OverlayOptions(config: RuntimeConfiguration, options:
   }
 }
 
-function validateTextCodepageOption(root: string, options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
+function validateTextCodepageOption(coreId: string, root: string, options: TargetOptionsV1, files: readonly RuntimeContentFile[], expectedBytes: number) {
   if (options.textCodepagePath === undefined) {return;}
   if (typeof options.overlayRoot !== "string" || typeof options.textCodepagePath !== "string" ||
     !options.textCodepagePath.startsWith(`${options.overlayRoot}/`) ||
-    !files.some(file => file.logicalKey === root + options.textCodepagePath && file.sizeBytes === catSystem2TextCodepageBytes)) {
-    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "catsystem2_web"});
+    !files.some(file => file.logicalKey === root + options.textCodepagePath && file.sizeBytes === expectedBytes)) {
+    configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});
   }
 }
 
@@ -361,6 +367,7 @@ function gameProjectRoot(content: RuntimeConfiguration["content"], files: readon
   if (!("entryFile" in content)) {
     if (content.kind === "SHIINA_PROJECT") {return shiinaProjectRoot(files);}
     if (content.kind === "WOLF_PROJECT") {return wolfProjectRoot(files);}
+    if (content.kind === "LIVEMAKER_PROJECT") {return livemakerProjectRoot(files);}
     return "";
   }
   return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)

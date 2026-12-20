@@ -3,9 +3,16 @@ import {openContent} from "../runtime-host-content.mjs";
 import {magic, maximumIndex, maximumFile, requireFormat, number64, chunks, readExact, inflate, text16, normalizeName, safeName} from "./bytes.mjs";
 import {shortWarningShape, validateWarningMetadata} from "./warning-metadata.mjs";
 
-export async function indexes(handle, signal, onTag) {
+export async function indexes(handle, signal, onTag, {headerPrefix} = {}) {
   requireFormat((await readExact(handle, 0, magic.length)).equals(magic));
-  let position = number64(await readExact(handle, 11, 8)), total = 0;
+  const initial = await readExact(handle, 11, 8), signed = initial.readBigInt64LE(0);
+  let position, total = 0;
+  if (signed < 0n) {
+    requireFormat(headerPrefix && -signed <= BigInt(headerPrefix.length));
+    const record = headerPrefix.subarray(headerPrefix.length + Number(signed));
+    requireFormat(record.length >= 17 && record[0] === 0x80 && number64(record, 1) === 0);
+    position = number64(record, 9);
+  } else {position = number64(initial);}
   const visited = new Set(), result = [];
   for (let depth = 0; depth < 16; depth++) {
     signal?.throwIfAborted(); requireFormat(position >= 19 && !visited.has(position)); visited.add(position);
@@ -102,13 +109,13 @@ function linkEntries(files, table) {
   return {entries, omitted};
 }
 /** Inspect immutable logical slices, including non-.xp3 names, without executing native code. */
-export async function readXp3(locator, {signal, includePlainEntries = false, canonicalizeInfoSize = false} = {}) {
+export async function readXp3(locator, {signal, includePlainEntries = false, canonicalizeInfoSize = false, headerPrefix} = {}) {
   if (locator.sizeBytes < magic.length) {return null;}
   const handle = await openContent(locator);
   try {
     if (!(await readExact(handle, 0, magic.length)).equals(magic)) {return null;}
     let rows, matched = false;
-    try {rows = await indexes(handle, signal, tag => {matched ||= ["eliF", "hnfn", "Yuzu", "neko", "smil", "sen:"].includes(tag);});}
+    try {rows = await indexes(handle, signal, tag => {matched ||= ["eliF", "hnfn", "Yuzu", "neko", "smil", "sen:"].includes(tag);}, {headerPrefix});}
     catch (error) {
       // An XP3 signature alone does not identify CxFilterFS. An index encoding
       // we cannot inspect is unmatched; ordinary import owns its validation.

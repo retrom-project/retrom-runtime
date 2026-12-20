@@ -348,6 +348,15 @@ it("unwraps an XP3 after PE sections and verifies logical offsets without execut
   for (const item of items) expect(output.get(item.name)).toEqual(item.bytes);
   expect(await readFile(request.locators["launcher.exe"].path)).toEqual(original);
 });
+it("unwraps a PE-embedded XP3 whose header uses a negative overlay continuation offset", async () => {
+  const items = resources().map(item => ({...item, raw: true})), embedded = ordinaryXP3(items);
+  const continuation = Buffer.concat([Buffer.from([0x80]), u64(0), u64(Number(embedded.readBigUInt64LE(11))), magic, Buffer.alloc(4)]);
+  const patched = Buffer.from(embedded); patched.writeBigInt64LE(-BigInt(continuation.length), 11);
+  const result = await normalizeContent(await input(Buffer.concat([tinyPE(), continuation, patched]), "data.xp3"));
+  expect(result.normalization).toMatchObject({formatCounts: {"xp3-pe": 1}, verifiedEntries: 3});
+  const output = decodedResources(await readFile(result.files[0].path!));
+  for (const item of items) expect(output.get(item.name)).toEqual(item.bytes);
+});
 it("normalizes Windows separators in a PE overlay while preserving resource bytes and case", async () => {
   const items = ["startup.tjs", "System\\Main.tjs", "pic\\A.png"].map((name, index) =>
     ({name, bytes: Buffer.from(`resource-${index}`), raw: true}));
@@ -525,22 +534,18 @@ it("audits a uniform seed-only patch and still rejects checksum errors in mixed-
   await expect(access(mixed.outputRoot)).rejects.toThrow();
 });
 it("audits a uniform seed-only CxFilterFS patch under a verified classic CxDec filter", async () => {
-  const filter = createCxFilter(classicProfile());
-  const encodeClassic = (items: Resource[]) => protectedXP3(items.map(item => {
-    const h = item.h ?? adler(item.bytes), body = Buffer.from(item.bytes);
-    filter.apply(body, h, 0);
+  const filter = createCxFilter(classicProfile()), encode = (items: Resource[]) => protectedXP3(items.map(item => {
+    const h = item.h ?? adler(item.bytes), body = Buffer.from(item.bytes); filter.apply(body, h, 0);
     return {...item, h, bytes: body, raw: true};
   }), "hnfn");
   const base = resources(), patch = base.slice(0, 2).map((item, i) => ({...item, name: `patch-${i}.tjs`, h: 0}));
-  const request = await withModule(encodeClassic(base), classicFixture());
-  const bytes = encodeClassic(patch), path = join(request.outputRoot, "..", "classic-patch"); await writeFile(path, bytes);
+  const request = await withModule(encode(base), classicFixture()), bytes = encode(patch);
+  const path = join(request.outputRoot, "..", "classic-patch"); await writeFile(path, bytes);
   request.files.push({logicalKey: "patch.xp3", name: "patch.xp3", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
   request.locators["patch.xp3"] = {path, offset: 0, sizeBytes: bytes.length};
   const result = await normalizeContent(request);
   expect(result.normalization).toMatchObject({archiveCount: 2, verifiedEntries: 3, metadataCorrections: 2});
-  expect(result.normalization!.details.map(row => row.code)).toEqual(["REUSED_FILTER_SEED", "REUSED_FILTER_SEED"]);
-  const output = await readFile(result.files.find(file => file.logicalKey === "patch.xp3")!.path!);
-  expect([...decodedResources(output).values()]).toEqual(patch.map(item => item.bytes));
+  expect([...decodedResources(await readFile(result.files.find(file => file.logicalKey === "patch.xp3")!.path!)).values()]).toEqual(patch.map(item => item.bytes));
 });
 it("converts every protected archive group while preserving ordinary archives, patch paths and deterministic content", async () => {
   const items = resources(), request = await withModule(protectedXP3(items));

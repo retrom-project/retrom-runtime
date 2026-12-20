@@ -4,7 +4,7 @@ import {deflateSync, inflateSync} from "node:zlib";
 import {describe, expect, it, vi} from "vitest";
 import {createCxFilter, discoverCxProfiles, discoverTinyProfiles, extractEmbeddedPeModules} from "../scripts/kirikiri/cxdec.mjs";
 import {tinyPE, tinyFirstBytePE} from "./kirikiri-pe-fixture.js";
-import {profile, fixture, delegatedFixture, stackCallbackFixture, sectionDecoderFixture} from "./kirikiri-classic-fixture.js";
+import {profile, fixture, delegatedFixture, stackCallbackFixture, sectionDecoderFixture, postUpdateSectionDecoderFixture} from "./kirikiri-classic-fixture.js";
 
 vi.mock("node:zlib", async () => {
   const actual = await vi.importActual<typeof import("node:zlib")>("node:zlib");
@@ -83,6 +83,18 @@ describe("bounded static PE recovery", () => {
       if (defect === "loop-back") {b[0x58ed]++;}
       expect(discoverCxProfiles(b)).toEqual([]);
     });
+  it("recovers a post-update signed-SAR section decoder with SEH forwarded callback and pushed control table", () => {
+    const input = postUpdateSectionDecoderFixture(), before = Buffer.from(input), found = discoverCxProfiles(input);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject(profile());
+    expect(found[0].evidence).toMatchObject({sectionDecoder: {decodedBytes: 0x1ff3, seed: 0x1e,
+      multiplier: 12869, increment: 0x1b01, stateShift: 3}});
+    expect(input).toEqual(before);
+    const badName = Buffer.from(input); badName[0x178] = 88;
+    expect(discoverCxProfiles(badName)).toEqual([]);
+    const badStore = Buffer.from(input); badStore[0x58a1 + 2] = 0x89;
+    expect(discoverCxProfiles(badStore)).toEqual([]);
+  });
   it("recovers a stack-record callback and follows only its successful conditional emission tail", () => {
     const b = stackCallbackFixture();
     expect(discoverCxProfiles(b)).toHaveLength(1);

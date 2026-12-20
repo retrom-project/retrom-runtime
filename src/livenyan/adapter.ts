@@ -4,7 +4,9 @@ import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {decodeLivenyanSave, encodeLivenyanSave, livenyanSaveFormat} from "./checkpoint.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "./encodings.js";
+import {livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./media.js";
 export {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding};
+export {livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath};
 
 export type LivenyanParameters = {
   projectIndexURL: string;
@@ -42,7 +44,10 @@ export function mountLivenyan(
     content,
     reportExit,
     identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
-    project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID", {overlayRoots}),
+    project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID", {
+      overlayRoots,
+      allowedMetadataPrefixes: [livenyanDerivedMediaDir],
+    }),
     abi: "livenyan-host-v1",
     prefix: "LIVENYAN",
     displayName: "LiveMaker (livenyan)",
@@ -61,6 +66,7 @@ export function mountLivenyan(
       overlayRoots,
       overlayFontPath: parameters.overlayFontPath ?? null,
       textCodepagePath: parameters.textCodepagePath ?? null,
+      derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
     },
     gamepadProtocol: "pointer",
     codec: {format: livenyanSaveFormat, encode: encodeLivenyanSave, decode: decodeLivenyanSave},

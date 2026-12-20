@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {mountLivenyan} from "./adapter.js";
+import {mountLivenyan, livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {encodeLivenyanSave, livenyanSaveFormat, type LivenyanSnapshot} from "./checkpoint.js";
@@ -91,6 +91,7 @@ it("restores LiveMaker progress before boot and passes verified asset URLs and t
       audioWorkletURL: "blob:verified-livenyan-audio",
       fontURL: "blob:verified-livenyan-font",
       textEncoding: "auto",
+      derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
     });
     expect(adapter.getCheckpointAvailability()).toMatchObject({
       available: true,
@@ -156,13 +157,14 @@ it("passes overlayRoots, overlayFontPath, textCodepagePath into core.create and 
     expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
       expect.anything(),
       "LIVENYAN_PROJECT_INDEX_INVALID",
-      {overlayRoots: [overlayRoot]},
+      {overlayRoots: [overlayRoot], allowedMetadataPrefixes: [livenyanDerivedMediaDir]},
     );
     expect(f2.create.mock.calls[0]?.[0]).toMatchObject({
       identity: patchedScope,
       overlayRoots: [overlayRoot],
       overlayFontPath,
       textCodepagePath,
+      derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
     });
   } finally {await patchedAdapter.exit();}
 
@@ -175,13 +177,14 @@ it("passes overlayRoots, overlayFontPath, textCodepagePath into core.create and 
     expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
       expect.anything(),
       "LIVENYAN_PROJECT_INDEX_INVALID",
-      {overlayRoots: []},
+      {overlayRoots: [], allowedMetadataPrefixes: [livenyanDerivedMediaDir]},
     );
     expect(f4.create.mock.calls[0]?.[0]).toMatchObject({
       identity: parameters.contentDigest,
       overlayRoots: [],
       overlayFontPath: null,
       textCodepagePath: null,
+      derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
     });
   } finally {await originalAdapter.exit();}
 });

@@ -1,7 +1,9 @@
 import {expect, it} from "vitest";
 import {configureRuntime} from "../runtime/configure.js";
 import {prepareRuntime} from "../runtime/prepare.js";
+import {projectLaunchOptions} from "../runtime/kirikiri-patches.js";
 import {runtimeCatalog} from "../runtime/catalog.js";
+import {livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./media.js";
 
 const file = (logicalKey: string) => ({name: logicalKey, logicalKey, sizeBytes: 128, sha256: "a".repeat(64)});
 const directory = {platformId: "livemaker", defaultCoreId: "livenyan", allowedCoreIds: ["livenyan"]};
@@ -36,4 +38,31 @@ it("accepts vf-dat, split-dat with loose files, and loose-dir live.lpb while rej
     .toThrow("RUNTIME_LIVEMAKER_PROJECT_INVALID");
   expect(() => configureRuntime({...directory, coreIds: ["livenyan"], files: ["Live.dll", "live.dll"].map(file)}))
     .toThrow("RUNTIME_LIVEMAKER_PROJECT_INVALID");
+});
+
+it("includes .retrom/media/livemaker/ in prepareRuntime without triggering launch schemes or leaking patches", () => {
+  const mediaClip = `${livenyanDerivedMediaDir}clip-0001-0123456789ab.mp4`;
+  const files = [
+    "SubDir/game.exe",
+    "SubDir/live.dll",
+    `SubDir/${livenyanDerivedMediaManifestPath}`,
+    `SubDir/${mediaClip}`,
+  ].map(file);
+  const config = configureRuntime({...directory, coreIds: ["livenyan"], files});
+  expect(config).toEqual({content: {kind: "LIVEMAKER_PROJECT"}, cores: {livenyan: {options: {textEncoding: "auto"}}}});
+  expect(projectLaunchOptions({files, configuration: config})).toEqual({items: [], selectedId: ""});
+
+  const prepared = prepareRuntime({directory, config, files, fingerprints: {"retrom-runtime/livemaker": "b".repeat(64)}});
+  expect(prepared.resources[0]?.files).toEqual([
+    "SubDir/game.exe",
+    "SubDir/live.dll",
+    `SubDir/${livenyanDerivedMediaManifestPath}`,
+    `SubDir/${mediaClip}`,
+  ]);
+  expect(prepared.resources[0]?.paths).toEqual({
+    "SubDir/game.exe": "game.exe",
+    "SubDir/live.dll": "live.dll",
+    [`SubDir/${livenyanDerivedMediaManifestPath}`]: livenyanDerivedMediaManifestPath,
+    [`SubDir/${mediaClip}`]: mediaClip,
+  });
 });

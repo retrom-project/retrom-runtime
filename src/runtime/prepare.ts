@@ -6,6 +6,7 @@ import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {supportsOverlayFontPath} from "./kirikiri-patches.js";
 import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
 import {livenyanTextCodepageBytes} from "../livenyan/encodings.js";
+import {livenyanDerivedMediaDir} from "../livenyan/media.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
 import type {RuntimeCapabilitiesV1, TargetOptionsV1} from "../provider/module-api.js";
@@ -382,7 +383,13 @@ function includeProjectFile(
 ): boolean {
   if (logicalKey.startsWith(root)) {
     const rel = logicalKey.slice(root.length);
-    return !isRuntimeOverlayPath(rel) || activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length));
+    if (!isRuntimeOverlayPath(rel)) {return true;}
+    if (activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length))) {
+      return true;
+    }
+    return content.kind === "LIVEMAKER_PROJECT" &&
+      rel.startsWith(livenyanDerivedMediaDir) &&
+      !isRuntimeOverlayPath(rel.slice(livenyanDerivedMediaDir.length));
   }
   return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
     rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;

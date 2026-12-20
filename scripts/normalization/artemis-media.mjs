@@ -1,47 +1,25 @@
-import {spawn, spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {createReadStream, createWriteStream} from "node:fs";
-import {mkdir, open, rm, stat} from "node:fs/promises";
+import {createWriteStream} from "node:fs";
+import {mkdir, rm, stat} from "node:fs/promises";
 import {dirname, join} from "node:path";
-import {setTimeout, clearTimeout} from "node:timers";
 import {normalizationDestination} from "./output.mjs";
 import {readLocatorRange, readPfsSegments, scanArtemisVfs} from "./artemis-pfs.mjs";
+import {
+  HEADER_PROBE_BYTES,
+  fsyncFile,
+  hasLegacyVideoHeader,
+  hashAndSizeFile,
+  resolveFfmpegBinary,
+  runFfmpegTranscode,
+} from "./media-transcode.mjs";
 
 export const ARTEMIS_MEDIA_DIR = "_retrom/artemis-media/";
 export const ARTEMIS_MEDIA_PROVENANCE = `${ARTEMIS_MEDIA_DIR}provenance.json`;
 
 const VIDEO_EXT_RE = /\.(wmv|mpg|mpeg|ogv|avi)$/iu;
 const DAT_EXT_RE = /\.dat$/iu;
-const HEADER_PROBE_BYTES = 128;
 const EXTRACT_CHUNK_BYTES = 4 * 1024 * 1024;
 const MAX_VIDEO_CLIPS = 512;
-
-function hasLegacyVideoHeader(header) {
-  if (header.length < 12) {return false;}
-  // ASF / WMV: 30 26 B2 75 8E 66 CF 11
-  if (header[0] === 0x30 && header[1] === 0x26 && header[2] === 0xb2 && header[3] === 0x75 &&
-      header[4] === 0x8e && header[5] === 0x66 && header[6] === 0xcf && header[7] === 0x11) {return true;}
-  // Ogg container with Theora video header (avoids matching Ogg Vorbis/Opus audio)
-  if (header[0] === 0x4f && header[1] === 0x67 && header[2] === 0x67 && header[3] === 0x53) {
-    return header.includes(Buffer.from("theora"));
-  }
-  // MPEG-1/2 program stream or elementary stream
-  if (header[0] === 0x00 && header[1] === 0x00 && header[2] === 0x01 && (header[3] === 0xba || header[3] === 0xb3)) {return true;}
-  // RIFF AVI
-  if (header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
-      header[8] === 0x41 && header[9] === 0x56 && header[10] === 0x49 && header[11] === 0x20) {return true;}
-  return false;
-}
-
-function resolveFfmpegBinary() {
-  const configured = process.env.RETROM_FFMPEG?.trim();
-  const binary = configured || "ffmpeg";
-  const check = spawnSync(binary, ["-version"], {stdio: "ignore", timeout: 5000});
-  if (check.error || check.status !== 0) {
-    throw new Error("RUNTIME_NORMALIZATION_FFMPEG_MISSING");
-  }
-  return binary;
-}
 
 async function readEntryHead(entry) {
   if (entry.size < 12) {return Buffer.alloc(0);}
@@ -78,66 +56,6 @@ async function extractEntryToFile(entry, destPath, signal) {
     await rm(destPath, {force: true});
     throw error;
   }
-}
-
-async function runFfmpegTranscode(ffmpeg, inputPath, outputPath, signal) {
-  signal?.throwIfAborted();
-  await mkdir(dirname(outputPath), {recursive: true});
-  const args = [
-    "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-    "-i", inputPath,
-    "-map", "0:v:0", "-map", "0:a:0?",
-    "-c:v", "libx264",
-    "-pix_fmt", "yuv420p",
-    "-profile:v", "main",
-    "-level", "4.1",
-    "-crf", "21",
-    "-preset", "veryfast",
-    "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-    "-c:a", "aac",
-    "-b:a", "192k",
-    "-ac", "2",
-    "-movflags", "+faststart",
-    outputPath,
-  ];
-  await new Promise((resolve, reject) => {
-    const child = spawn(ffmpeg, args, {stdio: ["ignore", "ignore", "pipe"]});
-    let stderr = "";
-    child.stderr.on("data", chunk => {if (stderr.length < 4096) {stderr += chunk.toString("utf8");}});
-    let killTimer = null;
-    const onAbort = () => {
-      try {child.kill("SIGTERM");} catch { /* child already exited */ }
-      killTimer = setTimeout(() => {
-        try {child.kill("SIGKILL");} catch { /* child already exited */ }
-      }, 2000);
-      killTimer.unref();
-    };
-    const cleanup = () => {
-      signal?.removeEventListener("abort", onAbort);
-      if (killTimer) {clearTimeout(killTimer); killTimer = null;}
-    };
-    signal?.addEventListener("abort", onAbort, {once: true});
-    child.once("error", err => {
-      cleanup();
-      reject(err);
-    });
-    child.once("close", (code, sig) => {
-      cleanup();
-      if (signal?.aborted) {reject(signal.reason); return;}
-      if (code === 0) {resolve(); return;}
-      reject(new Error(`ARTEMIS_MEDIA_TRANSCODE_FAILED:${code ?? sig}:${stderr.trim().slice(0, 240)}`));
-    });
-  });
-}
-
-async function hashAndSizeFile(filePath, signal) {
-  const info = await stat(filePath);
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(filePath)) {
-    signal?.throwIfAborted();
-    hash.update(chunk);
-  }
-  return {sizeBytes: info.size, sha256: hash.digest("hex")};
 }
 
 function clipOutputPath(index, normalizedKey) {
@@ -196,12 +114,13 @@ async function convert(context, plan) {
       }
       const outPath = join(context.outputRoot, clip.outputKey);
       try {
-        await runFfmpegTranscode(ffmpeg, inputPath, outPath, context.signal);
+        await runFfmpegTranscode(ffmpeg, inputPath, outPath, context.signal, {
+          errorPrefix: "ARTEMIS_MEDIA_TRANSCODE_FAILED",
+        });
       } finally {
         if (tempInput) {await rm(tempInput, {force: true});}
       }
-      const handle = await open(outPath, "r+");
-      try {await handle.sync();} finally {await handle.close();}
+      await fsyncFile(outPath);
       const {sizeBytes, sha256} = await hashAndSizeFile(outPath, context.signal);
       files.push({logicalKey: clip.outputKey, name: clip.outputKey, path: outPath, sizeBytes, sha256});
       records.push({

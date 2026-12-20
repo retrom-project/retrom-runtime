@@ -5,6 +5,7 @@ import type {ContentReaderV1, ContentSourceV1} from "../../contracts/content-io/
 import {abi} from "../content-io/identity.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {contentObjectKey, MAX_READ_BYTES} from "../content-io/source.js";
+import {livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./media.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 
 afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals();});
@@ -108,4 +109,48 @@ it("keeps a complete preload on the same reader path instead of rematerializing 
   expect(await f.content.read("GAME_0.DAT", 1, 1)).toEqual(new Uint8Array([1]));
   expect(f.session.materialize).not.toHaveBeenCalled();
   await f.content.close();
+});
+
+it("exposes .retrom/media/livemaker/ for bounded Range reads on both original and patched schemes without leaking patches or launches", async () => {
+  const rows = [
+    {path: "game.exe", url: "http://localhost/run/0", sizeBytes: 4, sha256: "a".repeat(64), mediaType: "application/octet-stream"},
+    {path: livenyanDerivedMediaManifestPath, url: "http://localhost/run/1", sizeBytes: 6, sha256: "b".repeat(64), mediaType: "application/json"},
+    {path: `${livenyanDerivedMediaDir}clip-0001-deadbeef1234.mp4`, url: "http://localhost/run/2", sizeBytes: 8, sha256: "c".repeat(64), mediaType: "video/mp4"},
+    {path: `${livenyanDerivedMediaDir}.retrom/escape.mp4`, url: "http://localhost/run/3", sizeBytes: 4, sha256: "d".repeat(64), mediaType: "video/mp4"},
+    {path: ".retrom/patches/chs/metadata/text-codepage.bin", url: "http://localhost/run/4", sizeBytes: 4, sha256: "e".repeat(64), mediaType: "application/octet-stream"},
+    {path: ".retrom/launches/chs.json", url: "http://localhost/run/5", sizeBytes: 4, sha256: "f".repeat(64), mediaType: "application/json"},
+  ];
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: rows}))));
+  const f = fixture(0);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: rows}))));
+
+  const original = new LivenyanContent(
+    {assetIndex: {}, contentSession: f.session},
+    "LIVENYAN_PROJECT_INDEX_INVALID",
+    {overlayRoots: [], allowedMetadataPrefixes: [livenyanDerivedMediaDir]},
+  );
+  const originalFiles = await original.project("http://localhost/index", "a".repeat(64));
+  expect(originalFiles.map(item => item.path)).toEqual([
+    "game.exe",
+    livenyanDerivedMediaManifestPath,
+    `${livenyanDerivedMediaDir}clip-0001-deadbeef1234.mp4`,
+  ]);
+  expect(await original.read(`${livenyanDerivedMediaDir}clip-0001-deadbeef1234.mp4`, 2, 3)).toEqual(new Uint8Array([2, 3, 4]));
+  expect(() => original.read(".retrom/patches/chs/metadata/text-codepage.bin", 0, 1)).toThrow(ContentIOError);
+  expect(() => original.read(".retrom/launches/chs.json", 0, 1)).toThrow(ContentIOError);
+  await original.close();
+
+  const patched = new LivenyanContent(
+    {assetIndex: {}, contentSession: f.session},
+    "LIVENYAN_PROJECT_INDEX_INVALID",
+    {overlayRoots: [".retrom/patches/chs"], allowedMetadataPrefixes: [livenyanDerivedMediaDir]},
+  );
+  const patchedFiles = await patched.project("http://localhost/index", "a".repeat(64));
+  expect(patchedFiles.map(item => item.path)).toEqual([
+    "game.exe",
+    livenyanDerivedMediaManifestPath,
+    `${livenyanDerivedMediaDir}clip-0001-deadbeef1234.mp4`,
+    ".retrom/patches/chs/metadata/text-codepage.bin",
+  ]);
+  await patched.close();
 });

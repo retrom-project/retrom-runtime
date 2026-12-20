@@ -26,15 +26,18 @@ export class IndexedProjectContent {
   private readonly pending = new Set<Promise<unknown>>();
   private syncClientURL: string | undefined;
   private syncClientPending: Promise<string | undefined> | undefined;
-  private readonly activeOverlayPrefixes: readonly string[] | null;
+  private readonly allowedRetromPrefixes: readonly string[] | null;
   constructor(
     private readonly options: AdapterContentOptions,
     private readonly indexError = "PROJECT_INDEX_INVALID",
-    filter?: {overlayRoots?: readonly string[]},
+    filter?: {overlayRoots?: readonly string[]; allowedMetadataPrefixes?: readonly string[]},
   ) {
     this.scope = combineSignals([this.controller.signal, ...(options.signal ? [options.signal] : [])]);
-    this.activeOverlayPrefixes = filter?.overlayRoots !== undefined
-      ? filter.overlayRoots.map(root => `${root}/`)
+    this.allowedRetromPrefixes = filter?.overlayRoots !== undefined || filter?.allowedMetadataPrefixes !== undefined
+      ? [
+        ...(filter?.overlayRoots ?? []).map(root => `${root}/`),
+        ...(filter?.allowedMetadataPrefixes ?? []).map(prefix => prefix.endsWith("/") ? prefix : `${prefix}/`),
+      ]
       : null;
   }
 
@@ -102,8 +105,8 @@ export class IndexedProjectContent {
     const policy = session.inputPolicy("game"), files: {path: string; sizeBytes: number}[] = [];
     for (const file of index.files) {
       checkSignal(signal); this.check();
-      if (this.activeOverlayPrefixes !== null && isRetromMetadataPath(file.path) &&
-        !this.activeOverlayPrefixes.some(prefix => file.path.startsWith(prefix) && !isRetromMetadataPath(file.path.slice(prefix.length)))) {
+      if (this.allowedRetromPrefixes !== null && isRetromMetadataPath(file.path) &&
+        !this.allowedRetromPrefixes.some(prefix => file.path.startsWith(prefix) && !isRetromMetadataPath(file.path.slice(prefix.length)))) {
         continue;
       }
       const url = new URL(file.url, base);

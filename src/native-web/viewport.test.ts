@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {describe, expect, it, vi} from "vitest";
 
-function fixture(engine: "MV" | "MZ") {
+function fixture(engine: "MV" | "MZ", display: {innerWidth?: number; innerHeight?: number; dpr?: number} = {}) {
   const listeners = new Map<string, Array<(event: unknown) => void>>();
   const replies: Array<{type: string}> = [];
   const graphics = {
@@ -16,12 +16,15 @@ function fixture(engine: "MV" | "MZ") {
       graphics._updateAllElements();
     }),
   };
-  const runtime = {
+  let currentDpr = display.dpr ?? 1;
+  const runtime: Record<string, unknown> = {
     Graphics: graphics,
     Utils: {RPGMAKER_NAME: engine},
     Scene_Boot: class {start() {}},
     SceneManager: {updateMain() {}},
     DataManager: {}, StorageManager: {}, document: {},
+    innerWidth: display.innerWidth ?? 1280,
+    innerHeight: display.innerHeight ?? 720,
     location: {href: "https://game.test/run/id/index.html"},
     parent: {postMessage() {}},
     requestAnimationFrame() {},
@@ -30,6 +33,9 @@ function fixture(engine: "MV" | "MZ") {
     },
     removeEventListener() {},
   };
+  Object.defineProperty(runtime, "devicePixelRatio", {
+    configurable: true, enumerable: true, get: () => currentDpr,
+  });
   runInNewContext(readFileSync("assets/runtime/native/bridge.js", "utf8"),
     {URL, TextEncoder, TextDecoder, window: runtime});
   const identity = {launchId: "viewport-fixture", nonce: "nonce", protocolVersion: 1};
@@ -45,6 +51,8 @@ function fixture(engine: "MV" | "MZ") {
   });
   return {
     graphics,
+    runtime,
+    setDpr: (next: number) => {currentDpr = next;},
     load: () => dispatch("load", {target: runtime.document}),
     loadImage: () => dispatch("load", {target: {}}),
     async cleanup() {
@@ -95,5 +103,21 @@ describe.each(["MV", "MZ"] as const)("RPG Maker %s viewport", engine => {
     expect(graphics._defaultStretchMode).toBe(originalDefault);
     expect(graphics._stretchEnabled).toBe(false);
     expect(graphics._updateAllElements).toHaveBeenCalledTimes(2);
+  });
+
+  it("caps devicePixelRatio to the 1080p pixel budget for HiDPI plugins and restores it on cleanup", async () => {
+    const {runtime, setDpr, cleanup} = fixture(engine, {innerWidth: 1920, innerHeight: 1080, dpr: 2});
+    expect(runtime.devicePixelRatio).toBe(1);
+
+    setDpr(1);
+    expect(runtime.devicePixelRatio).toBe(1);
+
+    runtime.innerWidth = 1280;
+    runtime.innerHeight = 720;
+    setDpr(2);
+    expect(runtime.devicePixelRatio).toBeCloseTo(1.5, 6);
+
+    await cleanup();
+    expect(runtime.devicePixelRatio).toBe(2);
   });
 });

@@ -720,6 +720,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     case "CLEANUP":
       closed = true;
       restorePluginTextXhr();
+      restoreDprCap();
       if (restoreViewport) restoreViewport();
       if (pluginFiles) pluginFiles.close();
       inputFilter.stop();
@@ -865,6 +866,65 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
         if (valid.has(value)) descriptor.set.call(this, value);
       },
     });
+  }
+
+  function installDprResolutionCap() {
+    const MAX_PIXELS = 1920 * 1080;
+    const MAX_EDGE = 4096;
+    const hadOwn = Object.prototype.hasOwnProperty.call(global, "devicePixelRatio");
+    const ownDescriptor = hadOwn ? Object.getOwnPropertyDescriptor(global, "devicePixelRatio") : undefined;
+    if (ownDescriptor && ownDescriptor.configurable === false) return () => {};
+    let sourceDescriptor = ownDescriptor;
+    if (!sourceDescriptor) {
+      let cursor = Object.getPrototypeOf(global);
+      while (cursor && !sourceDescriptor) {
+        sourceDescriptor = Object.getOwnPropertyDescriptor(cursor, "devicePixelRatio");
+        cursor = Object.getPrototypeOf(cursor);
+      }
+    }
+    const readReal = () => {
+      const value = sourceDescriptor && sourceDescriptor.get
+        ? sourceDescriptor.get.call(global)
+        : (sourceDescriptor ? sourceDescriptor.value : 1);
+      return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 1;
+    };
+    let installed = false;
+    try {
+      Object.defineProperty(global, "devicePixelRatio", {
+        configurable: true,
+        enumerable: ownDescriptor ? Boolean(ownDescriptor.enumerable) : true,
+        get() {
+          const rawDpr = readReal();
+          const cssW = Number.isFinite(global.innerWidth) && global.innerWidth > 0 ? global.innerWidth : 0;
+          const cssH = Number.isFinite(global.innerHeight) && global.innerHeight > 0 ? global.innerHeight : 0;
+          if (!cssW || !cssH) return rawDpr;
+          const rawW = cssW * rawDpr;
+          const rawH = cssH * rawDpr;
+          const pixels = rawW * rawH;
+          const maxDim = Math.max(rawW, rawH);
+          const pixelScale = pixels > MAX_PIXELS ? Math.sqrt(MAX_PIXELS / pixels) : 1;
+          const edgeScale = maxDim > MAX_EDGE ? MAX_EDGE / maxDim : 1;
+          const scale = Math.min(1, pixelScale, edgeScale);
+          if (scale >= 1) return rawDpr;
+          const effective = rawDpr * scale;
+          const nudged = Math.min(rawDpr, effective * (1 + 1e-12));
+          const nw = Math.floor(cssW * nudged);
+          const nh = Math.floor(cssH * nudged);
+          if (nw * nh <= MAX_PIXELS && nw <= MAX_EDGE && nh <= MAX_EDGE &&
+            (nw > Math.floor(cssW * effective) || nh > Math.floor(cssH * effective))) {
+            return nudged;
+          }
+          return effective;
+        },
+      });
+      installed = true;
+    } catch { /* Non-configurable host window keeps native DPR. */ }
+    return () => {
+      if (!installed) return;
+      installed = false;
+      if (hadOwn && ownDescriptor) Object.defineProperty(global, "devicePixelRatio", ownDescriptor);
+      else delete global.devicePixelRatio;
+    };
   }
 
   function installViewportFit() {
@@ -1158,6 +1218,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   }
 
   installCanvasTextAlignCompatibility();
+  const restoreDprCap = installDprResolutionCap();
   installDesktopPluginErrorIsolation();
   installPluginModules();
   const restorePluginTextXhr = installRpgPluginTextXhr(global, global.location.href, () => pluginFiles);
@@ -1185,6 +1246,7 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
   global.addEventListener("pagehide", () => {
     closed = true;
     restorePluginTextXhr();
+    restoreDprCap();
     if (restoreTranslationOverlay) restoreTranslationOverlay();
     if (restoreViewport) restoreViewport();
   }, {once: true});

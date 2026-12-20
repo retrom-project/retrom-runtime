@@ -9,6 +9,8 @@ import {mkxpStatus, waitForMkxpExit, waitForMkxpFrame} from "./status.js";
 import {createMkxpGameEditor} from "./editor.js";
 import {decodeRpgCheckpoint} from "../checkpoint.js";
 import {RpgGameSaves} from "../rpgmaker/game-saves.js";
+import type {RuntimeRenderResolutionV1} from "../provider/module-api.js";
+import {installRetroArchResolutionCap} from "../provider/retroarch-resolution.js";
 import {readRpgSaveFiles, installRpgSaveFiles, type RpgSaveFileSystem} from "../rpgmaker/native-files.js";
 
 import type {MkxpParameters} from "./parameters.js";
@@ -67,7 +69,7 @@ export async function mountMkxp(
   onDiagnostic: (diagnostic: { runtime: string; message: string }) => void = defaultMkxpDiagnostic,
   reportProgress: RuntimeProgressReporter = () => undefined,
   reportExitRequested: RuntimeExitReporter = () => undefined,
-  content?: AdapterContentOptions & {signal?: AbortSignal; onFailure?: (error: Error) => void},
+  content?: AdapterContentOptions & {signal?: AbortSignal; onFailure?: (error: Error) => void; renderResolution?: RuntimeRenderResolutionV1},
 ) {
   if (!content) {throw new ContentIOError("ABI_MISMATCH");}
   const bridge = new MkxpContent(content, content.onFailure ?? (() => undefined), content.signal);
@@ -100,7 +102,7 @@ async function mountMkxpUnchecked(
   onDiagnostic: (diagnostic: { runtime: string; message: string }) => void,
   reportProgress: RuntimeProgressReporter,
   reportExitRequested: RuntimeExitReporter,
-  content: AdapterContentOptions & {signal?: AbortSignal},
+  content: AdapterContentOptions & {signal?: AbortSignal; renderResolution?: RuntimeRenderResolutionV1},
   bridge: MkxpContent,
 ) {
   if (!window.crossOriginIsolated || typeof SharedArrayBuffer === "undefined") {
@@ -160,7 +162,8 @@ async function mountMkxpUnchecked(
   let resolveNativeExit!: () => void;
   let saves: RpgGameSaves | null = null;
   const nativeExit = new Promise<void>((resolve) => {resolveNativeExit = resolve;});
-  const nostalgist = await dependencies.prepare({
+  const resolutionCap = installRetroArchResolutionCap(window, canvas, content.renderResolution);
+  const nostalgist = await prepareMkxpRuntime(dependencies, resolutionCap, {
     core: {
       name: "mkxp-z",
       js: new Blob([jsBytes.slice().buffer], { type: "text/javascript" }),
@@ -231,6 +234,7 @@ async function mountMkxpUnchecked(
       onDiagnostic({runtime: "mkxp-z", message: "RPG_RUNTIME_EXIT_ACKNOWLEDGED"});
     }
     stopGamepadForwarding();
+    resolutionCap.cleanup();
     await bridge.close();
     await nostalgist.exit();
     onDiagnostic({runtime: "mkxp-z", message: "RPG_RUNTIME_EXIT_DISPOSED"});
@@ -291,8 +295,9 @@ async function mountMkxpUnchecked(
     getCheckpointAvailability: () => {status.assertHealthy(); return saves!.availability();},
     getFrameCount: () => status.frames(),
     gameEditor: gameEditor!,
-    pause: async () => {await pressPrivateHotkey(canvas, pauseToggleHotkey);},
-    resume: async () => {await pressPrivateHotkey(canvas, pauseToggleHotkey);},
+    pause: async () => {resolutionCap.setPaused(true); await pressPrivateHotkey(canvas, pauseToggleHotkey);},
+    resume: async () => {await pressPrivateHotkey(canvas, pauseToggleHotkey); resolutionCap.setPaused(false);},
+    setRenderResolution: async (mode) => {status.assertHealthy(); resolutionCap.setResolution(mode);},
     // Nostalgist's screenshot command calls RetroArch's exported GL function
     // from the browser main thread. The mkxp core owns its WebGL context on a
     // pthread, so that call has no GLctx and crashes in useProgram. Capturing
@@ -300,6 +305,15 @@ async function mountMkxpUnchecked(
     screenshot: () => canvasBlob(canvas),
     setVolume: null,
   } satisfies MountedRuntimeAdapter;
+}
+
+async function prepareMkxpRuntime(
+  dependencies: MkxpMountDependencies,
+  resolutionCap: ReturnType<typeof installRetroArchResolutionCap>,
+  options: MkxpPrepareOptions,
+): Promise<MkxpRuntime> {
+  try {return await dependencies.prepare(options);}
+  catch (error) {resolutionCap.cleanup(); throw error;}
 }
 
 /** Browsers deliver real pad connections to every window; Provider-made pads exist only in the input frame. */

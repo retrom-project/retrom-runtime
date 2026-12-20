@@ -156,7 +156,7 @@ export function installCappedCanvasSizer(
   };
 }
 
-function virtualizeDevicePixelRatio(frameWindow: Window, readEffective: () => number) {
+export function virtualizeDevicePixelRatio(frameWindow: Window, readEffective: () => number) {
   const hadOwn = Object.prototype.hasOwnProperty.call(frameWindow, "devicePixelRatio");
   const ownDescriptor = hadOwn ? Object.getOwnPropertyDescriptor(frameWindow, "devicePixelRatio") : undefined;
   const sourceDescriptor = ownDescriptor ?? findInheritedDescriptor(frameWindow, "devicePixelRatio");

@@ -281,9 +281,9 @@ describe("independent package boundary", () => {
     expect(() => assertScummvmCandidateMode([candidate], true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "onsyuri", adapterAbi: "ons-content-io-v1", repository: "https://github.com/retrom-project/OnscripterYuri",
-      tag: "retrom-core-0.7.7beta-r10", commit: "f414c6ff732821b5a9208a1f562effadf377e9e4",
+      tag: "retrom-core-0.7.7beta-r11", commit: "b790b6964d3c7731399d91412a71a106c6ce633d",
       assets: expect.arrayContaining([expect.objectContaining({
-        filename: "onsyuri.wasm", sha256: "e0ec0831150b3954058a25b0bb930bfb4572b44de945a1f3bc65dd7b86a7cc6c",
+        filename: "onsyuri.wasm", sha256: "13987e242dab06b35bf6049dce5e331fc756e16464ed538e3ba3b1cf28856852",
       })]),
     }));
     expect(await readdir(join(root, "scripts"))).not.toEqual(expect.arrayContaining([

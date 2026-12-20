@@ -7,7 +7,7 @@ const u32 = (n: number) => {const b = Buffer.alloc(4); b.writeUInt32LE(n); retur
 const u64 = (n: number) => {const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b;};
 const wide = (s: string) => Buffer.from(s + "\0", "utf16le");
 
-export type VirtualFile = {path: string; data: Buffer; flags?: number; target?: string; compressed?: boolean};
+export type VirtualFile = {path: string; data: Buffer; flags?: number; fileAction?: number; target?: string; compressed?: boolean};
 type Node = {name: string; kind: number; children: Node[]; file?: VirtualFile};
 
 function tree(files: VirtualFile[], root = "%DEFAULT FOLDER%") {
@@ -42,7 +42,7 @@ export function virtualBoxPackage(files: VirtualFile[], options: {timestamp?: nu
         }
         stored = Buffer.concat([...indices, ...chunks]);
       }
-      records.push(head, Buffer.from([file.flags ?? 0, 0]), u64(file.data.length), Buffer.alloc(24), u32(32), Buffer.from([0]),
+      records.push(head, Buffer.from([file.flags ?? 0, file.fileAction ?? 0]), u64(file.data.length), Buffer.alloc(24), u32(32), Buffer.from([0]),
         wide(file.target ?? ""), u64(position), u64(stored.length));
       payloads.push(stored); position += stored.length;
     } else {records.push(head);}
@@ -61,7 +61,7 @@ export function virtualBoxPackage(files: VirtualFile[], options: {timestamp?: nu
 }
 
 /** PE32 with a TLS callback connected to a loader that reads section[n-2] config. */
-export function virtualBoxExecutable(masks: string[], internal: Buffer, options: {disconnect?: boolean; prefix?: string; fullMasks?: boolean} = {}) {
+export function virtualBoxExecutable(masks: string[], internal: Buffer, options: {disconnect?: boolean; prefix?: string; fullMasks?: boolean; fullMaskReg?: number} = {}) {
   const imageBase = 0x400000, align = 0x200, sectionRva = (i: number) => 0x1000 * (i + 1);
   // Section 0: headers' TLS directory and callback table; 1: config; 2: loader code.
   const prefix = options.prefix ?? "%DEFAULT FOLDER%\\";
@@ -78,10 +78,11 @@ export function virtualBoxExecutable(masks: string[], internal: Buffer, options:
   const loader = Buffer.alloc(0x1200);
   const callback = Buffer.from([0x55, 0x8b, 0xec, 0x33, 0xd2, 0x33, 0xc0, 0xe8, 0, 0, 0, 0, 0xc3]);
   callback.writeInt32LE(initRva - (callbackRva + 12), 8); callback.copy(loader, 0);
+  const listAdd = options.fullMaskReg === undefined ? [5, 0xa0, 0, 0, 0] : [0x81, 0xc0 | options.fullMaskReg, 0xa0, 0, 0, 0];
   const init = Buffer.from(options.fullMasks ? [
     0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
     0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0x9c, 0, 0, 0,
-    0x8b, 0x40, 0x70, 0x8b, 0x80, 0x98, 0, 0, 0, 0x50, 5, 0xa0, 0, 0, 0, 0xc3,
+    0x8b, 0x40, 0x70, 0x8b, 0x80, 0x98, 0, 0, 0, 0x50, ...listAdd, 0xc3,
   ] : [
     0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
     0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0xa8, 0, 0, 0,

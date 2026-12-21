@@ -7,8 +7,22 @@ const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, s
 const MAX_MANIFEST_BYTES = 256 * 1024;
 const MAX_ENCODING_PROBE_FILES = 16;
 const MAX_ENCODING_PROBE_BYTES = 64 * 1024;
+const MAX_BGI_PROBE_ROWS = 48;
 const utf8Fatal = new TextDecoder("utf-8", {fatal: true});
 const sjisFatal = new TextDecoder("shift-jis", {fatal: true});
+const BGI_SCRIPT_MAGICS = [
+  Buffer.from("BurikoCompiledScriptVer1.00\0", "latin1"),
+  Buffer.from("DSC FORMAT 1.00", "latin1"),
+  Buffer.from("BSE 1.", "latin1"),
+];
+const BGI_ASSET_MAGICS = [
+  Buffer.from("CompressedBG___", "latin1"),
+  Buffer.from("PackFile    ", "latin1"),
+  Buffer.from("BURIKO ARC20", "latin1"),
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.from("OggS", "latin1"),
+  Buffer.from("RIFF", "latin1"),
+];
 
 function resolveBgiRoot(files, fallbackPrefix) {
   const candidates = files
@@ -163,6 +177,60 @@ export async function detectOverlayTextEncoding(spec, writtenFiles, resolvedFont
   }
   if (nonAsciiSamples === 0 || cp932Punct < 4 || gbkPunct > 0 || singleA1DF >= cp932Punct) {return undefined;}
   return "cp932";
+}
+
+export async function readStreamHead(stream, maxBytes = 32) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of stream) {
+    chunks.push(chunk);
+    total += chunk.length;
+    if (total >= maxBytes) {break;}
+  }
+  return Buffer.concat(chunks).subarray(0, maxBytes);
+}
+
+const hasAnyMagic = (head, magics) =>
+  magics.some(magic => head.length >= magic.length && head.subarray(0, magic.length).equals(magic));
+
+function isRawBgiImage(head, totalSize) {
+  if (head.length < 16 || totalSize < 16) {return false;}
+  const w = head.readUInt16LE(0), h = head.readUInt16LE(2), bpp = head.readUInt16LE(4);
+  if (w === 0 || w > 8192 || h === 0 || h > 8192 || (bpp !== 8 && bpp !== 24 && bpp !== 32)) {return false;}
+  if (head.readUInt16LE(6) !== 0 || head.readUInt32LE(8) !== 0 || head.readUInt32LE(12) !== 0) {return false;}
+  return 16 + w * h * (bpp / 8) === totalSize;
+}
+
+function classifyBgiExtlessPayload(head, totalSize) {
+  if (hasAnyMagic(head, BGI_SCRIPT_MAGICS)) {return "script";}
+  if (hasAnyMagic(head, BGI_ASSET_MAGICS) || isRawBgiImage(head, totalSize)) {return "asset";}
+  if (head.length >= 14 && head[0] === 0x42 && head[1] === 0x4d && head.readUInt32LE(2) <= totalSize) {return "asset";}
+  if (head.length >= 16 && head.readUInt32LE(0) < 0x1000) {return "script";}
+  return "unknown";
+}
+
+/**
+ * BGI wrapper patches occasionally bundle custom-encrypted extensionless
+ * scenario scripts that require the wrapper executable's native runtime hook
+ * to decrypt. Skip such overlays fail-closed so the playable base game is not
+ * replaced with undecodable scripts.
+ */
+export async function hasEncryptedBgiScriptOverlay(rows, readRowHead) {
+  const extless = rows
+    .filter(row => row.sizeBytes >= 32 && !row.name.split("/").at(-1).includes("."))
+    .sort((a, b) => compare(a.name, b.name));
+  if (extless.length < 4) {return false;}
+  let validScripts = 0, unknownScripts = 0, inspectedNonAssets = 0;
+  for (const row of extless) {
+    if (inspectedNonAssets >= MAX_BGI_PROBE_ROWS) {break;}
+    const head = await readRowHead(row);
+    if (!head) {continue;}
+    const kind = classifyBgiExtlessPayload(head, row.sizeBytes);
+    if (kind === "asset") {continue;}
+    inspectedNonAssets++;
+    if (kind === "script") {validScripts++;} else {unknownScripts++;}
+  }
+  return unknownScripts >= 4 && unknownScripts > validScripts * 4;
 }
 
 export function buildOverlayManifestBytes({spec, projectRoot, overlayRoot, writtenFiles, sourceFiles, textEncoding, textCodepagePath, fontPath, label}) {

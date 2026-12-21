@@ -73,6 +73,30 @@ describe("cross-core static overlay normalizer extensions", () => {
     }
   });
 
+  it("skips BGI EVB overlays whose extensionless scenario scripts are custom-encrypted", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-evb-bgi-encrypted-"));
+    try {
+      const encryptedBlob = (seed: number) => Buffer.from(Array.from({length: 64}, (_, i) => (0x81 + seed * 17 + i * 31) & 0xff));
+      const evbExe = virtualBoxExecutable([], virtualBoxPackage([
+        {path: "00com_01", data: encryptedBlob(1)},
+        {path: "00com_02", data: encryptedBlob(2)},
+        {path: "00com_03", data: encryptedBlob(3)},
+        {path: "00com_04", data: encryptedBlob(4)},
+        {path: "00com_05", data: encryptedBlob(5)},
+      ])).bytes;
+      const input = await buildInput(work, "bgi", {
+        "system.arc": Buffer.from("PackFile    "),
+        "base.exe": Buffer.from("MZ-base"),
+        "game.exe": evbExe,
+      });
+      const res = await runNormalization(input, normalizers);
+      expect(res.normalization).toBeUndefined();
+      expect(res.files.some(f => f.logicalKey.includes(".retrom/launches/"))).toBe(false);
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  });
+
   it("isolates Shiina EVB launcher with bundled .ttf into SHIINA_RESOURCE_PATCH with fontPath", async () => {
     const work = await mkdtemp(join(tmpdir(), "retrom-evb-shiina-"));
     try {

@@ -6,7 +6,13 @@ import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {moleboxLimits, requireMolebox} from "./molebox-codec.mjs";
 import {inspectMolebox2Exe, inspectMolebox2Package, molebox2Resource} from "./molebox2-codec.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
-import {buildOverlayManifestBytes, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
+import {
+  buildOverlayManifestBytes,
+  hasEncryptedBgiScriptOverlay,
+  makeOverlayPaths,
+  overlayPlatformSpec,
+  readStreamHead,
+} from "./overlay-manifest.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const rootOf = key => key.slice(0, key.lastIndexOf("/") + 1);
@@ -191,6 +197,24 @@ function buildDirectPlan(context, cand) {
   };
 }
 
+async function isIncompatibleBgiMolebox2(context, rows, profile) {
+  if (context.platformId !== "bgi") {return false;}
+  const handles = new Map();
+  try {
+    return await hasEncryptedBgiScriptOverlay(rows, async row => {
+      const locator = requireLocator(context, row.sourceFile);
+      let handle = handles.get(row.sourceFile.logicalKey);
+      if (!handle) {
+        handle = await openContent(locator);
+        handles.set(row.sourceFile.logicalKey, handle);
+      }
+      return readStreamHead(molebox2Resource(handle, locator.sizeBytes, row, profile, context.signal));
+    });
+  } finally {
+    for (const handle of handles.values()) {await handle.close();}
+  }
+}
+
 async function probe(context) {
   const byRoot = new Map();
   for (const file of context.files) {
@@ -205,6 +229,7 @@ async function probe(context) {
     if (!packages.length) {continue;}
     const rows = mergePackageRows(packages);
     if (!rows.length) {continue;}
+    if (await isIncompatibleBgiMolebox2(context, rows, profile)) {continue;}
     const sources = [...new Map([file, ...packages.map(p => p.sourceFile)].map(f => [f.logicalKey, f])).values()];
     if (!byRoot.has(prefix)) {byRoot.set(prefix, []);}
     byRoot.get(prefix).push({file, prefix, profile, sources, rows});

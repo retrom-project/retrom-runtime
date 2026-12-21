@@ -5,7 +5,15 @@ import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireEnigma} from "./enigma-codec.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
-import {buildOverlayManifestBytes, detectOverlayFontPath, detectOverlayTextEncoding, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
+import {
+  buildOverlayManifestBytes,
+  detectOverlayFontPath,
+  detectOverlayTextEncoding,
+  hasEncryptedBgiScriptOverlay,
+  makeOverlayPaths,
+  overlayPlatformSpec,
+  readStreamHead,
+} from "./overlay-manifest.mjs";
 import {buildCp932CodepageTable, parseUifCharacterSubstitution} from "./uif-codepage.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
@@ -112,6 +120,27 @@ function uniqueLaunchId(baseId, usedIds) {
   return candidate;
 }
 
+async function isIncompatibleBgiCandidate(context, candidate, resource) {
+  if (context.platformId !== "bgi") {return false;}
+  const sourceByKey = new Map(candidate.sources.map(item => [item.logicalKey, item]));
+  const handles = new Map();
+  try {
+    return await hasEncryptedBgiScriptOverlay(candidate.rows, async row => {
+      const item = sourceByKey.get(row.sourceKey);
+      if (!item) {return null;}
+      const locator = requireLocator(context, item);
+      let handle = handles.get(item.logicalKey);
+      if (!handle) {
+        handle = await openContent(locator);
+        handles.set(item.logicalKey, handle);
+      }
+      return readStreamHead(resource(handle, locator.sizeBytes, row, context.signal));
+    });
+  } finally {
+    for (const handle of handles.values()) {await handle.close();}
+  }
+}
+
 /**
  * Coalesce duplicate launchers whose resolved virtual file namespaces are
  * byte-identical. For overlay-capable platforms (KiriKiri, BGI, ShiinaRio,
@@ -120,11 +149,17 @@ function uniqueLaunchId(baseId, usedIds) {
  */
 export async function finalizeEnigmaPlans(context, candidates, format, resource) {
   if (!candidates.length) {return [];}
+  const filtered = [];
+  for (const candidate of candidates) {
+    if (await isIncompatibleBgiCandidate(context, candidate, resource)) {continue;}
+    filtered.push(candidate);
+  }
+  if (!filtered.length) {return [];}
   const unique = new Map();
-  if (candidates.length === 1) {
-    unique.set("single", candidates[0]);
+  if (filtered.length === 1) {
+    unique.set("single", filtered[0]);
   } else {
-    for (const candidate of candidates) {
+    for (const candidate of filtered) {
       const key = await candidateNamespaceKey(context, candidate, resource);
       const existing = unique.get(key);
       if (!existing) {
@@ -144,7 +179,7 @@ export async function finalizeEnigmaPlans(context, candidates, format, resource)
   if (!spec.alwaysIsolate) {
     const prefixes = new Set(distinct.map(item => item.prefix));
     if (prefixes.size !== 1) {return distinct;}
-    const launcherKeys = new Set(candidates.flatMap(item => item.sources.map(source => source.logicalKey)));
+    const launcherKeys = new Set(filtered.flatMap(item => item.sources.map(source => source.logicalKey)));
     if (distinct.length === 1 && !hasSiblingKirikiriGame(context, distinct[0].prefix, launcherKeys)) {return distinct;}
   }
   const allSources = new Map();

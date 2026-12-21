@@ -6,7 +6,15 @@ import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireMolebox} from "./molebox-codec.mjs";
 import {inspectMolebox, moleboxResourceBlocks as resourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
-import {buildOverlayManifestBytes, detectOverlayFontPath, detectOverlayTextEncoding, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
+import {
+  buildOverlayManifestBytes,
+  detectOverlayFontPath,
+  detectOverlayTextEncoding,
+  hasEncryptedBgiScriptOverlay,
+  makeOverlayPaths,
+  overlayPlatformSpec,
+  readStreamHead,
+} from "./overlay-manifest.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const folded = value => value.toUpperCase();
@@ -91,7 +99,12 @@ async function probe(context) {
       const source = requireLocator(context, file), handle = await openContent(source);
       let index;
       try {index = await inspectMolebox(handle, source.sizeBytes, context.signal);} finally {await handle.close();}
-      if (index) {candidates.push({file, index});}
+      if (!index) {continue;}
+      if (context.platformId === "bgi") {
+        const namedRows = index.rows.filter(row => row.name !== null);
+        if (await hasEncryptedBgiScriptOverlay(namedRows, row => readStreamHead(resourceBlocks(context, source, row)))) {continue;}
+      }
+      candidates.push({file, index});
     }
     return buildIsolatedOverlayPlan(context, spec, candidates);
   }

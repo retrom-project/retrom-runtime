@@ -1394,6 +1394,22 @@
       }
     },
     {
+      "id": "native-livenyan",
+      "version": "retrom-core-g7b898829e69c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/livenyan",
+          "tag": "retrom-core-g7b898829e69c-r1",
+          "commit": "7800201545e9f500ccc08c4cb7f8fec0731e5a63",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1972,
+        "sha256": "c62b618dde56eb2bde543332fcfe6b83bb7d3bee8a5fb350e3e26dc9494c8456"
+      }
+    },
+    {
       "id": "native-love",
       "version": "retrom-core-11.5-r2",
       "descriptor": {

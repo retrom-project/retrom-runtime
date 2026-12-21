@@ -100,14 +100,23 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((input: {id: string}) => input.id)).toEqual(["livenyan"]);
-    expect(sources.developmentInputs.every(validCoreDevelopmentInput)).toBe(true);
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0"))
-      .toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
+    expect(sources.developmentInputs).toEqual([]);
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");
+    expect(livenyan).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/livenyan",
+      tag: "retrom-core-g7b898829e69c-r1",
+      commit: "7800201545e9f500ccc08c4cb7f8fec0731e5a63",
+      adapterAbi: "livenyan-host-v1",
+      assets: expect.arrayContaining([expect.objectContaining({
+        filename: "livenyan_bg.wasm",
+        sha256: "96fe6b6876d51de20bcc298ac109c99724ac90d7605573dd27c791758cd506a4",
+      })]),
+    }));
     const unpublished = {id: "unreleased_fixture", repository: "https://github.com/retrom-project/test-core",
       upstreamCommit: "b".repeat(40), adapterAbi: "fixture-host-v1", assets: [
         {filename: "core.wasm", output: "runtime/unreleased_fixture/core.wasm", maxSizeBytes: 1024},

@@ -101,6 +101,7 @@ it("restores native WOLF saves before boot, uses native gamepad without pointer 
       textEncoding: "auto",
       executionMode: "compat",
       renderer: "auto",
+      virtualKeys: false,
       overlayRoots: [],
       overlayFontPath: null,
     });

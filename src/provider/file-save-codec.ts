@@ -14,6 +14,43 @@ export function fileSaveCodec(policy: FileSavePolicy) {
   };
   return {encode, decode};
 }
+export function partitionedFileSaveCodec<TSnapshot extends FileSaveSnapshot>(options: {
+  format: TSnapshot["format"];
+  maximum: number;
+  decodedMaximum: number;
+  invalid: string;
+  noSave: string;
+}) {
+  const codec = fileSaveCodec({
+    ...options,
+    deletions: false,
+    progress: (path, size) => path.startsWith("slots/") && size > 0,
+  });
+  const validateNamespaces = (snapshot: FileSaveSnapshot): void => {
+    const relativePaths = new Set<string>();
+    for (const entry of snapshot.files) {
+      if (!entry || typeof entry.path !== "string") {throw new Error(options.invalid);}
+      const slash = entry.path.indexOf("/");
+      const namespace = slash > 0 ? entry.path.slice(0, slash) : "";
+      const relative = slash > 0 ? entry.path.slice(slash + 1) : "";
+      if ((namespace !== "slots" && namespace !== "global") || !relative || relativePaths.has(relative)) {
+        throw new Error(options.invalid);
+      }
+      relativePaths.add(relative);
+    }
+  };
+  return {
+    encode(snapshot: TSnapshot, identity: string): Uint8Array {
+      if (snapshot && Array.isArray(snapshot.files)) {validateNamespaces(snapshot);}
+      return codec.encode(snapshot, identity);
+    },
+    decode(bytes: Uint8Array, identity: string): TSnapshot {
+      const decoded = codec.decode(bytes, identity) as TSnapshot;
+      validateNamespaces(decoded);
+      return decoded;
+    },
+  };
+}
 function validate(value: unknown, identity: string, policy: FileSavePolicy): asserts value is FileSaveSnapshot {
   if (!record(value) || Object.keys(value).sort().join() !== "files,format,scope,version" ||
     value.format !== policy.format || value.version !== 1 || value.scope !== identity ||

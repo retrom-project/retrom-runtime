@@ -1459,5 +1459,16 @@
     "contentKinds": [
       "SINGLE_FILE"
     ]
+  },
+  {
+    "coreId": "livenyan",
+    "providerId": "retrom-runtime",
+    "targetId": "livemaker",
+    "platformIds": [
+      "livemaker"
+    ],
+    "contentKinds": [
+      "LIVEMAKER_PROJECT"
+    ]
   }
 ]

@@ -486,5 +486,9 @@
   {
     "id": "vmrp",
     "displayName": "VMRP"
+  },
+  {
+    "id": "livenyan",
+    "displayName": "LiveMaker (livenyan)"
   }
 ]

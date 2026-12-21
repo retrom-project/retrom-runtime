@@ -4553,6 +4553,89 @@
       "tag": "retrom-core-gffe01e9fc203-r1",
       "commit": "d94c24cfc9f949782249cc16e575f7a33ef993d4",
       "metadataUrl": "https://github.com/retrom-project/vmrp/releases/download/retrom-core-gffe01e9fc203-r1/rpg-runtime-release.json"
+    },
+    {
+      "id": "livenyan",
+      "repository": "https://github.com/retrom-project/livenyan",
+      "upstreamCommit": "7b898829e69c9ab5e03df41d65057b57085738d5",
+      "adapterAbi": "livenyan-host-v1",
+      "tag": "retrom-core-g7b898829e69c-r1",
+      "commit": "7800201545e9f500ccc08c4cb7f8fec0731e5a63",
+      "metadataUrl": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/rpg-runtime-release.json",
+      "assets": [
+        {
+          "filename": "FONT-OFL.txt",
+          "output": "licenses/livenyan/FONT-OFL.txt",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 4301,
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/FONT-OFL.txt"
+        },
+        {
+          "filename": "LICENSE",
+          "output": "licenses/livenyan/LICENSE",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/LICENSE"
+        },
+        {
+          "filename": "THIRD-PARTY-NOTICES.md",
+          "output": "licenses/livenyan/THIRD-PARTY-NOTICES.md",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 232326,
+          "sha256": "9ed91c302e6701f079b3b6102b78f6d7d125947acd31a410588e79264b28e9f5",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/THIRD-PARTY-NOTICES.md"
+        },
+        {
+          "filename": "audio-worklet.mjs",
+          "output": "runtime/livenyan/audio-worklet.mjs",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 1421,
+          "sha256": "3a4e1b5083b6b9cf9da434a12a5a52bf9ce13e7b06798d39109e73b775d93813",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/audio-worklet.mjs"
+        },
+        {
+          "filename": "font.ttf",
+          "output": "runtime/livenyan/font.ttf",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 16437364,
+          "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/font.ttf"
+        },
+        {
+          "filename": "livenyan-source.tar.gz",
+          "output": "licenses/livenyan/livenyan-source.tar.gz",
+          "maxSizeBytes": 134217728,
+          "sizeBytes": 6342316,
+          "sha256": "a4507dcf3509a1808487327009ea6c97f199b05d8bb3e17f2e47e809da9bd1ce",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/livenyan-source.tar.gz"
+        },
+        {
+          "filename": "livenyan-worker.mjs",
+          "output": "runtime/livenyan/livenyan-worker.mjs",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 20809,
+          "sha256": "821d9ed1ac805a7675b0823f3e3be01b62a70489cd9dd83d33e39d7e33a4b750",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/livenyan-worker.mjs"
+        },
+        {
+          "filename": "livenyan.mjs",
+          "output": "runtime/livenyan/livenyan.mjs",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 17720,
+          "sha256": "a759b207c322afcfbb1da835860ea9d2b922a29b94d053143f93d5e72f393954",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/livenyan.mjs"
+        },
+        {
+          "filename": "livenyan_bg.wasm",
+          "output": "runtime/livenyan/livenyan_bg.wasm",
+          "maxSizeBytes": 134217728,
+          "sizeBytes": 3122216,
+          "sha256": "96fe6b6876d51de20bcc298ac109c99724ac90d7605573dd27c791758cd506a4",
+          "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/livenyan_bg.wasm"
+        }
+      ]
     }
   ],
   "developmentInputs": [],

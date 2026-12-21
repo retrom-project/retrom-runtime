@@ -14,13 +14,14 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 55]);
-    expect(runtimeBindings).toHaveLength(131);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 56]);
+    expect(runtimeBindings).toHaveLength(132);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
     expect(catalog.cores.find(core => core.id === "softpal")?.displayName).toBe("SoftPAL (sena-rs)");
     expect(catalog.cores.find(core => core.id === "vmrp")?.displayName).toBe("VMRP");
+    expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};

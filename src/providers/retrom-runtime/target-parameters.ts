@@ -387,6 +387,7 @@ function mameArcade(envelope: LaunchEnvelopeV1): Extract<import("../../mame/core
 import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
+import {livenyanTextEncodings, type LivenyanParameters} from "../../livenyan/adapter.js";
 import {wolfTextEncodings, type WolfParameters} from "../../wolf/adapter.js";
 import {
   cmvsEngineProfiles,
@@ -550,5 +551,15 @@ export function wolf(envelope: LaunchEnvelopeV1): WolfParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "wolf_web", wolfTextEncodings),
     ...optionalOverlayParameters(envelope),
+  };
+}
+
+export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
+  const textCodepagePath = envelope.targetOptions.textCodepagePath ?? null;
+  if (textCodepagePath !== null && typeof textCodepagePath !== "string") {invalidRequest();}
+  return {
+    ...textEncodedArchiveParameters(envelope, "livenyan", livenyanTextEncodings),
+    ...optionalOverlayParameters(envelope),
+    ...(textCodepagePath !== null ? {textCodepagePath} : {}),
   };
 }

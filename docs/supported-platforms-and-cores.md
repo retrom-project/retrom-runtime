@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 116 |
-| Bound cores (`coreId`) | 122 |
-| Product bindings | 131 |
-| Bound Provider Targets | 131 |
-| Declared Provider Targets | 132 |
+| Platforms (`platformId`) | 117 |
+| Bound cores (`coreId`) | 123 |
+| Product bindings | 132 |
+| Bound Provider Targets | 132 |
+| Declared Provider Targets | 133 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 55 | 55 |
+| `retrom-runtime` | 56 | 56 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -74,6 +74,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Java ME (`j2me`) | J2ME miniJVM (`j2me`) |
 | KiriKiri (`kirikiri`) | KiriKiri2 (`kirikiri2`) |
 | 文曲星 LavaX (`lavax`) | LavaXEmu (`lavaxemu`) |
+| LiveMaker (`livemaker`) | LiveMaker (livenyan) (`livenyan`) |
 | LÖVE (`love2d`) | LÖVE (love.js) (`love`) |
 | Lutro (`lutro`) | Lutro (`lutro`) |
 | Atari Lynx (`lynx`) | Handy (`handy`) |
@@ -252,6 +253,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | GBE+ (Pokémon Mini) (`gbe_plus`) | Pokémon Mini (GBE+) (`gbe-pokemini`) | `pokemini` | `SINGLE_FILE` | `INSTANT` |
 | J2ME miniJVM (`j2me`) | Java ME (`j2me`) | `j2me` | `SINGLE_FILE` | `GAME_SAVE` |
 | KiriKiri2 (`kirikiri2`) | KiriKiri2 KAG (`kirikiri2-kag`) | `kirikiri` | `KIRIKIRI_PROJECT` | `GAME_SAVE` |
+| LiveMaker (livenyan) (`livenyan`) | LiveMaker (livenyan) (`livemaker`) | `livemaker` | `LIVEMAKER_PROJECT` | `GAME_SAVE` |
 | LÖVE (love.js) (`love`) | LÖVE (`love2d`) | `love2d` | `LOVE_PROJECT` | `GAME_SAVE` |
 | MAME Apple II+ (`mame_apple2`) | Apple II+ (MAME) (`mame-apple2`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | MAME Apple IIe (`mame_apple2e`) | Apple IIe (MAME) (`mame-apple2e`) | `apple2` | `SINGLE_FILE` | `INSTANT` |

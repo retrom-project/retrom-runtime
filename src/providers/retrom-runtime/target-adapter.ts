@@ -40,6 +40,7 @@ import {mountSystemNnn} from "../../systemnnn/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
 import {mountNativeVn} from "../../native-vn/adapter.js";
 import {mountCmvs} from "../../cmvs/adapter.js";
+import {mountLivenyan} from "../../livenyan/adapter.js";
 import {mountYuris} from "../../yuris/adapter.js";
 import {mountFvp} from "../../fvp/adapter.js";
 import {mountRenpy} from "../../renpy/adapter.js";
@@ -82,17 +83,46 @@ export function mountTargetAdapter(
   return withStartupTask(input.startup, "CORE_INITIALIZATION", () => mountAdapter(envelope, target, input), {summary: true});
 }
 
-const vnAdapterKinds = new Set([
-  "AI5_WEB", "ARTEMIS_WEB", "AVG32_WEB", "CATSYSTEM2_WEB", "CMVS_WEB", "BGI_WEB", "REALLIVE_WEB",
-  "RFVP_WEB", "SHIINA_WEB", "YURIS_WEB", "RENPY_WEB", "SIGLUS_WEB", "SOFTPAL_WEB", "SYSTEM3_WEB", "SYSTEMNNN_WEB", "XSYSTEM35_WEB", "XSYSTEM4_WEB",
-]);
+type VnMounter = (
+  envelope: LaunchEnvelopeV1,
+  target: HTMLElement,
+  frameWindow: Window,
+  restorePayload: Uint8Array | null,
+  content: ReturnType<typeof contentOptions>,
+  reportExitRequested: RuntimeExitReporter,
+  context: BoundMountContext,
+) => Promise<MountedRuntimeAdapter>;
+
+const vnAdapterMounters: Readonly<Record<string, VnMounter>> = {
+  AI5_WEB: (e, t, fw, r, c, exit) => mountAi5(parameters.ai5(e), t, fw, r, c, exit),
+  ARTEMIS_WEB: (e, t, fw, r, c, exit) => mountArtemis(parameters.artemis(e), t, fw, r, c, exit),
+  AVG32_WEB: (e, t, fw, r, c, exit) => mountAvg32(parameters.avg32(e), t, fw, r, c, exit),
+  BGI_WEB: (e, t, fw, r, c, exit) => mountBgi(parameters.bgi(e), t, fw, r, c, exit),
+  CATSYSTEM2_WEB: (e, t, fw, r, c, exit, ctx) => mountCatSystem2(parameters.catsystem2(e, ctx.storageOwner), t, fw, r, c, exit),
+  CMVS_WEB: (e, t, fw, r, c, exit) => mountCmvs(parameters.cmvs(e), t, fw, r, c, exit),
+  LIVEMAKER_WEB: (e, t, fw, r, c, exit) => mountLivenyan(parameters.livenyan(e), t, fw, r, c, exit),
+  REALLIVE_WEB: (e, t, fw, r, c, exit) => mountRealLive(parameters.reallive(e), t, fw, r, c, exit),
+  RENPY_WEB: (e, t, fw, r, c, exit) => mountRenpy(parameters.renpy(e), t, fw, r, c, exit),
+  RFVP_WEB: (e, t, fw, r, c, exit) => mountFvp(parameters.fvp(e), t, fw, r, c, exit),
+  SHIINA_WEB: (e, t, fw, r, c, exit) => mountOpenShiina(parameters.openshiina(e), t, fw, r, c, exit),
+  SIGLUS_WEB: (e, t, fw, r, c, exit) => mountSiglus(parameters.siglus(e), t, fw, r, c, exit),
+  SOFTPAL_WEB: (e, t, fw, r, c, exit) => mountNativeVn(parameters.nativeVn(e), t, fw, r, c, exit),
+  SYSTEM3_WEB: (e, t, fw, r, c, exit) => mountSystem3(parameters.system3(e), t, fw, r, c, exit),
+  SYSTEMNNN_WEB: (e, t, fw, r, c, exit) => mountSystemNnn(parameters.systemnnn(e), t, fw, r, c, exit),
+  XSYSTEM35_WEB: (e, t, fw, r, c, exit) => mountXsystem35(parameters.xsystem35(e), t, fw, r, c, exit),
+  XSYSTEM4_WEB: (e, t, fw, r, c, exit) => mountXsystem4(parameters.xsystem4(e), t, fw, r, c, exit),
+  YURIS_WEB: (e, t, fw, r, c, exit) => mountYuris(parameters.yuris(e), t, fw, r, c, exit),
+};
 
 function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
   const context = bindMountContext(envelope, declaration, input);
   const {frameWindow, restorePayload, reportProgress, reportExitRequested, contentSession} = context;
   const reportFailure = failureReporter(context);
-  if (vnAdapterKinds.has(adapter.kind)) {return mountVisualNovelAdapter(adapter.kind, envelope, target, context);}
+  const vnMounter = vnAdapterMounters[adapter.kind];
+  if (vnMounter) {
+    return vnMounter(envelope, target, frameWindow, restorePayload, contentOptions(context), reportExitRequested, context);
+  }
   switch (adapter.kind) {
   case "NXENGINE_WEB":
     return mountNXEngine(parameters.nxengine(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
@@ -157,47 +187,6 @@ function resolveAdapter(targetId: string) {
   const adapter = retromRuntimeProviderDefinition.adapters.find((entry) => entry.id === declaration?.adapterId);
   if (!declaration || !adapter) {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
   return {declaration, adapter};
-}
-
-function mountVisualNovelAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {
-  const {frameWindow, restorePayload, reportExitRequested} = context;
-  switch (kind) {
-  case "AI5_WEB":
-    return mountAi5(parameters.ai5(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "ARTEMIS_WEB":
-    return mountArtemis(parameters.artemis(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "CATSYSTEM2_WEB":
-    return mountCatSystem2(parameters.catsystem2(envelope, context.storageOwner), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SOFTPAL_WEB":
-    return mountNativeVn(parameters.nativeVn(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "CMVS_WEB":
-    return mountCmvs(parameters.cmvs(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "BGI_WEB":
-    return mountBgi(parameters.bgi(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "YURIS_WEB":
-    return mountYuris(parameters.yuris(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "RFVP_WEB":
-    return mountFvp(parameters.fvp(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "RENPY_WEB":
-    return mountRenpy(parameters.renpy(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SIGLUS_WEB":
-    return mountSiglus(parameters.siglus(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SHIINA_WEB":
-    return mountOpenShiina(parameters.openshiina(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SYSTEM3_WEB":
-    return mountSystem3(parameters.system3(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "SYSTEMNNN_WEB":
-    return mountSystemNnn(parameters.systemnnn(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "REALLIVE_WEB":
-    return mountRealLive(parameters.reallive(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "AVG32_WEB":
-    return mountAvg32(parameters.avg32(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "XSYSTEM35_WEB":
-    return mountXsystem35(parameters.xsystem35(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "XSYSTEM4_WEB":
-    return mountXsystem4(parameters.xsystem4(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
-  }
 }
 
 function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {

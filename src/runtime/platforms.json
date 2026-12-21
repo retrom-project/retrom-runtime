@@ -462,5 +462,9 @@
   {
     "id": "wolf",
     "displayName": "WOLF RPG Editor"
+  },
+  {
+    "id": "livemaker",
+    "displayName": "LiveMaker"
   }
 ]

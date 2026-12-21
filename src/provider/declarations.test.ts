@@ -17,7 +17,7 @@ const targetIds = [
   "fvp",
   "gbe-pokemini",
   "j2me",
-  "kirikiri2-kag", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
+  "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
   "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
   "reallive",
@@ -59,7 +59,7 @@ const sameOriginFrameTargetIds = [
   "fvp",
   "gbe-pokemini",
   "j2me",
-  "kirikiri2-kag", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
+  "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
   "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
   "reallive",
@@ -88,7 +88,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(45);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(46);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

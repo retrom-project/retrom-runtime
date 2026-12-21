@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
+import {defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -49,6 +49,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   yuris: {yuris: {options: {textEncoding: "auto"}}},
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
+  livemaker: {livenyan: {options: {textEncoding: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
   reallive: {siglus: {options: {nls: "auto"}}},
   avg32: {siglus: {options: {nls: "auto"}}},
@@ -87,6 +88,7 @@ function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): 
   case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...request, entryFile: content.entryFile})}};
   case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(request)}};
   case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(request)}};
+  case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(request)}};
   case "CATSYSTEM2_PROJECT": {
     const options = defaultCatSystem2PatchOptions(request);
     return options ? {catsystem2_web: {options}} : undefined;
@@ -124,6 +126,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   yuris: {kind: "YURIS_PROJECT", validate: validateYurisFiles},
   renpy: {kind: "RENPY_PROJECT", validate: validateRenpyFiles},
   cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
+  livemaker: {kind: "LIVEMAKER_PROJECT", validate: validateLivemakerFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
   reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
   avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},

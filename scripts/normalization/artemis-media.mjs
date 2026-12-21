@@ -19,7 +19,7 @@ export const ARTEMIS_MEDIA_PROVENANCE = `${ARTEMIS_MEDIA_DIR}provenance.json`;
 const VIDEO_EXT_RE = /\.(wmv|mpg|mpeg|ogv|avi)$/iu;
 const DAT_EXT_RE = /\.dat$/iu;
 const EXTRACT_CHUNK_BYTES = 4 * 1024 * 1024;
-const MAX_VIDEO_CLIPS = 512;
+const MAX_VIDEO_CLIPS = 4096;
 
 async function readEntryHead(entry) {
   if (entry.size < 12) {return Buffer.alloc(0);}

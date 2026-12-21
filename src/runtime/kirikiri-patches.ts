@@ -9,6 +9,8 @@ import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2Tex
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import {ai5TextEncodings, type Ai5TextEncoding} from "../ai5/adapter.js";
+import {yurisTextEncodings, type YurisTextEncoding} from "../yuris/adapter.js";
+import {realliveNlsOptions, type RealLiveNls} from "../siglus/reallive-adapter.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
 import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} from "./validation.js";
 
@@ -33,11 +35,12 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "ai5win";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "AI5WIN_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "ai5";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "ai5win" | "yuris" | "reallive";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "ai5" | "yuris" | "siglus";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
   encodings?: readonly E[];
+  encodingOption?: "textEncoding" | "nls";
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
   verifiedOverlaysOnly?: boolean;
@@ -140,7 +143,28 @@ const ai5winOverlaySpec: OverlayPatchSpec<Ai5TextEncoding> = {
   resolveProjectRoot: () => "",
 };
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, ai5winOverlaySpec];
+const yurisOverlaySpec: OverlayPatchSpec<YurisTextEncoding> = {
+  platformId: "yuris",
+  contentKind: "YURIS_PROJECT",
+  coreId: "yuris",
+  manifestKind: "YURIS_RESOURCE_PATCH",
+  encodings: yurisTextEncodings,
+  fontExtensions: ["ttf", "otf"],
+  resolveProjectRoot: () => "",
+};
+
+const realliveOverlaySpec: OverlayPatchSpec<RealLiveNls> = {
+  platformId: "reallive",
+  contentKind: "REALLIVE_PROJECT",
+  coreId: "siglus",
+  manifestKind: "REALLIVE_RESOURCE_PATCH",
+  encodings: realliveNlsOptions,
+  encodingOption: "nls",
+  fontExtensions: ["ttf", "otf"],
+  resolveProjectRoot: () => "",
+};
+
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -296,6 +320,21 @@ export function defaultLivemakerPatchOptions(input: Input & {launch?: string}): 
 /** AI5WIN import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultAi5winPatchOptions(input: Input & {launch?: string}): {textEncoding: Ai5TextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   return defaultOverlayPatchOptions(ai5winOverlaySpec, input);
+}
+
+/** YU-RIS import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export function defaultYurisPatchOptions(input: Input & {launch?: string}): {textEncoding: YurisTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+  return defaultOverlayPatchOptions(yurisOverlaySpec, input);
+}
+
+/** RealLive import selects a unique proven patch as default; 0 patches keeps `nls: "auto"`. */
+export function defaultRealLivePatchOptions(input: Input & {launch?: string}): {nls: RealLiveNls; overlayRoot?: string; overlayFontPath?: string} {
+  const {textEncoding, overlayRoot, overlayFontPath} = defaultOverlayPatchOptions(realliveOverlaySpec, input);
+  return {
+    nls: textEncoding,
+    ...(overlayRoot !== undefined ? {overlayRoot} : {}),
+    ...(overlayFontPath !== undefined ? {overlayFontPath} : {}),
+  };
 }
 
 /** Existing CatSystem2 projects retain automatic engine/text selection when no patch is present. */
@@ -606,19 +645,20 @@ function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeCo
   if (!spec.encodings) {
     return withOverlayRootOnly(spec.coreId, configuration, patch?.optionRoot);
   }
+  const encodingKey = spec.encodingOption ?? "textEncoding";
   const result = structuredClone(configuration);
   result.cores ??= {};
   result.cores[spec.coreId] ??= {};
   const options = {...result.cores[spec.coreId].options};
   if (patch) {
-    options.textEncoding = patch.textEncoding ?? spec.defaultEncoding ?? "auto";
+    options[encodingKey] = patch.textEncoding ?? spec.defaultEncoding ?? "auto";
     options.overlayRoot = patch.optionRoot!;
     if (patch.optionFontPath) {options.overlayFontPath = patch.optionFontPath;}
     else {delete options.overlayFontPath;}
     if (patch.optionTextCodepagePath) {options.textCodepagePath = patch.optionTextCodepagePath;}
     else {delete options.textCodepagePath;}
   } else {
-    options.textEncoding = spec.defaultEncoding ?? "auto";
+    options[encodingKey] = spec.defaultEncoding ?? "auto";
     delete options.overlayRoot;
     delete options.overlayFontPath;
     delete options.textCodepagePath;

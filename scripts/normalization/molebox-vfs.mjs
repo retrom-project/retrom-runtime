@@ -67,7 +67,10 @@ function treeRows(metadata, rootOffset, listOffset, count, base, dataEnd, decryp
       if (path !== null) {requireMolebox(safePath(path), "RUNTIME_MOLEBOX_PATH_INVALID");}
       else {requireMolebox(!node.readUInt32LE(8) && !node.readUInt32LE(12));}
       const identity = directory ? folded(path) : hash;
-      requireMolebox(expected.has(offset) && !paths.has(identity)); paths.add(identity);
+      const duplicateHiddenExec = !directory && hidden && Boolean(flags & 0x10) && paths.has(identity);
+      requireMolebox(expected.has(offset) && (!paths.has(identity) || duplicateHiddenExec));
+      paths.add(identity);
+      if (duplicateHiddenExec) {return;}
     } else {requireMolebox(directory);}
     const length = node.readUInt32LE(44), children = node.readUInt32LE(48);
     if (directory) {

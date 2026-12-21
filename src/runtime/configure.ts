@@ -13,7 +13,7 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions} from "./kirikiri-patches.js";
+import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -90,6 +90,8 @@ function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): 
   case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(request)}};
   case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(request)}};
   case "AI5WIN_PROJECT": return {ai5: {options: defaultAi5winPatchOptions(request)}};
+  case "YURIS_PROJECT": return {yuris: {options: defaultYurisPatchOptions(request)}};
+  case "REALLIVE_PROJECT": return {siglus: {options: defaultRealLivePatchOptions(request)}};
   case "CATSYSTEM2_PROJECT": {
     const options = defaultCatSystem2PatchOptions(request);
     return options ? {catsystem2_web: {options}} : undefined;

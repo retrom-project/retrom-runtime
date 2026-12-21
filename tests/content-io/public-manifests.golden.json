@@ -8547,6 +8547,21 @@
                 "gbk",
                 "sjis"
               ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "textCodepagePath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
             }
           }
         }
@@ -11177,6 +11192,16 @@
                 "utf8",
                 "western"
               ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
             }
           }
         }
@@ -12953,6 +12978,16 @@
                 "tunnel",
                 "utf8"
               ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
             }
           }
         }

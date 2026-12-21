@@ -1,12 +1,14 @@
 import {createHash} from "node:crypto";
 import {mkdir, writeFile} from "node:fs/promises";
-import {join} from "node:path";
+import {join, posix} from "node:path";
 import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireMolebox} from "./molebox-codec.mjs";
 import {inspectMolebox, moleboxResourceBlocks as resourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
+import {buildOverlayManifestBytes, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
 
+const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const folded = value => value.toUpperCase();
 const rootOf = file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1);
 async function namespaceView(context, plan) {
@@ -37,14 +39,62 @@ async function selectNamespaces(context, plans) {
   // A shared executable and byte-identical inherited resources prove the same
   // launch environment. Mere row counts, names or package sizes do not.
   const selected = views.filter(view => !views.some(other => other !== view && covers(other, view) &&
-    (other.entries.size > view.entries.size || Buffer.from(other.plan.file.logicalKey).compare(Buffer.from(view.plan.file.logicalKey)) < 0)));
+    (other.entries.size > view.entries.size || compare(other.plan.file.logicalKey, view.plan.file.logicalKey) < 0)));
   for (const view of selected) {
     const aliases = views.filter(other => other !== view && covers(view, other)).map(other => other.plan.file.logicalKey);
     if (aliases.length) {view.plan.evidence.coalescedLaunchers = aliases;}
   }
   return selected.map(view => view.plan);
 }
+function buildIsolatedOverlayPlan(context, spec, candidates) {
+  const sorted = [...candidates].sort((a, b) => compare(a.file.logicalKey, b.file.logicalKey));
+  const outputs = new Set(), launches = [];
+  for (const cand of sorted) {
+    const namedRows = cand.index.rows.filter(row => row.name !== null);
+    if (!namedRows.length) {continue;}
+    const projectRoot = spec.resolveRoot(context.files, rootOf(cand.file));
+    const id = posix.basename(cand.file.logicalKey);
+    const {overlayRoot, manifest} = makeOverlayPaths(projectRoot, id);
+    requireMolebox(namedRows.length <= 10000, "RUNTIME_MOLEBOX_LIMIT");
+    outputs.add(cand.file.logicalKey);
+    const rows = namedRows.map(row => {
+      const logicalKey = `${overlayRoot}/${row.name}`;
+      requireMolebox(safePath(logicalKey), "RUNTIME_MOLEBOX_PATH_INVALID");
+      outputs.add(logicalKey);
+      return {...row, logicalKey};
+    });
+    outputs.add(manifest);
+    launches.push({file: cand.file, projectRoot, rows, overlayRoot, manifest, evidence: cand.index.evidence});
+  }
+  if (!launches.length) {return [];}
+  const outputList = [...outputs].sort(compare);
+  requireMolebox(new Set(outputList.map(folded)).size === outputList.length, "RUNTIME_NORMALIZATION_CONFLICT");
+  return [{
+    format: "molebox4-steelbox",
+    claims: launches.map(launch => launch.file.logicalKey),
+    outputs: outputList,
+    overrides: [],
+    launchDomain: launches[0].file.logicalKey,
+    isolated: true,
+    file: launches[0].file,
+    launches,
+    rows: launches.flatMap(launch => launch.rows),
+    evidence: {multiLauncherIsolated: true, launchCount: launches.length},
+  }];
+}
 async function probe(context) {
+  const spec = overlayPlatformSpec(context.platformId);
+  if (spec?.alwaysIsolate) {
+    const candidates = [];
+    for (const file of context.files.filter(file => /\.exe$/iu.test(file.logicalKey))) {
+      context.signal?.throwIfAborted();
+      const source = requireLocator(context, file), handle = await openContent(source);
+      let index;
+      try {index = await inspectMolebox(handle, source.sizeBytes, context.signal);} finally {await handle.close();}
+      if (index) {candidates.push({file, index});}
+    }
+    return buildIsolatedOverlayPlan(context, spec, candidates);
+  }
   const plans = [];
   for (const file of context.files.filter(file => /\.exe$/iu.test(file.logicalKey))) {
     context.signal?.throwIfAborted();
@@ -65,8 +115,6 @@ async function probe(context) {
       requireMolebox(safePath(target), "RUNTIME_MOLEBOX_PATH_INVALID");
       const previous = existing.get(folded(target));
       requireMolebox(!target.startsWith(privateRoot) || !previous, "RUNTIME_NORMALIZATION_CONFLICT");
-      // The supported node flags have neither native physical-file fallback
-      // bit. Their paths shadow the external file in this executable's domain.
       if (previous) {overrides.push(previous);}
       return {...row, logicalKey: previous ?? target};
     });
@@ -84,7 +132,42 @@ async function probe(context) {
   }
   return selectNamespaces(context, plans);
 }
+async function convertIsolated(context, plan) {
+  const spec = overlayPlatformSpec(context.platformId);
+  const files = [];
+  for (const launch of plan.launches) {
+    const source = requireLocator(context, launch.file);
+    await verifySource(source, launch.file.sha256, context.signal);
+    const copy = await destination(context, launch.file.logicalKey, contentStream(source, {signal: context.signal}));
+    requireMolebox(copy.sizeBytes === launch.file.sizeBytes && copy.sha256 === launch.file.sha256, "RUNTIME_CONTENT_CHANGED");
+    files.push(copy);
+    const written = [];
+    for (const row of launch.rows) {
+      const output = await destination(context, row.logicalKey, resourceBlocks(context, source, row));
+      requireMolebox(output.sizeBytes === row.sizeBytes);
+      files.push(output);
+      written.push(output);
+    }
+    await verifySource(source, launch.file.sha256, context.signal);
+    const manifestBytes = buildOverlayManifestBytes({
+      spec,
+      projectRoot: launch.projectRoot,
+      overlayRoot: launch.overlayRoot,
+      writtenFiles: written,
+      sourceFiles: [copy],
+    });
+    files.push(await destination(context, launch.manifest, [manifestBytes]));
+  }
+  await mkdir(context.auditRoot, {recursive: true});
+  const auditName = createHash("sha256").update(plan.file.logicalKey).digest("hex");
+  await writeFile(join(context.auditRoot, "molebox-" + auditName + ".json"), JSON.stringify({
+    file: plan.file.logicalKey, sourceSHA256: plan.file.sha256, format: plan.format, ...plan.evidence,
+    extractedFiles: plan.rows.length, nativeCodeExecuted: false,
+  }, null, 2));
+  return {files, summary: {archiveCount: plan.launches.length, verifiedEntries: plan.rows.length, details: []}};
+}
 async function convert(context, plan) {
+  if (plan.isolated) {return convertIsolated(context, plan);}
   const source = requireLocator(context, plan.file);
   await verifySource(source, plan.file.sha256, context.signal);
   const files = [await destination(context, plan.file.logicalKey, contentStream(source, {signal: context.signal}))];
@@ -108,5 +191,4 @@ async function convert(context, plan) {
 }
 
 export const molebox4 = Object.freeze({id: "molebox4-steelbox", version: 1, phase: "container", priority: 100,
-  platforms: ["kirikiri"], formats: ["molebox4-steelbox"], probe, convert});
-
+  platforms: ["kirikiri", "bgi"], formats: ["molebox4-steelbox"], probe, convert});

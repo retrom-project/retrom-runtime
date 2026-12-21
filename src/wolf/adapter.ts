@@ -112,6 +112,7 @@ export async function mountWolf(
         textEncoding: parameters.textEncoding,
         executionMode: "compat",
         renderer: "auto",
+        virtualKeys: false,
         overlayRoots,
         overlayFontPath,
         loadFont: fontLoader.load,

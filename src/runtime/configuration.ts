@@ -104,9 +104,14 @@ export function validateCatSystem2Files(files: readonly RuntimeContentFile[]): v
 }
 
 export function catSystem2ProjectRoot(files: readonly RuntimeContentFile[]): string {
-  const roots = [...new Set(files.filter(file => !isRuntimeOverlayPath(file.logicalKey) &&
+  const exeRoots = [...new Set(files.filter(file => !isRuntimeOverlayPath(file.logicalKey) &&
     file.sizeBytes > 0 && /\.exe$/iu.test(file.logicalKey))
     .map(file => file.logicalKey.slice(0, file.logicalKey.lastIndexOf("/") + 1)))];
+  const baseRoots = exeRoots.filter(root => files.some(file =>
+    !isRuntimeOverlayPath(file.logicalKey) && file.sizeBytes > 0 &&
+    file.logicalKey.startsWith(root) && !file.logicalKey.slice(root.length).includes("/") &&
+    /^(?:kcs|scene)\.int$/iu.test(file.logicalKey.slice(root.length))));
+  const roots = baseRoots.length ? baseRoots : exeRoots;
   const depth = Math.min(...roots.map(root => root.split("/").length));
   const shallowest = roots.filter(root => root.split("/").length === depth);
   if (shallowest.length !== 1) {configurationFailure("RUNTIME_CATSYSTEM2_PROJECT_INVALID");}

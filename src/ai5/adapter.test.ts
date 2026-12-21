@@ -139,3 +139,29 @@ it("cancels Content I/O before awaiting a core suspended inside a read", async (
   expect(f.game.close).toHaveBeenCalledOnce();
   expect(f.closeModule).toHaveBeenCalledOnce();
 });
+
+it("passes overlayRoots, overlayFontPath, textCodepagePath and scopes save identity when overlayRoot is set", async () => {
+  const f = fixture();
+  const overlayRoot = ".retrom/patches/uif-char-sub";
+  const overlayFontPath = `${overlayRoot}/custom.ttf`;
+  const textCodepagePath = `${overlayRoot}/metadata/text-codepage.bin`;
+  const scopedScope = `${parameters.contentDigest}:${overlayRoot}`;
+  const scopedSnap: Ai5Snapshot = {...snapshot(), scope: scopedScope};
+  f.game.export.mockResolvedValueOnce({snapshot: scopedSnap, revision: "1"});
+  const adapter = await mountAi5(
+    {...parameters, overlayRoot, overlayFontPath, textCodepagePath},
+    document.body,
+    window,
+    encodeAi5Save(scopedSnap, scopedScope),
+    {assetIndex: {}, contentSession: {}, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions,
+    f.reportExit,
+  );
+  try {
+    expect(IndexedProjectContent).toHaveBeenCalledWith(expect.anything(), "AI5_PROJECT_INDEX_INVALID", {overlayRoots: [overlayRoot]});
+    expect(f.create.mock.calls[0]?.[0]).toMatchObject({
+      overlayRoots: [overlayRoot],
+      overlayFontPath,
+      textCodepagePath,
+    });
+  } finally {await adapter.exit();}
+});

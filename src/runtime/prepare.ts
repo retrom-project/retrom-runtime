@@ -247,6 +247,10 @@ function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDecl
     const root = livemakerProjectRoot(files);
     validateOverlayPathOptions("livenyan", root, options, files);
     validateTextCodepageOption("livenyan", root, options, files, livenyanTextCodepageBytes);
+  } else if (target.id === "ai5") {
+    if (config.content.kind !== "AI5WIN_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
+    validateOverlayPathOptions("ai5", "", options, files);
+    validateTextCodepageOption("ai5", "", options, files, catSystem2TextCodepageBytes);
   }
 }
 

@@ -520,12 +520,16 @@ function archiveProjectParameters(envelope: LaunchEnvelopeV1, assetDir: string) 
 
 export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  const textCodepagePath = envelope.targetOptions.textCodepagePath ?? null;
   if (typeof textEncoding !== "string" || !(ai5TextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  if (textCodepagePath !== null && typeof textCodepagePath !== "string") {invalidRequest();}
   return {
     projectIndexURL: game.indexUrl,
     contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "ai5"),
     textEncoding: textEncoding as Ai5TextEncoding,
+    ...optionalOverlayParameters(envelope),
+    ...(textCodepagePath !== null ? {textCodepagePath} : {}),
   };
 }
 

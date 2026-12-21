@@ -1,9 +1,14 @@
+import {open} from "node:fs/promises";
 import {catSystem2ProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
 import {safePath} from "../runtime-archive-input.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, sha256: file.sha256});
 const MAX_MANIFEST_BYTES = 256 * 1024;
+const MAX_ENCODING_PROBE_FILES = 16;
+const MAX_ENCODING_PROBE_BYTES = 64 * 1024;
+const utf8Fatal = new TextDecoder("utf-8", {fatal: true});
+const sjisFatal = new TextDecoder("shift-jis", {fatal: true});
 
 function resolveBgiRoot(files, fallbackPrefix) {
   const candidates = files
@@ -22,6 +27,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: false,
     alwaysIsolate: false,
     fontExtensions: [],
+    cp932FontRemapScriptExts: [],
     supportsUifCodepage: false,
     resolveRoot: (_files, fallbackPrefix) => fallbackPrefix,
   },
@@ -30,6 +36,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: true,
     alwaysIsolate: true,
     fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
     supportsUifCodepage: false,
     resolveRoot: resolveBgiRoot,
   },
@@ -38,6 +45,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: true,
     alwaysIsolate: true,
     fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [".txt"],
     supportsUifCodepage: false,
     resolveRoot: (files, fallbackPrefix) => {
       try {return shiinaProjectRoot(files);} catch {return fallbackPrefix;}
@@ -48,6 +56,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: true,
     alwaysIsolate: true,
     fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
     supportsUifCodepage: true,
     resolveRoot: (files, fallbackPrefix) => {
       try {return catSystem2ProjectRoot(files);} catch {return fallbackPrefix;}
@@ -58,6 +67,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: true,
     alwaysIsolate: true,
     fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
     supportsUifCodepage: false,
     resolveRoot: () => "",
   },
@@ -66,6 +76,7 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     hasEncoding: true,
     alwaysIsolate: true,
     fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
     supportsUifCodepage: false,
     resolveRoot: () => "",
   },
@@ -84,6 +95,74 @@ export function detectOverlayFontPath(files, projectRoot, fontExtensions) {
     })
     .sort((a, b) => compare(a.logicalKey, b.logicalKey));
   return matches.length ? matches[0].logicalKey : undefined;
+}
+
+const isCp932Punct = (b0, b1) =>
+  b0 === 0x81 && (b1 === 0x41 || b1 === 0x42 || b1 === 0x75 || b1 === 0x76 || b1 === 0x79 || b1 === 0x7a);
+const isGbkPunct = (b0, b1) =>
+  (b0 === 0xa1 && (b1 === 0xa3 || b1 === 0xb0 || b1 === 0xb1)) ||
+  (b0 === 0xa3 && (b1 === 0xac || b1 === 0xa1 || b1 === 0xbf));
+const isFatalDecodable = (decoder, bytes) => {try {decoder.decode(bytes); return true;} catch {return false;}};
+
+function scoreCp932Sample(bytes) {
+  let cp932Punct = 0, gbkPunct = 0, singleA1DF = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const b0 = bytes[i];
+    if (b0 < 0x80) {continue;}
+    if ((b0 >= 0x81 && b0 <= 0x9f) || (b0 >= 0xe0 && b0 <= 0xfc)) {
+      if (i + 1 >= bytes.length) {break;}
+      if (isCp932Punct(b0, bytes[++i])) {cp932Punct++;}
+      continue;
+    }
+    if (b0 >= 0xa1 && b0 <= 0xdf) {
+      singleA1DF++;
+      if (i + 1 < bytes.length && isGbkPunct(b0, bytes[i + 1])) {gbkPunct++;}
+    }
+  }
+  return {cp932Punct, gbkPunct, singleA1DF};
+}
+
+async function readScriptSample(file) {
+  const handle = await open(file.path, "r");
+  try {
+    const len = Math.min(file.sizeBytes, MAX_ENCODING_PROBE_BYTES);
+    const buf = Buffer.alloc(len);
+    const {bytesRead} = await handle.read(buf, 0, len, 0);
+    let slice = buf.subarray(0, bytesRead);
+    if (file.sizeBytes > len) {
+      const lastNewline = slice.lastIndexOf(0x0a);
+      if (lastNewline > 0) {slice = slice.subarray(0, lastNewline);}
+    }
+    return slice;
+  } finally {await handle.close();}
+}
+
+/**
+ * Font-remapped Shift-JIS translation overlays pair a custom .ttf/.otf font with
+ * CP932 scripts whose rare Kanji codepoints render Chinese glyphs. Auto-detection
+ * can mistake dense rare Kanji for GBK, so pin "cp932" when all sampled non-ASCII
+ * scripts are valid CP932 with CP932 punctuation and no UTF-8 or GBK markers.
+ */
+export async function detectOverlayTextEncoding(spec, writtenFiles, resolvedFontPath) {
+  if (!spec.hasEncoding || !resolvedFontPath || !spec.cp932FontRemapScriptExts?.length) {return undefined;}
+  const candidates = writtenFiles
+    .filter(file => file.path && file.sizeBytes > 0 &&
+      spec.cp932FontRemapScriptExts.some(ext => file.logicalKey.toLowerCase().endsWith(ext)))
+    .sort((a, b) => compare(a.logicalKey, b.logicalKey));
+  let nonAsciiSamples = 0, cp932Punct = 0, gbkPunct = 0, singleA1DF = 0;
+  for (const file of candidates) {
+    if (nonAsciiSamples >= MAX_ENCODING_PROBE_FILES) {break;}
+    const sample = await readScriptSample(file);
+    if (!sample.some(byte => byte >= 0x80)) {continue;}
+    nonAsciiSamples++;
+    if (isFatalDecodable(utf8Fatal, sample) || !isFatalDecodable(sjisFatal, sample)) {return undefined;}
+    const score = scoreCp932Sample(sample);
+    cp932Punct += score.cp932Punct;
+    gbkPunct += score.gbkPunct;
+    singleA1DF += score.singleA1DF;
+  }
+  if (nonAsciiSamples === 0 || cp932Punct < 4 || gbkPunct > 0 || singleA1DF >= cp932Punct) {return undefined;}
+  return "cp932";
 }
 
 export function buildOverlayManifestBytes({spec, projectRoot, overlayRoot, writtenFiles, sourceFiles, textEncoding, textCodepagePath, fontPath, label}) {

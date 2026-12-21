@@ -6,7 +6,7 @@ import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireMolebox} from "./molebox-codec.mjs";
 import {inspectMolebox, moleboxResourceBlocks as resourceBlocks} from "./molebox-vfs.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
-import {buildOverlayManifestBytes, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
+import {buildOverlayManifestBytes, detectOverlayFontPath, detectOverlayTextEncoding, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const folded = value => value.toUpperCase();
@@ -149,12 +149,16 @@ async function convertIsolated(context, plan) {
       written.push(output);
     }
     await verifySource(source, launch.file.sha256, context.signal);
+    const fontPath = detectOverlayFontPath(written, launch.projectRoot, spec.fontExtensions);
+    const textEncoding = await detectOverlayTextEncoding(spec, written, fontPath);
     const manifestBytes = buildOverlayManifestBytes({
       spec,
       projectRoot: launch.projectRoot,
       overlayRoot: launch.overlayRoot,
       writtenFiles: written,
       sourceFiles: [copy],
+      textEncoding,
+      fontPath,
     });
     files.push(await destination(context, launch.manifest, [manifestBytes]));
   }

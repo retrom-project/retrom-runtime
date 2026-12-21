@@ -6,14 +6,19 @@ import {buildOverlayManifestBytes, makeOverlayPaths, overlayPlatformSpec} from "
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const WARC_MAGIC = Buffer.from("WARC 1.", "ascii");
+const PLAIN_PACKER_SIGS = [Buffer.from("YPK", "ascii"), Buffer.from("YH1", "ascii"), Buffer.from("YLZ", "ascii")];
 
-async function isWarcArchive(locator) {
-  if (locator.sizeBytes < 8) {return false;}
+async function inspectWarcHeader(locator) {
+  if (locator.sizeBytes < 8) {return null;}
   const handle = await openContent(locator);
   try {
-    const buf = Buffer.alloc(8);
-    const {bytesRead} = await handle.read(buf, 0, 8, 0);
-    return bytesRead === 8 && buf.subarray(0, 7).equals(WARC_MAGIC);
+    const readLen = Math.min(locator.sizeBytes, 16);
+    const buf = Buffer.alloc(readLen);
+    const {bytesRead} = await handle.read(buf, 0, readLen, 0);
+    if (bytesRead < 8 || !buf.subarray(0, 7).equals(WARC_MAGIC)) {return null;}
+    const sig = bytesRead >= 15 ? buf.subarray(12, 15) : null;
+    const plainFirstEntry = Boolean(sig && PLAIN_PACKER_SIGS.some(prefix => sig.equals(prefix)));
+    return {plainFirstEntry};
   } finally {await handle.close();}
 }
 
@@ -30,6 +35,8 @@ async function probe(context) {
   // Base text archives in ShiinaRio are named `<STEM>_T.WAR`; static translation patches ship `<STEM>_T_<suffix>.WAR`.
   const baseTextWars = rootFiles.filter(file => /^[^/]+_T\.WAR$/iu.test(file.logicalKey.slice(projectRoot.length)));
   if (baseTextWars.length !== 1) {return [];}
+  const baseHeader = await inspectWarcHeader(requireLocator(context, baseTextWars[0]));
+  if (!baseHeader) {return [];}
   const baseRel = baseTextWars[0].logicalKey.slice(projectRoot.length);
   const stem = baseRel.slice(0, -"_T.WAR".length);
   const patchRe = new RegExp(`^${stem.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}_T_([^/]+)\\.WAR$`, "iu");
@@ -38,7 +45,10 @@ async function probe(context) {
     const rel = file.logicalKey.slice(projectRoot.length);
     const match = patchRe.exec(rel);
     if (!match) {continue;}
-    if (await isWarcArchive(requireLocator(context, file))) {
+    const patchHeader = await inspectWarcHeader(requireLocator(context, file));
+    // Skip repacked WARCs whose entry encryption disagrees with the base archive
+    // (e.g. plaintext YPK/YH1/YLZ entries overlaid onto an ExtraCrypt-encrypted game).
+    if (patchHeader && patchHeader.plainFirstEntry === baseHeader.plainFirstEntry) {
       patchWars.push({file, suffix: match[1]});
     }
   }

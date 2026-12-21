@@ -5,7 +5,7 @@ import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireEnigma} from "./enigma-codec.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
-import {buildOverlayManifestBytes, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
+import {buildOverlayManifestBytes, detectOverlayFontPath, detectOverlayTextEncoding, makeOverlayPaths, overlayPlatformSpec} from "./overlay-manifest.mjs";
 import {buildCp932CodepageTable, parseUifCharacterSubstitution} from "./uif-codepage.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
@@ -240,6 +240,10 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
       textCodepagePath = launch.uifCodepage.codepageKey;
       textEncoding = "cp932";
     }
+    const fontPath = detectOverlayFontPath(launchWritten, launch.projectRoot, spec.fontExtensions);
+    if (!textEncoding) {
+      textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath);
+    }
     const manifestBytes = buildOverlayManifestBytes({
       spec,
       projectRoot: launch.projectRoot,
@@ -248,6 +252,7 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
       sourceFiles: launch.sources.map(item => sourceByKey.get(item.logicalKey)),
       textEncoding,
       textCodepagePath,
+      fontPath,
     });
     files.push(await destination(context, launch.manifest, [manifestBytes]));
   }

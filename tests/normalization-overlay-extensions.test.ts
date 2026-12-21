@@ -99,6 +99,68 @@ describe("cross-core static overlay normalizer extensions", () => {
     }
   });
 
+  it("pins textEncoding to cp932 for Shiina EVB overlays with bundled font and CP932-encoded scripts", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-evb-shiina-cp932-"));
+    try {
+      // CP932 dialogue with fullwidth punctuation (「...。」) and remapped rare Kanji (彁 = 0x9C5A)
+      const cp932Script = Buffer.from([
+        0x81, 0x75, 0x9c, 0x5a, 0x8b, 0xb6, 0x81, 0x42, 0x81, 0x76, 0x0d, 0x0a,
+        0x81, 0x75, 0x88, 0xa6, 0x9c, 0x53, 0x81, 0x42, 0x81, 0x76, 0x0d, 0x0a,
+      ]);
+      const evbExe = virtualBoxExecutable([], virtualBoxPackage([
+        {path: "p/01_C_00.TXT", data: cp932Script},
+        {path: "remapped.ttf", data: Buffer.from("\x00\x01\x00\x00font-data")},
+      ])).bytes;
+      const input = await buildInput(work, "shiina", {
+        "RIO.INI": Buffer.from("[ShiinaRio]\nVersion=2.50\n"),
+        "DATA_S.WAR": Buffer.from("WARC 1.7base"),
+        "patch_chs.exe": evbExe,
+      });
+      const res = await runNormalization(input, normalizers);
+      const {files, locators} = outputFilesAndLocators(res, input.locators);
+      const cfgIn = await configureHostInput({platformId: "shiina", coreIds: ["openshiina"], files, locators});
+      const config = configureRuntime(cfgIn);
+      expect(config.cores?.openshiina?.options).toEqual({
+        textEncoding: "cp932",
+        overlayRoot: ".retrom/patches/patch_chs.exe",
+        overlayFontPath: ".retrom/patches/patch_chs.exe/remapped.ttf",
+      });
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  });
+
+  it("keeps textEncoding auto for Shiina EVB overlays with GBK-encoded scripts", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-evb-shiina-gbk-"));
+    try {
+      // GBK dialogue with GBK fullwidth punctuation (。 = A1 A3, ， = A3 AC)
+      const gbkScript = Buffer.from([
+        0xc4, 0xe3, 0xba, 0xc3, 0xa3, 0xac, 0xca, 0xc0, 0xbd, 0xe7, 0xa1, 0xa3, 0x0d, 0x0a,
+        0xd5, 0xe2, 0xca, 0xc7, 0xb2, 0xe2, 0xca, 0xd4, 0xa1, 0xa3, 0x0d, 0x0a,
+      ]);
+      const evbExe = virtualBoxExecutable([], virtualBoxPackage([
+        {path: "p/01_C_00.TXT", data: gbkScript},
+        {path: "cn.ttf", data: Buffer.from("\x00\x01\x00\x00font-data")},
+      ])).bytes;
+      const input = await buildInput(work, "shiina", {
+        "RIO.INI": Buffer.from("[ShiinaRio]\nVersion=2.50\n"),
+        "DATA_S.WAR": Buffer.from("WARC 1.7base"),
+        "patch_gbk.exe": evbExe,
+      });
+      const res = await runNormalization(input, normalizers);
+      const {files, locators} = outputFilesAndLocators(res, input.locators);
+      const cfgIn = await configureHostInput({platformId: "shiina", coreIds: ["openshiina"], files, locators});
+      const config = configureRuntime(cfgIn);
+      expect(config.cores?.openshiina?.options).toEqual({
+        textEncoding: "auto",
+        overlayRoot: ".retrom/patches/patch_gbk.exe",
+        overlayFontPath: ".retrom/patches/patch_gbk.exe/cn.ttf",
+      });
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  });
+
   it("anchors subfolder CatSystem2 EVB at project root and builds UIF text-codepage.bin", async () => {
     const work = await mkdtemp(join(tmpdir(), "retrom-evb-cs2-"));
     try {
@@ -217,6 +279,34 @@ describe("cross-core static overlay normalizer extensions", () => {
       });
       expect(prepared.resources[0].files).toContain(".retrom/patches/war-gpt4o/LIBRA_T.WAR");
       expect(prepared.resources[0].files).toContain(".retrom/patches/war-gpt4o/Himegoto.ttf");
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  });
+
+  it("skips unencrypted repacked Shiina <STEM>_T_<suffix>.WAR when base <STEM>_T.WAR is encrypted", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-shiina-war-mismatch-"));
+    try {
+      const encryptedBaseWar = Buffer.concat([
+        Buffer.from("WARC 1.7", "ascii"),
+        Buffer.from([0x10, 0x00, 0x00, 0x00]),
+        Buffer.from([0xe3, 0x31, 0xc9, 0x01]),
+      ]);
+      const unencryptedPatchWar = Buffer.concat([
+        Buffer.from("WARC 1.7", "ascii"),
+        Buffer.from([0x10, 0x00, 0x00, 0x00]),
+        Buffer.from("YPK\x01", "latin1"),
+      ]);
+      const input = await buildInput(work, "shiina", {
+        "RIO.INI": Buffer.from("[ShiinaRio]\nArc=LIBRA_S.WAR\n"),
+        "LIBRA_S.WAR": Buffer.from("WARC 1.7sys-archive"),
+        "LIBRA_T.WAR": encryptedBaseWar,
+        "LIBRA_T_gpt4o.WAR": unencryptedPatchWar,
+        "Himegoto.ttf": Buffer.from("\x00\x01\x00\x00ttf-font"),
+      });
+      const res = await runNormalization(input, normalizers);
+      expect(res.normalization).toBeUndefined();
+      expect(res.files.some(f => f.logicalKey.includes(".retrom/launches/"))).toBe(false);
     } finally {
       await rm(work, {recursive: true, force: true});
     }

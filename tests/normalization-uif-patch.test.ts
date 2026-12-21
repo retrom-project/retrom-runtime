@@ -48,7 +48,7 @@ describe("uif-char-sub normalization plugin", () => {
     expect(uifPatch.phase).toBe("resource");
   });
 
-  it("normalizes split-root CatSystem2 (setup/ base + root update03.int + uif_config.json) into verified CATSYSTEM2_RESOURCE_PATCH", async () => {
+  it("keeps CatSystem2 project root at shallowest exe (root cs21.exe) with setup/ base archives and UIF overlay", async () => {
     const work = await mkdtemp(join(tmpdir(), "retrom-uif-cs2-"));
     try {
       const filesMap: Record<string, Buffer> = {
@@ -72,7 +72,7 @@ describe("uif-char-sub normalization plugin", () => {
       }
       const outDir = join(work, "out");
       const res = await runNormalization({platformId: "catsystem2", files, locators, outputRoot: outDir}, normalizers);
-      expect(res.normalization?.verifiedEntries).toBe(2);
+      expect(res.normalization?.verifiedEntries).toBe(1);
       const outFiles = res.files.map(({logicalKey, name, sizeBytes, sha256: h}) => ({logicalKey, name, sizeBytes, sha256: h}));
       const outLocators = {
         ...locators,
@@ -96,17 +96,18 @@ describe("uif-char-sub normalization plugin", () => {
         files: outFiles,
         locators: outLocators,
       });
-      expect(launches.items.map(item => item.id)).toEqual(["original", "setup/.retrom/patches/uif-char-sub"]);
-      expect(launches.selectedId).toBe("setup/.retrom/patches/uif-char-sub");
+      expect(launches.items.map(item => item.id)).toEqual(["original", ".retrom/patches/uif-char-sub"]);
+      expect(launches.selectedId).toBe(".retrom/patches/uif-char-sub");
       const prepared = prepareRuntime({
         directory: {platformId: "catsystem2", defaultCoreId: "catsystem2_web", allowedCoreIds: ["catsystem2_web"]},
         config,
         files: outFiles,
         fingerprints: {"retrom-runtime/catsystem2": "f".repeat(64)},
       });
+      expect(prepared.resources[0].files).toContain("cs21.exe");
+      expect(prepared.resources[0].files).toContain("update03.int");
       expect(prepared.resources[0].files).toContain("setup/kcs.int");
-      expect(prepared.resources[0].files).toContain("setup/.retrom/patches/uif-char-sub/update03.int");
-      expect(prepared.resources[0].files).toContain("setup/.retrom/patches/uif-char-sub/metadata/text-codepage.bin");
+      expect(prepared.resources[0].files).toContain(".retrom/patches/uif-char-sub/metadata/text-codepage.bin");
     } finally {
       await rm(work, {recursive: true, force: true});
     }

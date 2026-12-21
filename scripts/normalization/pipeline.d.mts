@@ -8,7 +8,7 @@ export interface NormalizationContext extends NormalizationSources {
 }
 export interface NormalizationPlan {format: string; claims: string[]; outputs: string[]; overrides?: string[]; launchDomain?: string; preserveClaims?: boolean}
 export interface Normalizer {
-  id: string; phase: "container" | "resource"; version: number; priority: number; platforms: string[]; formats: string[];
+  id: string; phase: "container" | "resource" | "launch"; version: number; priority: number; platforms: string[]; formats: string[];
   probe(context: NormalizationContext): Promise<NormalizationPlan[]>;
   convert(context: NormalizationContext & {outputRoot: string; auditRoot: string}, plan: NormalizationPlan): Promise<{
     files: Array<RuntimeContentFile & {path: string}>; summary?: Partial<NormalizationSummary>;

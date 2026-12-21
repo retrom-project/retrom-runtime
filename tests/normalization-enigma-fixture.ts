@@ -58,7 +58,7 @@ export function enigmaPackage(state: Buffer | null, payload = Buffer.from("virtu
   second.writeBigUInt64LE(120n, 24); second.writeBigUInt64LE(BigInt(size - 120), 32); second.writeBigUInt64LE(BigInt(size), 48);
   return Buffer.concat([crypt(first), crypt(second), root, domain, ...dirs, file, stored]);
 }
-export function protectedEnigma(options: {relocate?: boolean; path?: string; large?: boolean; compressed?: boolean} = {}) {
+export function protectedEnigma(options: {relocate?: boolean; path?: string; large?: boolean; compressed?: boolean; polyHandoff?: boolean} = {}) {
   const state = Buffer.from(Array.from({length: 1024}, (_, i) => (i * 43 + (i >>> 8) * 7) & 255));
   const payload = Buffer.from(options.large ? "across block boundaries\n".repeat(6000) : "translated resource\n");
   const pkg = enigmaPackage(state, payload, options.path, {compressed: options.compressed});
@@ -93,7 +93,8 @@ export function protectedEnigma(options: {relocate?: boolean; path?: string; lar
   Buffer.from("301040490f85f6ffffffe904000000", "hex").copy(entry, 60);
   Buffer.from("8bcd8b893c00000081c1f800000003cdb8", "hex").copy(entry, 80);
   entry.writeUInt32LE(1, 97); Buffer.from("ba28000000f7e203c88b810c00000003c5", "hex").copy(entry, 101);
-  const handoff = Buffer.concat([Buffer.from("5464ff350000000068", "hex"), u32(configRva), Buffer.from("55568b463c8b84302800000003c6ffe0", "hex")]);
+  const handoffTail = options.polyHandoff ? "5556968b703c968b84302800000003c6ffe0" : "55568b463c8b84302800000003c6ffe0";
+  const handoff = Buffer.concat([Buffer.from("5464ff350000000068", "hex"), u32(configRva), Buffer.from(handoffTail, "hex")]);
   handoff.copy(entry, 180);
   for (let i = 76; i < 76 + 0x200; i++) {entry[i] ^= 0x7a;}
   entry.copy(bytes, entryRaw); header.copy(bytes, configRaw); encrypted.copy(bytes, configRaw + header.length);

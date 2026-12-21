@@ -2,6 +2,7 @@ import type {ConfigureRequest} from "./configure.js";
 import {catSystem2ProjectRoot, livemakerProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
+import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
@@ -13,8 +14,11 @@ import {configurationFailure, digest, exact, logicalPath, object, utf8Compare} f
 type Input = Pick<ConfigureRequest, "files" | "evidence">;
 type Fact = Pick<RuntimeContentFile, "logicalKey" | "sha256" | "sizeBytes">;
 type Patch = {
-  overlayRoot: string;
-  optionRoot: string;
+  id: string;
+  overlayRoot?: string;
+  optionRoot?: string;
+  optionArchives?: string[];
+  optionStartupXp3Path?: string;
   label: string;
   textEncoding?: string;
   optionFontPath?: string;
@@ -156,10 +160,9 @@ export function kirikiriPatchLaunches(input: Input & {configuration: RuntimeConf
   const patches = discover(input, kirikiriProjectRoot(configuration.content.entryFile), parseKirikiriManifest);
   if (!patches.length) {return {items: [], selectedId: ""};}
   const items = [{id: "original", label: "原版资源", configuration: withKirikiriOverlay(configuration)}];
-  items.push(...patches.map(patch => ({id: patch.overlayRoot, label: patch.label,
-    configuration: withKirikiriOverlay(configuration, patch.optionRoot)})));
-  const current = configuration.cores?.kirikiri2?.options?.overlayRoot;
-  return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
+  items.push(...patches.map(patch => ({id: patch.id, label: patch.label,
+    configuration: withKirikiriOverlay(configuration, patch)})));
+  return {items, selectedId: resolveKirikiriSelectedId(items, patches, configuration)};
 }
 
 function overlayPatchLaunches(spec: OverlayPatchSpec, input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
@@ -172,7 +175,7 @@ function overlayPatchLaunches(spec: OverlayPatchSpec, input: Input & {configurat
   if (spec.verifiedOverlaysOnly) {validateVerifiedOverlaySelection(input, projectRoot, patches, current);}
   if (!patches.length) {return {items: [], selectedId: ""};}
   const items = [{id: "original", label: "原版资源", configuration: withOverlayCoreOptions(spec, configuration)}];
-  items.push(...patches.map(patch => ({id: patch.overlayRoot, label: patch.label,
+  items.push(...patches.map(patch => ({id: patch.id, label: patch.label,
     configuration: withOverlayCoreOptions(spec, configuration, patch)})));
   return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
 }
@@ -214,65 +217,79 @@ export function projectLaunchOptions(input: Input & {configuration: RuntimeConfi
   return spec ? overlayPatchLaunches(spec, input) : {items: [], selectedId: ""};
 }
 
+function selectDefaultPatch(patches: readonly Patch[], launch?: string): Patch | undefined {
+  if (launch === "original") {return undefined;}
+  if (launch !== undefined) {
+    const matched = patches.find(patch => patch.id === launch);
+    if (!matched) {configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});}
+    return matched;
+  }
+  if (patches.length > 1) {
+    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.id))});
+  }
+  return patches[0];
+}
+
 /** Import may select one proven patch; ambiguity requires an explicit launch choice. */
-export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
+export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string; launch?: string}):
+  {overlayRoot?: string; overlayArchives?: string[]; startupXp3Path?: string} | undefined {
   const projectRoot = input.entryFile === undefined ? undefined : kirikiriProjectRoot(input.entryFile);
   const patches = discover(input, projectRoot, parseKirikiriManifest);
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
-  }
-  return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
+  const patch = selectDefaultPatch(patches, input.launch);
+  if (!patch) {return undefined;}
+  return {
+    ...(patch.optionRoot !== undefined ? {overlayRoot: patch.optionRoot} : {}),
+    ...(patch.optionArchives?.length ? {overlayArchives: [...patch.optionArchives]} : {}),
+    ...(patch.optionStartupXp3Path !== undefined ? {startupXp3Path: patch.optionStartupXp3Path} : {}),
+  };
 }
 
 function defaultOverlayPatchOptions<E extends string>(
   spec: OverlayPatchSpec<E>,
-  input: Input & {entryFile?: string},
+  input: Input & {entryFile?: string; launch?: string},
 ): {textEncoding: E; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   const projectRoot = spec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
   if (spec.verifiedOverlaysOnly) {validateVerifiedOverlaySelection(input, projectRoot, patches);}
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
-  }
-  if (!patches.length) {return {textEncoding: (spec.defaultEncoding ?? "auto") as E};}
-  const patch = patches[0];
+  const patch = selectDefaultPatch(patches, input.launch);
+  if (!patch) {return {textEncoding: (spec.defaultEncoding ?? "auto") as E};}
   return {
     textEncoding: (patch.textEncoding ?? spec.defaultEncoding ?? "auto") as E,
-    overlayRoot: patch.optionRoot,
+    overlayRoot: patch.optionRoot!,
     ...(patch.optionFontPath ? {overlayFontPath: patch.optionFontPath} : {}),
     ...(patch.optionTextCodepagePath ? {textCodepagePath: patch.optionTextCodepagePath} : {}),
   };
 }
 
 /** BGI import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultBgiPatchOptions(input: Input & {entryFile?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultBgiPatchOptions(input: Input & {entryFile?: string; launch?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(bgiOverlaySpec, input);
 }
 
 /** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultShiinaPatchOptions(input: Input): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultShiinaPatchOptions(input: Input & {launch?: string}): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
 }
 
 /** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultWolfPatchOptions(input: Input): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
+export function defaultWolfPatchOptions(input: Input & {launch?: string}): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
   return defaultOverlayPatchOptions(wolfOverlaySpec, input);
 }
 
 /** LiveMaker import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultLivemakerPatchOptions(input: Input): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
+export function defaultLivemakerPatchOptions(input: Input & {launch?: string}): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   return defaultOverlayPatchOptions(livemakerOverlaySpec, input);
 }
 
 /** Existing CatSystem2 projects retain automatic engine/text selection when no patch is present. */
-export function defaultCatSystem2PatchOptions(input: Input) {
+export function defaultCatSystem2PatchOptions(input: Input & {launch?: string}) {
   const options = defaultOverlayPatchOptions(catSystem2OverlaySpec, input);
   return options.overlayRoot === undefined ? undefined : options;
 }
 
 function validateVerifiedOverlaySelection(input: Input, projectRoot: string | undefined, patches: readonly Patch[], selected?: unknown) {
   const orphan = input.files.find(file => file.logicalKey.startsWith(`${projectRoot ?? ""}.retrom/patches/`) &&
-    !patches.some(patch => file.logicalKey.startsWith(`${patch.overlayRoot}/`)));
+    !patches.some(patch => patch.overlayRoot !== undefined && file.logicalKey.startsWith(`${patch.overlayRoot}/`)));
   if (orphan) {invalid(orphan.logicalKey, "overlay resources require a verified launch manifest");}
   if (selected !== undefined && !patches.some(patch => patch.optionRoot === selected)) {
     invalid(String(selected), "selected overlay requires a verified launch manifest");
@@ -280,29 +297,50 @@ function validateVerifiedOverlaySelection(input: Input, projectRoot: string | un
 }
 
 /** A unique native VN patch shares the same integrity and selection rules. */
-export function defaultNativeVnPatchOptions(input: Input) {
+export function defaultNativeVnPatchOptions(input: Input & {launch?: string}) {
   return defaultOverlayPatchOptions(softpalOverlaySpec, input);
 }
 
 /** TyranoScript import selects a unique proven patch as default; 0 patches keeps empty core options. */
-export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string}): {overlayRoot: string} | undefined {
+export function defaultTyranoScriptPatchOptions(input: Input & {entryFile?: string; launch?: string}): {overlayRoot: string} | undefined {
   const projectRoot = tyranoScriptOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(tyranoScriptOverlaySpec, req, files, manifest));
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
-  }
-  return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
+  const patch = selectDefaultPatch(patches, input.launch);
+  return patch ? {overlayRoot: patch.optionRoot!} : undefined;
 }
 
 /** RPG Maker MV/MZ import selects a unique proven translation patch as default; 0 patches keeps empty core options. */
-export function defaultRpgMakerPatchOptions(input: Input & {entryFile?: string; engine?: RPGEngine}): {overlayRoot: string} | undefined {
+export function defaultRpgMakerPatchOptions(input: Input & {entryFile?: string; engine?: RPGEngine; launch?: string}): {overlayRoot: string} | undefined {
   if (input.engine !== "RPGMV" && input.engine !== "RPGMZ") {return undefined;}
   const projectRoot = rpgMakerOverlaySpec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(rpgMakerOverlaySpec, req, files, manifest));
-  if (patches.length > 1) {
-    configurationFailure("RUNTIME_LAUNCH_REQUIRED", {candidates: JSON.stringify(patches.map(patch => patch.overlayRoot))});
-  }
-  return patches.length ? {overlayRoot: patches[0].optionRoot} : undefined;
+  const patch = selectDefaultPatch(patches, input.launch);
+  return patch ? {overlayRoot: patch.optionRoot!} : undefined;
+}
+
+function sameStringArray(left: unknown, right?: readonly string[]): boolean {
+  const a = Array.isArray(left) ? left : [];
+  const b = right ?? [];
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function resolveKirikiriSelectedId(
+  items: {id: string; label: string; configuration: RuntimeConfiguration}[],
+  patches: readonly Patch[],
+  configuration: RuntimeConfiguration,
+): string {
+  const options = configuration.cores?.kirikiri2?.options;
+  const currentRoot = typeof options?.overlayRoot === "string" ? options.overlayRoot : undefined;
+  const currentArchives = Array.isArray(options?.overlayArchives) && options.overlayArchives.length ? options.overlayArchives : undefined;
+  const currentStartup = typeof options?.startupXp3Path === "string" ? options.startupXp3Path : undefined;
+  if (currentRoot === undefined && currentArchives === undefined && currentStartup === undefined) {return "original";}
+  const active = patches.find(patch => patch.optionRoot === currentRoot &&
+    sameStringArray(currentArchives, patch.optionArchives) && patch.optionStartupXp3Path === currentStartup);
+  if (active) {return active.id;}
+  const descriptor = currentRoot ?? currentStartup ?? (currentArchives ? currentArchives.join(",") : "custom");
+  const selectedId = `custom:${descriptor}`;
+  items.push({id: selectedId, label: "自定义覆盖目录", configuration: structuredClone(configuration)});
+  return selectedId;
 }
 
 function resolveSelectedId(
@@ -313,7 +351,7 @@ function resolveSelectedId(
 ): string {
   if (typeof current !== "string") {return "original";}
   const active = patches.find(patch => patch.optionRoot === current);
-  if (active) {return active.overlayRoot;}
+  if (active) {return active.id;}
   const selectedId = `custom:${current}`;
   items.push({id: selectedId, label: "自定义覆盖目录", configuration: structuredClone(configuration)});
   return selectedId;
@@ -341,13 +379,14 @@ function discover(
   const files = new Map(input.files.map(file => [file.logicalKey, file]));
   if (files.size !== input.files.length) {invalid(manifests[0].file.logicalKey, "duplicate content paths");}
   const patches = manifests.map(manifest => parse(input, files, manifest));
-  if (new Set(patches.map(patch => patch.overlayRoot)).size !== patches.length) {
+  const overlayRoots = patches.map(patch => patch.overlayRoot).filter((root): root is string => root !== undefined);
+  if (new Set(overlayRoots).size !== overlayRoots.length || new Set(patches.map(patch => patch.id)).size !== patches.length) {
     invalid(manifests[0].file.logicalKey, "duplicate overlay roots");
   }
   for (const root of roots) {
     for (const file of input.files) {
       if (file.logicalKey.startsWith(`${root}.retrom/patches/`) &&
-        !patches.some(patch => file.logicalKey.startsWith(`${patch.overlayRoot}/`))) {
+        !patches.some(patch => patch.overlayRoot !== undefined && file.logicalKey.startsWith(`${patch.overlayRoot}/`))) {
         invalid(manifests[0].file.logicalKey, "unregistered overlay resource");
       }
     }
@@ -393,14 +432,50 @@ function validateSourceFiles(raw: unknown, files: FileIndex, projectRoot: string
   }
 }
 
+function parseKirikiriOverlayArchives(raw: unknown, files: FileIndex, projectRoot: string, path: string): string[] | undefined {
+  if (raw === undefined) {return undefined;}
+  const archives = factList(raw, files, path, 32).map(entry => {
+    if (!entry.logicalKey.startsWith(projectRoot)) {invalid(path, "overlayArchives must belong to the same project");}
+    const rel = entry.logicalKey.slice(projectRoot.length);
+    if (rel.split("/")[0] === ".retrom") {invalid(path, "overlayArchives must reference project archives");}
+    return rel;
+  });
+  try {return kirikiriOverlayArchives(archives);} catch {invalid(path, "invalid overlayArchives");}
+}
+
+function parseKirikiriStartupArchive(raw: unknown, files: FileIndex, projectRoot: string, path: string): string | undefined {
+  if (raw === undefined) {return undefined;}
+  const [startup] = factList([raw], files, path, 1);
+  if (!startup.logicalKey.startsWith(projectRoot)) {invalid(path, "startupXp3Path must belong to the same project");}
+  const rel = startup.logicalKey.slice(projectRoot.length);
+  if (!logicalPath(rel) || rel.length > 240 || rel.split("/")[0] === ".retrom") {invalid(path, "invalid startupXp3Path");}
+  return rel;
+}
+
+function parseOptionalKirikiriOverlay(value: Record<string, unknown>, files: FileIndex, manifest: ManifestFile) {
+  if (value.overlayRoot === undefined && value.resources === undefined) {return undefined;}
+  if (value.overlayRoot === undefined || value.resources === undefined) {
+    invalid(manifest.file.logicalKey, "overlayRoot and resources must appear together");
+  }
+  return parseCommonOverlay(value, files, manifest);
+}
+
 function parseKirikiriManifest(input: Input, files: FileIndex, manifest: ManifestFile): Patch {
-  const value = parseJsonManifest(input, manifest.file);
-  const path = manifest.file.logicalKey;
-  if (!exact(value, ["kind", "version", "sourceFiles", "overlayRoot", "resources"]) ||
+  const value = parseJsonManifest(input, manifest.file), path = manifest.file.logicalKey;
+  if (!exact(value, ["kind", "version", "sourceFiles"], ["overlayRoot", "resources", "overlayArchives", "startupXp3Path", "label"]) ||
     value.kind !== "KIRIKIRI_RESOURCE_PATCH" || value.version !== 1) {invalid(path, "invalid manifest schema");}
-  const {overlayRoot, optionRoot} = parseCommonOverlay(value, files, manifest);
   validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);
-  return {overlayRoot, optionRoot, label: `资源补丁：${manifest.module}`};
+  const overlay = parseOptionalKirikiriOverlay(value, files, manifest);
+  const optionArchives = parseKirikiriOverlayArchives(value.overlayArchives, files, manifest.projectRoot, path);
+  const optionStartupXp3Path = parseKirikiriStartupArchive(value.startupXp3Path, files, manifest.projectRoot, path);
+  if (!overlay && !optionArchives && !optionStartupXp3Path) {
+    invalid(path, "manifest must declare overlayRoot, overlayArchives, or startupXp3Path");
+  }
+  const label = parseOptionalLabel(value.label, manifest.module, path);
+  const id = overlay?.overlayRoot ?? `${manifest.projectRoot}.retrom/launches/${manifest.module}`;
+  return {id, label, ...(overlay ? {overlayRoot: overlay.overlayRoot, optionRoot: overlay.optionRoot} : {}),
+    ...(optionArchives ? {optionArchives} : {}),
+    ...(optionStartupXp3Path ? {optionStartupXp3Path} : {})};
 }
 
 function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileIndex, manifest: ManifestFile): Patch {
@@ -413,7 +488,7 @@ function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileI
   const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest, spec.maxResources ?? maximumResources);
   if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
   const label = parseOptionalLabel(value.label, manifest.module, path);
-  if (!spec.encodings) {return {overlayRoot, optionRoot, label};}
+  if (!spec.encodings) {return {id: overlayRoot, overlayRoot, optionRoot, label};}
   const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path, spec.defaultEncoding);
   const optionFontPath = parseOptionalResourcePath(value.fontPath, overlayRoot, manifest.projectRoot, resourcePaths, path, "fontPath");
   if (optionFontPath && !supportsOverlayFontPath(spec.coreId, optionFontPath)) {
@@ -424,7 +499,7 @@ function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileI
   if (optionTextCodepagePath && files.get(manifest.projectRoot + optionTextCodepagePath)?.sizeBytes !== spec.textCodepageBytes) {
     invalid(path, "textCodepagePath must reference a complete little-endian character table");
   }
-  return {overlayRoot, optionRoot, label, textEncoding, ...(optionFontPath ? {optionFontPath} : {}),
+  return {id: overlayRoot, overlayRoot, optionRoot, label, textEncoding, ...(optionFontPath ? {optionFontPath} : {}),
     ...(optionTextCodepagePath ? {optionTextCodepagePath} : {})};
 }
 
@@ -486,8 +561,28 @@ function factList(value: unknown, files: FileIndex, manifest: string, maxResourc
   });
 }
 
-function withKirikiriOverlay(configuration: RuntimeConfiguration, overlayRoot?: string): RuntimeConfiguration {
-  return withOverlayRootOnly("kirikiri2", configuration, overlayRoot);
+function withKirikiriOverlay(configuration: RuntimeConfiguration, patch?: Patch): RuntimeConfiguration {
+  const result = structuredClone(configuration);
+  if (patch) {
+    result.cores ??= {};
+    result.cores.kirikiri2 ??= {};
+    const options = {...result.cores.kirikiri2.options};
+    if (patch.optionRoot !== undefined) {options.overlayRoot = patch.optionRoot;} else {delete options.overlayRoot;}
+    if (patch.optionArchives?.length) {options.overlayArchives = [...patch.optionArchives];} else {delete options.overlayArchives;}
+    if (patch.optionStartupXp3Path !== undefined) {options.startupXp3Path = patch.optionStartupXp3Path;} else {delete options.startupXp3Path;}
+    result.cores.kirikiri2.options = options;
+  } else if (result.cores?.kirikiri2) {
+    const core = result.cores.kirikiri2;
+    if (core.options) {
+      delete core.options.overlayRoot;
+      delete core.options.overlayArchives;
+      delete core.options.startupXp3Path;
+      if (!Object.keys(core.options).length) {delete core.options;}
+    }
+    if (!Object.keys(core).length) {delete result.cores.kirikiri2;}
+    if (!Object.keys(result.cores).length) {delete result.cores;}
+  }
+  return result;
 }
 
 function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeConfiguration, patch?: Patch): RuntimeConfiguration {
@@ -500,7 +595,7 @@ function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeCo
   const options = {...result.cores[spec.coreId].options};
   if (patch) {
     options.textEncoding = patch.textEncoding ?? spec.defaultEncoding ?? "auto";
-    options.overlayRoot = patch.optionRoot;
+    options.overlayRoot = patch.optionRoot!;
     if (patch.optionFontPath) {options.overlayFontPath = patch.optionFontPath;}
     else {delete options.overlayFontPath;}
     if (patch.optionTextCodepagePath) {options.textCodepagePath = patch.optionTextCodepagePath;}

@@ -139,7 +139,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   case "MKXP_LIBRETRO_WEB":
     return mountMkxp(parameters.mkxp(envelope, declaration.implementation, context.assetIndex), target,
       restorePayload, undefined, context.onDiagnostic, reportProgress, reportExitRequested,
-      {...contentOptions(context), signal: context.signal, onFailure: reportFailure});
+      {...contentOptions(context), signal: context.signal, onFailure: reportFailure, renderResolution: context.renderResolution});
   case "NATIVE_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
       (loading, pluginFiles, translationOverlay) => mountNativeRpg(parameters.nativeRpg(envelope, declaration.implementation), requireFrame(context),

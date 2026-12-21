@@ -14,7 +14,7 @@ function registry(plugins, platformId) {
   const ids = new Set();
   for (const plugin of plugins) {
     requireValue(code(plugin.id) && !ids.has(plugin.id) && Number.isSafeInteger(plugin.version) && plugin.version > 0 &&
-      Number.isSafeInteger(plugin.priority) && ["container", "resource"].includes(plugin.phase) &&
+      Number.isSafeInteger(plugin.priority) && ["container", "resource", "launch"].includes(plugin.phase) &&
       Array.isArray(plugin.platforms) && plugin.platforms.every(code) &&
       Array.isArray(plugin.formats) && plugin.formats.length && plugin.formats.every(code) &&
       typeof plugin.probe === "function" && typeof plugin.convert === "function", "RUNTIME_NORMALIZATION_REGISTRY_INVALID");
@@ -44,7 +44,7 @@ export async function planNormalization(context, plugins) {
         (!overrides.length || plugin.phase === "container") && overrides.every(key => files.has(key) &&
           plan.outputs.includes(key) && !plan.claims.includes(key)), "RUNTIME_NORMALIZATION_PLAN_INVALID");
       const preserveClaims = Boolean(plan.preserveClaims);
-      requireValue(!preserveClaims || plugin.phase === "resource" && !overrides.length && plan.launchDomain === undefined,
+      requireValue(!preserveClaims || plugin.phase !== "container" && !overrides.length && plan.launchDomain === undefined,
         "RUNTIME_NORMALIZATION_PLAN_INVALID");
       if (plan.launchDomain !== undefined) {
         requireValue(plugin.phase === "container" && plan.claims.includes(plan.launchDomain), "RUNTIME_NORMALIZATION_PLAN_INVALID");
@@ -156,7 +156,7 @@ export async function runNormalization(input, plugins, signal, workspaceRoot) {
   };
   workspaceRoot ??= await mkdtemp(join(dirname(input.outputRoot), ".normalization-"));
   try {
-    for (const phase of ["container", "resource"]) {
+    for (const phase of ["container", "resource", "launch"]) {
       // Probes cannot reuse source-dependent caches across an overlay boundary.
       context = {...context, cache: new Map()};
       const plans = await planNormalization(context, selected.filter(plugin => plugin.phase === phase));

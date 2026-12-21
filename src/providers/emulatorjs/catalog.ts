@@ -40,6 +40,11 @@ const adapters = [
     id: "emulatorjs-gam4980", kind: "EMULATORJS_4_2_3",
   }),
   defineAdapter({
+    abi: "emulatorjs-state-v1", capabilities,
+    checkpoint: {semantics: "INSTANT", readFormats: ["lavaxemu-state-v1"], writeFormat: "lavaxemu-state-v1"},
+    id: "emulatorjs-lavaxemu", kind: "EMULATORJS_4_2_3",
+  }),
+  defineAdapter({
     abi: "emulatorjs-flycast-state-v1", capabilities,
     checkpoint: {semantics: "INSTANT", readFormats: ["flycast-state-v1"], writeFormat: "flycast-state-v1"},
     id: "emulatorjs-flycast", kind: "EMULATORJS_FLYCAST",
@@ -134,6 +139,7 @@ const cores: readonly CoreSource[] = [
   core("supermodel", "4.2.3", "supermodel-wasm.data", 1365425, "5a82e667ba2ac5bd457676ee1b2c22f20944d708267a4b3a2b6b019da533aeb9", "c23423c72e948e85eb339a563df300064ac7b0ec6cf5868d8b8e6a0081991842", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g84bc106b45b2-r3", defaultOptions: {supermodel_emulation_threading: "single", supermodel_resolution: "half", webgl2Enabled: "enabled"}}),
   core("theodore", "4.2.3", "theodore-wasm.data", 1374537, "82139675dfed5dc13116f3babf3938f814da2e10fcf1bdf32f410289b4e3a474", "facce19b44b59fc3882f2dc50173bfc3ff4eeb997d709b74b7c006b3110809ad", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g4d469ce0f71e-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("gam4980", "4.2.3", "gam4980-wasm.data", 852549, "4b05e77e91c28a87fbf3c71880df2d06fa3dd39dacc587147c29ecaec0a9f791", "f2d8aeca9848f86afdec7cd86d06eebeae4194dd30ac725bd1a1a905bce7957c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-geeaa531b55e7-r1", defaultOptions: {gam4980_lcd_color: "grey", gam4980_lcd_ghosting: "0"}}),
+  core("lavaxemu", "4.2.3", "lavaxemu-wasm.data", 1326404, "c0612461d59895be51775b785638093490f5436e96d26ad08e805f79af6872e5", "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g889442eaea39-r1", defaultOptions: {keyboardInput: "enabled"}}),
   core("neocd", "4.2.3", "neocd-wasm.data", 1080566, "3702540c38faab7d3eadae748791364d61e043b16d937b5bbae05c9c0134ec0c", "ae9dddaebf459deb11ab689c69b4f964efbf560e73a51788d9095cf24f8fec7c", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g3118c6901787-r1", defaultOptions: {neocd_region: "Japan", neocd_cdspeedhack: "On", neocd_loadskip: "On"}}),
   core("uzem", "4.2.3", "uzem-wasm.data", 852642, "c9f0e7d66f00fdb51c82b81c1d20269689b87e7f68d82267c31e2c03a54b221c", "6cba9cc2c184cb56033f76af19c911e79d5355aa6a0afa1b25b949ff962af123", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-gd991ee94547c-r1"}),
   core("o2em", "4.2.3", "o2em-wasm.data", 905816, "051bc1b257966ef15bc255df3ea70aadec8a25a4ddb0b846a3f399db1859479d", "502ca7b9f5ed3fdedf01d98b3b5d8bce85eee79f47b01c46dc8d1f40fb06c42b", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g679d6fec0496-r2", defaultOptions: {keyboardInput: "enabled", o2em_bios: "o2rom.bin"}}),
@@ -211,7 +217,7 @@ const targets = cores.map((entry) => {
   const targetId = entry.targetId ?? entry.id;
   return defineTarget({
   coreAssetPaths: [entry.asset],
-  adapterId: entry.id === "gam4980" ? "emulatorjs-gam4980" : entry.id === "bsnes" ? "emulatorjs-bsnes" : entry.id === "flycast" ? "emulatorjs-flycast" : entry.id === "ppsspp" ? "emulatorjs-psp" : entry.id === "lutro" ? "emulatorjs-lutro" : entry.id === "daphne" ? "emulatorjs-daphne" : `emulatorjs-${entry.release}`,
+  adapterId: entry.id === "gam4980" ? "emulatorjs-gam4980" : entry.id === "lavaxemu" ? "emulatorjs-lavaxemu" : entry.id === "bsnes" ? "emulatorjs-bsnes" : entry.id === "flycast" ? "emulatorjs-flycast" : entry.id === "ppsspp" ? "emulatorjs-psp" : entry.id === "lutro" ? "emulatorjs-lutro" : entry.id === "daphne" ? "emulatorjs-daphne" : `emulatorjs-${entry.release}`,
   assetPaths: [
     ...commonAssets(entry.release),
     ...emulatorRequirementAssets(targetId),
@@ -353,6 +359,7 @@ function displayName(value: string) {
   if (value === "fbalpha") {return "FBAlpha 0.2.97.44";}
   if (value === "bsnes") {return value;}
   if (value === "o2em") {return "O2EM";}
+  if (value === "lavaxemu") {return "LavaXEmu";}
   return value.split("_").map((part) => part.length <= 3 ? part.toUpperCase() :
     `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`).join(" ");
 }

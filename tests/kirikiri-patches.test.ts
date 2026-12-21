@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {hashBytes} from "../src/runtime/identity.js";
+import {configureRuntime} from "../src/runtime/configure.js";
 import {defaultKirikiriPatchOptions, isKirikiriPatchManifest, kirikiriPatchLaunches} from "../src/runtime/kirikiri-patches.js";
 import type {ConfigureRequest} from "../src/runtime/configure.js";
 import type {RuntimeConfiguration, RuntimeContentFile} from "../src/runtime/types.js";
@@ -232,5 +233,25 @@ describe("KiriKiri patch manifest integrity", () => {
 
   it("enforces a bounded manifest count before constructing launch alternatives", () => {
     invalid(combined(...Array.from({length: 63}, (_, index) => fixture("bundle/", `module-${index}.dll`))));
+  });
+
+  it("allows explicit selection.launch='original' or verified patch ID on multi-patch configure without weakening fail-closed checks", () => {
+    const multi = combined(fixture("bundle/", "a.dll"), fixture("bundle/", "b.dll"));
+    const base = {platformId: "kirikiri", coreIds: ["kirikiri2"], files: multi.files, evidence: multi.evidence};
+    expect(() => configureRuntime(base)).toThrowError(expect.objectContaining({code: "RUNTIME_LAUNCH_REQUIRED"}));
+
+    const original = configureRuntime({...base, selection: {launch: "original"}});
+    expect(original.cores).toBeUndefined();
+    expect(kirikiriPatchLaunches({...multi, configuration: original}).selectedId).toBe("original");
+
+    const explicit = configureRuntime({...base, selection: {launch: "bundle/.retrom/patches/b.dll"}});
+    expect(explicit.cores?.kirikiri2?.options).toEqual({overlayRoot: ".retrom/patches/b.dll"});
+    expect(() => configureRuntime({...base, selection: {launch: "bundle/.retrom/patches/missing.dll"}}))
+      .toThrowError(expect.objectContaining({code: "RUNTIME_LAUNCH_REQUIRED"}));
+
+    const tampered = combined(fixture("bundle/", "a.dll"), fixture("bundle/", "b.dll"));
+    tampered.files.push(file("bundle/.retrom/patches/a.dll/orphan.scn"));
+    expect(() => configureRuntime({...base, files: tampered.files, evidence: tampered.evidence, selection: {launch: "original"}}))
+      .toThrowError(expect.objectContaining({code: "RUNTIME_PATCH_MANIFEST_INVALID"}));
   });
 });

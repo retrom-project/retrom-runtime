@@ -14,6 +14,23 @@ export const emulatorJsSourceCatalog = {
     ...emulatorJsPlatformCoreForks,
     ...emulatorJsDiscCoreForks,
     {
+      repository: "https://github.com/retrom-project/LavaXEmu",
+      tag: "retrom-core-g889442eaea39-r1",
+      commit: "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+      adapterAbi: "emulatorjs-state-v1",
+      runtimeCore: "lavaxemu",
+      assets: [
+        {filename: "LICENSE", sha256: "f4e42dad1d09c16148209177394ad009bb9c2559e6259530654a53653d18b6fb", sizeBytes: 35755,
+          url: "https://github.com/retrom-project/LavaXEmu/releases/download/retrom-core-g889442eaea39-r1/LICENSE"},
+        {filename: "lavaxemu-wasm.data", sha256: "c0612461d59895be51775b785638093490f5436e96d26ad08e805f79af6872e5", sizeBytes: 1326404,
+          url: "https://github.com/retrom-project/LavaXEmu/releases/download/retrom-core-g889442eaea39-r1/lavaxemu-wasm.data"},
+        {filename: "rpg-runtime-release.json", sha256: "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af", sizeBytes: 789,
+          url: "https://github.com/retrom-project/LavaXEmu/releases/download/retrom-core-g889442eaea39-r1/rpg-runtime-release.json"},
+        {filename: "source.tar.gz", sha256: "e441ca8b0cc67cecdc5b8a077387b97be31d2498167311e89d9857679fa9df01", sizeBytes: 555708,
+          url: "https://github.com/retrom-project/LavaXEmu/releases/download/retrom-core-g889442eaea39-r1/source.tar.gz"},
+      ],
+    },
+    {
       repository: "https://github.com/retrom-project/dosbox-pure",
       tag: "retrom-core-g3a5222c97456-r2",
       commit: "49c837589408822773374a951254aafad35a3026",

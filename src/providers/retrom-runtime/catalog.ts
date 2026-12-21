@@ -366,6 +366,7 @@ function mkxpTarget(id: string, displayName: string, rgssVersion: 1 | 2 | 3) {
     ...result,
     contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
     fetchPolicy: mkxpFetchPolicy,
+    renderResolutions: standardRenderResolutions,
     inputs: [
       result.inputs[0],
       {cardinality: "MANY", kind: "SEEKABLE_BLOB", optional: true, role: "rtp"},

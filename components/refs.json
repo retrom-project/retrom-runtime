@@ -738,6 +738,22 @@
       }
     },
     {
+      "id": "emulatorjs-fork-lavaxemu",
+      "version": "retrom-core-g889442eaea39-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/LavaXEmu",
+          "tag": "retrom-core-g889442eaea39-r1",
+          "commit": "12c719ba282c9abb292d662c489e5cb2a53ce3fd",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-assets-v1",
+        "sizeBytes": 789,
+        "sha256": "9b1f11158ac8a9eb10b73fc537894e8c7689dfe5b7457924e6b16769037cb5af"
+      }
+    },
+    {
       "id": "emulatorjs-fork-lutro",
       "version": "retrom-core-g6224157a615b-r1",
       "descriptor": {
@@ -1283,18 +1299,18 @@
     },
     {
       "id": "native-ethornell",
-      "version": "retrom-core-gf789215aec81-r4",
+      "version": "retrom-core-gf789215aec81-r6",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/ethornell-rs",
-          "tag": "retrom-core-gf789215aec81-r4",
-          "commit": "187750eb0e31b902ca69a396dc30dfe9edd8d283",
+          "tag": "retrom-core-gf789215aec81-r6",
+          "commit": "324c1ed4fd24e87082f5bd125c47a124bb422946",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1990,
-        "sha256": "87b7b8e4f91063bc367e85d307fbddd46dcb63b015f1f77c0f69890044bf6053"
+        "sha256": "95983c04a7c0ddacb9f65682e5daa232f090075fef28d1665151abb2231a61e1"
       }
     },
     {
@@ -1363,18 +1379,18 @@
     },
     {
       "id": "native-kirikiri2",
-      "version": "retrom-core-g13dda190f837-r27",
+      "version": "retrom-core-g13dda190f837-r31",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/kirikiroid2-web",
-          "tag": "retrom-core-g13dda190f837-r27",
-          "commit": "9a373be9ea26d4fa56b9fe3f947f33393f0ec0a8",
+          "tag": "retrom-core-g13dda190f837-r31",
+          "commit": "ffe37b1a01cc4ce37bf657f58f248e81f229f720",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1195,
-        "sha256": "abb351452740f3907c31e6bdffecc0359e0511aca7a94c4caf29749a7d750a00"
+        "sha256": "c30563481197250c77d782e634af897fd1c758f14505f902a5a7d893ece67ece"
       }
     },
     {
@@ -1427,18 +1443,18 @@
     },
     {
       "id": "native-mkxp",
-      "version": "retrom-core-f2efc98-r21",
+      "version": "retrom-core-f2efc98-r22",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-          "tag": "retrom-core-f2efc98-r21",
-          "commit": "58f505f2808369cc39ce52b6c0fabbd0fa450047",
+          "tag": "retrom-core-f2efc98-r22",
+          "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1037,
-        "sha256": "a1fba4052d13fe08218e42bd81d0ab0b74cab9727ed38a159bc5fa05d58a7523"
+        "sha256": "bcbf1a3b5a06f39b446d13b326549676b8fb1fcc2f05ba9743a2fd47c0afea05"
       }
     },
     {
@@ -1795,18 +1811,18 @@
     },
     {
       "id": "native-wolf_web",
-      "version": "v0.4.6",
+      "version": "v0.4.11",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/wolf-web",
-          "tag": "v0.4.6",
-          "commit": "31b6416b96564af2d5947240466c22f7107f83c2",
+          "tag": "v0.4.11",
+          "commit": "4480a4c1bc1519655f94679144fd4a4b20081387",
           "asset": "wolf-web-release.json"
         },
         "format": "retrom-release-files-v1",
-        "sizeBytes": 1052,
-        "sha256": "45369c88425a6739e09580b63f3f8c52a2dfcec5224e756c22e7775473bd0416"
+        "sizeBytes": 1054,
+        "sha256": "e140c6cc1c82dc3f054b7b896cc2896378d45a9fe948e0b345101d7346810c62"
       }
     },
     {

@@ -5,7 +5,7 @@ import {forkReleaseFiles} from "../scripts/emulatorjs-fork-releases.mjs";
 
 it("loads every declared EmulatorJS target from the 4.2.3 fork", () => {
   const targets = emulatorJsProviderDefinition.targets;
-  expect(targets.length).toBe(76);
+  expect(targets.length).toBe(77);
   for (const target of targets) {
     expect(target.implementation.release).toBe("4.2.3");
     expect(target.assetPaths.some(path => path.includes("4.3.0-pre"))).toBe(false);

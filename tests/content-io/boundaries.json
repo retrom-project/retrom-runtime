@@ -936,6 +936,18 @@
       "tests": [
         "runtime:src/renpy/game-save.test.ts"
       ]
+    },
+    {
+      "id": "B-098",
+      "repository": "runtime",
+      "path": "src/provider/project-index-cache.ts",
+      "symbol": "openIndexCache",
+      "classification": "METADATA",
+      "reason": "Caches immutable content-addressed project index JSON metadata by 64-hex index digest across runs with run-ID URL rebinding, bounded eviction, and automatic invalidation on any file change.",
+      "ownerStage": "S17",
+      "tests": [
+        "runtime:src/provider/project-index-cache.test.ts"
+      ]
     }
   ]
 }

@@ -35,6 +35,8 @@ const sources = new Map([
     upstreamCommit: "4d469ce0f71ee046ceb78cdbf8e9f18364aaa918", license: "LICENSE"}],
   ["gam4980", {repository: "https://github.com/retrom-project/gam4980",
     upstreamCommit: "eeaa531b55e7127ab4b5e0bdc5ceba686df59c6a", license: "LICENSE"}],
+  ["lavaxemu", {repository: "https://github.com/retrom-project/LavaXEmu",
+    upstreamCommit: "889442eaea39230e6c1f6f7c3550ea68cd430a8a", license: "LICENSE"}],
   ["uzem", {repository: "https://github.com/retrom-project/libretro-uzem",
     upstreamCommit: "d991ee94547c8294abc1c4cb73d63116aa58b5bc", license: "LICENSE"}],
   ["o2em", {repository: "https://github.com/retrom-project/libretro-o2em",

@@ -157,7 +157,11 @@ it("rejects protected BasicData/.project paths, foreign scope, bad base64 paddin
 
   for (const files of [
     [{path: "basicdata/game.dat", data: btoa("data")}],
+    [{path: "basicdata/.dat", data: btoa("data")}],
+    [{path: "data/basicdata/.dat", data: btoa("data")}],
     [{path: "data/basicdata/sysdatabase.dat", data: btoa("data")}],
+    [{path: ".project", data: btoa("data")}],
+    [{path: "save/.project", data: btoa("data")}],
     [{path: "save/database.project", data: btoa("data")}],
     [{path: "save/SaveData01.sav", data: btoa("data")}],
     [{path: "save/../savedata01.sav", data: btoa("data")}],

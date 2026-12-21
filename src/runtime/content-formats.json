@@ -416,6 +416,14 @@
       "source": "lutro_libretro.info",
       "sourceSha256": "aadccb98a1c1ce636a0293be4a9381ca4dfb591d471d07d1f2f8026456213aef"
     },
+    "lavaxemu": {
+      "extensions": [
+        "lav",
+        "pac"
+      ],
+      "source": "lavaxemu_libretro.info",
+      "sourceSha256": "bd8043e5ce3d4301623da489e6aaf7572f228dce47949616598c048324fccc97"
+    },
     "mame_apple2": {
       "extensions": [
         "dsk",

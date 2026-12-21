@@ -30,7 +30,12 @@ const settingsBasenames = new Set([
 const optionSettingsPattern = /^opp?tion[^/]*\.(?:sav|save|dat)$/u;
 
 function isProtectedWolfPath(path: string): boolean {
-  return path.startsWith("basicdata/") || path.startsWith("data/basicdata/") || path.endsWith(".project");
+  const lower = path.toLowerCase();
+  const inBasicData =
+    lower.startsWith("basicdata/") ||
+    lower.startsWith("data/basicdata/") ||
+    lower.includes("/basicdata/");
+  return (inBasicData && lower.endsWith(".dat")) || lower.endsWith(".project");
 }
 
 function hasWolfEngineMagic(data: string | undefined): boolean {

@@ -25,7 +25,7 @@ export type ConfigureRequest = {
   archiveMembers?: Record<string, string[]>;
   arcadeCatalogs?: Readonly<Record<string, ArcadeCatalog>>;
   flycastCatalogs?: Readonly<Record<string, readonly FlycastMachine[]>>;
-  selection?: {entryFile?: string; entryPath?: string; scummvm?: Record<string, string | null>};
+  selection?: {entryFile?: string; entryPath?: string; launch?: string; scummvm?: Record<string, string | null>};
 };
 
 /** Construct game-specific rules from immutable file facts, with no host storage IDs or installation state. */
@@ -78,34 +78,42 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
 }
 
 function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] | null {
+  const launch = validateLaunchSelection(input.selection?.launch);
+  const request = launch === undefined ? input : {...input, launch};
   switch (content.kind) {
-  case "SOFTPAL_PROJECT": return {softpal: {options: {...defaultNativeVnPatchOptions(input), language: "jp"}}};
-  case "KIRIKIRI_PROJECT": return kirikiriPatchCore(input, content.entryFile);
-  case "TYRANOSCRIPT_PROJECT": return tyranoScriptPatchCore(input, content.entryFile);
-  case "RPG_MAKER_PROJECT": return rpgMakerPatchCore(input, content.entryFile, content.engine);
-  case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...input, entryFile: content.entryFile})}};
-  case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(input)}};
-  case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(input)}};
-  case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(input)}};
+  case "SOFTPAL_PROJECT": return {softpal: {options: {...defaultNativeVnPatchOptions(request), language: "jp"}}};
+  case "KIRIKIRI_PROJECT": return kirikiriPatchCore(request, content.entryFile);
+  case "TYRANOSCRIPT_PROJECT": return tyranoScriptPatchCore(request, content.entryFile);
+  case "RPG_MAKER_PROJECT": return rpgMakerPatchCore(request, content.entryFile, content.engine);
+  case "BGI_PROJECT": return {ethornell: {options: defaultBgiPatchOptions({...request, entryFile: content.entryFile})}};
+  case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(request)}};
+  case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(request)}};
+  case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(request)}};
   case "CATSYSTEM2_PROJECT": {
-    const options = defaultCatSystem2PatchOptions(input);
+    const options = defaultCatSystem2PatchOptions(request);
     return options ? {catsystem2_web: {options}} : undefined;
   }
   default: return null;
   }
 }
 
-function kirikiriPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
+function validateLaunchSelection(launch: unknown): string | undefined {
+  if (launch === undefined) {return undefined;}
+  if (typeof launch !== "string" || !launch.length || launch.length > 256) {configurationFailure("RUNTIME_CONFIGURATION_INVALID");}
+  return launch;
+}
+
+function kirikiriPatchCore(input: ConfigureRequest & {launch?: string}, entryFile: string): RuntimeConfiguration["cores"] {
   const options = defaultKirikiriPatchOptions({...input, entryFile});
   return options ? {kirikiri2: {options}} : undefined;
 }
 
-function tyranoScriptPatchCore(input: ConfigureRequest, entryFile: string): RuntimeConfiguration["cores"] {
+function tyranoScriptPatchCore(input: ConfigureRequest & {launch?: string}, entryFile: string): RuntimeConfiguration["cores"] {
   const options = defaultTyranoScriptPatchOptions({...input, entryFile});
   return options ? {tyranoscript: {options}} : undefined;
 }
 
-function rpgMakerPatchCore(input: ConfigureRequest, entryFile: string, engine: RPGEngine): RuntimeConfiguration["cores"] {
+function rpgMakerPatchCore(input: ConfigureRequest & {launch?: string}, entryFile: string, engine: RPGEngine): RuntimeConfiguration["cores"] {
   const options = defaultRpgMakerPatchOptions({...input, entryFile, engine});
   return options ? {rpgmaker: {options}} : undefined;
 }

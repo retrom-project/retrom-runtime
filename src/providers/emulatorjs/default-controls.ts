@@ -10,7 +10,7 @@ export function emulatorControlScheme(core: string, release: "4.2.3" | "4.3.0-pr
   // The generic libretro layout retains these controls and exposes their bindings.
   if (["desmume", "desmume2015", "melonds"].includes(core)) {return "generic";}
   if (["neocd", "fbalpha"].includes(core)) {return "arcade";}
-  if (core === "uzem" || core === "gam4980") {return "snes";}
+  if (core === "uzem" || core === "gam4980" || core === "lavaxemu") {return "snes";}
   if (!["genesis_plus_gx", "genesis_plus_gx_wide", "picodrive"].includes(core)) {return undefined;}
   const extension = new URL(gameUrl, "http://runtime.invalid").pathname.toLowerCase().split(".").pop();
   if (extension === "gg") {return "segaGG";}

@@ -401,6 +401,17 @@
     ]
   },
   {
+    "coreId": "lavaxemu",
+    "providerId": "emulatorjs",
+    "targetId": "lavaxemu",
+    "platformIds": [
+      "lavax"
+    ],
+    "contentKinds": [
+      "SINGLE_FILE"
+    ]
+  },
+  {
     "coreId": "mame2003",
     "providerId": "emulatorjs",
     "targetId": "mame2003",

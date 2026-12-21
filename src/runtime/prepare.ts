@@ -24,7 +24,7 @@ import {arcadeMissingROMMembers, type MissingROMMember} from "./arcade-completen
 import {contentHash, restorability} from "./identity.js";
 import {canonicalJsonBytes} from "../provider/contract.js";
 import type {RuntimeContentFile, RuntimeDirectory, RuntimeIdentity, ResourcePlan, RuntimeConfiguration, SaveContext} from "./types.js";
-import {configurationFailure, digest, exact, identifier, isRuntimeOverlayPath, object} from "./validation.js";
+import {configurationFailure, digest, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 
 export type PrepareRuntimeRequest = {
   directory: RuntimeDirectory;
@@ -295,15 +295,20 @@ function validateOverlayPathOptions(coreId: string, root: string, options: Targe
 
 function prepareKirikiriOptions(config: RuntimeConfiguration, options: TargetOptionsV1, files: readonly RuntimeContentFile[]): TargetOptionsV1 {
   if (config.content.kind !== "KIRIKIRI_PROJECT") {configurationFailure();}
+  const root = kirikiriProjectRoot(config.content.entryFile);
+  const available = new Set(files.map(file => file.logicalKey));
   try {
     kirikiriEngineArguments(options.engineArguments);
-    const root = kirikiriProjectRoot(config.content.entryFile);
-    const available = new Set(files.map(file => file.logicalKey));
     if (kirikiriOverlayArchives(options.overlayArchives).some(path => !available.has(root + path))) {throw new Error();}
+    if (options.startupXp3Path !== undefined && options.startupXp3Path !== null &&
+      (typeof options.startupXp3Path !== "string" || !logicalPath(options.startupXp3Path) || !available.has(root + options.startupXp3Path))) {
+      throw new Error();
+    }
   }
   catch {configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId: "kirikiri2"});}
+  if (typeof options.startupXp3Path === "string") {return options;}
   // A root startup script is the engine default; any other entry is selected explicitly.
-  const relative = projectPaths([config.content.entryFile], config.content.entryFile, kirikiriProjectRoot(config.content.entryFile));
+  const relative = projectPaths([config.content.entryFile], config.content.entryFile, root);
   const startup = relative[config.content.entryFile];
   return {...options, startupXp3Path: /^startup\.tjs$/iu.test(startup) ? null : startup};
 }
@@ -323,6 +328,7 @@ function contentResources(config: RuntimeConfiguration, target: TargetDeclaratio
     resources[0].bridgeAssetPath = bridges[0];
   }
   resources.push(...cueResourcePlans(config, target, files, cueFiles));
+  resources.push(...lavaxResourcePlans(config, target, files));
   if (flycast) {
     resources.push(...flycastResourcePlans(flycast, files));
     return resources;
@@ -346,6 +352,21 @@ function cueResourcePlans(config: RuntimeConfiguration, target: TargetDeclaratio
   if (others.some(key => !files.some(file => file.logicalKey === key) || key === entryFile)) {configurationFailure("RUNTIME_CUE_INVALID");}
   return others.length ? [{role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: others,
     paths: projectPaths(others, entryFile)}] : [];
+}
+
+function lavaxResourcePlans(config: RuntimeConfiguration, target: TargetDeclaration,
+  files: readonly RuntimeContentFile[]): ResourcePlan[] {
+  if (target.id !== "lavaxemu" || config.content.kind !== "SINGLE_FILE") {return [];}
+  const entryFile = config.content.entryFile;
+  if (!target.inputs.some(input => input.role === "game-files")) {configurationFailure("RUNTIME_CONTENT_UNSUPPORTED");}
+  const others = files
+    .filter(file => file.logicalKey !== entryFile && !isRuntimeOverlayPath(file.logicalKey))
+    .map(file => file.logicalKey);
+  if (!others.length) {return [];}
+  const entryDir = entryFile.slice(0, entryFile.lastIndexOf("/") + 1);
+  const root = others.every(key => key.startsWith(entryDir)) ? entryDir : "";
+  return [{role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: others,
+    paths: projectPaths(others, entryFile, root)}];
 }
 
 function flycastResourcePlans(flycast: ReturnType<typeof flycastDependencies>, files: readonly RuntimeContentFile[]): ResourcePlan[] {

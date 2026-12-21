@@ -4,7 +4,7 @@ import {enigmaPE} from "./enigma-pe.mjs";
 import {enigmaExternalConfig} from "./enigma-external.mjs";
 import {enigmaVFS, enigmaResource} from "./enigma-vfs.mjs";
 import {enigmaLimits, requireEnigma} from "./enigma-codec.mjs";
-import {enigmaConvertPlan, enigmaVirtualRows} from "./enigma-plan.mjs";
+import {enigmaConvertPlan, enigmaVirtualRows, finalizeEnigmaPlans} from "./enigma-plan.mjs";
 
 function externalFiles(context, prefix, masks) {
   const files = new Map();
@@ -51,10 +51,10 @@ async function probe(context) {
     // ordering. Its directory loader keeps the first same-kind/name node.
     const {rows, overrides} = enigmaVirtualRows(context, prefix, packages, sources);
     plans.push({format: "enigma-protector-vfs", claims: sources.map(item => item.logicalKey), outputs: [...sources.map(item => item.logicalKey), ...rows.map(row => row.logicalKey)],
-      overrides, launchDomain: file.logicalKey, file, sources, rows, evidence: {...profile.evidence, external: external.evidence,
+      overrides, launchDomain: file.logicalKey, prefix, file, sources, rows, evidence: {...profile.evidence, external: external.evidence,
         externalPackages: sources.length - 1, shadowedVirtualFiles: candidateRows - rows.length}});
   }
-  return plans;
+  return finalizeEnigmaPlans(context, plans, "enigma-protector-vfs", enigmaResource);
 }
 async function convert(context, plan) {
   const files = await enigmaConvertPlan(context, plan, enigmaResource, "enigma-", {});

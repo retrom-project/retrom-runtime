@@ -32,6 +32,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -141,6 +147,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -250,6 +262,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -359,6 +377,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -468,6 +492,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -580,6 +610,12 @@
         },
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -689,6 +725,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -798,6 +840,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -907,6 +955,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1016,6 +1070,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1126,6 +1186,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": false,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1225,6 +1291,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1334,6 +1406,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1443,6 +1521,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1566,6 +1650,12 @@
         },
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1675,6 +1765,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1784,6 +1880,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -1910,6 +2012,12 @@
         },
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2019,6 +2127,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2128,6 +2242,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2250,6 +2370,12 @@
         },
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2372,6 +2498,12 @@
         },
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2494,6 +2626,12 @@
         },
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2603,6 +2741,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2712,6 +2856,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2821,6 +2971,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -2930,6 +3086,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3039,6 +3201,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3148,6 +3316,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3257,6 +3431,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3366,6 +3546,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3475,6 +3661,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3584,6 +3776,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3693,6 +3891,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3802,6 +4006,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -3911,6 +4121,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4020,6 +4236,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4129,6 +4351,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4238,6 +4466,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4347,6 +4581,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4456,6 +4696,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4565,6 +4811,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4674,6 +4926,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4783,6 +5041,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -4892,6 +5156,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5001,6 +5271,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5110,6 +5386,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5219,6 +5501,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5328,6 +5616,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5437,6 +5731,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5546,6 +5846,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5655,6 +5961,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5764,6 +6076,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5873,6 +6191,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -5982,6 +6306,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6092,6 +6422,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6201,6 +6537,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6310,6 +6652,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6419,6 +6767,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6528,6 +6882,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6637,6 +6997,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6746,6 +7112,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6855,6 +7227,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -6964,6 +7342,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7073,6 +7457,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7182,6 +7572,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7291,6 +7687,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7415,6 +7817,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7524,6 +7932,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7633,6 +8047,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7742,6 +8162,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7851,6 +8277,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -7960,6 +8392,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8069,6 +8507,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8178,6 +8622,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8287,6 +8737,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8396,6 +8852,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8499,6 +8961,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8560,6 +9028,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8618,6 +9092,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8667,6 +9147,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8751,6 +9237,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8812,6 +9304,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -8884,6 +9382,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9478,6 +9982,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9562,6 +10072,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9654,6 +10170,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9705,6 +10227,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9759,6 +10287,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9821,6 +10355,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9882,6 +10422,12 @@
           "assets/j2me/runtime.worker.js"
         ],
         "capabilities": {
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -9934,6 +10480,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10043,6 +10595,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10124,6 +10682,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10185,6 +10749,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10244,6 +10814,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10390,6 +10966,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10471,6 +11053,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10530,6 +11118,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10589,6 +11183,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10641,6 +11241,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10690,6 +11296,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10742,6 +11354,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10792,6 +11410,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10842,6 +11466,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10902,6 +11532,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -10956,6 +11592,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11010,6 +11652,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11068,6 +11716,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11125,6 +11779,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11198,6 +11858,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11258,6 +11924,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11315,6 +11987,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11482,6 +12160,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11546,6 +12230,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11610,6 +12300,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -11675,6 +12371,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12033,6 +12735,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": false,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12135,6 +12843,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12207,6 +12921,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12268,6 +12988,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12358,6 +13084,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12411,6 +13143,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12473,6 +13211,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12584,6 +13328,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12641,6 +13391,12 @@
         ],
         "capabilities": {
           "contentLoading": "PRELOAD_ONLY",
+          "multiplayer": {
+            "maxPorts": 4,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12697,6 +13453,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12773,6 +13535,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12836,6 +13604,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",
@@ -12900,6 +13674,12 @@
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
           "checkpoint": true,
           "frameCounter": true,
           "frameMode": "SAME_ORIGIN_BLANK",

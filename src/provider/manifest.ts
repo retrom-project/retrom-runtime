@@ -1,7 +1,35 @@
 import {contentLoadingCapability} from "./content-loading.js";
-import type { ProviderDefinition } from "./declarations.js";
+import type { MultiplayerCapabilities, ProviderDefinition, TargetDeclaration } from "./declarations.js";
 
 export type ProviderManifest = ReturnType<typeof projectProviderManifest>;
+
+const multiPortNativeTargets = new Set([
+  "butterscotch-gamemaker",
+  "wasm4",
+  "openbor",
+  "mame-arcade",
+]);
+
+function multiplayerCapability(
+  providerId: string,
+  target: TargetDeclaration,
+): { multiplayer: MultiplayerCapabilities } | Record<never, never> {
+  if (target.multiplayer) {
+    return {multiplayer: {...target.multiplayer}};
+  }
+  if (target.frameMode === "ISOLATED_ORIGIN_RESOURCE") {
+    return {};
+  }
+  const maxPorts: 1 | 2 | 3 | 4 = providerId === "emulatorjs" || multiPortNativeTargets.has(target.id) ? 4 : 1;
+  return {
+    multiplayer: {
+      maxPorts,
+      mediaStream: true,
+      remoteInput: true,
+      rollback: false,
+    },
+  };
+}
 
 export function projectProviderManifest(definition: ProviderDefinition) {
   const adapters = new Map(definition.adapters.map((adapter) => [adapter.id, adapter]));
@@ -25,6 +53,7 @@ export function projectProviderManifest(definition: ProviderDefinition) {
       ...(target.contentRequirements ? {contentRequirements: target.contentRequirements} : {}),
       capabilities: {
         ...contentLoadingCapability(target),
+        ...multiplayerCapability(definition.providerId, target),
         checkpoint: adapter.capabilities.checkpoint,
         frameCounter: adapter.capabilities.frameCounter,
         frameMode: target.frameMode,

@@ -125,6 +125,7 @@ export class RuntimeGamepadFilter {
   private readonly detector = new ChordDetector();
   private policy: RuntimeInputFilterPolicyV1 | null;
   private touch: Pick<TouchGamepad, "current" | "observePhysical"> | null = null;
+  private remoteGamepads: (() => readonly (Gamepad | null)[]) | null = null;
 
   constructor(policy: RuntimeInputFilterPolicyV1 | null) {this.policy = policy ? {...policy} : null;}
 
@@ -137,10 +138,22 @@ export class RuntimeGamepadFilter {
   /** The on-screen pad joins before the host policy, so suppression and chords cover it too. */
   setTouchGamepad(touch: Pick<TouchGamepad, "current" | "observePhysical"> | null) {this.touch = touch;}
 
+  /** Remote multiplayer virtual pads occupy their assigned ports (0..3). */
+  setRemoteGamepads(provider: (() => readonly (Gamepad | null)[]) | null) {this.remoteGamepads = provider;}
+
   source(physical: readonly (GamepadSnapshot | null)[]): (Gamepad | null)[] {
     this.touch?.observePhysical(physical);
-    const gamepads = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical;
-    return [...gamepads] as (Gamepad | null)[];
+    const local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical;
+    const remote = this.remoteGamepads?.();
+    if (!remote || remote.every((pad) => pad === null)) {return [...local] as (Gamepad | null)[];}
+    const merged: (Gamepad | null)[] = [...local] as (Gamepad | null)[];
+    for (let port = 0; port < remote.length; port++) {
+      const pad = remote[port];
+      if (!pad) {continue;}
+      while (merged.length <= port) {merged.push(null);}
+      merged[port] = pad;
+    }
+    return merged;
   }
 
   filter(physical: readonly (GamepadSnapshot | null)[], nowMs: number): (Gamepad | null)[] {

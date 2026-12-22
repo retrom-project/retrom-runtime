@@ -15,7 +15,8 @@ export function launchEnvelope(): LaunchEnvelopeV1 {
       bundleSha256: bundleDigest,
       capabilities: {
         contentLoading: "PRELOAD_ONLY", checkpoint: true, frameCounter: true, frameMode: "SAME_ORIGIN_BLANK",
-        inputFilter: true, nativeSettings: true, pause: true, requiresThreads: false,
+        inputFilter: true, multiplayer: {maxPorts: 4, mediaStream: true, remoteInput: true, rollback: false},
+        nativeSettings: true, pause: true, requiresThreads: false,
         screenshot: true, standardGamepad: true,
         videoModes: ["adaptive-sharpen", "original", "pixel", "sharp-bilinear", "smooth"], volume: true,
       },

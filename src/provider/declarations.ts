@@ -66,6 +66,12 @@ export type FrameMode =
 
 export type VideoMode = "original" | "pixel" | "smooth" | "sharp-bilinear" | "adaptive-sharpen";
 export type RenderResolution = "auto" | "720p" | "1080p" | "1440p" | "native";
+export type MultiplayerCapabilities = Readonly<{
+  maxPorts: 1 | 2 | 3 | 4;
+  mediaStream: boolean;
+  remoteInput: boolean;
+  rollback: boolean;
+}>;
 
 export type ProviderCapabilities = {
   pause: boolean;
@@ -118,6 +124,7 @@ export type TargetDeclaration = {
   hostKeyboardShortcuts: readonly ("PAUSE" | "MENU")[];
   videoModes: readonly VideoMode[];
   renderResolutions?: readonly RenderResolution[];
+  multiplayer?: MultiplayerCapabilities;
   inputs: readonly TargetInputDeclaration[];
   contentIO: Readonly<Record<string, ContentInputPolicyV1>>;
   contentMembers?: Readonly<Record<string, Readonly<Record<string, ManagedInputPolicyV1>>>>;

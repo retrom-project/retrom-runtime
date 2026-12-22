@@ -51,117 +51,59 @@ type OverlayPatchSpec<E extends string = string> = {
   resolveProjectRoot: (input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => string | undefined;
 };
 
+const entryDir = (kind: RuntimeContent["kind"]) => (_input: Input, configuration?: RuntimeConfiguration, entryFile?: string) => {
+  const entry = entryFile ?? (configuration?.content.kind === kind && "entryFile" in configuration.content ? configuration.content.entryFile : undefined);
+  return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
+};
+
 const bgiOverlaySpec: OverlayPatchSpec<BgiTextEncoding> = {
-  platformId: "bgi",
-  contentKind: "BGI_PROJECT",
-  coreId: "ethornell",
-  manifestKind: "BGI_RESOURCE_PATCH",
-  encodings: bgiTextEncodings,
-  resolveProjectRoot: (_input, configuration, entryFile) => {
-    const entry = entryFile ?? (configuration?.content.kind === "BGI_PROJECT" ? configuration.content.entryFile : undefined);
-    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
-  },
+  platformId: "bgi", contentKind: "BGI_PROJECT", coreId: "ethornell", manifestKind: "BGI_RESOURCE_PATCH",
+  encodings: bgiTextEncodings, resolveProjectRoot: entryDir("BGI_PROJECT"),
 };
-
 const shiinaOverlaySpec: OverlayPatchSpec<OpenShiinaTextEncoding> = {
-  platformId: "shiina",
-  contentKind: "SHIINA_PROJECT",
-  coreId: "openshiina",
-  manifestKind: "SHIINA_RESOURCE_PATCH",
-  encodings: openshiinaTextEncodings,
-  resolveProjectRoot: input => shiinaProjectRoot(input.files),
+  platformId: "shiina", contentKind: "SHIINA_PROJECT", coreId: "openshiina", manifestKind: "SHIINA_RESOURCE_PATCH",
+  encodings: openshiinaTextEncodings, resolveProjectRoot: input => shiinaProjectRoot(input.files),
 };
-
 const catSystem2OverlaySpec: OverlayPatchSpec<CatSystem2TextEncoding> = {
-  platformId: "catsystem2", contentKind: "CATSYSTEM2_PROJECT", coreId: "catsystem2_web",
-  manifestKind: "CATSYSTEM2_RESOURCE_PATCH", encodings: catSystem2TextEncodings,
-  fontExtensions: ["ttf", "otf"],
-  textCodepageBytes: catSystem2TextCodepageBytes,
-  verifiedOverlaysOnly: true,
-  resolveProjectRoot: input => catSystem2ProjectRoot(input.files),
+  platformId: "catsystem2", contentKind: "CATSYSTEM2_PROJECT", coreId: "catsystem2_web", manifestKind: "CATSYSTEM2_RESOURCE_PATCH",
+  encodings: catSystem2TextEncodings, fontExtensions: ["ttf", "otf"], textCodepageBytes: catSystem2TextCodepageBytes,
+  verifiedOverlaysOnly: true, resolveProjectRoot: input => catSystem2ProjectRoot(input.files),
 };
-
 const softpalOverlaySpec: OverlayPatchSpec<"sjis" | "gbk" | "utf8"> = {
   platformId: "softpal", contentKind: "SOFTPAL_PROJECT", coreId: "softpal", manifestKind: "SOFTPAL_RESOURCE_PATCH",
   encodings: ["sjis", "gbk", "utf8"], defaultEncoding: "sjis", resolveProjectRoot: () => "",
 };
-
 const tyranoScriptOverlaySpec: OverlayPatchSpec = {
-  platformId: "tyranoscript",
-  contentKind: "TYRANOSCRIPT_PROJECT",
-  coreId: "tyranoscript",
-  manifestKind: "TYRANOSCRIPT_RESOURCE_PATCH",
-  maxManifestBytes: 8 * 1024 * 1024,
-  maxResources: 50_000,
-  resolveProjectRoot: (_input, configuration, entryFile) => {
-    const entry = entryFile ?? (configuration?.content.kind === "TYRANOSCRIPT_PROJECT" ? configuration.content.entryFile : undefined);
-    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
-  },
+  platformId: "tyranoscript", contentKind: "TYRANOSCRIPT_PROJECT", coreId: "tyranoscript", manifestKind: "TYRANOSCRIPT_RESOURCE_PATCH",
+  maxManifestBytes: 8 * 1024 * 1024, maxResources: 50_000, resolveProjectRoot: entryDir("TYRANOSCRIPT_PROJECT"),
 };
-
 const wolfOverlaySpec: OverlayPatchSpec<WolfTextEncoding> = {
-  platformId: "wolf",
-  contentKind: "WOLF_PROJECT",
-  coreId: "wolf_web",
-  manifestKind: "WOLF_RESOURCE_PATCH",
-  encodings: wolfTextEncodings,
-  resolveProjectRoot: input => wolfProjectRoot(input.files),
+  platformId: "wolf", contentKind: "WOLF_PROJECT", coreId: "wolf_web", manifestKind: "WOLF_RESOURCE_PATCH",
+  encodings: wolfTextEncodings, resolveProjectRoot: input => wolfProjectRoot(input.files),
 };
-
 const rpgMakerOverlaySpec: OverlayPatchSpec = {
-  platformId: "rpgmaker",
-  contentKind: "RPG_MAKER_PROJECT",
-  coreId: "rpgmaker",
-  manifestKind: "RPGMAKER_TRANSLATION_PATCH",
+  platformId: "rpgmaker", contentKind: "RPG_MAKER_PROJECT", coreId: "rpgmaker", manifestKind: "RPGMAKER_TRANSLATION_PATCH",
   supportsConfiguration: configuration => configuration.content.kind === "RPG_MAKER_PROJECT" &&
     (configuration.content.engine === "RPGMV" || configuration.content.engine === "RPGMZ"),
-  resolveProjectRoot: (_input, configuration, entryFile) => {
-    const entry = entryFile ?? (configuration?.content.kind === "RPG_MAKER_PROJECT" ? configuration.content.entryFile : undefined);
-    return entry === undefined ? undefined : entry.slice(0, entry.lastIndexOf("/") + 1);
-  },
+  resolveProjectRoot: entryDir("RPG_MAKER_PROJECT"),
 };
-
 const livemakerOverlaySpec: OverlayPatchSpec<LivenyanTextEncoding> = {
-  platformId: "livemaker",
-  contentKind: "LIVEMAKER_PROJECT",
-  coreId: "livenyan",
-  manifestKind: "LIVEMAKER_RESOURCE_PATCH",
-  encodings: livenyanTextEncodings,
-  fontExtensions: ["ttf", "otf"],
-  textCodepageBytes: livenyanTextCodepageBytes,
+  platformId: "livemaker", contentKind: "LIVEMAKER_PROJECT", coreId: "livenyan", manifestKind: "LIVEMAKER_RESOURCE_PATCH",
+  encodings: livenyanTextEncodings, fontExtensions: ["ttf", "otf"], textCodepageBytes: livenyanTextCodepageBytes,
   resolveProjectRoot: input => livemakerProjectRoot(input.files),
 };
-
 const ai5winOverlaySpec: OverlayPatchSpec<Ai5TextEncoding> = {
-  platformId: "ai5win",
-  contentKind: "AI5WIN_PROJECT",
-  coreId: "ai5",
-  manifestKind: "AI5WIN_RESOURCE_PATCH",
-  encodings: ai5TextEncodings,
-  fontExtensions: ["ttf", "otf"],
-  textCodepageBytes: catSystem2TextCodepageBytes,
+  platformId: "ai5win", contentKind: "AI5WIN_PROJECT", coreId: "ai5", manifestKind: "AI5WIN_RESOURCE_PATCH",
+  encodings: ai5TextEncodings, fontExtensions: ["ttf", "otf"], textCodepageBytes: catSystem2TextCodepageBytes,
   resolveProjectRoot: () => "",
 };
-
 const yurisOverlaySpec: OverlayPatchSpec<YurisTextEncoding> = {
-  platformId: "yuris",
-  contentKind: "YURIS_PROJECT",
-  coreId: "yuris",
-  manifestKind: "YURIS_RESOURCE_PATCH",
-  encodings: yurisTextEncodings,
-  fontExtensions: ["ttf", "otf"],
-  resolveProjectRoot: () => "",
+  platformId: "yuris", contentKind: "YURIS_PROJECT", coreId: "yuris", manifestKind: "YURIS_RESOURCE_PATCH",
+  encodings: yurisTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: () => "",
 };
-
 const realliveOverlaySpec: OverlayPatchSpec<RealLiveNls> = {
-  platformId: "reallive",
-  contentKind: "REALLIVE_PROJECT",
-  coreId: "siglus",
-  manifestKind: "REALLIVE_RESOURCE_PATCH",
-  encodings: realliveNlsOptions,
-  encodingOption: "nls",
-  fontExtensions: ["ttf", "otf"],
-  resolveProjectRoot: () => "",
+  platformId: "reallive", contentKind: "REALLIVE_PROJECT", coreId: "siglus", manifestKind: "REALLIVE_RESOURCE_PATCH",
+  encodings: realliveNlsOptions, encodingOption: "nls", fontExtensions: ["ttf", "otf"], resolveProjectRoot: () => "",
 };
 
 const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];

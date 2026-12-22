@@ -174,9 +174,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "ai5", repository: "https://github.com/retrom-project/ai5-sdl2",
-        tag: "retrom-core-gad7a703f1c9f-r2", commit: "f321a49aa3f0aee1f27325d0ee6bd87d4be97779",
+        tag: "retrom-core-gad7a703f1c9f-r3", commit: "2bf36fbd3d6441ac7614e8de67d72f54789a55bd",
         adapterAbi: "ai5-host-v1", wasm: "ai5.wasm",
-        wasmSha: "905923e50fa209ccae74f82e7265f4e359e3f9a6cfe8e6a197e3e54a19522f55",
+        wasmSha: "913a1ed7420adc9ee50ed7982e575ece8b19ab2e0c246d05e2e220377e1bc1a8",
       },
       {
         id: "love", repository: "https://github.com/retrom-project/love",
@@ -213,56 +213,56 @@ describe("independent package boundary", () => {
     expect(renpyWeb).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/renpy-web",
-      tag: "v0.1.0",
-      commit: "8330277a43ec4e57cd8a273648dc6c1f8ebf04d5",
+      tag: "v0.2.0",
+      commit: "a7557466f18058b8b3926514ed1e24f96fc315c5",
       adapterAbi: "renpy-web-v1",
       metadataFilename: "renpy-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "renpy-web.tar.gz",
-        sha256: "588d895ea506353cf83f0e971a1e20ce25b5a4ea57281437ca95b961e1d9df43",
+        sha256: "2d0406781c13d7674f0aa4f20c4f533cc4e9a349816cdb1db6af68d95ba2a668",
       })]),
     }));
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
     expect(yuris).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/yuris-kernel",
-      tag: "retrom-core-v0.5.9-r2",
-      commit: "371f4acae980b7033e3a5d1f395e7d7c92f62b92",
+      tag: "retrom-core-v0.5.9-r3",
+      commit: "0097e47527982b0342a3875d6d19a08225a00bae",
       adapterAbi: "yuris-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "yuris_bg.wasm",
-        sha256: "4af7b09f9b2b7907ddcb5a7faa60bc6c13220759a9007823524eb69b58a696c6",
+        sha256: "8b5585c77321f60c0031f9a9f391d9f705aea237b015adaa3fb7e694c7bc0af8",
       })]),
     }));
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");
     expect(artemis).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/art3m1s-core",
-      tag: "retrom-core-g9c5670d45e99-r3",
-      commit: "c3a08660823762a78e9cd9f75f95a47fdd6b2af7",
+      tag: "retrom-core-g9c5670d45e99-r4",
+      commit: "ada69f431690b4c80e7ce82dbcdf6f94e8d1314d",
       adapterAbi: "artemis-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "artemis.wasm",
-        sha256: "76736b438623292238fcefcd4d45b03cff6ec43615f8d08ae22fdb677c7692e9",
+        sha256: "7bc1ed9cca0de5fa45eb9a9feb6ab911982e169d23bcb1f1cc3228f9d7fe4697",
       })]),
     }));
     const catsystem2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "catsystem2_web");
     expect(catsystem2).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/catsystem2-web",
-      tag: "v0.11.0",
-      commit: "e7e02a95a630cb47a3ff76e79060b3304b88a004",
+      tag: "v0.12.0",
+      commit: "edce40b1c14cafacdb3d14c8eeb36b61eb0cbc59",
       adapterAbi: "catsystem2-web-standalone",
       metadataFilename: "catsystem2-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "catsystem2-web.tar.gz",
-        sha256: "4c9ac868b81e8bc46b16be3cf7ebb6df81beceb86a700cd43d01e417addc894d",
+        sha256: "38b621f8752294deb9552b1b5b11c49cbc5914cec255dfd0366745eed435d89a",
       })]),
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r6",
-      commit: "324c1ed4fd24e87082f5bd125c47a124bb422946", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r7",
+      commit: "5f40825e53d8129c1ee78781cbfb4c49b2f10da0", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
-        sha256: "d7429cd75625d1935bfab6fdadc9280543c30338e9f053c499c34f2e400acb38"})]),
+        sha256: "42d8b82dd56de2b183eb3ea1388dc475cfc225910ebc90521094a04d7f7a7c13"})]),
     }));
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",
@@ -271,16 +271,16 @@ describe("independent package boundary", () => {
     }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r3",
-      commit: "192eeb029be9ee3747d770716d682495015aca72", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r4",
+      commit: "8e07e26d3dc313828df0e7c5b434b75320bcf173", adapterAbi: "siglus-host-v1",
       assets: expect.arrayContaining([
         expect.objectContaining({
           filename: "siglus.mjs",
-          sha256: "04357594c4ef711904696c841bd12a9944f6dfba7e9fbc27d9d6aa189b767493",
+          sha256: "732df9824a63621a381d22cef7372b6f408ea1005aabab705cac1fd3cca1f148",
         }),
         expect.objectContaining({
           filename: "siglus_bg.wasm",
-          sha256: "d673d486aa8b20e18fb2c0c03cf2e3541ad4440529dbc58acaf9089c97e9a806",
+          sha256: "7de715e1f2531c30f81cfb404bc3e52b60caa5f7628005ee39a095dc188e704a",
         }),
       ]),
     }));

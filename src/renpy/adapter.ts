@@ -205,6 +205,19 @@ export async function mountRenpy(
         if (syncBytes !== null && fs) {
           try {fs.unlink(outPath);} catch { /* ignore */ }
           fs.writeFile(outPath, syncBytes, {canOwn: true});
+          if (!ready && pacer.needsStartupYield()) {
+            const id = nextReqId++;
+            const state = {status: 0, error: ""};
+            reqStates.set(id, state);
+            pacer.setPendingFetches(1);
+            pacer.scheduleStartupYield(() => {
+              state.status = stopped ? -1 : 1;
+              if (stopped) {state.error = "STOPPED";}
+              pacer.setPendingFetches(-1);
+              notifyFetchWaiters();
+            });
+            return id;
+          }
           return 0;
         }
       } catch (err) {

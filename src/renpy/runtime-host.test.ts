@@ -68,4 +68,54 @@ describe("Ren'Py runtime host helpers", () => {
       window.setTimeout = origSetTimeout;
     }
   });
+
+  it("yields startup sleep(0/1) to requestAnimationFrame once the 32ms frame budget elapses so parent toolbar stays responsive", () => {
+    const canvas = document.createElement("canvas");
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(cb => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    let fakeNow = 100;
+    const perfSpy = vi.spyOn(window.performance, "now").mockImplementation(() => fakeNow);
+
+    try {
+      const pacer = installRenpyWebGLAndPacing(window, canvas, () => false);
+      expect(pacer.needsStartupYield()).toBe(false);
+
+      // Within the 32ms budget, setTimeout(fn, 0) uses the MessageChannel fast-path without rAF.
+      fakeNow = 115;
+      window.setTimeout(() => {}, 0);
+      expect(rafSpy).not.toHaveBeenCalled();
+
+      // Once >= 32ms has elapsed since the last browser yield, setTimeout(fn, 0) yields via rAF.
+      fakeNow = 140;
+      expect(pacer.needsStartupYield()).toBe(true);
+      const resumed = vi.fn();
+      window.setTimeout(resumed, 0);
+      expect(rafSpy).toHaveBeenCalledOnce();
+      expect(resumed).not.toHaveBeenCalled();
+
+      // Completing the rAF frame resumes the callback and resets the startup yield budget.
+      fakeNow = 156;
+      rafCallbacks[0]!(156);
+      expect(resumed).toHaveBeenCalledOnce();
+      expect(pacer.needsStartupYield()).toBe(false);
+
+      // Pending scheduleStartupYield callbacks are cancelled cleanly on close().
+      fakeNow = 200;
+      const cancelledCb = vi.fn();
+      pacer.scheduleStartupYield(cancelledCb);
+      expect(rafSpy).toHaveBeenCalledTimes(2);
+      pacer.close();
+      expect(cancelRafSpy).toHaveBeenCalledWith(2);
+      rafCallbacks[1]!(216);
+      expect(cancelledCb).not.toHaveBeenCalled();
+    } finally {
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      perfSpy.mockRestore();
+    }
+  });
 });

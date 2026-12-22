@@ -70,7 +70,7 @@ describe("captureRuntimeMediaStream", () => {
       const handle = captureRuntimeMediaStream(() => canvas, audio, {fps: 60});
       expect(handle).not.toBeNull();
       expect(canvas.captureStream).toHaveBeenCalledWith(60);
-      expect(videoTrack.contentHint).toBe("motion");
+      expect(videoTrack.contentHint).toBe("detail");
       expect(createdDestinations).toHaveLength(1);
       expect(addedTracks).toHaveLength(2);
 

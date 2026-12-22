@@ -35,7 +35,7 @@ export function captureRuntimeMediaStream(
   const stream = typeof MediaStream === "function" ? new MediaStream(videoTracks) : videoStream;
   for (const track of videoTracks) {
     if ("contentHint" in track) {
-      try {track.contentHint = "motion";} catch { /* Optional browser hint. */ }
+      try {track.contentHint = "detail";} catch { /* Optional browser hint. */ }
     }
   }
 

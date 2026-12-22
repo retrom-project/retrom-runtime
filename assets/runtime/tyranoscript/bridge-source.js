@@ -27,6 +27,10 @@ export function installTyranoScriptBridge(global, inputFilter) {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const nativeClose = typeof global.close === "function" ? global.close.bind(global) : function () {};
+    const originalSetTimeout = typeof global.setTimeout === "function" ? global.setTimeout : null;
+    const originalClearTimeout = typeof global.clearTimeout === "function" ? global.clearTimeout : null;
+    const nativeSetTimeout = originalSetTimeout ? originalSetTimeout.bind(global) : null;
+    const nativeClearTimeout = originalClearTimeout ? originalClearTimeout.bind(global) : null;
     let sessionId = null;
     let nonce = null;
     let parentOrigin = null;
@@ -55,6 +59,13 @@ export function installTyranoScriptBridge(global, inputFilter) {
     let stopBgmovieTag = null;
     let nativeStopBgmovieStart = null;
     let wrappedStopBgmovieStart = null;
+    let trackedEvalScriptKag = null;
+    let nativeEvalScript = null;
+    let wrappedEvalScript = null;
+    let scriptEvalDepth = 0;
+    let wrappedSetTimeout = null;
+    let wrappedClearTimeout = null;
+    const pendingScriptTimeouts = new Set();
     let autoplayUnmuteInstalled = false;
     const autoplayAttempts = new WeakSet();
     const autoplayMedia = new Set();
@@ -77,6 +88,84 @@ export function installTyranoScriptBridge(global, inputFilter) {
         return actual.length === sortedExpected.length && actual.every((key, index) => key === sortedExpected[index]);
     }
 
+    function isScenarioScriptTagActive() {
+        const kag = global.TYRANO && global.TYRANO.kag;
+        const ftag = kag && kag.ftag;
+        if (!ftag || !Array.isArray(ftag.array_tag) || !Number.isSafeInteger(ftag.current_order_index)) return false;
+        const current = ftag.array_tag[ftag.current_order_index];
+        return Boolean(current && (current.name === "endscript" || current.name === "eval"));
+    }
+
+    function installScriptTimeoutTracker() {
+        if (!nativeSetTimeout || !nativeClearTimeout || wrappedSetTimeout) return;
+        wrappedSetTimeout = function trackedSetTimeout(callback, delay, ...args) {
+            if (scriptEvalDepth === 0 && !isScenarioScriptTagActive()) {
+                return nativeSetTimeout(callback, delay, ...args);
+            }
+            let timerId;
+            const wrapped = typeof callback === "function"
+                ? function runTrackedScriptTimeout(...callbackArgs) {
+                    pendingScriptTimeouts.delete(timerId);
+                    scriptEvalDepth += 1;
+                    try { return callback.apply(this, callbackArgs); }
+                    finally { scriptEvalDepth -= 1; }
+                }
+                : callback;
+            timerId = nativeSetTimeout(wrapped, delay, ...args);
+            pendingScriptTimeouts.add(timerId);
+            return timerId;
+        };
+        wrappedClearTimeout = function trackedClearTimeout(timerId) {
+            pendingScriptTimeouts.delete(timerId);
+            return nativeClearTimeout(timerId);
+        };
+        try {
+            global.setTimeout = wrappedSetTimeout;
+            global.clearTimeout = wrappedClearTimeout;
+        } catch {
+            wrappedSetTimeout = null;
+            wrappedClearTimeout = null;
+        }
+    }
+
+    function installEvalScriptTracker(kag) {
+        if (trackedEvalScriptKag === kag || typeof kag.evalScript !== "function") return;
+        trackedEvalScriptKag = kag;
+        nativeEvalScript = kag.evalScript;
+        wrappedEvalScript = function trackedEvalScript() {
+            scriptEvalDepth += 1;
+            try { return nativeEvalScript.apply(this, arguments); }
+            finally { scriptEvalDepth -= 1; }
+        };
+        kag.evalScript = wrappedEvalScript;
+    }
+
+    function clearPendingScriptTimeouts() {
+        if (!nativeClearTimeout) return;
+        pendingScriptTimeouts.forEach((timerId) => { nativeClearTimeout(timerId); });
+        pendingScriptTimeouts.clear();
+    }
+
+    function restoreScriptTimeoutTracker() {
+        clearPendingScriptTimeouts();
+        if (trackedEvalScriptKag && trackedEvalScriptKag.evalScript === wrappedEvalScript && nativeEvalScript) {
+            trackedEvalScriptKag.evalScript = nativeEvalScript;
+        }
+        trackedEvalScriptKag = null;
+        nativeEvalScript = null;
+        wrappedEvalScript = null;
+        if (wrappedSetTimeout && global.setTimeout === wrappedSetTimeout && originalSetTimeout) {
+            try { global.setTimeout = originalSetTimeout; } catch {}
+        }
+        if (wrappedClearTimeout && global.clearTimeout === wrappedClearTimeout && originalClearTimeout) {
+            try { global.clearTimeout = originalClearTimeout; } catch {}
+        }
+        wrappedSetTimeout = null;
+        wrappedClearTimeout = null;
+    }
+
+    installScriptTimeoutTracker();
+
     function engine() {
         const kag = global.TYRANO && global.TYRANO.kag;
         if (!kag || !kag.menu || typeof kag.menu.snapSave !== "function" ||
@@ -84,6 +173,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
         installLegacyEventAPI(kag);
         installLegacyMediaFallback(kag);
         installStopBgmovieFallback(kag);
+        installEvalScriptTracker(kag);
         viewport.attach(kag);
         return kag;
     }
@@ -713,12 +803,14 @@ export function installTyranoScriptBridge(global, inputFilter) {
             const endedIntroVideos = new WeakSet();
             const legacyRestore = kag === legacyKag || typeof kag.once !== "function" || typeof kag.on !== "function";
             const deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === true;
-            const timer = global.setTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
+            const scheduleTimeout = nativeSetTimeout || global.setTimeout.bind(global);
+            const cancelTimeout = nativeClearTimeout || global.clearTimeout.bind(global);
+            const timer = scheduleTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
             function finish(error) {
                 if (completed) return;
                 completed = true;
-                global.clearTimeout(timer);
-                if (pollTimer) global.clearTimeout(pollTimer);
+                cancelTimeout(timer);
+                if (pollTimer) cancelTimeout(pollTimer);
                 if (typeof kag.off === "function") kag.off(".retrom-runtime-restore");
                 if (error) reject(error);
                 else {
@@ -742,7 +834,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     finish();
                     return;
                 }
-                pollTimer = global.setTimeout(pollTarget, 16);
+                pollTimer = scheduleTimeout(pollTarget, 16);
             }
             function observeRestoreOrder(eventObject) {
                 if (eventObject && eventObject.scenario === "make.ks") makeStarted = true;
@@ -784,6 +876,10 @@ export function installTyranoScriptBridge(global, inputFilter) {
                         }
                         kag.variable.sf = cloneJSON(checkpoint.systemVariables);
                     }
+                    // Cancel pending scenario-script startup timers (e.g. splash screens
+                    // in first.ks that schedule a delayed jump to title.ks) before
+                    // replacing the engine state so they cannot hijack the restored scene.
+                    clearPendingScriptTimeouts();
                     // Legacy make.ks helpers would consume the pending page clear before input.
                     // Keep the saved dialogue until loading finishes, then re-arm the next page.
                     if (deferPageClear) snapshot.stat.flag_ref_page = false;
@@ -807,13 +903,13 @@ export function installTyranoScriptBridge(global, inputFilter) {
                         startRestore();
                         return;
                     }
-                    pollTimer = global.setTimeout(waitForStableEngine, 16);
+                    pollTimer = scheduleTimeout(waitForStableEngine, 16);
                     return;
                 }
                 stableKey = "";
                 stableTicks = 0;
                 advanceBlockingIntroVideo();
-                pollTimer = global.setTimeout(waitForStableEngine, 16);
+                pollTimer = scheduleTimeout(waitForStableEngine, 16);
             }
             waitForStableEngine();
         });
@@ -1186,6 +1282,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     pausedMedia = [];
                     releaseAutoplayMediaAll();
                     restoreLegacyMediaFallback();
+                    restoreScriptTimeoutTracker();
                     global.close = nativeClose;
                     send(requestId, "CLEANUP_RESULT", {});
                     port.close();

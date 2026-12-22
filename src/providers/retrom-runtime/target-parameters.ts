@@ -345,7 +345,7 @@ export function reallive(envelope: LaunchEnvelopeV1): RealLiveParameters {
   const game = resource(envelope, "game", "FILE_TREE"), nls = envelope.targetOptions.nls;
   if (typeof nls !== "string" || !(realliveNlsOptions as readonly string[]).includes(nls)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls};
+    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls, ...optionalOverlayParameters(envelope)};
 }
 
 export function avg32(envelope: LaunchEnvelopeV1): Avg32Parameters {
@@ -444,7 +444,8 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding};
+    runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding,
+    ...optionalOverlayParameters(envelope)};
 }
 
 export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
@@ -520,12 +521,16 @@ function archiveProjectParameters(envelope: LaunchEnvelopeV1, assetDir: string) 
 
 export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
+  const textCodepagePath = envelope.targetOptions.textCodepagePath ?? null;
   if (typeof textEncoding !== "string" || !(ai5TextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
+  if (textCodepagePath !== null && typeof textCodepagePath !== "string") {invalidRequest();}
   return {
     projectIndexURL: game.indexUrl,
     contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "ai5"),
     textEncoding: textEncoding as Ai5TextEncoding,
+    ...optionalOverlayParameters(envelope),
+    ...(textCodepagePath !== null ? {textCodepagePath} : {}),
   };
 }
 

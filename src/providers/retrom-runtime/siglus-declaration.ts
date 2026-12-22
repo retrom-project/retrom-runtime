@@ -38,7 +38,11 @@ export const siglusTarget = siglusFamilyTarget("siglus", "SiglusEngine", siglusA
 export const realliveAdapter = siglusFamilyAdapter("reallive-web", "REALLIVE_WEB", "reallive-save-files-v1");
 export const realliveTarget = siglusFamilyTarget("reallive", "RealLive", realliveAdapter.id, {
   type: "object", additionalProperties: false, required: ["nls"],
-  properties: {nls: {type: "string", enum: ["auto", "big5", "gbk", "korean", "sjis", "utf8", "western"]}},
+  properties: {
+    nls: {type: "string", enum: ["auto", "big5", "gbk", "korean", "sjis", "utf8", "western"]},
+    overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
+    overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
+  },
 });
 
 export const avg32Adapter = siglusFamilyAdapter("avg32-web", "AVG32_WEB", "avg32-save-files-v1");

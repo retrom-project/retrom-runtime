@@ -57,7 +57,7 @@ export function installRenpyWebGLAndPacing(
 
   const realSetTimeout = win.setTimeout.bind(win);
   const realClearTimeout = win.clearTimeout.bind(win);
-  const startupYieldBudgetMs = 32;
+  const startupYieldBudgetMs = 80;
   const nowMs = () => (typeof win.performance?.now === "function" ? win.performance.now() : Date.now());
   let frameCount = 0;
   let drawn = false;
@@ -65,8 +65,7 @@ export function installRenpyWebGLAndPacing(
   let pendingFetches = 0;
   let raf = 0;
   let fallback = 0;
-  let startupRaf = 0;
-  let startupFallback = 0;
+  let startupTimer = 0;
   let lastBrowserYieldAt = nowMs();
   let nextId = 0x40000000;
   type Entry = {id: number; fn: (...args: unknown[]) => void; args: unknown[]; cancelled: boolean};
@@ -100,28 +99,23 @@ export function installRenpyWebGLAndPacing(
     runList(list);
   };
 
-  const runStartupYield = (fromRaf: boolean) => {
-    if (fromRaf) {if (startupFallback) {realClearTimeout(startupFallback);}}
-    else if (startupRaf) {win.cancelAnimationFrame(startupRaf);}
-    startupRaf = 0;
-    startupFallback = 0;
+  const runStartupYield = () => {
+    startupTimer = 0;
     lastBrowserYieldAt = nowMs();
     const list = startupWaiting;
     startupWaiting = [];
     runList(list);
   };
 
+  // Yield via a real timer task (0ms, ~1-4ms in Chromium) rather than rAF (~16.7ms
+  // vsync idle) so pending toolbar clicks and paints run promptly without throwing
+  // away a third of startup CPU time waiting for vsync.
   const enqueueStartupYield = (fn: (...args: unknown[]) => void, args: unknown[] = []): number => {
     const entry: Entry = {id: nextId++, fn, args, cancelled: false};
     startupWaiting.push(entry);
     byId.set(entry.id, entry);
-    if (!startupRaf && !startupFallback) {
-      if (!win.document.hidden && typeof win.requestAnimationFrame === "function") {
-        startupRaf = win.requestAnimationFrame(() => runStartupYield(true));
-        startupFallback = realSetTimeout(() => runStartupYield(false), 50);
-      } else {
-        startupFallback = realSetTimeout(() => runStartupYield(false), 0);
-      }
+    if (!startupTimer) {
+      startupTimer = realSetTimeout(runStartupYield, 0);
     }
     return entry.id;
   };
@@ -184,14 +178,17 @@ export function installRenpyWebGLAndPacing(
   return {
     getFrameCount: () => frameCount,
     getPendingFetches: () => pendingFetches,
-    setPendingFetches: (delta: number) => {pendingFetches = Math.max(0, pendingFetches + delta);},
+    setPendingFetches: (delta: number) => {
+      const prev = pendingFetches;
+      pendingFetches = Math.max(0, pendingFetches + delta);
+      if (!started && prev > 0 && pendingFetches === 0) {lastBrowserYieldAt = nowMs();}
+    },
     needsStartupYield: () => !started && nowMs() - lastBrowserYieldAt >= startupYieldBudgetMs,
     scheduleStartupYield: (cb: () => void) => {enqueueStartupYield(cb);},
     close() {
       if (raf) {win.cancelAnimationFrame(raf); raf = 0;}
       if (fallback) {realClearTimeout(fallback); fallback = 0;}
-      if (startupRaf) {win.cancelAnimationFrame(startupRaf); startupRaf = 0;}
-      if (startupFallback) {realClearTimeout(startupFallback); startupFallback = 0;}
+      if (startupTimer) {realClearTimeout(startupTimer); startupTimer = 0;}
       for (const entry of byId.values()) {entry.cancelled = true;}
       byId.clear();
       waiting = [];

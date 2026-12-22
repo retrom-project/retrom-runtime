@@ -69,14 +69,20 @@ describe("Ren'Py runtime host helpers", () => {
     }
   });
 
-  it("yields startup sleep(0/1) to requestAnimationFrame once the 32ms frame budget elapses so parent toolbar stays responsive", () => {
+  it("yields startup sleep(0/1) to a real 0ms timer task once the 80ms budget elapses without rAF vsync stalls", () => {
     const canvas = document.createElement("canvas");
-    const rafCallbacks: FrameRequestCallback[] = [];
-    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(cb => {
-      rafCallbacks.push(cb);
-      return rafCallbacks.length;
-    });
-    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const scheduled: Array<{id: number; fn: () => void; ms: number}> = [];
+    const cancelled: number[] = [];
+    const origSetTimeout = window.setTimeout;
+    const origClearTimeout = window.clearTimeout;
+    let nextTimerId = 100;
+    window.setTimeout = ((fn: () => void, ms = 0) => {
+      const id = nextTimerId++;
+      scheduled.push({id, fn, ms});
+      return id;
+    }) as unknown as typeof window.setTimeout;
+    window.clearTimeout = ((id: number) => {cancelled.push(id);}) as typeof window.clearTimeout;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     let fakeNow = 100;
     const perfSpy = vi.spyOn(window.performance, "now").mockImplementation(() => fakeNow);
 
@@ -84,37 +90,48 @@ describe("Ren'Py runtime host helpers", () => {
       const pacer = installRenpyWebGLAndPacing(window, canvas, () => false);
       expect(pacer.needsStartupYield()).toBe(false);
 
-      // Within the 32ms budget, setTimeout(fn, 0) uses the MessageChannel fast-path without rAF.
-      fakeNow = 115;
+      // Within the 80ms budget, setTimeout(fn, 0) uses the MessageChannel fast-path without scheduling a timer.
+      fakeNow = 160;
       window.setTimeout(() => {}, 0);
+      expect(scheduled).toHaveLength(0);
       expect(rafSpy).not.toHaveBeenCalled();
 
-      // Once >= 32ms has elapsed since the last browser yield, setTimeout(fn, 0) yields via rAF.
-      fakeNow = 140;
+      // Once >= 80ms has elapsed since the last browser yield, setTimeout(fn, 0) yields via realSetTimeout(..., 0).
+      fakeNow = 190;
       expect(pacer.needsStartupYield()).toBe(true);
       const resumed = vi.fn();
       window.setTimeout(resumed, 0);
-      expect(rafSpy).toHaveBeenCalledOnce();
+      expect(scheduled).toHaveLength(1);
+      expect(scheduled[0]!.ms).toBe(0);
+      expect(rafSpy).not.toHaveBeenCalled();
       expect(resumed).not.toHaveBeenCalled();
 
-      // Completing the rAF frame resumes the callback and resets the startup yield budget.
-      fakeNow = 156;
-      rafCallbacks[0]!(156);
+      // Completing the timer turn resumes the callback and resets the startup yield budget.
+      fakeNow = 194;
+      scheduled[0]!.fn();
       expect(resumed).toHaveBeenCalledOnce();
       expect(pacer.needsStartupYield()).toBe(false);
 
+      // Completing an async fetch resets the startup yield budget too.
+      fakeNow = 300;
+      expect(pacer.needsStartupYield()).toBe(true);
+      pacer.setPendingFetches(1);
+      pacer.setPendingFetches(-1);
+      expect(pacer.needsStartupYield()).toBe(false);
+
       // Pending scheduleStartupYield callbacks are cancelled cleanly on close().
-      fakeNow = 200;
+      fakeNow = 400;
       const cancelledCb = vi.fn();
       pacer.scheduleStartupYield(cancelledCb);
-      expect(rafSpy).toHaveBeenCalledTimes(2);
+      expect(scheduled).toHaveLength(2);
       pacer.close();
-      expect(cancelRafSpy).toHaveBeenCalledWith(2);
-      rafCallbacks[1]!(216);
+      expect(cancelled).toContain(scheduled[1]!.id);
+      scheduled[1]!.fn();
       expect(cancelledCb).not.toHaveBeenCalled();
     } finally {
+      window.setTimeout = origSetTimeout;
+      window.clearTimeout = origClearTimeout;
       rafSpy.mockRestore();
-      cancelRafSpy.mockRestore();
       perfSpy.mockRestore();
     }
   });

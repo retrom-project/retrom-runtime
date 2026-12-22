@@ -67,9 +67,9 @@ describe("captureRuntimeMediaStream", () => {
       const diag = audio.start();
       expect(diag.read().activeContexts).toBe(1);
 
-      const handle = captureRuntimeMediaStream(() => canvas, audio, {fps: 60});
+      const handle = captureRuntimeMediaStream(() => canvas, audio);
       expect(handle).not.toBeNull();
-      expect(canvas.captureStream).toHaveBeenCalledWith(60);
+      expect(canvas.captureStream).toHaveBeenCalledWith();
       expect(createdDestinations).toHaveLength(1);
       expect(addedTracks).toHaveLength(2);
 
@@ -84,6 +84,12 @@ describe("captureRuntimeMediaStream", () => {
       expect(createdDestinations[0].stop).toHaveBeenCalledOnce();
       expect(createdDestinations[1].stop).toHaveBeenCalledOnce();
       expect(diag.read().activeContexts).toBe(2);
+
+      // Explicit fps overrides are supported up to 120 fps.
+      const capped = captureRuntimeMediaStream(() => canvas, audio, {fps: 120});
+      expect(capped).not.toBeNull();
+      expect(canvas.captureStream).toHaveBeenLastCalledWith(120);
+      capped!.stop();
 
       diag.stop();
       audio.dispose();

@@ -1,9 +1,8 @@
 import type {RuntimeAudioDiagnosticsController} from "./audio-diagnostics.js";
 import type {RuntimeMediaStreamHandleV1} from "./module-api.js";
 
-const DEFAULT_CAPTURE_FPS = 60;
 const MIN_CAPTURE_FPS = 15;
-const MAX_CAPTURE_FPS = 60;
+const MAX_CAPTURE_FPS = 120;
 
 type CaptureCanvas = HTMLCanvasElement & {
   captureStream?: (frameRequestRate?: number) => MediaStream;
@@ -12,6 +11,10 @@ type CaptureCanvas = HTMLCanvasElement & {
 /**
  * Captures a live MediaStream composed of the runtime canvas video track and
  * passively tapped Web Audio tracks from the runtime's observed AudioContexts.
+ *
+ * When `options.fps` is omitted, calls event-driven `canvas.captureStream()` so
+ * Chromium captures every rendered canvas frame 1:1 without the 16.67ms timer
+ * beat-aliasing that drops ~15-20% of jittered 60fps emulator frames.
  */
 export function captureRuntimeMediaStream(
   getCanvas: () => HTMLCanvasElement | null,
@@ -22,11 +25,10 @@ export function captureRuntimeMediaStream(
   if (!canvas || typeof canvas.captureStream !== "function") {
     return null;
   }
-  const requestedFps = options?.fps ?? DEFAULT_CAPTURE_FPS;
-  const fps = Number.isFinite(requestedFps)
-    ? Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(requestedFps)))
-    : DEFAULT_CAPTURE_FPS;
-  const videoStream = canvas.captureStream(fps);
+  const hasExplicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps);
+  const videoStream = hasExplicitFps
+    ? canvas.captureStream(Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps!))))
+    : canvas.captureStream();
   const videoTracks = videoStream.getVideoTracks();
   if (videoTracks.length === 0) {
     return null;

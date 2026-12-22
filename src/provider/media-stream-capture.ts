@@ -1,7 +1,6 @@
 import type {RuntimeAudioDiagnosticsController} from "./audio-diagnostics.js";
 import type {RuntimeMediaStreamHandleV1} from "./module-api.js";
 
-const DEFAULT_CAPTURE_FPS = 60;
 const MIN_CAPTURE_FPS = 15;
 const MAX_CAPTURE_FPS = 60;
 
@@ -22,22 +21,15 @@ export function captureRuntimeMediaStream(
   if (!canvas || typeof canvas.captureStream !== "function") {
     return null;
   }
-  const requestedFps = options?.fps ?? DEFAULT_CAPTURE_FPS;
-  const fps = Number.isFinite(requestedFps)
-    ? Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(requestedFps)))
-    : DEFAULT_CAPTURE_FPS;
-
-  const videoStream = canvas.captureStream(fps);
+  const hasExplicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps);
+  const videoStream = hasExplicitFps
+    ? canvas.captureStream(Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options!.fps!))))
+    : canvas.captureStream();
   const videoTracks = videoStream.getVideoTracks();
   if (videoTracks.length === 0) {
     return null;
   }
   const stream = typeof MediaStream === "function" ? new MediaStream(videoTracks) : videoStream;
-  for (const track of videoTracks) {
-    if ("contentHint" in track) {
-      try {track.contentHint = "detail";} catch { /* Optional browser hint. */ }
-    }
-  }
 
   const audioTap = audioDiagnostics.attachMediaStreamTap((track) => {
     try {

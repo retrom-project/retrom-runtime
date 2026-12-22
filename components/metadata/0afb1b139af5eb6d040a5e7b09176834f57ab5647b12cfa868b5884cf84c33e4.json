@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "f321a49aa3f0aee1f27325d0ee6bd87d4be97779",
+  "commit": "2bf36fbd3d6441ac7614e8de67d72f54789a55bd",
   "files": [
     {
       "filename": "ai5-bridge.mjs",
-      "sha256": "703617d4728a5d5bd491dc6d882f53156d085582517b9b7a6edc2d22dc5d23c5",
-      "sizeBytes": 14441
+      "sha256": "a45cbc3cec9ed97950a9f56a2d527c7bad30f2af7c7849dd949f91ca2c998d11",
+      "sizeBytes": 16695
     },
     {
       "filename": "ai5.js",
-      "sha256": "0a7f377eba4cdd86a34495b248fe558dc3ade55b82d91e9775a0ecfd6c733923",
+      "sha256": "7160203999e07b0a17e9fd85372a44e93584861175c6f523b5d020253ebff2b9",
       "sizeBytes": 175055
     },
     {
       "filename": "ai5.wasm",
-      "sha256": "905923e50fa209ccae74f82e7265f4e359e3f9a6cfe8e6a197e3e54a19522f55",
-      "sizeBytes": 13828962
+      "sha256": "913a1ed7420adc9ee50ed7982e575ece8b19ab2e0c246d05e2e220377e1bc1a8",
+      "sizeBytes": 13832252
     },
     {
       "filename": "font.ttf",
@@ -47,14 +47,14 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ai5-source.tar.gz",
-    "sha256": "2d92eb8e601c1c67d4bf1fb86071d061399a0f80f37a8e47eb8a2c64a41af2ac",
-    "sizeBytes": 5986070
+    "sha256": "35660ef3e2a6016b5d7dcf64acd9592f591aaef3492b30e02d68fb4f87f92561",
+    "sizeBytes": 5991095
   },
   "sourceCommits": {
     "engine": "ad7a703f1c9f56e127d23c10d54fec0dcd4eaef3",
     "libai5": "9b490c3d311ff9f8c61a9ccca9a5fd419bfd926a",
     "nulib": "e007d00c8ca8cca402c64e99e8deb1259fadb1a3"
   },
-  "sourceTreeSha256": "0a281445b7ad52b2b6fa5388d38d84563678f122893e1a0e5560876e5943eeba",
-  "tag": "retrom-core-gad7a703f1c9f-r2"
+  "sourceTreeSha256": "cf445bd9a576606abab8c8b53024d556a85f2873baac0e0ef3df25b9dcd8520c",
+  "tag": "retrom-core-gad7a703f1c9f-r3"
 }

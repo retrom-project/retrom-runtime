@@ -46,6 +46,22 @@ type ResizeObserverWindow = Window & typeof globalThis & {
   HTMLCanvasElement?: typeof HTMLCanvasElement;
 };
 
+function alignEvenFloor(value: number): number {
+  return value >= 2 ? value - (value % 2) : value;
+}
+
+function alignNearestEven(value: number, max: number): number {
+  const evenMax = alignEvenFloor(max);
+  const rounded = Math.round(value / 2) * 2;
+  return Math.min(evenMax, Math.max(2, rounded));
+}
+
+function resolveRawDimension(cssSize: number, safeDpr: number, devicePixels?: number): number {
+  return devicePixels !== undefined && Number.isFinite(devicePixels) && devicePixels >= 1
+    ? Math.round(devicePixels)
+    : Math.max(1, Math.round(cssSize * safeDpr));
+}
+
 export function capCanvasDrawingBuffer(
   cssWidth: number,
   cssHeight: number,
@@ -56,20 +72,24 @@ export function capCanvasDrawingBuffer(
 ): CappedCanvasMetrics | null {
   if (!Number.isFinite(cssWidth) || !Number.isFinite(cssHeight) || cssWidth < 1 || cssHeight < 1) {return null;}
   const safeDpr = Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1;
-  const rawWidth = devicePixelWidth !== undefined && Number.isFinite(devicePixelWidth) && devicePixelWidth >= 1
-    ? Math.round(devicePixelWidth)
-    : Math.max(1, Math.round(cssWidth * safeDpr));
-  const rawHeight = devicePixelHeight !== undefined && Number.isFinite(devicePixelHeight) && devicePixelHeight >= 1
-    ? Math.round(devicePixelHeight)
-    : Math.max(1, Math.round(cssHeight * safeDpr));
+  const rawWidth = resolveRawDimension(cssWidth, safeDpr, devicePixelWidth);
+  const rawHeight = resolveRawDimension(cssHeight, safeDpr, devicePixelHeight);
   const maxWidth = rawWidth >= rawHeight ? limit.longSide : limit.shortSide;
   const maxHeight = rawWidth >= rawHeight ? limit.shortSide : limit.longSide;
   const reduction = Math.max(1, rawWidth / maxWidth, rawHeight / maxHeight);
+  // Keep drawing-buffer dimensions even so NV12/YUV420 hardware encoders (e.g.
+  // Windows MediaFoundation H.265/H.264) never fail with "Unsupported frame size".
   if (reduction <= 1) {
-    return {width: rawWidth, height: rawHeight, dpr: safeDpr, capped: false};
+    const evenWidth = alignEvenFloor(rawWidth);
+    const evenHeight = alignEvenFloor(rawHeight);
+    if (evenWidth === rawWidth && evenHeight === rawHeight) {
+      return {width: rawWidth, height: rawHeight, dpr: safeDpr, capped: false};
+    }
+    const dpr = Math.min(evenWidth / cssWidth, evenHeight / cssHeight);
+    return {width: evenWidth, height: evenHeight, dpr, capped: true};
   }
-  const width = Math.min(maxWidth, Math.max(1, Math.round(rawWidth / reduction)));
-  const height = Math.min(maxHeight, Math.max(1, Math.round(rawHeight / reduction)));
+  const width = alignNearestEven(rawWidth / reduction, maxWidth);
+  const height = alignNearestEven(rawHeight / reduction, maxHeight);
   // Keep RetroArch's rwebinput CSS-to-canvas pointer scaling (targetX * dpr) exact.
   const dpr = Math.min(width / cssWidth, height / cssHeight);
   return {width, height, dpr, capped: true};

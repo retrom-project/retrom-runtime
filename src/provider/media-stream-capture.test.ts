@@ -97,4 +97,55 @@ describe("captureRuntimeMediaStream", () => {
       if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
     }
   });
+
+  it("aligns odd-sized source canvases via an even-dimension proxy canvas for hardware NV12 encoders", () => {
+    const {win} = createFakeAudioWindow();
+    const audio = new RuntimeAudioDiagnosticsController();
+    audio.observe(win);
+
+    const drawImage = vi.fn();
+    const videoStop = vi.fn();
+    const proxyTrack = {kind: "video", stop: videoStop} as unknown as MediaStreamTrack;
+    const proxyStream = {
+      getVideoTracks: () => [proxyTrack],
+      getTracks: () => [proxyTrack],
+      addTrack: vi.fn(),
+    } as unknown as MediaStream;
+    const proxyCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => ({drawImage})),
+      captureStream: vi.fn(() => proxyStream),
+    };
+    const cancelAnimationFrame = vi.fn();
+    const requestAnimationFrame = vi.fn(() => 42);
+    const sourceCanvas = {
+      width: 759,
+      height: 720,
+      captureStream: vi.fn(),
+      ownerDocument: {
+        createElement: vi.fn(() => proxyCanvas),
+        defaultView: {requestAnimationFrame, cancelAnimationFrame},
+      },
+    } as unknown as HTMLCanvasElement;
+
+    const originalMediaStream = globalThis.MediaStream;
+    Reflect.deleteProperty(globalThis, "MediaStream");
+    try {
+      const handle = captureRuntimeMediaStream(() => sourceCanvas, audio);
+      expect(handle).not.toBeNull();
+      expect(sourceCanvas.captureStream).not.toHaveBeenCalled();
+      expect(proxyCanvas.width).toBe(758);
+      expect(proxyCanvas.height).toBe(720);
+      expect(proxyCanvas.captureStream).toHaveBeenCalledWith();
+      expect(drawImage).toHaveBeenCalledWith(sourceCanvas, 0, 0, 758, 720, 0, 0, 758, 720);
+
+      handle!.stop();
+      expect(cancelAnimationFrame).toHaveBeenCalledWith(42);
+      expect(videoStop).toHaveBeenCalledOnce();
+      audio.dispose();
+    } finally {
+      if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
+    }
+  });
 });

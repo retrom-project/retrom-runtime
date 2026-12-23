@@ -2202,15 +2202,15 @@
           "maxSizeBytes": 1048576,
           "sizeBytes": 429243,
           "sha256": "dd484bd03b38ef73d39a7e9e08339ff6b6463f856b9c5eebfb4a6a57153409a6",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/index.js"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/index.js"
         },
         {
           "filename": "index.wasm",
           "output": "runtime/kirikiri/index.wasm",
           "maxSizeBytes": 67108864,
           "sizeBytes": 24807309,
-          "sha256": "2c2895c8106319d0db2fbe9b383a66d597b74b5e29c82862c03ef3f0eb76c9ba",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/index.wasm"
+          "sha256": "540157ec71c410fa0a78b70980e8435299e08d68e51df0798b9327d8b8265400",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/index.wasm"
         },
         {
           "filename": "vlfs.js",
@@ -2218,15 +2218,15 @@
           "maxSizeBytes": 262144,
           "sizeBytes": 54750,
           "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/vlfs.js"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/vlfs.js"
         },
         {
           "filename": "assets.zip",
           "output": "runtime/kirikiri/assets.zip",
           "maxSizeBytes": 16777216,
           "sizeBytes": 16189290,
-          "sha256": "0591a2b5a17c64900a448226f1e8d1f6bef654d22d9e86b2d2c8409b0754db67",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/assets.zip"
+          "sha256": "056060f22abf146c77c06ebf44a0ea1cb4c694ec0dd439fa815983021f27c4ca",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/assets.zip"
         },
         {
           "filename": "LICENSE",
@@ -2234,12 +2234,12 @@
           "maxSizeBytes": 65536,
           "sizeBytes": 44457,
           "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/LICENSE"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/LICENSE"
         }
       ],
-      "tag": "retrom-core-g13dda190f837-r31",
-      "commit": "ffe37b1a01cc4ce37bf657f58f248e81f229f720",
-      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r31/rpg-runtime-release.json"
+      "tag": "retrom-core-g13dda190f837-r32",
+      "commit": "de1719ae086423e33450fe2795a6a160e6d82ff4",
+      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r32/rpg-runtime-release.json"
     },
     {
       "id": "jsbeeb",
@@ -3366,11 +3366,11 @@
       "id": "catsystem2_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/catsystem2-web",
-      "tag": "v0.12.0",
-      "commit": "edce40b1c14cafacdb3d14c8eeb36b61eb0cbc59",
+      "tag": "v0.12.1",
+      "commit": "7683c8858ca81e523a87169622fae3aefc49d02f",
       "adapterAbi": "catsystem2-web-standalone",
       "metadataFilename": "catsystem2-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.0/catsystem2-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.1/catsystem2-web-release.json",
       "assets": [
         {
           "filename": "catsystem2-web-LICENSE.txt",
@@ -3378,15 +3378,15 @@
           "sizeBytes": 16726,
           "output": "licenses/catsystem2_web/catsystem2-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.0/catsystem2-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.1/catsystem2-web-LICENSE.txt"
         },
         {
           "filename": "catsystem2-web.tar.gz",
-          "sha256": "38b621f8752294deb9552b1b5b11c49cbc5914cec255dfd0366745eed435d89a",
-          "sizeBytes": 13874472,
+          "sha256": "38500a6414fbb405807d0f9e73d5de2b3bc67177e8d67a2c013171f29a71071c",
+          "sizeBytes": 13874619,
           "output": "runtime/catsystem2_web/catsystem2-web.tar.gz",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.0/catsystem2-web.tar.gz"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.12.1/catsystem2-web.tar.gz"
         }
       ],
       "distribution": {

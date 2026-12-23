@@ -322,7 +322,7 @@ function extractDialogueSpan(
   const seenTags = new Set<string>();
   for (let idx = firstText; idx <= lastText; idx++) {
     const token = tokens[idx]!;
-    if (token.kind === "tag" && !seenTags.has(token.raw)) {
+    if (token.kind === "tag" && token.name !== "ruby" && !seenTags.has(token.raw)) {
       seenTags.add(token.raw);
       inlineTags.push(token.raw);
     }

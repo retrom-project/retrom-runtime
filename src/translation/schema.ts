@@ -48,7 +48,7 @@ export type VnTranslationDocument = {
 };
 
 export type VnTranslationWarning = {
-  code: "HASH_MISMATCH" | "TAG_MISSING" | "UNMATCHED_ENTRY";
+  code: "HASH_MISMATCH" | "TAG_MISMATCH_FALLBACK" | "FORMAT_MISMATCH_FALLBACK" | "UNMATCHED_ENTRY";
   file: string;
   id: string;
   message: string;
@@ -247,18 +247,57 @@ function createWarningCollector(): WarningCollector {
   };
 }
 
-function checkProtectedTags(filePath: string, entry: VnTranslationEntry, translation: string, warnings: WarningCollector) {
-  if (!translation || !entry.tags?.length) {return;}
+const printfSpecifierPattern = /%[-+0-9.]*[dfsxXt]/gu;
+
+function countOccurrences(haystack: string, needle: string): number {
+  let count = 0;
+  let pos = 0;
+  while (pos <= haystack.length - needle.length) {
+    const found = haystack.indexOf(needle, pos);
+    if (found < 0) {break;}
+    count++;
+    pos = found + needle.length;
+  }
+  return count;
+}
+
+function printfSpecifiers(text: string): string[] {
+  return [...text.matchAll(printfSpecifierPattern)].map(match => match[0]);
+}
+
+function acceptProtectedTranslation(
+  filePath: string,
+  entry: VnTranslationEntry,
+  translation: string,
+  warnings: WarningCollector,
+): string {
+  if (!translation.trim().length) {return "";}
+  const origPrintf = printfSpecifiers(entry.original);
+  const transPrintf = printfSpecifiers(translation);
+  if (origPrintf.length !== transPrintf.length || origPrintf.some((spec, idx) => spec !== transPrintf[idx])) {
+    warnings.push({
+      code: "FORMAT_MISMATCH_FALLBACK",
+      file: filePath,
+      id: entry.id,
+      message: `译文格式化占位符与原文不一致（原文：${origPrintf.join(" ") || "无"}，译文：${transPrintf.join(" ") || "无"}），该条已自动回退保留原文`,
+    });
+    return "";
+  }
+  if (!entry.tags?.length) {return translation;}
   for (const tag of entry.tags) {
-    if (!translation.includes(tag)) {
+    const expected = countOccurrences(entry.original, tag);
+    const actual = countOccurrences(translation, tag);
+    if (actual !== expected) {
       warnings.push({
-        code: "TAG_MISSING",
+        code: "TAG_MISMATCH_FALLBACK",
         file: filePath,
         id: entry.id,
-        message: `译文缺少原控制符 ${tag}`,
+        message: `译文排版/控制标签 ${tag} 数量与原文不一致（期望 ${expected} 处，实际 ${actual} 处），该条已自动回退保留原文`,
       });
+      return "";
     }
   }
+  return translation;
 }
 
 function isFlatDictionary(value: Record<string, unknown>): value is Record<string, string> {
@@ -292,11 +331,13 @@ function mergeFlatDictionary(
     entries: file.entries.map(entry => {
       const direct = dict[entry.original];
       const trimmed = direct === undefined ? dict[entry.original.trim()] : direct;
-      const translation = typeof trimmed === "string" && trimmed !== entry.original ? trimmed : "";
+      const rawTranslation = typeof trimmed === "string" && trimmed !== entry.original ? trimmed : "";
+      if (rawTranslation.trim().length > 0) {
+        usedKeys.add(direct !== undefined ? entry.original : entry.original.trim());
+      }
+      const translation = acceptProtectedTranslation(file.path, entry, rawTranslation, warnings);
       if (translation.trim().length > 0) {
         translatedEntries++;
-        usedKeys.add(direct !== undefined ? entry.original : entry.original.trim());
-        checkProtectedTags(file.path, entry, translation, warnings);
       }
       return {...entry, translation};
     }),
@@ -403,10 +444,9 @@ export function mergeTranslationWithSource(
         });
         return {...entry, translation: ""};
       }
-      const translation = incoming.translation;
+      const translation = acceptProtectedTranslation(file.path, entry, incoming.translation, warnings);
       if (translation.trim().length > 0) {
         translatedEntries++;
-        checkProtectedTags(file.path, entry, translation, warnings);
       }
       return {...entry, translation};
     }),

@@ -100,7 +100,7 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
     expect(new TextDecoder().decode(bin!.subarray(pos11 + 8, pos11 + 8 + len11))).toBe("早上好<br>精神吗？");
   });
 
-  it("supports flat KV uploads, warns on missing tags, and skips hash mismatches", () => {
+  it("falls back entries that drop layout tags or alter printf specifiers, and skips hash mismatches", () => {
     const source = createVnTranslationDocument({
       engine: "softpal",
       sourceDigest: "b".repeat(64),
@@ -108,26 +108,73 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
       speakers: {あかね: ""},
       files: [{
         path: "data.pac/TEXT.DAT",
-        entries: [{
-          id: "1",
-          kind: "dialogue",
-          original: "こんにちは<br>世界",
-          translation: "",
-          tags: ["<br>"],
-          origHash: shortOriginalHash("こんにちは<br>世界"),
-        }],
+        entries: [
+          {
+            id: "1",
+            kind: "dialogue",
+            original: "こんにちは<br>世界",
+            translation: "",
+            tags: ["<br>"],
+            origHash: shortOriginalHash("こんにちは<br>世界"),
+          },
+          {
+            id: "2",
+            kind: "dialogue",
+            original: "ポーズ = %d",
+            translation: "",
+            tags: ["%d"],
+            origHash: shortOriginalHash("ポーズ = %d"),
+          },
+          {
+            id: "3",
+            kind: "dialogue",
+            original: "２話[%d] ３話[%d]",
+            translation: "",
+            tags: ["%d"],
+            origHash: shortOriginalHash("２話[%d] ３話[%d]"),
+          },
+          {
+            id: "4",
+            kind: "dialogue",
+            original: "達成率",
+            translation: "",
+            origHash: shortOriginalHash("達成率"),
+          },
+        ],
       }],
     });
-    const kv = mergeTranslationWithSource(source, {"あかね": "茜", "こんにちは<br>世界": "你好世界"});
+    const kv = mergeTranslationWithSource(source, {
+      "あかね": "茜",
+      "こんにちは<br>世界": "你好世界",
+      "ポーズ = %d": "姿势 = ％ｄ",
+      "２話[%d] ３話[%d]": "第2话[%d] 第3话",
+      "達成率": "达成率 100%",
+    });
     expect(kv.report.inputMode).toBe("flat-kv");
     expect(kv.report.translatedEntries).toBe(1);
     expect(kv.report.translatedSpeakers).toBe(1);
-    expect(kv.report.warningCount).toBe(1);
-    expect(kv.report.warnings[0]?.code).toBe("TAG_MISSING");
+    expect(kv.report.warningCount).toBe(3);
+    expect(kv.report.warnings.map(w => w.code)).toEqual([
+      "TAG_MISMATCH_FALLBACK",
+      "FORMAT_MISMATCH_FALLBACK",
+      "FORMAT_MISMATCH_FALLBACK",
+    ]);
+    expect(kv.document.files[0]!.entries.map(e => e.translation)).toEqual(["", "", "", "达成率 100%"]);
+
+    const okStructured = structuredClone(source);
+    okStructured.files[0]!.entries[0]!.translation = "你好<br>世界";
+    okStructured.files[0]!.entries[1]!.translation = "姿势：%d";
+    okStructured.files[0]!.entries[2]!.translation = "第2话[%d] 第3话[%d]";
+    okStructured.files[0]!.entries[3]!.translation = "达成率 %s";
+    const okMerged = mergeTranslationWithSource(source, okStructured);
+    expect(okMerged.report.translatedEntries).toBe(3);
+    expect(okMerged.report.warningCount).toBe(1);
+    expect(okMerged.report.warnings[0]?.code).toBe("FORMAT_MISMATCH_FALLBACK");
+    expect(okMerged.document.files[0]!.entries[3]!.translation).toBe("");
 
     const badHash = structuredClone(source);
     badHash.files[0]!.entries[0]!.origHash = "00000000";
-    badHash.files[0]!.entries[0]!.translation = "错位";
+    badHash.files[0]!.entries[0]!.translation = "错位<br>文本";
     const merged = mergeTranslationWithSource(source, badHash);
     expect(merged.report.hashMismatches).toBe(1);
     expect(merged.document.files[0]!.entries[0]!.translation).toBe("");
@@ -157,7 +204,7 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
     expect(extracted.speakers).toEqual(["あかね", "謎の声"]);
     expect(extracted.entries.map(e => ({id: e.id, kind: e.kind, speaker: e.speaker, original: e.original, tags: e.tags}))).toEqual([
       {id: "L3:tag0:jname", kind: "speaker", speaker: undefined, original: "あかね", tags: undefined},
-      {id: "L8:text", kind: "dialogue", speaker: "あかね", original: "さて、[ruby text=\"ふりがな\"]漢字[r]テスト", tags: ["[ruby text=\"ふりがな\"]", "[r]"]},
+      {id: "L8:text", kind: "dialogue", speaker: "あかね", original: "さて、[ruby text=\"ふりがな\"]漢字[r]テスト", tags: ["[r]"]},
       {id: "L9:speaker", kind: "speaker", speaker: undefined, original: "謎の声", tags: undefined},
       {id: "L10:text", kind: "dialogue", speaker: "謎の声", original: "ちょっとまった！", tags: undefined},
       {id: "L11:tag0:text", kind: "choice", speaker: undefined, original: "はい。興味あります", tags: undefined},

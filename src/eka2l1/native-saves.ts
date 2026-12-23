@@ -14,6 +14,7 @@ export type Eka2l1FS = {
 
 const DRIVES_ROOT = "/data/drives";
 const SAVE_DRIVES = ["c", "e"] as const;
+const SAFE_FIRMWARE_CODE = /^[a-z0-9][a-z0-9._-]{0,63}$/u;
 const IGNORED_PREFIXES = [
   "c/system/temp/",
   "e/system/temp/",
@@ -22,6 +23,17 @@ const IGNORED_PREFIXES = [
   "c/cache/",
   "e/cache/",
 ] as const;
+
+export function resolveDrivesRoot(fs: Eka2l1FS, firmwareCode?: string): string {
+  const code = firmwareCode?.trim().toLowerCase() ?? "";
+  if (SAFE_FIRMWARE_CODE.test(code)) {
+    const isolated = `${DRIVES_ROOT}/${code}`;
+    try {
+      if (fs.isDir(fs.stat(isolated).mode)) {return isolated;}
+    } catch { /* fall back to shared drives root */ }
+  }
+  return DRIVES_ROOT;
+}
 
 export function isIgnoredRuntimePath(rel: string): boolean {
   const lower = rel.toLowerCase();
@@ -33,7 +45,7 @@ function digestBytes(bytes: Uint8Array): string {
   return [...sha256(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-function collectDriveFiles(fs: Eka2l1FS): SaveFile[] {
+function collectDriveFiles(fs: Eka2l1FS, drivesRoot: string): SaveFile[] {
   const out: SaveFile[] = [];
   const walk = (dir: string, prefix: string): void => {
     let entries: string[];
@@ -56,7 +68,7 @@ function collectDriveFiles(fs: Eka2l1FS): SaveFile[] {
     }
   };
   for (const drive of SAVE_DRIVES) {
-    walk(`${DRIVES_ROOT}/${drive}`, drive);
+    walk(`${drivesRoot}/${drive}`, drive);
   }
   return out;
 }
@@ -69,13 +81,14 @@ export function eka2l1NativeSaves(
   fs: Eka2l1FS,
   identity: string,
   restore: Uint8Array | null,
-  options?: {coalesceMs?: number; now?: () => number},
+  options?: {coalesceMs?: number; now?: () => number; firmwareCode?: string},
 ) {
   const coalesceMs = options?.coalesceMs ?? 1500;
   const now = options?.now ?? (() => Date.now());
+  const drivesRoot = resolveDrivesRoot(fs, options?.firmwareCode);
   const restored = restore ? decodeSave(restore, identity) : [];
   const baseHashes = new Map<string, string>();
-  for (const [rel, data] of collectDriveFiles(fs)) {
+  for (const [rel, data] of collectDriveFiles(fs, drivesRoot)) {
     baseHashes.set(rel, digestBytes(data));
   }
   let baseline = restore ? digestBytes(encodeSave(identity, restored)) : "";
@@ -85,7 +98,7 @@ export function eka2l1NativeSaves(
   const scan = (): SaveFile[] => {
     const out: SaveFile[] = [];
     let totalBytes = 0;
-    for (const [rel, data] of collectDriveFiles(fs)) {
+    for (const [rel, data] of collectDriveFiles(fs, drivesRoot)) {
       const baseHash = baseHashes.get(rel);
       if (baseHash !== undefined && baseHash === digestBytes(data)) {continue;}
       if (out.length >= maximumSaveFiles || data.byteLength > maximumSaveBytes || totalBytes + data.byteLength > maximumSaveBytes) {
@@ -128,7 +141,7 @@ export function eka2l1NativeSaves(
     importBeforeStart(): void {
       for (const [rel, bytes] of restored) {
         if (isIgnoredRuntimePath(rel) || !isSavePath(rel)) {continue;}
-        const target = `${DRIVES_ROOT}/${rel}`;
+        const target = `${drivesRoot}/${rel}`;
         const slash = target.lastIndexOf("/");
         if (slash > 0) {fs.mkdirTree(target.slice(0, slash));}
         fs.writeFile(target, bytes);
@@ -140,6 +153,17 @@ export function eka2l1NativeSaves(
       const revision = digestBytes(bytes);
       if (revision === baseline) {throw new Error("EKA2L1_SAVE_UNAVAILABLE");}
       return {format: saveFormat, bytes};
+    },
+    captureIfChanged(): RuntimeCheckpoint | null {
+      try {
+        const bytes = current();
+        if (!bytes) {return null;}
+        const revision = digestBytes(bytes);
+        if (revision === baseline) {return null;}
+        return {format: saveFormat, bytes};
+      } catch {
+        return null;
+      }
     },
     acknowledge(checkpoint: RuntimeCheckpoint): void {
       if (checkpoint.format !== saveFormat) {throw new Error("EKA2L1_SAVE_INVALID");}

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {eka2l1NativeSaves, isIgnoredRuntimePath, type Eka2l1FS} from "./native-saves.js";
+import {eka2l1NativeSaves, isIgnoredRuntimePath, resolveDrivesRoot, type Eka2l1FS} from "./native-saves.js";
 import {encodeSave, saveFormat} from "./save.js";
 
 const ID = "c".repeat(64);
@@ -97,6 +97,35 @@ describe("eka2l1 native saves", () => {
     restored.importBeforeStart();
     expect(Array.from(fs2.readFile("/data/drives/c/private/20001234/config.dat"))).toEqual([10, 21]);
     expect(Array.from(fs2.readFile("/data/drives/e/data/slot1.sav"))).toEqual([5, 6, 7]);
+    expect(restored.availability().blocker).toBe("UNCHANGED");
+  });
+
+  it("tracks isolated firmware drives and restores across firmware codes", () => {
+    let clock = 5000;
+    const fs = createMemFS({
+      "/data/drives/rm-409/e/sys/bin/game.exe": Uint8Array.of(9, 8, 7),
+      "/data/drives/rm-409/c/private/2001/profile.dat": Uint8Array.of(1),
+    });
+    expect(resolveDrivesRoot(fs, "RM-409")).toBe("/data/drives/rm-409");
+    expect(resolveDrivesRoot(fs, "RM-999")).toBe("/data/drives");
+
+    const saves = eka2l1NativeSaves(fs, ID, null, {coalesceMs: 1500, now: () => clock, firmwareCode: "RM-409"});
+    expect(saves.availability().blocker).toBe("NO_SAVE");
+    fs.writeFile("/data/drives/rm-409/c/private/2001/profile.dat", Uint8Array.of(1, 2, 3));
+    expect(saves.captureIfChanged()?.format).toBe(saveFormat);
+    expect(saves.availability().blocker).toBe("BUSY");
+    clock += 1600;
+    expect(saves.availability().available).toBe(true);
+    const cp = saves.capture();
+
+    // Restore onto a different S60v3 device firmware code (e.g. RM-159).
+    const fs2 = createMemFS({
+      "/data/drives/rm-159/e/sys/bin/game.exe": Uint8Array.of(9, 8, 7),
+      "/data/drives/rm-159/c/private/2001/profile.dat": Uint8Array.of(1),
+    });
+    const restored = eka2l1NativeSaves(fs2, ID, cp.bytes, {coalesceMs: 0, now: () => clock, firmwareCode: "RM-159"});
+    restored.importBeforeStart();
+    expect(Array.from(fs2.readFile("/data/drives/rm-159/c/private/2001/profile.dat"))).toEqual([1, 2, 3]);
     expect(restored.availability().blocker).toBe("UNCHANGED");
   });
 

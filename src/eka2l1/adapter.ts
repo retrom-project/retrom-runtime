@@ -186,7 +186,8 @@ export async function mountEka2l1(
     const rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
     if (rpkgBytes) {core.FS.writeFile(rpkgPath, rpkgBytes);}
     await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], ["/inbox/symbian.rom", rpkgPath])), "install_rom", 120000, signal);
-    await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
+    const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
+    const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;
 
     const gamePath = `/inbox/game.${gameExtension}`;
     core.FS.writeFile(gamePath, gameBytes);
@@ -196,7 +197,7 @@ export async function mountEka2l1(
       await sendCommand(() => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [gamePath, 1])), "install_package", 120000, signal);
     }
 
-    const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload);
+    const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload, {firmwareCode});
     saves.importBeforeStart();
 
     if (config.rotation !== 0) {
@@ -215,7 +216,8 @@ export async function mountEka2l1(
         const exitType = Number(event.payload.exitType ?? -1);
         if (exitType === 0) {
           exitReported = true;
-          reportExitRequested();
+          const finalCheckpoint = saves.captureIfChanged();
+          reportExitRequested(finalCheckpoint ? {checkpoint: finalCheckpoint, screenshot: null} : undefined);
         }
       } else if (event.type === "error") {
         const msg = typeof event.payload.message === "string" ? event.payload.message : "EKA2L1_RUNTIME_ERROR";

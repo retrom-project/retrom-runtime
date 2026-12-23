@@ -1,0 +1,58 @@
+import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {eagerPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
+import {contentLimits as limits} from "../../content-io/limits.js";
+import {eka2l1CoreAssetFiles} from "../../eka2l1/core.js";
+import {maximumSaveBytes, saveFormat} from "../../eka2l1/save.js";
+
+const assets = eka2l1CoreAssetFiles.map(name => `assets/eka2l1/${name}`);
+
+export const eka2l1Adapter = defineAdapter({
+  id: "eka2l1-web",
+  kind: "EKA2L1_WEB",
+  abi: "eka2l1-host-v1",
+  capabilities: {
+    checkpoint: true,
+    frameCounter: true,
+    pause: true,
+    screenshot: true,
+    standardGamepad: true,
+    volume: true,
+  },
+  checkpoint: {
+    semantics: "GAME_SAVE",
+    writeFormat: saveFormat,
+    readFormats: [saveFormat],
+  },
+});
+
+export const eka2l1Target = defineTarget({
+  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  id: "eka2l1",
+  displayName: "Symbian S60 (EKA2L1)",
+  adapterId: "eka2l1-web",
+  coreAssetPaths: assets,
+  assetPaths: assets,
+  checkpointMaxBytes: maximumSaveBytes,
+  frameMode: "SAME_ORIGIN_BLANK",
+  inputFilter: true,
+  contentIO: {
+    game: runtimeGamePolicy("eka2l1"),
+    external: eagerPolicy(limits.symbianFirmware),
+  },
+  inputs: [
+    {role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},
+    {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false},
+  ],
+  implementation: {},
+  nativeSettings: false,
+  requiresThreads: true,
+  videoModes: ["original", "pixel", "smooth"],
+  targetOptionsSchema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      rotation: {type: "string", enum: ["0", "180", "270", "90"]},
+    },
+    required: [],
+  },
+});

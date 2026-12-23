@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 117 |
-| Bound cores (`coreId`) | 123 |
-| Product bindings | 132 |
-| Bound Provider Targets | 132 |
-| Declared Provider Targets | 133 |
+| Platforms (`platformId`) | 118 |
+| Bound cores (`coreId`) | 124 |
+| Product bindings | 133 |
+| Bound Provider Targets | 133 |
+| Declared Provider Targets | 134 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 56 | 56 |
+| `retrom-runtime` | 57 | 57 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -127,6 +127,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | SoftPAL (`softpal`) | SoftPAL (sena-rs) (`softpal`) |
 | SuperGrafx (`supergrafx`) | Beetle PCE (`mednafen_pce`) |
 | Watara Supervision (`supervision`) | Potator (`potator`) |
+| Symbian S60 (`symbian`) | EKA2L1 (`eka2l1`) |
 | AliceSoft System 1-3 (`system3`) | AliceSoft System 1-3 (system3-sdl2) (`system3`) |
 | SystemNNN (`systemnnn`) | SystemNNN (SystemNNN-Emberfall) (`systemnnn`) |
 | Thomson (`thomson`) | Theodore (`theodore`) |
@@ -247,6 +248,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
 | CMVS / CVNS (cmvs-rs) (`cmvs`) | CMVS / CVNS (`cmvs`) | `cmvs` | `CMVS_PROJECT` | `GAME_SAVE` |
+| EKA2L1 (`eka2l1`) | Symbian S60 (EKA2L1) (`eka2l1`) | `symbian` | `SINGLE_FILE` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |
 | FAVORITE FVP (rfvp) (`rfvp`) | FAVORITE FVP (`fvp`) | `fvp` | `FVP_PROJECT` | `GAME_SAVE` |

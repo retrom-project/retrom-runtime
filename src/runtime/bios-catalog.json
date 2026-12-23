@@ -1208,5 +1208,29 @@
       "Game.ini",
       "Data/"
     ]
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian.rom",
+    "mode": "REQUIRED",
+    "condition": "",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian.rom"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian.rpkg",
+    "mode": "OPTIONAL",
+    "condition": "",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian.rpkg"
   }
 ]

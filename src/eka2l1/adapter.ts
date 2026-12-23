@@ -1,0 +1,309 @@
+import {canvasScreenshot} from "../provider/canvas-screenshot.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
+import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
+import {Eka2l1Audio} from "./audio.js";
+import {loadEka2l1Core, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
+import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
+import {eka2l1NativeSaves} from "./native-saves.js";
+
+function waitForEvent(
+  onEvent: (fn: (event: Eka2l1CoreEvent) => void) => () => void,
+  type: string,
+  frameWindow: Window,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<Eka2l1CoreEvent> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {reject(new Error("EKA2L1_ABORTED")); return;}
+    let unsub: (() => void) | null = null;
+    const cleanup = () => {
+      frameWindow.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      unsub?.();
+      unsub = null;
+    };
+    const onAbort = () => {cleanup(); reject(new Error("EKA2L1_ABORTED"));};
+    const timer = frameWindow.setTimeout(() => {cleanup(); reject(new Error(`EKA2L1_EVENT_TIMEOUT:${type}`));}, timeoutMs);
+    signal?.addEventListener("abort", onAbort, {once: true});
+    unsub = onEvent(event => {
+      if (event.type === type) {cleanup(); resolve(event);}
+      else if (event.type === "error" && type === "ready") {
+        cleanup();
+        reject(new Error(typeof event.payload.message === "string" ? event.payload.message : "EKA2L1_INIT_FAILED"));
+      }
+    });
+  });
+}
+
+function attachCanvasPointer(
+  canvas: HTMLCanvasElement,
+  getDims: () => {width: number; height: number},
+  isActive: () => boolean,
+  sendTouch: (id: number, x: number, y: number, action: number) => void,
+  onUnlock: () => void,
+): () => void {
+  let down = false;
+  const mapPoint = (e: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect();
+    const {width, height} = getDims();
+    const sx = width / Math.max(1, rect.width);
+    const sy = height / Math.max(1, rect.height);
+    return {
+      x: Math.max(0, Math.min(width - 1, Math.round((e.clientX - rect.left) * sx))),
+      y: Math.max(0, Math.min(height - 1, Math.round((e.clientY - rect.top) * sy))),
+    };
+  };
+  const onDown = (e: PointerEvent) => {
+    if (!isActive()) {return;}
+    onUnlock();
+    canvas.focus();
+    down = true;
+    try {canvas.setPointerCapture(e.pointerId);} catch { /* ignore */ }
+    const pt = mapPoint(e);
+    sendTouch(0, pt.x, pt.y, 0);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!down || !isActive()) {return;}
+    const pt = mapPoint(e);
+    sendTouch(0, pt.x, pt.y, 1);
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!down) {return;}
+    down = false;
+    const pt = mapPoint(e);
+    sendTouch(0, pt.x, pt.y, 2);
+  };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  return () => {
+    canvas.removeEventListener("pointerdown", onDown);
+    canvas.removeEventListener("pointermove", onMove);
+    canvas.removeEventListener("pointerup", onUp);
+    canvas.removeEventListener("pointercancel", onUp);
+  };
+}
+
+export async function mountEka2l1(
+  config: Eka2l1Parameters,
+  target: HTMLElement,
+  frameWindow: Window,
+  restorePayload: Uint8Array | null,
+  reportProgress: RuntimeProgressReporter,
+  reportExitRequested: RuntimeExitReporter,
+  reportFailure: (error: Error) => void,
+  signal?: AbortSignal,
+  loader?: Eka2l1ModuleLoader,
+  content?: AdapterContentOptions,
+): Promise<MountedRuntimeAdapter> {
+  if (target.ownerDocument !== frameWindow.document) {throw new Error("EKA2L1_RUNTIME_CONFIG_INVALID");}
+  signal?.throwIfAborted();
+
+  let stopped = false;
+  let paused = false;
+  let exitReported = false;
+  let screenWidth = config.rotation % 180 === 0 ? 240 : 320;
+  let screenHeight = config.rotation % 180 === 0 ? 320 : 240;
+
+  const canvas = frameWindow.document.createElement("canvas");
+  canvas.id = "canvas";
+  canvas.width = screenWidth;
+  canvas.height = screenHeight;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", "Symbian S60 game");
+
+  let inputState: ReturnType<typeof createEka2l1InputState> | null = null;
+  const phoneTouch = installPhoneTouchControls(
+    target,
+    frameWindow,
+    (source, actions) => inputState?.replace(source, actions),
+    () => canvas.focus(),
+  );
+  const hostContainer = phoneTouch ? phoneTouch.target : target;
+  hostContainer.append(canvas);
+
+  let loaded: Awaited<ReturnType<typeof loadEka2l1Core>> | null = null;
+  let audio: Eka2l1Audio | null = null;
+  let gamepad: ReturnType<typeof installGamepadPoller> | null = null;
+  let unsubEvents: (() => void) | null = null;
+  let unsubPointer: (() => void) | null = null;
+
+  const requireActive = () => {if (stopped) {throw new Error("EKA2L1_RUNTIME_STOPPED");}};
+  const unlockAudio = () => {if (!paused && !stopped) {audio?.unlock();}};
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (paused || stopped) {return;}
+    const action = keyboardAction(e.code);
+    if (!action) {return;}
+    e.preventDefault();
+    unlockAudio();
+    inputState?.set("keyboard", action, true);
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    const action = keyboardAction(e.code);
+    if (!action) {return;}
+    e.preventDefault();
+    inputState?.set("keyboard", action, false);
+  };
+  const onBlur = () => {inputState?.releaseAll();};
+
+  const exit = async () => {
+    if (stopped) {return;}
+    inputState?.releaseAll();
+    stopped = true;
+    gamepad?.dispose();
+    phoneTouch?.dispose();
+    unsubPointer?.();
+    frameWindow.removeEventListener("keydown", onKeyDown);
+    frameWindow.removeEventListener("keyup", onKeyUp);
+    frameWindow.removeEventListener("blur", onBlur);
+    if (audio) {await audio.dispose(); audio = null;}
+    if (loaded) {
+      const current = loaded;
+      loaded = null;
+      const shutdownWait = waitForEvent(current.onEvent, "shutdown", frameWindow, 2000).catch(() => undefined);
+      try {current.core._eka2l1_web_shutdown();} catch { /* ignore */ }
+      await shutdownWait;
+      unsubEvents?.();
+      current.dispose();
+    }
+    canvas.remove();
+  };
+
+  try {
+    loaded = await loadEka2l1Core(config, frameWindow, canvas, reportProgress, signal, loader, content?.contentSession);
+    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes} = loaded;
+
+    const readyPromise = waitForEvent(onEvent, "ready", frameWindow, 30000, signal);
+    if (!core._eka2l1_web_init()) {throw new Error("EKA2L1_INIT_FAILED");}
+    await readyPromise;
+    signal?.throwIfAborted();
+
+    core.FS.mkdirTree("/inbox");
+    core.FS.writeFile("/inbox/symbian.rom", romBytes);
+    const rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
+    if (rpkgBytes) {core.FS.writeFile(rpkgPath, rpkgBytes);}
+    await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], ["/inbox/symbian.rom", rpkgPath])), "install_rom", 120000, signal);
+    await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
+
+    const gamePath = `/inbox/game.${gameExtension}`;
+    core.FS.writeFile(gamePath, gameBytes);
+    if (gameExtension === "ngage") {
+      await sendCommand(() => Number(core.ccall("eka2l1_web_install_ngage_card", "number", ["string"], [gamePath])), "install_ngage", 120000, signal);
+    } else {
+      await sendCommand(() => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [gamePath, 1])), "install_package", 120000, signal);
+    }
+
+    const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload);
+    saves.importBeforeStart();
+
+    if (config.rotation !== 0) {
+      core._eka2l1_web_set_rotation(config.rotation);
+    }
+
+    unsubEvents = onEvent(event => {
+      if (stopped) {return;}
+      if (event.type === "screen-mode") {
+        const w = Number(event.payload.width), h = Number(event.payload.height);
+        if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+          screenWidth = w;
+          screenHeight = h;
+        }
+      } else if (event.type === "app-exited" && !exitReported) {
+        const exitType = Number(event.payload.exitType ?? -1);
+        if (exitType === 0) {
+          exitReported = true;
+          reportExitRequested();
+        }
+      } else if (event.type === "error") {
+        const msg = typeof event.payload.message === "string" ? event.payload.message : "EKA2L1_RUNTIME_ERROR";
+        reportFailure(new Error(msg));
+      }
+    });
+
+    inputState = createEka2l1InputState((code, pressed) => {
+      if (!loaded) {return;}
+      if (pressed && (stopped || paused)) {return;}
+      core._eka2l1_web_key(code, pressed ? 1 : 0);
+    });
+    audio = new Eka2l1Audio(frameWindow, core);
+
+    await sendCommand(() => Number(core.ccall("eka2l1_web_launch_app", "number", ["number"], [0])), "launch_app", 60000, signal);
+    signal?.throwIfAborted();
+
+    frameWindow.addEventListener("keydown", onKeyDown);
+    frameWindow.addEventListener("keyup", onKeyUp);
+    frameWindow.addEventListener("blur", onBlur);
+    unsubPointer = attachCanvasPointer(
+      canvas,
+      () => ({
+        width: core._eka2l1_web_screen_width() || screenWidth,
+        height: core._eka2l1_web_screen_height() || screenHeight,
+      }),
+      () => !stopped && !paused,
+      (id, x, y, action) => core._eka2l1_web_touch(id, x, y, action),
+      unlockAudio,
+    );
+    gamepad = installGamepadPoller(
+      frameWindow,
+      () => frameWindow.navigator.getGamepads?.() ?? [],
+      pad => {
+        const actions = gamepadActions(pad);
+        if (actions.size > 0) {unlockAudio();}
+        inputState?.replace("gamepad", actions);
+      },
+      () => !stopped && !paused,
+    );
+    gamepad.resume();
+    phoneTouch?.setEnabled(true);
+    canvas.focus();
+    unlockAudio();
+
+    return {
+      ...(phoneTouch ? {canvasLayout: "CORE" as const} : {}),
+      exit,
+      getCanvas: () => (stopped ? null : canvas),
+      getDisplayAspectRatio: () => {
+        const w = core._eka2l1_web_screen_width() || screenWidth;
+        const h = core._eka2l1_web_screen_height() || screenHeight;
+        return w > 0 && h > 0 ? w / h : 240 / 320;
+      },
+      getFrameCount: () => (stopped ? 0 : core._eka2l1_web_frame_count() >>> 0),
+      getCheckpointAvailability: () => (stopped ? {available: false, blocker: "NOT_READY"} : saves.availability()),
+      checkpoint: async request => {
+        requireActive();
+        if (request?.intent === "CAPTURE") {throw new Error("EKA2L1_SAVE_UNAVAILABLE");}
+        return saves.capture();
+      },
+      acknowledgeCheckpoint: async checkpoint => {
+        requireActive();
+        saves.acknowledge(checkpoint);
+      },
+      pause: async () => {
+        requireActive();
+        inputState?.releaseAll();
+        paused = true;
+        gamepad?.pause();
+        phoneTouch?.setEnabled(false);
+        core._eka2l1_web_set_paused(1);
+        await audio?.pause();
+      },
+      resume: async () => {
+        requireActive();
+        if (!paused) {return;}
+        paused = false;
+        core._eka2l1_web_set_paused(0);
+        await audio?.resume();
+        gamepad?.resume();
+        phoneTouch?.setEnabled(true);
+      },
+      screenshot: () => canvasScreenshot(canvas, requireActive),
+      setVolume: value => audio?.setVolume(value),
+    };
+  } catch (err) {
+    await exit();
+    throw err;
+  }
+}

@@ -4638,7 +4638,36 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "eka2l1",
+      "repository": "https://github.com/retrom-project/EKA2L1",
+      "upstreamCommit": "847a4d6b309b1de870aa7f8c48b978791d35e9ec",
+      "adapterAbi": "eka2l1-host-v1",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/eka2l1/LICENSE",
+          "maxSizeBytes": 131072
+        },
+        {
+          "filename": "eka2l1.mjs",
+          "output": "runtime/eka2l1/eka2l1.mjs",
+          "maxSizeBytes": 2097152
+        },
+        {
+          "filename": "eka2l1.wasm",
+          "output": "runtime/eka2l1/eka2l1.wasm",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "eka2l1.data",
+          "output": "runtime/eka2l1/eka2l1.data",
+          "maxSizeBytes": 8388608
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

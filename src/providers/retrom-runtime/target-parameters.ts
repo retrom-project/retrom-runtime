@@ -317,6 +317,14 @@ export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): impo
   return {game, runtimeBaseUrl: assetBase(envelope, "vmrp"), assetIndex, ...(profile ? {memoryProfile: profile} : {})};
 }
 
+export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../eka2l1/core.js").Eka2l1Parameters {
+  const game = resource(envelope, "game", "ROM_BLOB");
+  const bios = resource(envelope, "external", "EXTERNAL_FILE_SET");
+  const rotRaw = envelope.targetOptions.rotation ?? "0";
+  if (rotRaw !== "0" && rotRaw !== "90" && rotRaw !== "180" && rotRaw !== "270") {invalidRequest();}
+  return {game, bios: bios.files, runtimeBaseUrl: assetBase(envelope, "eka2l1"), assetIndex, rotation: Number(rotRaw) as 0 | 90 | 180 | 270};
+}
+
 export function mame(envelope: LaunchEnvelopeV1): import("../../mame/core.js").MameParameters {
   const target = envelope.runtime.targetId;
   if (target === "mame-arcade") {

@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import {createHash} from "node:crypto";
+import {describe, expect, it, vi} from "vitest";
+import {mountEka2l1} from "./adapter.js";
+import type {Eka2l1Core, Eka2l1CoreEvent, Eka2l1ModuleLoader} from "./core.js";
+import {eka2l1KeyCodes} from "./input.js";
+import {encodeSave, saveFormat} from "./save.js";
+import type {AdapterContentSession} from "../provider/content-inputs.js";
+
+function sha(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function createFakeMemFS() {
+  const dirs = new Set<string>(["/", "/data", "/data/drives", "/data/drives/c", "/data/drives/e", "/inbox"]);
+  const files = new Map<string, Uint8Array>();
+  const mkdirTree = (path: string) => {
+    let cur = "";
+    for (const part of path.split("/").filter(Boolean)) {
+      cur += `/${part}`;
+      dirs.add(cur);
+    }
+  };
+  const writeFile = (path: string, bytes: Uint8Array) => {
+    const i = path.lastIndexOf("/");
+    if (i > 0) {mkdirTree(path.slice(0, i));}
+    files.set(path, Uint8Array.from(bytes));
+  };
+  return {
+    files,
+    fs: {
+      mkdirTree,
+      writeFile,
+      readFile: (p: string) => {const v = files.get(p); if (!v) {throw new Error("ENOENT");} return v;},
+      readdir: (dir: string) => {
+        const pre = dir === "/" ? "/" : `${dir}/`;
+        const names = new Set<string>();
+        for (const k of [...dirs, ...files.keys()]) {
+          if (k.startsWith(pre)) {
+            const rest = k.slice(pre.length);
+            if (rest && !rest.includes("/")) {names.add(rest);}
+          }
+        }
+        return [".", "..", ...names];
+      },
+      stat: (p: string) => files.has(p) ? {size: files.get(p)!.byteLength, mode: 0o100644}
+        : dirs.has(p) ? {size: 0, mode: 0o040755} : (() => {throw new Error("ENOENT");})(),
+      isDir: (m: number) => (m & 0o170000) === 0o040000,
+      isFile: (m: number) => (m & 0o170000) === 0o100000,
+    },
+  };
+}
+
+describe("mountEka2l1 adapter", () => {
+  it("mounts ROM+RPKG+SISX, restores native save, forwards input, handles pause/exit, and reports clean app exit", async () => {
+    const gameBytes = Uint8Array.of(1, 2, 3, 4);
+    const romBytes = Uint8Array.of(5, 6, 7);
+    const rpkgBytes = Uint8Array.of(8, 9);
+    const mjsBytes = new TextEncoder().encode("export default () => {};");
+    const wasmBytes = Uint8Array.of(0, 97, 115, 109);
+    const dataBytes = Uint8Array.of(42);
+    const byUrl = new Map<string, Uint8Array>([
+      ["https://game.test/mario.sisx", gameBytes],
+      ["https://bios.test/symbian.rom", romBytes],
+      ["https://bios.test/symbian.rpkg", rpkgBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.mjs", mjsBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.wasm", wasmBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.data", dataBytes],
+    ]);
+
+    const mem = createFakeMemFS();
+    const calls: string[] = [];
+    const keys: [number, number][] = [];
+    let emitEvent: ((e: Eka2l1CoreEvent) => void) | undefined;
+    let emitResult: ((id: number, ok: boolean, payload: Record<string, unknown>) => void) | undefined;
+    let nextId = 1;
+    let frames = 12;
+    let width = 240;
+    let height = 320;
+    let pausedFlag = 0;
+
+    const fakeCore: Eka2l1Core = {
+      HEAPU8: new Uint8Array(4096),
+      HEAPF32: new Float32Array(1024),
+      FS: mem.fs,
+      ccall: (name, _ret, _types, args) => {
+        calls.push(`${name}:${JSON.stringify(args)}`);
+        const id = nextId++;
+        queueMicrotask(() => emitResult?.(id, true, {}));
+        return id;
+      },
+      _malloc: () => 64,
+      _free: () => undefined,
+      _eka2l1_web_abi_version: () => 1,
+      _eka2l1_web_init: () => {
+        calls.push("init");
+        queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0}));
+        return 1;
+      },
+      _eka2l1_web_shutdown: () => {
+        calls.push("shutdown");
+        queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));
+      },
+      _eka2l1_web_key: (c, p) => {keys.push([c, p]);},
+      _eka2l1_web_touch: () => undefined,
+      _eka2l1_web_set_paused: p => {pausedFlag = p;},
+      _eka2l1_web_set_rotation: deg => {calls.push(`rot:${deg}`); width = deg % 180 ? 320 : 240; height = deg % 180 ? 240 : 320;},
+      _eka2l1_web_audio_read: () => 0,
+      _eka2l1_web_set_master_volume: () => undefined,
+      _eka2l1_web_frame_count: () => frames,
+      _eka2l1_web_screen_width: () => width,
+      _eka2l1_web_screen_height: () => height,
+    };
+
+    const loader: Eka2l1ModuleLoader = async () => ({
+      default: async (opts: Record<string, unknown>) => {
+        emitEvent = opts.onCoreEvent as typeof emitEvent;
+        emitResult = opts.onCommandResult as typeof emitResult;
+        expect(opts.wasmBinary).toBeInstanceOf(Uint8Array);
+        expect(typeof opts.mainScriptUrlOrBlob).toBe("string");
+        return fakeCore;
+      },
+    });
+
+    const opened = new Map<number, Uint8Array>();
+    let nextReaderId = 1;
+    const contentSession = {
+      inputPolicy: () => ({mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}),
+      open: async (source: {url: string}) => {
+        const data = byUrl.get(source.url);
+        if (!data) {throw new Error(`unexpected ${source.url}`);}
+        const id = nextReaderId++;
+        opened.set(id, data);
+        return {id, sizeBytes: data.byteLength, close: async () => {opened.delete(id);}};
+      },
+      materialize: async (id: number) => ({kind: "BYTES", bytes: opened.get(id)!}),
+      closeFile: async (id: number) => {opened.delete(id);},
+    } as unknown as AdapterContentSession;
+
+    const restore = encodeSave(sha(gameBytes), [["c/private/2001/slot1.sav", Uint8Array.of(7, 8, 9)]]);
+    const target = document.createElement("div");
+    document.body.append(target);
+    const onExitRequested = vi.fn();
+    const onFailure = vi.fn();
+    const assetIndex = {
+      "assets/eka2l1/eka2l1.mjs": {sha256: sha(mjsBytes), sizeBytes: mjsBytes.byteLength},
+      "assets/eka2l1/eka2l1.wasm": {sha256: sha(wasmBytes), sizeBytes: wasmBytes.byteLength},
+      "assets/eka2l1/eka2l1.data": {sha256: sha(dataBytes), sizeBytes: dataBytes.byteLength},
+    };
+
+    const adapter = await mountEka2l1(
+      {
+        game: {url: "https://game.test/mario.sisx", sha256: sha(gameBytes), sizeBytes: gameBytes.byteLength},
+        bios: [
+          {logicalName: "symbian.rom", url: "https://bios.test/symbian.rom", sha256: sha(romBytes), sizeBytes: romBytes.byteLength},
+          {logicalName: "symbian.rpkg", url: "https://bios.test/symbian.rpkg", sha256: sha(rpkgBytes), sizeBytes: rpkgBytes.byteLength},
+        ],
+        runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
+        assetIndex,
+        rotation: 270,
+      },
+      target,
+      window,
+      restore,
+      () => undefined,
+      onExitRequested,
+      onFailure,
+      undefined,
+      loader,
+      {contentSession, assetIndex},
+    );
+
+    expect(calls).toEqual([
+      "init",
+      "eka2l1_web_install_rom:[\"/inbox/symbian.rom\",\"/inbox/symbian.rpkg\"]",
+      "eka2l1_web_boot_device:[0,\"ekalynx\"]",
+      "eka2l1_web_install_package:[\"/inbox/game.sisx\",1]",
+      "rot:270",
+      "eka2l1_web_launch_app:[0]",
+    ]);
+    expect(Array.from(mem.files.get("/data/drives/c/private/2001/slot1.sav") ?? [])).toEqual([7, 8, 9]);
+    expect(adapter.getFrameCount?.()).toBe(12);
+    expect(adapter.getDisplayAspectRatio?.()).toBeCloseTo(320 / 240);
+
+    // Keyboard down + pause must release held key BEFORE blocking further presses.
+    window.dispatchEvent(new KeyboardEvent("keydown", {code: "Enter"}));
+    await adapter.pause();
+    expect(pausedFlag).toBe(1);
+    expect(keys).toEqual([[eka2l1KeyCodes.FIRE, 1], [eka2l1KeyCodes.FIRE, 0]]);
+    await adapter.resume();
+    expect(pausedFlag).toBe(0);
+
+    // In-game native save capture + acknowledge.
+    mem.fs.writeFile("/data/drives/c/private/2001/slot1.sav", Uint8Array.of(7, 8, 10));
+    const cp = await adapter.checkpoint();
+    expect(cp.format).toBe(saveFormat);
+    await adapter.acknowledgeCheckpoint?.(cp);
+
+    // Clean guest exit reports EXIT_REQUESTED exactly once.
+    emitEvent?.({type: "app-exited", payload: {uid: 1, exitType: 0}, at: 2});
+    emitEvent?.({type: "app-exited", payload: {uid: 1, exitType: 0}, at: 3});
+    expect(onExitRequested).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+
+    frames = 99;
+    expect(adapter.getFrameCount?.()).toBe(99);
+    await adapter.exit();
+    expect(adapter.getCanvas()).toBeNull();
+    expect(calls).toContain("shutdown");
+    target.remove();
+  });
+});

@@ -61,6 +61,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   love2d: {love: {options: {engineVersion: "auto"}}},
   wolf: {wolf_web: {options: {textEncoding: "auto"}}},
   mrp: {vmrp: {options: {memoryProfile: "standard"}}},
+  symbian: {eka2l1: {options: {rotation: "0"}}},
 };
 
 function constructCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] {

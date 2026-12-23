@@ -6,7 +6,7 @@ import {parseVnTranslationBytes} from "../translation/schema.js";
 import {encodeSoftpalTextOverride} from "../translation/softpal.js";
 import {nativeVnCodecs} from "./checkpoint.js";
 
-const translationOverlayRoot = ".retrom/translations/active";
+const translationOverlayRoot = ".retrom/patches/retrom-translation";
 
 export type NativeVnCore = "softpal";
 export type NativeVnParameters = {

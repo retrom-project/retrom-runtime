@@ -119,10 +119,10 @@ it("mounts a SoftPAL translation ROM_BLOB as a synthetic TEXT_OVERRIDE.BIN overl
   try {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       identity: digest,
-      overlayRoots: [".retrom/translations/active"],
+      overlayRoots: [".retrom/patches/retrom-translation"],
     }));
     const filter = vi.mocked(IndexedProjectContent).mock.lastCall?.[2];
-    const override = filter?.syntheticFiles?.get(".retrom/translations/active/TEXT_OVERRIDE.BIN");
+    const override = filter?.syntheticFiles?.get(".retrom/patches/retrom-translation/TEXT_OVERRIDE.BIN");
     expect(override).toBeInstanceOf(Uint8Array);
     expect(new TextDecoder().decode(override!.subarray(0, 8))).toBe("PALTXOV1");
   } finally {await mounted.exit();}

@@ -1620,12 +1620,139 @@
     return typeof num == "number" && Number.isFinite(num) && num > 0 ? num : null;
   }
 
+  // src/tyranoscript/text-hook.ts
+  var STYLE_ELEMENT_ID = "retrom-text-hook-font", CJK_FONT_PRIORITY_CSS = [
+    ".message_inner, .message_inner span, .chara_name_area, .chara_name_area span,",
+    ".glink_button, .tyrano_ptext, .backlog_area, .backlog_area span {",
+    '  font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif !important;',
+    "}"
+  ].join(`
+`);
+  function isPlainObject(value) {
+    return !!(value && typeof value == "object" && !Array.isArray(value));
+  }
+  function readStringMap(raw) {
+    if (!isPlainObject(raw))
+      throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+    let out = /* @__PURE__ */ new Map();
+    for (let [key, value] of Object.entries(raw)) {
+      if (typeof value != "string")
+        throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+      key.length > 0 && value.length > 0 && value !== key && out.set(key, value);
+    }
+    return out;
+  }
+  function parseTextHookPayload(raw) {
+    if (raw === null)
+      return null;
+    if (!isPlainObject(raw))
+      throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+    let payload = raw;
+    if (payload.version !== 1 || typeof payload.fontPriority != "boolean")
+      throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+    let speakers = readStringMap(payload.speakers), byText = readStringMap(payload.byText);
+    return payload.byId !== void 0 && readStringMap(payload.byId), { fontPriority: payload.fontPriority, speakers, byText };
+  }
+  function lookupHook(hook, text, includeSpeakers) {
+    if (!hook || !text)
+      return text;
+    let direct = hook.byText.get(text) ?? (includeSpeakers ? hook.speakers.get(text) : void 0);
+    if (direct !== void 0)
+      return direct;
+    let trimmed = text.trim();
+    if (trimmed && trimmed !== text) {
+      let trimmedMatch = hook.byText.get(trimmed) ?? (includeSpeakers ? hook.speakers.get(trimmed) : void 0);
+      if (trimmedMatch !== void 0)
+        return text.replace(trimmed, trimmedMatch);
+    }
+    return text;
+  }
+  function createTyranoTextHookController(global) {
+    let activeHook = null, attachedKag = null, disposed = !1, wrappedTags = /* @__PURE__ */ new Map();
+    function removeFontStyle() {
+      let existing = global.document?.getElementById?.(STYLE_ELEMENT_ID);
+      existing && (typeof existing.remove == "function" ? existing.remove() : existing.parentNode && existing.parentNode.removeChild(existing));
+    }
+    function syncFontStyle() {
+      if (disposed || !activeHook?.fontPriority) {
+        removeFontStyle();
+        return;
+      }
+      let doc = global.document;
+      if (!doc || typeof doc.createElement != "function")
+        return;
+      let existing = doc.getElementById?.(STYLE_ELEMENT_ID);
+      if (existing) {
+        existing.textContent = CJK_FONT_PRIORITY_CSS;
+        return;
+      }
+      let style = doc.createElement("style");
+      style.id = STYLE_ELEMENT_ID, style.textContent = CJK_FONT_PRIORITY_CSS;
+      let host = doc.head || doc.documentElement;
+      host && typeof host.appendChild == "function" && host.appendChild(style);
+    }
+    function wrapTag(tag, transform, kag) {
+      if (!tag || typeof tag.start != "function" || wrappedTags.has(tag))
+        return;
+      let original = tag.start;
+      wrappedTags.set(tag, original), tag.start = function(pm, ...rest) {
+        let nextPm = activeHook && isPlainObject(pm) ? transform(pm, kag) : pm;
+        return Reflect.apply(original, this, [nextPm, ...rest]);
+      };
+    }
+    function installTagHooks(kag) {
+      let tags = kag.ftag?.master_tag;
+      if (tags) {
+        wrapTag(tags.text, (pm, currentKag) => {
+          if (currentKag.stat?.is_script === !0 || currentKag.stat?.is_script === "true" || typeof pm.val != "string" || !pm.val)
+            return pm;
+          let translated = lookupHook(activeHook, pm.val, !1);
+          return translated === pm.val ? pm : { ...pm, val: translated };
+        }, kag);
+        for (let key of ["glink", "ptext"])
+          wrapTag(tags[key], (pm) => {
+            if (typeof pm.text != "string" || !pm.text)
+              return pm;
+            let translated = lookupHook(activeHook, pm.text, !1);
+            return translated === pm.text ? pm : { ...pm, text: translated };
+          }, kag);
+        wrapTag(tags.chara_ptext, (pm, currentKag) => {
+          if (typeof pm.name != "string" || !pm.name)
+            return pm;
+          let stat = currentKag.stat, charaKey = stat?.jcharas?.[pm.name] ?? pm.name, chara = stat?.charas?.[charaKey];
+          if (chara && typeof chara.jname == "string") {
+            let mapped2 = lookupHook(activeHook, chara.jname, !0);
+            return mapped2 !== chara.jname && (chara.jname = mapped2), pm;
+          }
+          let mapped = lookupHook(activeHook, pm.name, !0);
+          return mapped === pm.name ? pm : { ...pm, name: mapped };
+        }, kag);
+      }
+    }
+    return {
+      attach(kag) {
+        disposed || !kag || (attachedKag = kag, activeHook && installTagHooks(kag));
+      },
+      set(raw) {
+        disposed || (activeHook = parseTextHookPayload(raw), syncFontStyle(), activeHook && attachedKag && installTagHooks(attachedKag));
+      },
+      dispose() {
+        if (!disposed) {
+          disposed = !0, activeHook = null, attachedKag = null;
+          for (let [tag, original] of wrappedTags)
+            tag.start = original;
+          wrappedTags.clear(), removeFontStyle();
+        }
+      }
+    };
+  }
+
   // assets/runtime/tyranoscript/bridge-source.js
   function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
     let releaseBrowserStorage = installTyranoBrowserStorage(global), audioObserver = createRuntimeAudioObserver();
     audioObserver.observeWindow(global);
-    let networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), viewport = createTyranoViewportController(global), audioDiagnosticsEnabled = !1, networkDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
+    let networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), viewport = createTyranoViewportController(global), textHook = createTyranoTextHookController(global), audioDiagnosticsEnabled = !1, networkDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: !0 }), nativeClose = typeof global.close == "function" ? global.close.bind(global) : function() {
     }, originalSetTimeout = typeof global.setTimeout == "function" ? global.setTimeout : null, originalClearTimeout = typeof global.clearTimeout == "function" ? global.clearTimeout : null, nativeSetTimeout = originalSetTimeout ? originalSetTimeout.bind(global) : null, nativeClearTimeout = originalClearTimeout ? originalClearTimeout.bind(global) : null, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, trackedEvalScriptKag = null, nativeEvalScript = null, wrappedEvalScript = null, scriptEvalDepth = 0, wrappedSetTimeout = null, wrappedClearTimeout = null, pendingScriptTimeouts = /* @__PURE__ */ new Set(), autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
@@ -1706,7 +1833,7 @@
     installScriptTimeoutTracker();
     function engine() {
       let kag = global.TYRANO && global.TYRANO.kag;
-      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), installEvalScriptTracker(kag), viewport.attach(kag), kag);
+      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), installEvalScriptTracker(kag), viewport.attach(kag), textHook.attach(kag), kag);
     }
     function engineInitialized(kag) {
       return !!(kag && kag.menu && kag.menu.kag === kag && kag.ftag && kag.ftag.kag === kag && kag.layer && kag.layer.kag === kag && kag.key_mouse && kag.key_mouse.kag === kag && kag.event && kag.event.kag === kag && (kag.chara ? kag.chara.kag === kag : legacyKag === kag));
@@ -2333,6 +2460,10 @@
             if (!ownKeys(message.body, ["policy"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
             inputFilter.set(message.body.policy), send(requestId, "SET_INPUT_FILTER_RESULT", {});
             break;
+          case "SET_TEXT_HOOK":
+            if (!ownKeys(message.body, ["textHook"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+            textHook.set(message.body.textHook), send(requestId, "SET_TEXT_HOOK_RESULT", {});
+            break;
           case "SET_TOUCH_GAMEPAD":
             if (!ownKeys(message.body, ["enabled", "stickMode"]) || typeof message.body.enabled != "boolean" || !["FIXED", "FLOATING"].includes(message.body.stickMode))
               throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
@@ -2377,7 +2508,7 @@
             });
             break;
           case "CLEANUP":
-            audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), restoreScriptTimeoutTracker(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
+            audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), viewport.dispose(), textHook.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), restoreScriptTimeoutTracker(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
             break;
           default:
             throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");

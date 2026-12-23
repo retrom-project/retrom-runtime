@@ -29,7 +29,7 @@ vi.mock("../../catsystem2/adapter.js", async (original) => ({
 vi.mock("../../fantasy-console/adapter.js", () => ({mountFantasyConsole: vi.fn()}));
 vi.mock("../../native-web/content-bridge.js", () => ({
   mountWithNativeContent: vi.fn((_envelope: unknown, _frame: unknown, _session: unknown,
-    mount: (loading: NativeContentActivity, files: [], translationOverlay: ArrayBuffer | null) => Promise<unknown>) => mount(new NativeContentActivity(), [], null)),
+    mount: (loading: NativeContentActivity, files: [], translationOverlay: ArrayBuffer | null, textHook: null) => Promise<unknown>) => mount(new NativeContentActivity(), [], null, null)),
 }));
 beforeEach(() => {vi.clearAllMocks();});
 

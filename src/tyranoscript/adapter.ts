@@ -4,6 +4,7 @@ import {BridgeNetworkDiagnostics} from "../provider/bridge-network-diagnostics.j
 import type {RuntimeHostShortcutV1, RuntimeTouchGamepadV1, RuntimeTouchStickModeV1, RuntimeTouchStickV1} from "../provider/module-api.js";
 import type { CheckpointAvailability } from "../contract.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-adapter.js";
+import type {RetromTextHookJson} from "../translation/text-hook.js";
 import type {TyranoScriptParameters} from "./parameters.js";
 
 type Reply = {
@@ -34,7 +35,7 @@ export async function mountTyranoScript(
   frame: HTMLIFrameElement,
   restorePayload: Uint8Array | null,
   reportExitRequested: RuntimeExitReporter = () => undefined,
-  options: {touchGamepadEnabled?: boolean; touchStickMode?: RuntimeTouchStickModeV1} = {},
+  options: {touchGamepadEnabled?: boolean; touchStickMode?: RuntimeTouchStickModeV1; textHook?: RetromTextHookJson} = {},
 ): Promise<MountedRuntimeAdapter> {
   const channel = new TyranoScriptChannel(config, reportExitRequested);
   let enabled = options.touchGamepadEnabled ?? true;
@@ -52,6 +53,10 @@ export async function mountTyranoScript(
     await bootstrapFrame(config, frame, channel);
     const ready = await channel.ready();
     if (ready.engine !== "TYRANOSCRIPT") {throw new Error("TYRANOSCRIPT_ENGINE_MISMATCH");}
+    if (options.textHook) {
+      const reply = await channel.request("SET_TEXT_HOOK", {textHook: options.textHook});
+      if (reply.type !== "SET_TEXT_HOOK_RESULT") {throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");}
+    }
     if (restorePayload) {await channel.restore(restorePayload);}
     channel.startProbeLoop();
     await setEnabled(enabled);
@@ -182,7 +187,7 @@ class TyranoScriptChannel {
     const operation = this.requestTail.then(async () => {
       if (nonce !== this.nonce) {throw new Error("TYRANOSCRIPT_RUNTIME_RELOADED");}
       const reply = await this.sendRequest(type, body, timeoutMs);
-      if (["SET_HOST_SHORTCUT_POLICY", "SET_INPUT_FILTER", "SET_TOUCH_GAMEPAD", "SET_VIDEO_MODE", "SET_VOLUME", "PAUSE", "RESUME"].includes(type)) {
+      if (["SET_HOST_SHORTCUT_POLICY", "SET_INPUT_FILTER", "SET_TEXT_HOOK", "SET_TOUCH_GAMEPAD", "SET_VIDEO_MODE", "SET_VOLUME", "PAUSE", "RESUME"].includes(type)) {
         if (type === "PAUSE" || type === "RESUME") {this.controls.delete(type === "PAUSE" ? "RESUME" : "PAUSE");}
         this.controls.set(type, body);
       }

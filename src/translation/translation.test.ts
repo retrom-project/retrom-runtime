@@ -6,7 +6,8 @@ import {
   parseVnTranslationBytes,
   shortOriginalHash,
 } from "./schema.js";
-import {encodeSoftpalTextOverride, extractSoftpalTextDat} from "./softpal.js";
+import {extractSoftpalTextDat} from "./softpal.js";
+import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, TEXT_HOOK_MAGIC} from "./text-hook.js";
 import {applyTyranoScriptTranslation, extractTyranoScriptScenario} from "./tyranoscript.js";
 import {NativeContentFiles} from "../native-web/content-files.js";
 import {rangePolicy} from "../provider/content-policies.js";
@@ -56,8 +57,8 @@ function memorySession(contents: Record<string, Uint8Array>): ContentSessionAcce
   };
 }
 
-describe("VN translation contract, SoftPAL, and TyranoScript", () => {
-  it("extracts SoftPAL TEXT.DAT records and compiles PALTXOV1 overrides", () => {
+describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
+  it("extracts SoftPAL TEXT.DAT records and compiles unified RTXTTHK1 TextHook tables", () => {
     const {entries, speakers} = extractSoftpalTextDat(sampleTextDat(), "utf8");
     expect(speakers).toEqual(["リゼ"]);
     expect(entries.map(e => ({id: e.id, kind: e.kind, original: e.original, tags: e.tags}))).toEqual([
@@ -73,6 +74,8 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
       speakers: {リゼ: ""},
       files: [{path: "data.pac/TEXT.DAT", entries}],
     });
+    expect(compileRetromTextHook(source)).toBeNull();
+
     const uploaded = structuredClone(source);
     uploaded.speakers["リゼ"] = "莉泽";
     uploaded.files[0]!.entries[1]!.translation = "早上好<br>精神吗？";
@@ -86,18 +89,43 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
     const parsed = parseVnTranslationBytes(new TextEncoder().encode(JSON.stringify(document)));
     expect(parsed.format).toBe(VN_TRANSLATION_FORMAT);
 
-    const bin = encodeSoftpalTextOverride(parsed);
-    expect(bin).not.toBeNull();
-    expect(new TextDecoder().decode(bin!.subarray(0, 8))).toBe("PALTXOV1");
-    const view = new DataView(bin!.buffer, bin!.byteOffset, bin!.byteLength);
-    expect(view.getUint32(8, true)).toBe(2);
-    expect(view.getUint32(12, true)).toBe(10);
-    const len10 = view.getUint32(16, true);
-    expect(new TextDecoder().decode(bin!.subarray(20, 20 + len10))).toBe("【莉泽】");
-    const pos11 = 20 + len10;
-    expect(view.getUint32(pos11, true)).toBe(11);
-    const len11 = view.getUint32(pos11 + 4, true);
-    expect(new TextDecoder().decode(bin!.subarray(pos11 + 8, pos11 + 8 + len11))).toBe("早上好<br>精神吗？");
+    const compiled = compileRetromTextHook(parsed);
+    expect(compiled).not.toBeNull();
+    expect(new TextDecoder().decode(compiled!.binary.subarray(0, 8))).toBe(TEXT_HOOK_MAGIC);
+    const decoded = decodeRetromTextHookBinary(compiled!.binary);
+    expect(decoded).toEqual({
+      version: 1,
+      fontPriority: true,
+      speakers: {リゼ: "莉泽"},
+      byId: {"10": "【莉泽】", "11": "早上好<br>精神吗？"},
+      byText: {"【リゼ】": "【莉泽】", "おはよう<br>元気？": "早上好<br>精神吗？"},
+    });
+    expect(decoded).toEqual(compiled!.json);
+
+    const noFontPriority = encodeRetromTextHookBinary({...decoded, fontPriority: false});
+    expect(decodeRetromTextHookBinary(noFontPriority).fontPriority).toBe(false);
+    expect(() => decodeRetromTextHookBinary(new Uint8Array([1, 2, 3]))).toThrow("VN_TEXT_HOOK_INVALID");
+    expect(() => decodeRetromTextHookBinary(new Uint8Array([...compiled!.binary, 0]))).toThrow("VN_TEXT_HOOK_INVALID");
+  });
+
+  it("namespaces multi-file TextHook byId keys with file path and NUL separator", () => {
+    const doc = createVnTranslationDocument({
+      engine: "tyranoscript",
+      sourceDigest: "d".repeat(64),
+      extractedAt: "2026-12-23T00:00:00Z",
+      speakers: {あかね: "茜"},
+      files: [
+        {path: "data/scenario/s1.ks", entries: [{id: "L1:text", kind: "dialogue", original: "はい", translation: "是的", origHash: shortOriginalHash("はい")}]},
+        {path: "data/scenario/s2.ks", entries: [{id: "L1:text", kind: "dialogue", original: "はい", translation: "好的", origHash: shortOriginalHash("はい")}]},
+      ],
+    });
+    const compiled = compileRetromTextHook(doc);
+    expect(compiled?.json.byId).toEqual({
+      "data/scenario/s1.ks\0L1:text": "是的",
+      "data/scenario/s2.ks\0L1:text": "好的",
+    });
+    expect(compiled?.json.byText).toEqual({はい: "是的"});
+    expect(decodeRetromTextHookBinary(compiled!.binary)).toEqual(compiled!.json);
   });
 
   it("falls back entries that drop layout tags or alter printf specifiers, and skips hash mismatches", () => {

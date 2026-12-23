@@ -1,10 +1,5 @@
-import {shortOriginalHash, type VnTranslationDocument, type VnTranslationEntry} from "./schema.js";
+import {shortOriginalHash, type VnTranslationEntry} from "./schema.js";
 
-const textOverrideMagic = [0x50, 0x41, 0x4c, 0x54, 0x58, 0x4f, 0x56, 0x31] as const; // PALTXOV1
-const maxOverrideBytes = 64 * 1024 * 1024;
-const maxOverrideEntries = 2_000_000;
-const maxStringBytes = 1_048_576;
-const utf8Encoder = new TextEncoder();
 const softpalTagPattern = /<(?!\/?r(?:[^a-zA-Z]|$))(?:[^>]{1,64})>|\\n|\\r|%[-+0-9.]*[dfsxXt]/gu;
 const speakerBracketPattern = /^【([^【】]{1,40})】$/u;
 const nonWhitespacePattern = /\S/u;
@@ -121,60 +116,4 @@ export function extractSoftpalTextDat(
     });
   }
   return {entries, speakers: [...speakerSet].sort()};
-}
-
-function resolveSoftpalEntryText(entry: VnTranslationEntry, speakers: Readonly<Record<string, string>>): string | null {
-  if (entry.translation.length > 0 && entry.translation !== entry.original) {
-    return entry.translation;
-  }
-  if (entry.kind === "speaker") {
-    const match = speakerBracketPattern.exec(entry.original.trim());
-    const mapped = match?.[1] ? speakers[match[1]] : speakers[entry.original];
-    if (mapped && mapped.trim().length > 0) {
-      return match ? `【${mapped}】` : mapped;
-    }
-  }
-  return null;
-}
-
-/** Compile translated entries from a `retrom-vn-translation-v1` doc into SoftPAL `PALTXOV1` binary bytes. */
-export function encodeSoftpalTextOverride(doc: VnTranslationDocument): Uint8Array | null {
-  if (doc.engine !== "softpal") {throw new Error("VN_TRANSLATION_ENGINE_MISMATCH");}
-  const pairs: Array<[number, Uint8Array]> = [];
-  const seenIds = new Set<number>();
-  let totalBytes = 12;
-
-  for (const file of doc.files) {
-    for (const entry of file.entries) {
-      const resolved = resolveSoftpalEntryText(entry, doc.speakers);
-      if (resolved === null) {continue;}
-      const id = Number(entry.id);
-      if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff || seenIds.has(id)) {
-        throw new Error("VN_TRANSLATION_INVALID");
-      }
-      seenIds.add(id);
-      const utf8 = utf8Encoder.encode(resolved);
-      if (utf8.byteLength > maxStringBytes) {throw new Error("VN_TRANSLATION_INVALID");}
-      totalBytes += 8 + utf8.byteLength;
-      if (pairs.length + 1 > maxOverrideEntries || totalBytes > maxOverrideBytes) {
-        throw new Error("VN_TRANSLATION_INVALID");
-      }
-      pairs.push([id, utf8]);
-    }
-  }
-  if (pairs.length === 0) {return null;}
-  pairs.sort((left, right) => left[0] - right[0]);
-
-  const out = new Uint8Array(totalBytes);
-  out.set(textOverrideMagic, 0);
-  const view = new DataView(out.buffer);
-  view.setUint32(8, pairs.length, true);
-  let pos = 12;
-  for (const [id, utf8] of pairs) {
-    view.setUint32(pos, id, true);
-    view.setUint32(pos + 4, utf8.byteLength, true);
-    out.set(utf8, pos + 8);
-    pos += 8 + utf8.byteLength;
-  }
-  return out;
 }

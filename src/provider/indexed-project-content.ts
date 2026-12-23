@@ -27,11 +27,10 @@ export class IndexedProjectContent {
   private syncClientURL: string | undefined;
   private syncClientPending: Promise<string | undefined> | undefined;
   private readonly allowedRetromPrefixes: readonly string[] | null;
-  private readonly syntheticFiles: ReadonlyMap<string, Uint8Array>;
   constructor(
     private readonly options: AdapterContentOptions,
     private readonly indexError = "PROJECT_INDEX_INVALID",
-    filter?: {overlayRoots?: readonly string[]; allowedMetadataPrefixes?: readonly string[]; syntheticFiles?: ReadonlyMap<string, Uint8Array>},
+    filter?: {overlayRoots?: readonly string[]; allowedMetadataPrefixes?: readonly string[]},
   ) {
     this.scope = combineSignals([this.controller.signal, ...(options.signal ? [options.signal] : [])]);
     this.allowedRetromPrefixes = filter?.overlayRoots !== undefined || filter?.allowedMetadataPrefixes !== undefined
@@ -40,7 +39,6 @@ export class IndexedProjectContent {
         ...(filter?.allowedMetadataPrefixes ?? []).map(prefix => prefix.endsWith("/") ? prefix : `${prefix}/`),
       ]
       : null;
-    this.syntheticFiles = filter?.syntheticFiles ?? new Map();
   }
 
   project(indexURL: string, contentDigest: string) {
@@ -48,11 +46,6 @@ export class IndexedProjectContent {
   }
   readonly read = (path: string, offset: number, length: number): Uint8Array | Promise<Uint8Array> => {
     this.check(); checkSignal(this.scope.signal);
-    const synthetic = this.syntheticFiles.get(path);
-    if (synthetic) {
-      validateReadBounds(synthetic.byteLength, offset, length);
-      return synthetic.slice(offset, offset + length);
-    }
     const reader = this.readers.get(path);
     if (!reader) {throw new ContentIOError("SOURCE_INVALID");}
     validateReadBounds(reader.sizeBytes, offset, length);
@@ -116,7 +109,6 @@ export class IndexedProjectContent {
         !this.allowedRetromPrefixes.some(prefix => file.path.startsWith(prefix) && !isRetromMetadataPath(file.path.slice(prefix.length)))) {
         continue;
       }
-      if (this.syntheticFiles.has(file.path)) {continue;}
       const url = new URL(file.url, base);
       if (url.origin !== base.origin || file.sizeBytes > policy.maxFileBytes) {throw new ContentIOError("SOURCE_INVALID");}
       this.readers.set(file.path, new LazyContentReader(session,
@@ -124,9 +116,6 @@ export class IndexedProjectContent {
           sizeBytes: file.sizeBytes, url: url.href, purpose: "GAME", transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG",
           contentLengthPolicy: policy.contentLengthPolicy}, policy, signal));
       files.push({path: file.path, sizeBytes: file.sizeBytes});
-    }
-    for (const [path, bytes] of this.syntheticFiles) {
-      files.push({path, sizeBytes: bytes.byteLength});
     }
     return files;
   }

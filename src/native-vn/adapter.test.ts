@@ -14,7 +14,7 @@ it.each([undefined, "combined", "preloaded"] as const)("passes the %s sound inte
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
   });
-  const create = vi.fn(async () => ({close: async () => {}}));
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
   vi.mocked(loadCoreModule).mockResolvedValue({
     module: {abi: "softpal-host-v1", create}, assets: {}, close() {},
   });
@@ -65,7 +65,7 @@ it.each(["softpal"] as const)("scopes %s saves and mount visibility to the expli
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
   });
-  const create = vi.fn(async () => ({close: async () => {}}));
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
   vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: core + "-host-v1", create}, assets: {}, close() {}});
   const digest = "a".repeat(64), overlayRoot = ".retrom/patches/chs", overlayFontPath = overlayRoot + "/font.ttf";
   const mounted = await mountNativeVn({core, overlayRoot, overlayFontPath, projectIndexURL: "http://localhost/index.json",
@@ -79,11 +79,11 @@ it.each(["softpal"] as const)("scopes %s saves and mount visibility to the expli
   } finally {await mounted.exit();}
 });
 
-it("mounts a SoftPAL translation ROM_BLOB as a synthetic TEXT_OVERRIDE.BIN overlay while preserving save identity", async () => {
+it("mounts a SoftPAL translation ROM_BLOB as an in-core RTXTTHK1 textHook without smuggling overlayRoots", async () => {
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
   });
-  const create = vi.fn(async () => ({close: async () => {}}));
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
   vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: "softpal-host-v1", create}, assets: {}, close() {}});
   const digest = "a".repeat(64);
   const jsonBytes = new TextEncoder().encode(JSON.stringify({
@@ -119,11 +119,10 @@ it("mounts a SoftPAL translation ROM_BLOB as a synthetic TEXT_OVERRIDE.BIN overl
   try {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       identity: digest,
-      overlayRoots: [".retrom/patches/retrom-translation"],
+      overlayRoots: [],
+      textHook: expect.any(Uint8Array),
     }));
-    const filter = vi.mocked(IndexedProjectContent).mock.lastCall?.[2];
-    const override = filter?.syntheticFiles?.get(".retrom/patches/retrom-translation/TEXT_OVERRIDE.BIN");
-    expect(override).toBeInstanceOf(Uint8Array);
-    expect(new TextDecoder().decode(override!.subarray(0, 8))).toBe("PALTXOV1");
+    const options = create.mock.lastCall?.[0];
+    expect(new TextDecoder().decode(options!.textHook!.subarray(0, 8))).toBe("RTXTTHK1");
   } finally {await mounted.exit();}
 });

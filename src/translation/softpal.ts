@@ -1,4 +1,5 @@
 import {shortOriginalHash, type VnTranslationEntry} from "./schema.js";
+import {isPureSymbolOrNumber} from "./tokens.js";
 
 const softpalTagPattern = /<(?!\/?r(?:[^a-zA-Z]|$))(?:[^>]{1,64})>|\\n|\\r|%[-+0-9.]*[dfsxXt]/gu;
 const speakerBracketPattern = /^【([^【】]{1,40})】$/u;
@@ -102,10 +103,11 @@ export function extractSoftpalTextDat(
     seenIds.add(id);
     if (!nonWhitespacePattern.test(text) || text.includes("\0")) {continue;}
     if (isNonTranslatableSoftpalToken(text)) {continue;}
+    const tags = collectSoftpalTags(text);
+    if (isPureSymbolOrNumber(text, tags)) {continue;}
     const speakerMatch = speakerBracketPattern.exec(text.trim());
     const kind = speakerMatch ? "speaker" : "dialogue";
     if (speakerMatch?.[1]) {speakerSet.add(speakerMatch[1]);}
-    const tags = collectSoftpalTags(text);
     entries.push({
       id: String(id),
       kind,

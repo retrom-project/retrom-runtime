@@ -1,7 +1,7 @@
 import {configureHostInput, prepareHostInput, assembleResource, detectScummvm, arcadeTables, identifyHostBIOS, verifyHostBIOS,
   flycastConfigureEvidence, discoverContentDependencies, contentHostBIOSRequirements, hostDOSEntryCandidates, hostArcadeParentOptions} from "./runtime-host-input.mjs";
 import {normalizeContent} from "./runtime-normalize-content.mjs";
-import {extractText, validateTranslation} from "./runtime-translations.mjs";
+import {exportTranslationDelta, exportTranslationSource, extractText, validateTranslation} from "./runtime-translations.mjs";
 import {hostLaunchOptions} from "./runtime-kirikiri-patches.mjs";
 import {hostKirikiriEntryCandidates} from "./runtime-kirikiri-entries.mjs";
 import {bindingStorageLayout, resolveRuntimeTarget} from "../dist/runtime/index.js";
@@ -37,6 +37,8 @@ async function execute(command, input, signal = new AbortController().signal) {
   case "detect-scummvm": output = await detectScummvm(input, signal); break;
   case "normalize-content": output = await normalizeContent(input, signal); break;
   case "extract-text": output = await extractText(input, signal); break;
+  case "export-translation-source": output = await exportTranslationSource(input, signal); break;
+  case "export-translation-delta": output = await exportTranslationDelta(input, signal); break;
   case "validate-translation": output = await validateTranslation(input, signal); break;
   case "discover-content": output = await discoverContentDependencies(input); break;
   case "dos-entry-candidates": output = await hostDOSEntryCandidates(input); break;

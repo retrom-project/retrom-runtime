@@ -8,6 +8,13 @@ import {
 } from "./schema.js";
 import {extractSoftpalTextDat} from "./softpal.js";
 import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, TEXT_HOOK_MAGIC} from "./text-hook.js";
+import {detokenizeProtectedText, isPureSymbolOrNumber, tokenizeProtectedText} from "./tokens.js";
+import {
+  applyInlineTranslationEdits,
+  buildExportSourceDocument,
+  buildTranslationDeltaDocument,
+  patchTranslationWithSource,
+} from "./workflow.js";
 import {applyTyranoScriptTranslation, extractTyranoScriptScenario} from "./tyranoscript.js";
 import {NativeContentFiles} from "../native-web/content-files.js";
 import {rangePolicy} from "../provider/content-policies.js";
@@ -30,6 +37,8 @@ function sampleTextDat(): Uint8Array {
   pushRecord(14, new TextEncoder().encode("%f.pgd"));
   pushRecord(15, new TextEncoder().encode("http://example.com/prize.html"));
   pushRecord(16, new TextEncoder().encode("『<rこが>久我</r>様』"));
+  pushRecord(17, new TextEncoder().encode("……！？"));
+  pushRecord(18, new TextEncoder().encode("%d"));
   const total = chunks.reduce((sum, part) => sum + part.byteLength, 0);
   const out = new Uint8Array(total);
   let pos = 0;
@@ -128,7 +137,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(decodeRetromTextHookBinary(compiled!.binary)).toEqual(compiled!.json);
   });
 
-  it("falls back entries that drop layout tags or alter printf specifiers, and skips hash mismatches", () => {
+  it("auto-repairs unambiguous fullwidth specifiers/tags, falls back truly broken ones, and records rich issues", () => {
     const source = createVnTranslationDocument({
       engine: "softpal",
       sourceDigest: "b".repeat(64),
@@ -168,6 +177,14 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
             translation: "",
             origHash: shortOriginalHash("達成率"),
           },
+          {
+            id: "5",
+            kind: "dialogue",
+            original: "おはよう<br>元気？",
+            translation: "",
+            tags: ["<br>"],
+            origHash: shortOriginalHash("おはよう<br>元気？"),
+          },
         ],
       }],
     });
@@ -177,17 +194,33 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       "ポーズ = %d": "姿势 = ％ｄ",
       "２話[%d] ３話[%d]": "第2话[%d] 第3话",
       "達成率": "达成率 100%",
+      "おはよう<br>元気？": "早上好＜ｂｒ＞精神吗？",
     });
     expect(kv.report.inputMode).toBe("flat-kv");
-    expect(kv.report.translatedEntries).toBe(1);
+    expect(kv.report.translatedEntries).toBe(3);
+    expect(kv.report.untranslatedEntries).toBe(2);
+    expect(kv.report.autoFixedEntries).toBe(2);
     expect(kv.report.translatedSpeakers).toBe(1);
-    expect(kv.report.warningCount).toBe(3);
+    expect(kv.report.warningCount).toBe(2);
     expect(kv.report.warnings.map(w => w.code)).toEqual([
       "TAG_MISMATCH_FALLBACK",
       "FORMAT_MISMATCH_FALLBACK",
-      "FORMAT_MISMATCH_FALLBACK",
     ]);
-    expect(kv.document.files[0]!.entries.map(e => e.translation)).toEqual(["", "", "", "达成率 100%"]);
+    expect(kv.issues).toHaveLength(2);
+    expect(kv.issues[0]).toMatchObject({
+      code: "TAG_MISMATCH_FALLBACK",
+      id: "1",
+      original: "こんにちは<br>世界",
+      rejectedTranslation: "你好世界",
+      tags: ["<br>"],
+    });
+    expect(kv.document.files[0]!.entries.map(e => e.translation)).toEqual([
+      "",
+      "姿势 = %d",
+      "",
+      "达成率 100%",
+      "早上好<br>精神吗？",
+    ]);
 
     const okStructured = structuredClone(source);
     okStructured.files[0]!.entries[0]!.translation = "你好<br>世界";
@@ -206,6 +239,97 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     const merged = mergeTranslationWithSource(source, badHash);
     expect(merged.report.hashMismatches).toBe(1);
     expect(merged.document.files[0]!.entries[0]!.translation).toBe("");
+  });
+
+  it("supports P2 tokenized export/detokenization, P0 delta export + patch merge, and P1 inline edits", () => {
+    expect(isPureSymbolOrNumber("……！？")).toBe(true);
+    expect(isPureSymbolOrNumber("「……。」")).toBe(true);
+    expect(isPureSymbolOrNumber("100%")).toBe(true);
+    expect(isPureSymbolOrNumber("……<br>……", ["<br>"])).toBe(true);
+    expect(isPureSymbolOrNumber("ポーズ = %d", ["%d"])).toBe(false);
+
+    const tok = tokenizeProtectedText("さて、[font color=\"red\"]「HTML5」[resetfont]で[r]動作(%d)", [
+      "[font color=\"red\"]",
+      "[resetfont]",
+      "[r]",
+      "%d",
+    ]);
+    expect(tok.tokenized).toBe("さて、⟦T1⟧「HTML5」⟦T2⟧で⟦T3⟧動作(⟦T4⟧)");
+    expect(tok.tokenMap).toEqual({
+      "⟦T1⟧": "[font color=\"red\"]",
+      "⟦T2⟧": "[resetfont]",
+      "⟦T3⟧": "[r]",
+      "⟦T4⟧": "%d",
+    });
+    const detok = detokenizeProtectedText(
+      "さて、[font color=\"red\"]「HTML5」[resetfont]で[r]動作(%d)",
+      ["[font color=\"red\"]", "[resetfont]", "[r]", "%d"],
+      "那么，【T1】「HTML5」⟦ T2 ⟧在[[T3]]运行(⟦Ｔ４⟧)",
+    );
+    expect(detok.text).toBe("那么，[font color=\"red\"]「HTML5」[resetfont]在[r]运行(%d)");
+    expect(detok.fuzzyFixed).toBe(true);
+
+    const source = createVnTranslationDocument({
+      engine: "tyranoscript",
+      sourceDigest: "d".repeat(64),
+      extractedAt: "2026-12-23T00:00:00Z",
+      speakers: {あかね: ""},
+      files: [{
+        path: "data/scenario/s1.ks",
+        entries: [
+          {id: "L1:text", kind: "dialogue", original: "おはよう[r]世界", translation: "", tags: ["[r]"], origHash: shortOriginalHash("おはよう[r]世界")},
+          {id: "L2:text", kind: "dialogue", original: "スコア = %d", translation: "", tags: ["%d"], origHash: shortOriginalHash("スコア = %d")},
+          {id: "L3:text", kind: "dialogue", original: "またね", translation: "", origHash: shortOriginalHash("またね")},
+        ],
+      }],
+    });
+
+    // P2 tokenized full export
+    const tokenizedSource = buildExportSourceDocument(source, {tokenized: true});
+    expect(tokenizedSource.tokenized).toBe(true);
+    expect(tokenizedSource.files[0]!.entries[0]!.original).toBe("おはよう⟦T1⟧世界");
+    expect(tokenizedSource.files[0]!.entries[0]!.tokenMap).toEqual({"⟦T1⟧": "[r]"});
+
+    // Initial upload: L1 translated via token, L2 broken (dropped %d), L3 untranslated
+    const initialUpload = structuredClone(tokenizedSource);
+    initialUpload.files[0]!.entries[0]!.translation = "早上好⟦T1⟧世界";
+    initialUpload.files[0]!.entries[1]!.translation = "分数 = 很多";
+    const initial = mergeTranslationWithSource(source, initialUpload);
+    expect(initial.report.translatedEntries).toBe(1);
+    expect(initial.report.untranslatedEntries).toBe(2);
+    expect(initial.issues).toHaveLength(1);
+    expect(initial.document.files[0]!.entries[0]!.translation).toBe("早上好[r]世界");
+
+    // P0 Delta export (pending = issues + untranslated, excluding already-good L1)
+    const pendingDelta = buildTranslationDeltaDocument(source, initial.document, initial.issues, {
+      scope: "pending",
+      tokenized: true,
+    });
+    expect(pendingDelta.issueCount).toBe(1);
+    expect(pendingDelta.untranslatedCount).toBe(1);
+    expect(pendingDelta.document.files[0]!.entries.map(e => e.id)).toEqual(["L2:text", "L3:text"]);
+    expect(pendingDelta.document.files[0]!.entries[0]!.issue?.code).toBe("FORMAT_MISMATCH_FALLBACK");
+    expect(pendingDelta.document.files[0]!.entries[0]!.original).toBe("スコア = ⟦T1⟧");
+
+    // P0 Incremental patch merge (flat-kv tokenized fixing L3 only -> preserves L1 and carries L2 issue)
+    const patched1 = patchTranslationWithSource(source, initial.document, initial.issues, {
+      あかね: "茜",
+      またね: "回头见",
+    });
+    expect(patched1.report.translatedEntries).toBe(2);
+    expect(patched1.report.translatedSpeakers).toBe(1);
+    expect(patched1.issues).toHaveLength(1);
+    expect(patched1.document.files[0]!.entries[0]!.translation).toBe("早上好[r]世界");
+    expect(patched1.document.files[0]!.entries[2]!.translation).toBe("回头见");
+
+    // P1 Inline edit fixes L2 cleanly and clears the last issue
+    const fixed = applyInlineTranslationEdits(source, patched1.document, patched1.issues, [
+      {file: "data/scenario/s1.ks", id: "L2:text", translation: "分数 = %d"},
+    ]);
+    expect(fixed.report.translatedEntries).toBe(3);
+    expect(fixed.report.untranslatedEntries).toBe(0);
+    expect(fixed.issues).toHaveLength(0);
+    expect(fixed.document.files[0]!.entries[1]!.translation).toBe("分数 = %d");
   });
 
   it("extracts and losslessly rewrites TyranoScript scenarios without corrupting scripts or internal IDs", () => {

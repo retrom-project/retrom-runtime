@@ -5,7 +5,7 @@ import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {gzipSync} from "node:zlib";
-import {extractText, validateTranslation} from "./runtime-translations.mjs";
+import {exportTranslationDelta, exportTranslationSource, extractText, validateTranslation} from "./runtime-translations.mjs";
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
@@ -57,6 +57,43 @@ test("extract-text and validate-translation round-trip for SoftPAL and TyranoScr
     assert.equal(validated.report.translatedEntries, 1);
     assert.equal(validated.report.translatedSpeakers, 1);
     assert.equal(validated.report.warningCount, 0);
+
+    // Export P2 tokenized source + P0 delta + P0 incremental patch + P1 inline edit
+    const tokenizedOut = join(dir, "softpal-tokenized.json");
+    const tokenized = await exportTranslationSource({sourcePath: softpalOut, outputPath: tokenizedOut, tokenized: true});
+    assert.equal(tokenized.tokenized, true);
+    const tokenizedDoc = JSON.parse(await readFile(tokenizedOut, "utf8"));
+    assert.equal(tokenizedDoc.files[0].entries[1].original, "おはよう⟦T1⟧世界");
+
+    const brokenUpload = JSON.parse(JSON.stringify(tokenizedDoc));
+    brokenUpload.files[0].entries[1].translation = "早安世界";
+    const brokenPath = join(dir, "broken.json");
+    await writeFile(brokenPath, JSON.stringify(brokenUpload));
+    const brokenOut = join(dir, "broken-validated.json");
+    const brokenRes = await validateTranslation({sourcePath: softpalOut, uploadPath: brokenPath, outputPath: brokenOut});
+    assert.equal(brokenRes.issues.length, 1);
+
+    const deltaOut = join(dir, "delta.json");
+    const deltaRes = await exportTranslationDelta({
+      sourcePath: softpalOut,
+      translationPath: brokenOut,
+      existingIssues: brokenRes.issues,
+      scope: "issues",
+      tokenized: true,
+      outputPath: deltaOut,
+    });
+    assert.equal(deltaRes.issueCount, 1);
+
+    const fixedOut = join(dir, "fixed-validated.json");
+    const fixedRes = await validateTranslation({
+      sourcePath: softpalOut,
+      basePath: brokenOut,
+      existingIssues: brokenRes.issues,
+      inlineEdits: [{file: "data/TEXT.DAT", id: "1", translation: "早安<br>世界"}],
+      outputPath: fixedOut,
+    });
+    assert.equal(fixedRes.issues.length, 0);
+    assert.equal(fixedRes.report.translatedEntries, 1);
 
     // 2. TyranoScript scenario extraction
     const htmlBytes = Buffer.from("<html></html>");

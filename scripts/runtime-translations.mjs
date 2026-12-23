@@ -6,6 +6,9 @@ import {pipeline} from "node:stream/promises";
 import {createGunzip} from "node:zlib";
 import {
   VN_TRANSLATION_MAX_BYTES,
+  applyInlineTranslationEdits,
+  buildExportSourceDocument,
+  buildTranslationDeltaDocument,
   contentHash,
   createVnTranslationDocument,
   extractSoftpalTextDat,
@@ -13,6 +16,7 @@ import {
   mergeTranslationWithSource,
   parseRuntimeConfiguration,
   parseVnTranslationBytes,
+  patchTranslationWithSource,
   resolveRuntimeTarget,
 } from "../dist/runtime/index.js";
 import {openContent, readContent} from "./runtime-host-content.mjs";
@@ -209,29 +213,95 @@ export async function extractText(input, signal) {
   };
 }
 
+function parseExistingIssues(raw) {
+  if (!Array.isArray(raw)) {return [];}
+  return raw.filter(item => item && typeof item === "object" &&
+    typeof item.code === "string" && typeof item.file === "string" &&
+    typeof item.id === "string" && typeof item.original === "string" &&
+    typeof item.rejectedTranslation === "string" && typeof item.message === "string");
+}
+
+async function readUploadedJson(uploadPath, signal) {
+  const checkedPath = requireAbsolutePath(uploadPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const uploadBytes = await readBoundedUploadBytes(checkedPath, signal);
+  try {
+    return JSON.parse(new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(uploadBytes));
+  } catch {
+    throw new Error("RUNTIME_TRANSLATION_INVALID");
+  }
+}
+
 export async function validateTranslation(input, signal) {
   signal?.throwIfAborted();
   if (!input || typeof input !== "object") {throw new Error("RUNTIME_TRANSLATION_INPUT_INVALID");}
   const sourcePath = requireAbsolutePath(input.sourcePath, "RUNTIME_TRANSLATION_INPUT_INVALID");
-  const uploadPath = requireAbsolutePath(input.uploadPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
   const outputPath = requireAbsolutePath(input.outputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
   const sourceBytes = await readFile(sourcePath, {signal});
   const source = parseVnTranslationBytes(sourceBytes, "RUNTIME_TRANSLATION_SOURCE_INVALID");
-  const uploadBytes = await readBoundedUploadBytes(uploadPath, signal);
-  let parsedUpload;
-  try {
-    parsedUpload = JSON.parse(new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(uploadBytes));
-  } catch {
-    throw new Error("RUNTIME_TRANSLATION_INVALID");
+
+  let result;
+  if (typeof input.basePath === "string" && input.basePath.length > 0) {
+    const basePath = requireAbsolutePath(input.basePath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+    const existing = parseVnTranslationBytes(await readFile(basePath, {signal}), "RUNTIME_TRANSLATION_INVALID");
+    const existingIssues = parseExistingIssues(input.existingIssues);
+    result = Array.isArray(input.inlineEdits)
+      ? applyInlineTranslationEdits(source, existing, existingIssues, input.inlineEdits)
+      : patchTranslationWithSource(source, existing, existingIssues, await readUploadedJson(input.uploadPath, signal));
+  } else {
+    result = mergeTranslationWithSource(source, await readUploadedJson(input.uploadPath, signal));
   }
-  const {document, report} = mergeTranslationWithSource(source, parsedUpload);
-  const written = await writeAtomicJson(outputPath, document);
+
+  const written = await writeAtomicJson(outputPath, result.document);
   return {
-    format: document.format,
-    engine: document.engine,
-    sourceDigest: document.sourceDigest,
+    format: result.document.format,
+    engine: result.document.engine,
+    sourceDigest: result.document.sourceDigest,
     sizeBytes: written.sizeBytes,
     sha256: written.sha256,
-    report,
+    report: result.report,
+    issues: result.issues,
+  };
+}
+
+export async function exportTranslationSource(input, signal) {
+  signal?.throwIfAborted();
+  if (!input || typeof input !== "object") {throw new Error("RUNTIME_TRANSLATION_INPUT_INVALID");}
+  const sourcePath = requireAbsolutePath(input.sourcePath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const outputPath = requireAbsolutePath(input.outputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const sourceBytes = await readFile(sourcePath, {signal});
+  const source = parseVnTranslationBytes(sourceBytes, "RUNTIME_TRANSLATION_SOURCE_INVALID");
+  const exported = buildExportSourceDocument(source, {tokenized: input.tokenized === true});
+  const written = await writeAtomicJson(outputPath, exported);
+  return {
+    sizeBytes: written.sizeBytes,
+    sha256: written.sha256,
+    stats: exported.stats,
+    tokenized: exported.tokenized === true,
+  };
+}
+
+export async function exportTranslationDelta(input, signal) {
+  signal?.throwIfAborted();
+  if (!input || typeof input !== "object") {throw new Error("RUNTIME_TRANSLATION_INPUT_INVALID");}
+  const sourcePath = requireAbsolutePath(input.sourcePath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const translationPath = requireAbsolutePath(input.translationPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const outputPath = requireAbsolutePath(input.outputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const scope = input.scope === "issues" || input.scope === "untranslated" ? input.scope : "pending";
+  const source = parseVnTranslationBytes(await readFile(sourcePath, {signal}), "RUNTIME_TRANSLATION_SOURCE_INVALID");
+  const current = parseVnTranslationBytes(await readFile(translationPath, {signal}), "RUNTIME_TRANSLATION_INVALID");
+  const issues = parseExistingIssues(input.existingIssues);
+  const delta = buildTranslationDeltaDocument(source, current, issues, {
+    scope,
+    tokenized: input.tokenized === true,
+  });
+  const written = await writeAtomicJson(outputPath, delta.document);
+  return {
+    sizeBytes: written.sizeBytes,
+    sha256: written.sha256,
+    stats: delta.document.stats,
+    issueCount: delta.issueCount,
+    untranslatedCount: delta.untranslatedCount,
+    scope,
+    tokenized: delta.document.tokenized === true,
   };
 }

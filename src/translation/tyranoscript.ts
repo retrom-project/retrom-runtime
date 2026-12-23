@@ -1,4 +1,5 @@
 import {shortOriginalHash, type VnTranslationEntry, type VnTranslationEntryKind} from "./schema.js";
+import {isPureSymbolOrNumber} from "./tokens.js";
 
 type LineSpan = {
   id: string;
@@ -403,15 +404,19 @@ function scanTyranoScriptLines(text: string): {lines: string[]; lineEnding: stri
 /** Extract translatable dialogue, speaker, choice, and UI entries from a TyranoScript `.ks` file. */
 export function extractTyranoScriptScenario(text: string): {entries: VnTranslationEntry[]; speakers: string[]} {
   const scanned = scanTyranoScriptLines(text);
-  const entries: VnTranslationEntry[] = scanned.spans.map(span => ({
-    id: span.id,
-    kind: span.kind,
-    ...(span.speaker ? {speaker: span.speaker} : {}),
-    original: span.original,
-    translation: "",
-    ...(span.tags.length ? {tags: span.tags} : {}),
-    origHash: shortOriginalHash(span.original),
-  }));
+  const entries: VnTranslationEntry[] = [];
+  for (const span of scanned.spans) {
+    if (span.kind !== "speaker" && isPureSymbolOrNumber(span.original, span.tags)) {continue;}
+    entries.push({
+      id: span.id,
+      kind: span.kind,
+      ...(span.speaker ? {speaker: span.speaker} : {}),
+      original: span.original,
+      translation: "",
+      ...(span.tags.length ? {tags: span.tags} : {}),
+      origHash: shortOriginalHash(span.original),
+    });
+  }
   return {entries, speakers: scanned.speakers};
 }
 

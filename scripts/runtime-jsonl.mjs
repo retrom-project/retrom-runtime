@@ -5,8 +5,8 @@ const {AbortController} = globalThis;
 export const maximumMessage = 64 * 1024 * 1024;
 const validId = id => typeof id === "string" ? /^[!-~]{1,128}$/u.test(id) : Number.isSafeInteger(id) && id >= 0;
 const failure = error => error instanceof Error ? error.message : "RUNTIME_REQUEST_FAILED";
-const deadline = command => command === "normalize-content" ? 60 * 60 * 1000 : command === "detect-scummvm" ? 60000 :
-  command === "assemble-resource" ? 120000 : 30000;
+const deadline = command => command === "normalize-content" ? 60 * 60 * 1000 : command === "extract-text" ? 5 * 60 * 1000 :
+  command === "detect-scummvm" ? 60000 : command === "assemble-resource" ? 120000 : 30000;
 
 async function* messages(input) {
   let length = 0, chunks = [];
@@ -95,7 +95,7 @@ export async function serveJSONL(execute, {input = process.stdin, output = proce
     } finally {release(request);}
   }
   function admit(value, size) {
-    const selected = value.command === "normalize-content" ? normalization : interactive;
+    const selected = value.command === "normalize-content" || value.command === "extract-text" ? normalization : interactive;
     if (selected.count >= selected.capacity || size > selected.inputCapacity - selected.bytes) {throw new Error("RUNTIME_BUSY");}
     const request = {...value, size, lane: selected, controller: new AbortController()};
     requests.set(value.id, request); selected.bytes += size; selected.count++; selected.queue.push(request);

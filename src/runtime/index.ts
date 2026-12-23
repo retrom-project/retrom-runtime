@@ -21,3 +21,6 @@ export * from "./rom-set.js";
 export {identifyPSXRegion} from "./psx.js";
 
 export * from "./flycast-arcade.js";
+export * from "../translation/schema.js";
+export * from "../translation/softpal.js";
+export * from "../translation/tyranoscript.js";

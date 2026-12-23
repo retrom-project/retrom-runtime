@@ -18,6 +18,7 @@
     "scripts/runtime-host-content.mjs",
     "scripts/runtime-host-media.mjs",
     "scripts/runtime-normalize-content.mjs",
+    "scripts/runtime-translations.mjs",
     "scripts/kirikiri",
     "scripts/normalization",
     "scripts/runtime-jsonl.mjs",

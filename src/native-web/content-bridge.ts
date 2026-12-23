@@ -1,8 +1,9 @@
 import type {RpgPluginFile} from "./plugin-files.js";
 import type {MountedRuntimeAdapter} from "../internal-adapter.js";
-import type {AdapterContentSession} from "../provider/content-inputs.js";
+import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {LaunchEnvelopeV1} from "../provider/module-api.js";
 import {integer, record} from "../content-io/source.js";
+import {parseVnTranslationBytes} from "../translation/schema.js";
 import {NativeContentFiles} from "./content-files.js";
 import {NativeContentActivity} from "./startup-timeout.js";
 import {NativeReadQueue} from "./read-queue.js";
@@ -65,6 +66,7 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
       : envelope.runtime.targetId === "rpgmaker-mz" ? "RPGMZ" : false;
     await files.load(resource, encryptedImageMode, overlayRoot);
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
+    await loadTyranoTranslation(envelope, overlayRoot, session, files, signal);
     const isRpgNative = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId);
     const pluginFiles = isRpgNative ? await files.prepareRpgPluginFiles() : [];
     const translationOverlay = isRpgNative ? await files.prepareRpgTranslationOverlay() : null;
@@ -74,6 +76,20 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     const adapter = await mount(loading, pluginFiles, translationOverlay);
     return {...adapter, exit: async () => {try {await adapter.exit();} finally {await close();}}};
   } catch (error) {await close(); throw error;}
+}
+
+async function loadTyranoTranslation(
+  envelope: LaunchEnvelopeV1,
+  overlayRoot: string | null,
+  session: AdapterContentSession,
+  files: NativeContentFiles,
+  signal?: AbortSignal,
+) {
+  if (envelope.runtime.targetId !== "tyranoscript" || overlayRoot) {return;}
+  const translationResource = envelope.resources.find(item => item.role === "translation" && item.kind === "ROM_BLOB");
+  if (!translationResource || !("url" in translationResource)) {return;}
+  const bytes = await materializeFileBytes(session, translationResource, session.inputPolicy("translation"), "GAME", signal);
+  files.setTyranoTranslation(parseVnTranslationBytes(bytes));
 }
 
 async function contentRequest(files: NativeContentFiles, reads: NativeReadQueue, port: MessagePort,

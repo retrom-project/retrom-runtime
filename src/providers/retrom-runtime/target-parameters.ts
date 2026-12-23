@@ -454,6 +454,7 @@ export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
 
 export function nativeVn(envelope: LaunchEnvelopeV1): import("../../native-vn/adapter.js").NativeVnParameters {
   const game = resource(envelope, "game", "FILE_TREE");
+  const translation = optionalResource(envelope, "translation", "ROM_BLOB");
   const core = "softpal";
   const base = {core, projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, core)} as const;
@@ -462,7 +463,8 @@ export function nativeVn(envelope: LaunchEnvelopeV1): import("../../native-vn/ad
   if (textEncoding !== "sjis" && textEncoding !== "gbk" && textEncoding !== "utf8") {invalidRequest();}
   if (language !== "jp" && language !== "cn" && language !== "tc") {invalidRequest();}
   if (soundApi !== "auto" && soundApi !== "combined" && soundApi !== "preloaded") {invalidRequest();}
-  return {...base, textEncoding, language, soundApi, ...overlays};
+  return {...base, textEncoding, language, soundApi, ...overlays,
+    ...(translation ? {translation: {url: translation.url, sha256: translation.sha256, sizeBytes: translation.sizeBytes}} : {})};
 }
 
 export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {

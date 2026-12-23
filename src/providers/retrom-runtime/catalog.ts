@@ -6,6 +6,7 @@ import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameCol
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
+import {contentLimits} from "../../content-io/limits.js";
 import {archiveFetchPolicy, discRangeFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
@@ -271,7 +272,16 @@ const targets = [
     }, false,
     "ISOLATED_ORIGIN_RESOURCE", "ISOLATED_WEB", 32 * 1024 * 1024,
     ["assets/tyranoscript/bridge.js"],
-  ), coreAssetPaths: [], videoModes: ["original", "smooth"]}),
+  ),
+  inputs: [
+    {cardinality: "ONE", kind: "ISOLATED_WEB", optional: false, role: "game"},
+    {cardinality: "ONE", kind: "ROM_BLOB", optional: true, role: "translation"},
+  ],
+  contentIO: {
+    game: runtimeGamePolicy("tyranoscript"),
+    translation: eagerPolicy(contentLimits.translationFile),
+  },
+  coreAssetPaths: [], videoModes: ["original", "smooth"]}),
   vmrpTarget,
   target(
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",

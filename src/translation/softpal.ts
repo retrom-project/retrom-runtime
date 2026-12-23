@@ -5,9 +5,23 @@ const maxOverrideBytes = 64 * 1024 * 1024;
 const maxOverrideEntries = 2_000_000;
 const maxStringBytes = 1_048_576;
 const utf8Encoder = new TextEncoder();
-const softpalTagPattern = /<(?:[^>]{1,64})>|\\n|\\r/gu;
+const softpalTagPattern = /<(?!\/?r(?:[^a-zA-Z]|$))(?:[^>]{1,64})>|\\n|\\r|%[-+0-9.]*[dfsxXt]/gu;
 const speakerBracketPattern = /^【([^【】]{1,40})】$/u;
 const nonWhitespacePattern = /\S/u;
+const asciiOnlyPattern = /^[\x20-\x7e]+$/;
+const softpalResourceTokenPattern = /^[A-Za-z0-9_./%[\]-]+$/;
+const softpalUrlPattern = /^https?:\/\//i;
+const softpalPrintfOnlyPattern = /<[^>]{1,64}>|%[-+0-9.]*[a-zA-Z]|0x%[a-zA-Z]/g;
+
+function isNonTranslatableSoftpalToken(text: string): boolean {
+  const trimmed = text.trim();
+  if (!asciiOnlyPattern.test(trimmed)) {return false;}
+  if (softpalUrlPattern.test(trimmed)) {return true;}
+  if (trimmed.includes("0x%")) {return true;}
+  if (softpalResourceTokenPattern.test(trimmed) && /[_%./[]/.test(trimmed)) {return true;}
+  const stripped = trimmed.replace(softpalPrintfOnlyPattern, "").replace(/[^A-Za-z]/g, "");
+  return stripped.length === 0;
+}
 
 function collectSoftpalTags(text: string): string[] {
   const tags: string[] = [];
@@ -92,6 +106,7 @@ export function extractSoftpalTextDat(
     if (seenIds.has(id)) {continue;}
     seenIds.add(id);
     if (!nonWhitespacePattern.test(text) || text.includes("\0")) {continue;}
+    if (isNonTranslatableSoftpalToken(text)) {continue;}
     const speakerMatch = speakerBracketPattern.exec(text.trim());
     const kind = speakerMatch ? "speaker" : "dialogue";
     if (speakerMatch?.[1]) {speakerSet.add(speakerMatch[1]);}

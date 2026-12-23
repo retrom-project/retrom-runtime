@@ -25,6 +25,10 @@ function sampleTextDat(): Uint8Array {
   pushRecord(10, new TextEncoder().encode("【リゼ】"));
   pushRecord(11, new TextEncoder().encode("おはよう<br>元気？"));
   pushRecord(12, new TextEncoder().encode("   "));
+  pushRecord(13, new TextEncoder().encode("sys_scut_menu%02d"));
+  pushRecord(14, new TextEncoder().encode("%f.pgd"));
+  pushRecord(15, new TextEncoder().encode("http://example.com/prize.html"));
+  pushRecord(16, new TextEncoder().encode("『<rこが>久我</r>様』"));
   const total = chunks.reduce((sum, part) => sum + part.byteLength, 0);
   const out = new Uint8Array(total);
   let pos = 0;
@@ -59,6 +63,7 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
     expect(entries.map(e => ({id: e.id, kind: e.kind, original: e.original, tags: e.tags}))).toEqual([
       {id: "10", kind: "speaker", original: "【リゼ】", tags: undefined},
       {id: "11", kind: "dialogue", original: "おはよう<br>元気？", tags: ["<br>"]},
+      {id: "16", kind: "dialogue", original: "『<rこが>久我</r>様』", tags: undefined},
     ]);
 
     const source = createVnTranslationDocument({
@@ -142,6 +147,7 @@ describe("VN translation contract, SoftPAL, and TyranoScript", () => {
       "ちょっとまった！[p]",
       "[glink color=\"blue\" text=\"はい。興味あります\" target=\"*yes\"]",
       "[link target=\"*no\"]いいえ[endlink][r]",
+      "[image layer=\"0\" name=\"ch_img_1\" storage=\"&tf.img_path + 'set1.png'\" x=\"&tf.btn_x[1]\" y=\"342]",
       "[macro name=\"my_macro\"]",
       "[ptext text=\"%label\"]",
       "[endmacro]",

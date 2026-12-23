@@ -102,17 +102,21 @@ function findAttributeValueSpan(body: string, bodyOffset: number, attrName: stri
   return null;
 }
 
+const validTagNamePattern = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
+
 function findTagEnd(rawLine: string, tagStart: number): number {
   let i = tagStart + 1;
   let depth = 1;
   let quote = "";
+  let quoteStart = -1;
   while (i < rawLine.length && depth > 0) {
     const ch = rawLine[i]!;
     if (quote) {
       if (ch === "\\" && i + 1 < rawLine.length) {i += 2; continue;}
-      if (ch === quote) {quote = "";}
+      if (ch === quote) {quote = ""; quoteStart = -1;}
     } else if (ch === "\"" || ch === "'") {
       quote = ch;
+      quoteStart = i;
     } else if (ch === "[") {
       depth++;
     } else if (ch === "]") {
@@ -120,6 +124,12 @@ function findTagEnd(rawLine: string, tagStart: number): number {
       if (depth === 0) {return i;}
     }
     i++;
+  }
+  if (quote && quoteStart > tagStart) {
+    const fallback = rawLine.indexOf("]", quoteStart + 1);
+    if (fallback > tagStart && validTagNamePattern.test(parseTagName(rawLine.slice(tagStart + 1, fallback)))) {
+      return fallback;
+    }
   }
   return -1;
 }

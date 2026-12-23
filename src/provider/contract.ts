@@ -143,17 +143,27 @@ function schemaKeys(type: string): Set<string> {
   return new Set(["type"]);
 }
 
+function validateMultiplayerCapability(value: unknown): void {
+  const mp = record(value);
+  if (!mp || !exactKeys(mp, ["maxPorts", "mediaStream", "remoteInput", "rollback"])) {invalidManifest();}
+  if (typeof mp.maxPorts !== "number" || !Number.isInteger(mp.maxPorts) || mp.maxPorts < 1 || mp.maxPorts > 4) {invalidManifest();}
+  if (typeof mp.mediaStream !== "boolean" || typeof mp.remoteInput !== "boolean" || typeof mp.rollback !== "boolean") {invalidManifest();}
+}
+
+function validateRenderResolutionsCapability(value: unknown): void {
+  const resolutions = stringArray(value, false);
+  if (!resolutions || !isSortedUnique(resolutions) || !resolutions.every((mode) => renderResolutions.has(mode))) {invalidManifest();}
+}
+
 function validateCapabilities(value: unknown): void {
   const capabilities = record(value);
   if (!capabilities) {invalidManifest();}
-  const optionalKeys = ["contentLoading", "renderResolutions"].filter(key => Object.hasOwn(capabilities, key));
+  const optionalKeys = ["contentLoading", "multiplayer", "renderResolutions"].filter(key => Object.hasOwn(capabilities, key));
   const keys = optionalKeys.length ? [...capabilityKeys, ...optionalKeys].sort() : capabilityKeys;
   if (!exactKeys(capabilities, keys) || Object.hasOwn(capabilities, "contentLoading") &&
     capabilities.contentLoading !== "ON_DEMAND_AND_PRELOAD" && capabilities.contentLoading !== "PRELOAD_ONLY") {invalidManifest();}
-  if (Object.hasOwn(capabilities, "renderResolutions")) {
-    const resolutions = stringArray(capabilities.renderResolutions, false);
-    if (!resolutions || !isSortedUnique(resolutions) || !resolutions.every((mode) => renderResolutions.has(mode))) {invalidManifest();}
-  }
+  if (Object.hasOwn(capabilities, "multiplayer")) {validateMultiplayerCapability(capabilities.multiplayer);}
+  if (Object.hasOwn(capabilities, "renderResolutions")) {validateRenderResolutionsCapability(capabilities.renderResolutions);}
   for (const key of [
     "checkpoint", "frameCounter", "inputFilter", "nativeSettings", "pause",
     "requiresThreads", "screenshot", "standardGamepad", "volume",

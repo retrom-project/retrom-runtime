@@ -10,6 +10,7 @@ import {ContentIOError} from "../../content-io/errors.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} from "../../provider/checkpoint-storage.js";
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
 import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
+import {RuntimeMultiplayerController} from "../../provider/remote-gamepad.js";
 import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter, RuntimeExitReporter} from "../../internal-adapter.js";
@@ -52,6 +53,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private availabilityTimer: number | null = null;
   private lastAvailability: RuntimeCheckpointAvailabilityV1 = {available: false, reason: "NOT_READY"};
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
+  private readonly multiplayer = new RuntimeMultiplayerController();
   private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private readonly hostShortcuts: RuntimeHostShortcuts;
   private shortcutPolicy: RuntimeHostShortcutPolicyV1 | null = null;
@@ -404,6 +406,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
 
   startAudioDiagnostics() {return this.audioDiagnostics.start(this.adapter?.startAudioDiagnostics);}
   startNetworkDiagnostics() {return this.networkDiagnostics.start(this.adapter?.startNetworkDiagnostics);}
+  async captureMediaStream(options?: {fps?: number}) {this.requireAdapter(); return this.multiplayer.captureMediaStream(this.envelope.runtime.capabilities, () => this.getCanvas(), this.audioDiagnostics, options);}
+  getMultiplayerInput() {return this.adapter && (this.state === "RUNNING" || this.state === "PAUSED") ? this.multiplayer.getInput(this.envelope.runtime.capabilities, provider => this.attachRemoteGamepad(provider), () => (this.runtimeWindow ?? window).performance.now()) : null;}
 
   subscribe(listener: (event: RuntimeEventV1) => void) {
     this.listeners.add(listener);
@@ -446,6 +450,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     const adapter = this.requireAdapter();
     if (this.state === next) {return;}
     try {
+      if (next === "PAUSED") {this.multiplayer.releaseAll();}
       await (next === "PAUSED" ? adapter.pause() : adapter.resume());
       this.assertActive();
       if (next === "RUNNING") {focusRuntimeInput(adapter.getCanvas(), this.runtimeWindow);}
@@ -475,6 +480,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     try {await adapter?.exit();} catch (error) {failure = error;}
     finally {
       this.host.signal.removeEventListener("abort", this.abort);
+      this.multiplayer.dispose(() => this.inputFilter?.setRemoteGamepads(null));
       this.cleanupInputFilter?.();
       this.cleanupTouchInputFilter?.(); this.cleanupTouchInputFilter = null;
       this.cleanupInputFilter = null;
@@ -521,6 +527,14 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
 
   private assertActive() {
     if (this.host.signal.aborted || this.stopping()) {throw new DOMException("Aborted", "AbortError");}
+  }
+
+  private attachRemoteGamepad(provider: () => readonly (Gamepad | null)[]) {
+    this.inputFilter ??= new RuntimeGamepadFilter(this.inputPolicy);
+    this.inputFilter.setRemoteGamepads(provider);
+    if (!this.runtimeWindow || this.cleanupInputFilter) {return true;}
+    try {this.cleanupInputFilter = installRuntimeGamepadFilter(this.runtimeWindow, this.inputFilter); return true;}
+    catch {this.inputFilter.setRemoteGamepads(null); return false;}
   }
 
   private stopping() {return this.state === "EXITING" || this.state === "EXITED" || this.state === "FAILED";}

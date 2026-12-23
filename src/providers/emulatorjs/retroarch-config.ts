@@ -7,7 +7,7 @@ type Manager = SameCdiConfigurationIO & {getRetroArchCfg?: () => string; Module?
 type Constructor = {prototype?: Manager};
 type ConfigWindow = Window & {EJS_GameManager?: Constructor};
 
-export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: string) {
+export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: string, multiplayer = false) {
   const settings = [
     ...(core === "quasi88" ? ['system_directory = "/retroarch/userdata/system"'] : []),
     ...(core === "fuse" ? ['input_libretro_device_p1 = "513"', 'input_libretro_device_p2 = "0"'] : []),
@@ -17,6 +17,7 @@ export function installEmulatorJsRetroArchConfig(playerWindow: Window, core: str
     // 128ms DEFAULT_OUT_LATENCY for Emscripten OpenAL and causing synchronous
     // al_get_buffer() sleep stalls on 3DS frames.
     ...(core === "azahar" ? ["audio_latency = 128"] : []),
+    ...(multiplayer ? ['input_max_users = "4"'] : []),
     "log_verbosity = true",
   ];
   const cleanupSaveIsolation = installEmulatorJsSaveIsolation(playerWindow);

@@ -25,6 +25,7 @@ export function wasmEnvelope(): LaunchEnvelopeV1 {
         frameCounter: true,
         frameMode: "SAME_ORIGIN_BLANK" as const,
         inputFilter: true,
+        multiplayer: {maxPorts: 4, mediaStream: true, remoteInput: true, rollback: false},
         nativeSettings: false,
         pause: true,
         requiresThreads: false,

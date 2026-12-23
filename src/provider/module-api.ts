@@ -118,7 +118,7 @@ function validSession(value: unknown) {
   if (!isRecord(value) || !exactKeys(value, [
     "coreName", "id", "mode", "platformName", "purpose", "returnTo", "title", "warnings",
   ]) || !uuid(value.id) || !["PRODUCT", "REVIEW_PREVIEW"].includes(String(value.purpose)) ||
-    !["SINGLE"].includes(String(value.mode)) || !boundedText(value.title, 1, 500) ||
+    !["SINGLE", "MULTIPLAYER_HOST"].includes(String(value.mode)) || !boundedText(value.title, 1, 500) ||
     !boundedText(value.platformName, 1, 200) || !boundedText(value.coreName, 1, 200) ||
     !relativeURL(value.returnTo) || !Array.isArray(value.warnings) ||
     value.warnings.length > 16 || !value.warnings.every((warning) => boundedText(warning, 1, 200))) {return false;}
@@ -128,12 +128,15 @@ function validSession(value: unknown) {
 function validCapabilities(value: unknown): value is RuntimeCapabilitiesV1 {
   if (!isRecord(value) || !exactKeys(value, [
     "checkpoint", ...(Object.hasOwn(value, "contentLoading") ? ["contentLoading"] : []),
-    "frameCounter", "frameMode", "inputFilter", "nativeSettings",
+    "frameCounter", "frameMode", "inputFilter",
+    ...(Object.hasOwn(value, "multiplayer") ? ["multiplayer"] : []),
+    "nativeSettings",
     "pause", ...(Object.hasOwn(value, "renderResolutions") ? ["renderResolutions"] : []),
     "requiresThreads", "screenshot", "standardGamepad", "videoModes", "volume",
   ])) {return false;}
   if (Object.hasOwn(value, "contentLoading") && value.contentLoading !== "ON_DEMAND_AND_PRELOAD" &&
     value.contentLoading !== "PRELOAD_ONLY") {return false;}
+  if (Object.hasOwn(value, "multiplayer") && !validMultiplayer(value.multiplayer)) {return false;}
   if (Object.hasOwn(value, "renderResolutions") && !validRenderResolutions(value.renderResolutions)) {return false;}
   for (const key of [
     "checkpoint", "frameCounter", "inputFilter", "nativeSettings", "pause",
@@ -147,6 +150,12 @@ function validCapabilities(value: unknown): value is RuntimeCapabilitiesV1 {
 
 function validRenderResolutions(value: unknown) {
   return Array.isArray(value) && value.length > 0 && sortedUnique(value) && value.every(isRenderResolution);
+}
+
+function validMultiplayer(value: unknown) {
+  return isRecord(value) && exactKeys(value, ["maxPorts", "mediaStream", "remoteInput", "rollback"]) &&
+    typeof value.maxPorts === "number" && Number.isInteger(value.maxPorts) && value.maxPorts >= 1 && value.maxPorts <= 4 &&
+    typeof value.mediaStream === "boolean" && typeof value.remoteInput === "boolean" && typeof value.rollback === "boolean";
 }
 
 function validCheckpointShape(value: unknown): value is RuntimeCheckpointContractV1 {
@@ -166,8 +175,18 @@ function sameCapabilities(actual: RuntimeCapabilitiesV1, expected: RuntimeCapabi
     actual.pause === expected.pause &&
     actual.requiresThreads === expected.requiresThreads && actual.screenshot === expected.screenshot &&
     actual.standardGamepad === expected.standardGamepad && actual.volume === expected.volume &&
+    sameMultiplayer(actual.multiplayer, expected.multiplayer) &&
     sameStringArrays(actual.renderResolutions, expected.renderResolutions) &&
     sameStringArrays(actual.videoModes, expected.videoModes);
+}
+
+function sameMultiplayer(
+  actual: RuntimeCapabilitiesV1["multiplayer"],
+  expected: RuntimeCapabilitiesV1["multiplayer"],
+) {
+  if (actual === undefined || expected === undefined) {return actual === expected;}
+  return actual.maxPorts === expected.maxPorts && actual.mediaStream === expected.mediaStream &&
+    actual.remoteInput === expected.remoteInput && actual.rollback === expected.rollback;
 }
 
 function sameStringArrays(actual: readonly string[] | undefined, expected: readonly string[] | undefined) {

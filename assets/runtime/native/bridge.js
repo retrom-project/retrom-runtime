@@ -518,6 +518,7 @@
     detector = new ChordDetector();
     policy;
     touch = null;
+    remoteGamepads = null;
     constructor(policy) {
       this.policy = policy ? { ...policy } : null;
     }
@@ -528,8 +529,25 @@
     setTouchGamepad(touch) {
       this.touch = touch;
     }
+    /** Remote multiplayer virtual pads occupy their assigned ports (0..3). */
+    setRemoteGamepads(provider) {
+      this.remoteGamepads = provider;
+    }
     source(physical) {
-      return this.touch?.observePhysical(physical), [...this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical];
+      this.touch?.observePhysical(physical);
+      let local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical, remote = this.remoteGamepads?.();
+      if (!remote || remote.every((pad) => pad === null))
+        return [...local];
+      let merged = [...local];
+      for (let port = 0; port < remote.length; port++) {
+        let pad = remote[port];
+        if (pad) {
+          for (; merged.length <= port; )
+            merged.push(null);
+          merged[port] = pad;
+        }
+      }
+      return merged;
     }
     filter(physical, nowMs) {
       let gamepads = this.source(physical);
@@ -2352,7 +2370,7 @@
     latencyMs: null
   });
   function createRuntimeAudioObserver() {
-    let tracked = [], seenContexts = /* @__PURE__ */ new WeakSet(), destinationTaps = /* @__PURE__ */ new WeakMap(), observedWindows = /* @__PURE__ */ new Set(), windowCleanups = [], observable = !1, sawClosed = !1, disposed = !1;
+    let tracked = [], seenContexts = /* @__PURE__ */ new WeakSet(), destinationTaps = /* @__PURE__ */ new WeakMap(), observedWindows = /* @__PURE__ */ new Set(), windowCleanups = [], activeStreamTaps = /* @__PURE__ */ new Set(), observable = !1, sawClosed = !1, disposed = !1;
     function registerContext(context, win, nativeConnect) {
       if (disposed || seenContexts.has(context) || typeof win.OfflineAudioContext == "function" && context instanceof win.OfflineAudioContext)
         return;
@@ -2361,6 +2379,8 @@
       }), tracked.length >= 16 && tracked.shift();
       let tap = createContextTap(context, nativeConnect);
       tap.analyser && context.destination && destinationTaps.set(context.destination, tap.analyser), tracked.push(tap);
+      for (let attach of activeStreamTaps)
+        safeCall(() => attach(tap));
     }
     function observeWindow(target) {
       if (disposed || !target || observedWindows.has(target))
@@ -2396,15 +2416,52 @@
         }
       };
     }
+    function attachMediaStreamTap(onTrack) {
+      if (disposed)
+        return { tracks: [], stop: () => {
+        } };
+      let tracks = [], cleanups = [], attached = /* @__PURE__ */ new WeakSet(), stopped = !1, attachEntry = (entry) => {
+        if (!(stopped || disposed || attached.has(entry.context) || !entry.analyser) && typeof entry.context.createMediaStreamDestination == "function") {
+          attached.add(entry.context);
+          try {
+            let destination = entry.context.createMediaStreamDestination();
+            entry.nativeConnect ? Reflect.apply(entry.nativeConnect, entry.analyser, [destination]) : entry.analyser.connect(destination);
+            let entryTracks = destination.stream.getAudioTracks();
+            for (let track of entryTracks)
+              tracks.push(track), onTrack && safeCall(() => onTrack(track));
+            cleanups.push(() => {
+              safeCall(() => entry.analyser?.disconnect(destination));
+              for (let track of entryTracks)
+                safeCall(() => track.stop());
+            });
+          } catch {
+          }
+        }
+      };
+      pruneClosed(tracked, () => {
+        sawClosed = !0;
+      });
+      for (let entry of tracked)
+        attachEntry(entry);
+      activeStreamTaps.add(attachEntry);
+      let stop = () => {
+        if (!stopped) {
+          stopped = !0, activeStreamTaps.delete(attachEntry);
+          for (let release of cleanups.splice(0).reverse())
+            safeCall(release);
+        }
+      };
+      return windowCleanups.push(stop), { tracks, stop };
+    }
     function dispose() {
       if (!disposed) {
-        disposed = !0;
+        disposed = !0, activeStreamTaps.clear();
         for (let cleanup of windowCleanups.splice(0).reverse())
           safeCall(cleanup);
         tracked.length = 0;
       }
     }
-    return { observeWindow, read, startSession, dispose };
+    return { observeWindow, read, startSession, attachMediaStreamTap, dispose };
   }
   function attachWindowAudioHooks(win, destinationTaps, onConstruct) {
     let primary = typeof win.AudioContext == "function" ? win.AudioContext : null, legacy = typeof win.webkitAudioContext == "function" ? win.webkitAudioContext : null;
@@ -2442,7 +2499,7 @@
       } catch {
         analyser = null, buffer = null;
       }
-    return { context, analyser, buffer };
+    return { context, analyser, buffer, nativeConnect };
   }
   function patchAudioNodePrototype(win, destinationTaps) {
     let proto = win.AudioNode?.prototype;

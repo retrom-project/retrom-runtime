@@ -21,6 +21,7 @@ import {startEmulatorInputDiagnostics} from "./input-diagnostics.js";
 import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
 import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
+import {EmulatorMultiplayerController} from "./multiplayer-input.js";
 import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1,
   RuntimeCheckpointV1, RuntimeHostShortcutPolicyV1, RuntimeEventV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
@@ -85,6 +86,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private readonly listeners = new Set<(event: RuntimeEventV1) => void>();
   private state: RuntimeStateV1 = "CREATED";
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
+  private readonly multiplayer = new EmulatorMultiplayerController();
   private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
   private runtimeWindow: EjsWindow | null = null;
@@ -131,18 +133,11 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
   private readonly hostAbort = () => {this.contentOwner.force(); void this.exit();};
-
-  constructor(
-    private readonly envelope: LaunchEnvelopeV1,
-    private readonly host: RuntimeHostV1,
-    private readonly assetIndex: AssetIndexV1,
-  ) {
+  constructor(private readonly envelope: LaunchEnvelopeV1, private readonly host: RuntimeHostV1, private readonly assetIndex: AssetIndexV1) {
     this.input = new EmulatorPlayerInput(envelope, host.signal, () => this.state, event => this.emit(event));
     this.startup = new StartupTasks(event => this.emit(event), host.signal);
     const target = requireEmulatorImplementation(envelope.runtime.targetId, assetIndex);
-    this.implementation = target.implementation;
-    const declared = envelope.runtime.capabilities;
-    this.capabilities = declared;
+    this.implementation = target.implementation; this.capabilities = envelope.runtime.capabilities;
   }
 
   mount(target: HTMLElement) {
@@ -159,7 +154,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const toggle = instance.gameManager?.toggleMainLoop;
     if (!toggle) {throw contractError();}
     if (this.discRange) {await this.discRange.idle();}
-    this.digitalJoysticks?.release(); this.floatingStick?.release();
+    this.digitalJoysticks?.release(); this.floatingStick?.release(); this.multiplayer.releaseAll();
     if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, false);}
     instance.paused = true;
     this.transition("PAUSED");
@@ -263,6 +258,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   }
   startAudioDiagnostics() {return this.audioDiagnostics.start();}
   startNetworkDiagnostics() {return this.networkDiagnostics.start();}
+  async captureMediaStream(options?: {fps?: number}) {this.requireInstance(); return this.multiplayer.captureMediaStream(this.capabilities, () => this.getCanvas(), this.audioDiagnostics, options);}
+  getMultiplayerInput() {return this.state === "RUNNING" || this.state === "PAUSED" ? this.multiplayer.getInput(this.capabilities, this.implementation.runtimeCore, () => this.instance) : null;}
 
   subscribe(listener: (event: RuntimeEventV1) => void) {this.listeners.add(listener); return () => this.listeners.delete(listener);}
 
@@ -273,7 +270,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         onBlockedNativeDialog: kind => this.host.reportDiagnostic({code: "EMULATORJS_NATIVE_DIALOG_BLOCKED", message: `Blocked native window.${kind} dialog.`}),
         onAsyncifyResolved: () => {if (this.state === "PAUSED") {this.instance?.gameManager?.toggleMainLoop?.(false);}},
       });
-    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow, this.implementation.runtimeCore);
+    this.cleanupRetroArchConfig = installEmulatorJsRetroArchConfig(runtimeWindow, this.implementation.runtimeCore,
+      this.envelope.session.mode === "MULTIPLAYER_HOST" || (this.capabilities.multiplayer?.maxPorts ?? 1) > 1);
     this.cleanupArchiveWorker = installArchiveWorkerCompatibility(runtimeWindow, this.implementation.release, runtimeBase(this.envelope, this.implementation.release), this.implementation.runtimeCore);
     if (this.restorePayload) {this.cleanupStateRestore = installStartupStateRestore(runtimeWindow, this.implementation.runtimeCore, this.implementation.release, () => this.discRange?.idle());}
     if (this.restorePayload && this.implementation.runtimeCore === "supermodel") {
@@ -534,17 +532,11 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.loader?.remove();
     this.loader = null;
     this.cleanupSurface();
-    this.cleanupStateRestore?.();
-    this.cleanupStateRestore = null;
-    this.supermodelRestore = null;
-    this.cleanupSupermodelState?.();
-    this.cleanupSupermodelState = null;
-    this.cleanupDeferredStart?.();
-    this.cleanupDeferredStart = null;
-    this.dosboxCompatibility?.cleanup();
-    this.dosboxCompatibility = null;
-    this.stopInputDiagnostics();
-    this.audioDiagnostics.dispose(); this.networkDiagnostics.dispose();
+    this.cleanupStateRestore?.(); this.cleanupStateRestore = null;
+    this.supermodelRestore = null; this.cleanupSupermodelState?.(); this.cleanupSupermodelState = null;
+    this.cleanupDeferredStart?.(); this.cleanupDeferredStart = null;
+    this.dosboxCompatibility?.cleanup(); this.dosboxCompatibility = null;
+    this.stopInputDiagnostics(); this.multiplayer.dispose(); this.audioDiagnostics.dispose(); this.networkDiagnostics.dispose();
     this.cleanupRetroArchConfig();
     this.cleanupRetroArchConfig = () => undefined;
     this.input.stop();

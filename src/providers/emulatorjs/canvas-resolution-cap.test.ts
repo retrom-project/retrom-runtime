@@ -73,14 +73,14 @@ describe("EmulatorJS two-tier canvas drawing-buffer resolution cap", () => {
     }
   });
 
-  it("caps retro cores at 1280x720 (portrait 720x1280) and leaves <=720p untouched", () => {
+  it("caps retro cores at 1280x720 (portrait 720x1280), aligns odd sizes to even, and leaves even <=720p untouched", () => {
     const k4Dpr1 = capCanvasDrawingBuffer(3840, 1916, 1, 3840, 1916, emulatorJsRetroCanvasCap)!;
-    expect(k4Dpr1).toEqual({width: 1280, height: 639, dpr: 1280 / 3840, capped: true});
-    expect(Math.round(3840 * k4Dpr1.dpr)).toBe(1280);
-    expect(Math.round(1916 * k4Dpr1.dpr)).toBe(639);
+    expect(k4Dpr1).toEqual({width: 1280, height: 638, dpr: 638 / 1916, capped: true});
+    expect(Math.abs(Math.round(3840 * k4Dpr1.dpr) - 1280)).toBeLessThanOrEqual(2);
+    expect(Math.round(1916 * k4Dpr1.dpr)).toBe(638);
 
     const k4Dpr2 = capCanvasDrawingBuffer(1920, 958, 2, 3840, 1916, emulatorJsRetroCanvasCap)!;
-    expect(k4Dpr2).toEqual({width: 1280, height: 639, dpr: 1280 / 1920, capped: true});
+    expect(k4Dpr2).toEqual({width: 1280, height: 638, dpr: 638 / 958, capped: true});
 
     expect(capCanvasDrawingBuffer(2560, 1440, 1.5, 3840, 2160, emulatorJsRetroCanvasCap))
       .toEqual({width: 1280, height: 720, dpr: 0.5, capped: true});
@@ -92,10 +92,12 @@ describe("EmulatorJS two-tier canvas drawing-buffer resolution cap", () => {
       .toEqual({width: 1280, height: 720, dpr: 1, capped: false});
     expect(capCanvasDrawingBuffer(800, 600, 1, 800, 600, emulatorJsRetroCanvasCap))
       .toEqual({width: 800, height: 600, dpr: 1, capped: false});
+    expect(capCanvasDrawingBuffer(759, 720, 1, 759, 720, emulatorJsRetroCanvasCap))
+      .toEqual({width: 758, height: 720, dpr: 758 / 759, capped: true});
 
     const portrait = capCanvasDrawingBuffer(390, 844, 3, 1170, 2532, emulatorJsRetroCanvasCap)!;
     expect(portrait.capped).toBe(true);
-    expect(portrait.width).toBe(591);
+    expect(portrait.width).toBe(592);
     expect(portrait.height).toBe(1280);
     expect(Math.abs(Math.round(390 * portrait.dpr) - portrait.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(Math.round(844 * portrait.dpr) - portrait.height)).toBeLessThanOrEqual(1);
@@ -117,7 +119,7 @@ describe("EmulatorJS two-tier canvas drawing-buffer resolution cap", () => {
 
     const portrait = capCanvasDrawingBuffer(390, 844, 3, 1170, 2532, emulatorJsHighResCanvasCap)!;
     expect(portrait.capped).toBe(true);
-    expect(portrait.width).toBe(887);
+    expect(portrait.width).toBe(888);
     expect(portrait.height).toBe(1920);
   });
 
@@ -141,24 +143,24 @@ describe("EmulatorJS two-tier canvas drawing-buffer resolution cap", () => {
     });
     observer.observe(canvas);
 
-    // 1. 4K DPR=1 (3840x1916 -> 1280x639, effective DPR=1/3)
+    // 1. 4K DPR=1 (3840x1916 -> 1280x638 even-aligned, effective DPR=638/1916)
     mock.fire([makeEntry(canvas, 3840, 1916, {inlineSize: 3840, blockSize: 1916})]);
-    expect(observed.at(-1)).toEqual({width: 1280, height: 639, dpr: 1280 / 3840});
-    // Pointer roundtrip: center CSS (1920, 958) -> exact canvas center (640, 319)
-    expect(Math.trunc(1920 * observed.at(-1)!.dpr)).toBe(640);
+    expect(observed.at(-1)).toEqual({width: 1280, height: 638, dpr: 638 / 1916});
+    // Pointer roundtrip: center CSS (1920, 958) -> within 1px of canvas center (640, 319)
+    expect(Math.abs(Math.trunc(1920 * observed.at(-1)!.dpr) - 640)).toBeLessThanOrEqual(1);
     expect(Math.trunc(958 * observed.at(-1)!.dpr)).toBe(319);
     // Real window.devicePixelRatio is restored outside callback.
     expect(mock.realm.devicePixelRatio).toBe(1);
 
-    // 2. 4K DPR=2 (1920x958 CSS, 3840x1916 physical -> 1280x639, effective DPR=2/3)
+    // 2. 4K DPR=2 (1920x958 CSS, 3840x1916 physical -> 1280x638, effective DPR=638/958)
     mock.setDpr(2);
     mock.fire([makeEntry(canvas, 1920, 958, {inlineSize: 3840, blockSize: 1916})]);
-    expect(observed.at(-1)).toEqual({width: 1280, height: 639, dpr: 1280 / 1920});
+    expect(observed.at(-1)).toEqual({width: 1280, height: 638, dpr: 638 / 958});
     expect(mock.realm.devicePixelRatio).toBe(2);
 
     // 3. Fallback when devicePixelContentBoxSize is absent (Safari/Firefox fallback)
     mock.fire([makeEntry(canvas, 1920, 958)]);
-    expect(observed.at(-1)).toEqual({width: 1280, height: 639, dpr: 1280 / 1920});
+    expect(observed.at(-1)).toEqual({width: 1279, height: 638, dpr: 638 / 958});
     expect(mock.realm.devicePixelRatio).toBe(2);
 
     // 4. Shrink viewport below cap (800x600 @ DPR=1) -> exact uncapped size & DPR=1

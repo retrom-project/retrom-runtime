@@ -125,7 +125,7 @@ const desmumeGamepad: Readonly<Record<number, string>> = Object.fromEntries(
   Object.entries(playerOneGamepad).filter(([slot]) => Number(slot) !== 12),
 );
 
-function gamepadControls(core: string, gameUrl: string): Readonly<Record<number, string>> {
+export function gamepadControls(core: string, gameUrl: string): Readonly<Record<number, string>> {
   return positionalCores.has(core) ? nativeFaceGamepad
     : primaryButtonCores.has(core) ? primaryButtonGamepad
     : core === "mupen64plus_next" || core === "parallel_n64" ? n64Gamepad

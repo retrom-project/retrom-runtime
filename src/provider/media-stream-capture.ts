@@ -3,10 +3,56 @@ import type {RuntimeMediaStreamHandleV1} from "./module-api.js";
 
 const MIN_CAPTURE_FPS = 15;
 const MAX_CAPTURE_FPS = 120;
+const LOW_RES_WIDTH_THRESHOLD = 640;
+const LOW_RES_HEIGHT_THRESHOLD = 480;
+const MIN_UPSCALED_LONG_EDGE = 480;
+const MAX_UPSCALED_WIDTH = 1280;
+const MAX_UPSCALED_HEIGHT = 960;
 
 type CaptureCanvas = HTMLCanvasElement & {
   captureStream?: (frameRequestRate?: number) => MediaStream;
 };
+
+type ProxyDimensions = {
+  srcW: number;
+  srcH: number;
+  dstW: number;
+  dstH: number;
+};
+
+/**
+ * Computes proxy canvas dimensions for WebRTC streaming:
+ * - Low-resolution pixel-art canvases (< 640x480) are upscaled by the smallest
+ *   even integer factor so every source pixel aligns cleanly to full 2x2 YUV
+ *   4:2:0 chroma blocks (zero cross-pixel color bleed at minimal bitrate).
+ * - Larger odd-sized canvases (e.g. 759x720) are cropped 1px to even dimensions
+ *   for hardware NV12/HEVC encoders.
+ * - Already even-aligned >= 640x480 canvases return null (zero-copy capture).
+ */
+export function resolveStreamProxyDimensions(width: number, height: number): ProxyDimensions | null {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 2 || height < 2) {
+    return null;
+  }
+  const w = Math.floor(width);
+  const h = Math.floor(height);
+  if (w < LOW_RES_WIDTH_THRESHOLD && h < LOW_RES_HEIGHT_THRESHOLD) {
+    let scale = 2;
+    while (
+      Math.max(w * scale, h * scale) < MIN_UPSCALED_LONG_EDGE &&
+      w * (scale + 2) <= MAX_UPSCALED_WIDTH &&
+      h * (scale + 2) <= MAX_UPSCALED_HEIGHT
+    ) {
+      scale += 2;
+    }
+    return {srcW: w, srcH: h, dstW: w * scale, dstH: h * scale};
+  }
+  if ((w & 1) === 0 && (h & 1) === 0) {
+    return null;
+  }
+  const evenW = Math.max(2, w - (w % 2));
+  const evenH = Math.max(2, h - (h % 2));
+  return {srcW: evenW, srcH: evenH, dstW: evenW, dstH: evenH};
+}
 
 /**
  * Captures a live MediaStream composed of the runtime canvas video track and
@@ -31,11 +77,11 @@ export function captureRuntimeMediaStream(
       ? target.captureStream!(Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps!))))
       : target.captureStream!();
 
-  const evenProxy = maybeCreateEvenProxyCanvas(canvas);
-  const videoStream = captureFrom(evenProxy ? evenProxy.canvas : canvas);
+  const streamProxy = maybeCreateStreamProxyCanvas(canvas);
+  const videoStream = captureFrom(streamProxy ? streamProxy.canvas : canvas);
   const videoTracks = videoStream.getVideoTracks();
   if (videoTracks.length === 0) {
-    evenProxy?.stop();
+    streamProxy?.stop();
     return null;
   }
   const stream = typeof MediaStream === "function" ? new MediaStream(videoTracks) : videoStream;
@@ -59,7 +105,7 @@ export function captureRuntimeMediaStream(
     stop() {
       if (stopped) {return;}
       stopped = true;
-      evenProxy?.stop();
+      streamProxy?.stop();
       audioTap.stop();
       for (const track of videoTracks) {
         try {track.stop();} catch { /* Best-effort track teardown. */ }
@@ -68,19 +114,9 @@ export function captureRuntimeMediaStream(
   };
 }
 
-/**
- * Hardware NV12/YUV420 encoders (notably Windows MediaFoundation HEVC/H.264)
- * reject odd resolutions (e.g. 759x720) at initialization. When the source
- * canvas is already even-aligned we capture zero-copy directly; only when an
- * odd-sized canvas is encountered do we blit 1:1 into an even-aligned proxy.
- */
-function maybeCreateEvenProxyCanvas(source: CaptureCanvas): {canvas: CaptureCanvas; stop: () => void} | null {
-  const width = source.width;
-  const height = source.height;
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 2 || height < 2) {
-    return null;
-  }
-  if ((width & 1) === 0 && (height & 1) === 0) {
+function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCanvas; stop: () => void} | null {
+  const initial = resolveStreamProxyDimensions(source.width, source.height);
+  if (!initial) {
     return null;
   }
   const doc = source.ownerDocument;
@@ -96,21 +132,25 @@ function maybeCreateEvenProxyCanvas(source: CaptureCanvas): {canvas: CaptureCanv
   if (!ctx) {
     return null;
   }
-  const syncSize = () => {
-    const evenW = Math.max(2, source.width - (source.width % 2));
-    const evenH = Math.max(2, source.height - (source.height % 2));
-    if (proxy.width !== evenW) {proxy.width = evenW;}
-    if (proxy.height !== evenH) {proxy.height = evenH;}
+  const paintFrame = () => {
+    const resolved = resolveStreamProxyDimensions(source.width, source.height) ?? {
+      srcW: Math.max(2, Math.floor(source.width) - (Math.floor(source.width) % 2)),
+      srcH: Math.max(2, Math.floor(source.height) - (Math.floor(source.height) % 2)),
+      dstW: Math.max(2, Math.floor(source.width) - (Math.floor(source.width) % 2)),
+      dstH: Math.max(2, Math.floor(source.height) - (Math.floor(source.height) % 2)),
+    };
+    if (proxy.width !== resolved.dstW) {proxy.width = resolved.dstW;}
+    if (proxy.height !== resolved.dstH) {proxy.height = resolved.dstH;}
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(source, 0, 0, resolved.srcW, resolved.srcH, 0, 0, resolved.dstW, resolved.dstH);
   };
-  syncSize();
-  ctx.drawImage(source, 0, 0, proxy.width, proxy.height, 0, 0, proxy.width, proxy.height);
+  paintFrame();
 
   let rafId = 0;
   let active = true;
   const pump = () => {
     if (!active) {return;}
-    syncSize();
-    ctx.drawImage(source, 0, 0, proxy.width, proxy.height, 0, 0, proxy.width, proxy.height);
+    paintFrame();
     rafId = win.requestAnimationFrame(pump);
   };
   rafId = win.requestAnimationFrame(pump);

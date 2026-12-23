@@ -1,126 +1,115 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createHash} from "node:crypto";
-import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {gzipSync} from "node:zlib";
-import {exportTranslationDelta, exportTranslationSource, extractText, validateTranslation} from "./runtime-translations.mjs";
-
-const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+import {zipSync} from "fflate";
+import {validateTranslationPack} from "./runtime-translations.mjs";
+import {runCli} from "./retrom-translate.mjs";
 
 function buildSoftpalTextDat() {
   const header = Buffer.from("$TEXT_LIST__");
   const count = Buffer.alloc(4);
-  count.writeUInt32LE(2, 0);
+  count.writeUInt32LE(3, 0);
   const rec = (id, text) => {
     const idBuf = Buffer.alloc(4);
     idBuf.writeUInt32LE(id, 0);
     return Buffer.concat([idBuf, Buffer.from(text, "utf8"), Buffer.from([0])]);
   };
-  return Buffer.concat([header, count, rec(0, "【リゼ】"), rec(1, "おはよう<br>世界")]);
+  return Buffer.concat([
+    header, count,
+    rec(0, "……"),
+    rec(1, "おはよう<br>世界"),
+    rec(2, "ポーズ = %d"),
+  ]);
 }
 
-test("extract-text and validate-translation round-trip for SoftPAL and TyranoScript (including gzip upload)", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "retrom-vn-trans-test-"));
+test("retrom-translate CLI end-to-end: SoftPAL ZIP -> GalTransl -> build -> delta -> patch -> validate-translation-pack", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "retrom-translate-cli-test-"));
   try {
-    // 1. SoftPAL loose TEXT.DAT
-    const textDatBytes = buildSoftpalTextDat();
-    const textDatPath = join(dir, "TEXT.DAT");
-    await writeFile(textDatPath, textDatBytes);
-    const softpalOut = join(dir, "softpal-source.json");
-    const softpalFile = {logicalKey: "data/TEXT.DAT", name: "data/TEXT.DAT", sizeBytes: textDatBytes.length, sha256: sha256(textDatBytes)};
-    const extracted = await extractText({
-      platformId: "softpal",
-      coreId: "softpal",
-      config: {content: {kind: "SOFTPAL_PROJECT"}},
-      files: [softpalFile],
-      locators: {"data/TEXT.DAT": {path: textDatPath, offset: 0, sizeBytes: textDatBytes.length}},
-      outputPath: softpalOut,
-    });
+    // 1. Build a SoftPAL ZIP fixture
+    const zipPath = join(dir, "softpal-game.zip");
+    const zipBytes = zipSync({"data/TEXT.DAT": new Uint8Array(buildSoftpalTextDat())}, {level: 0});
+    await writeFile(zipPath, zipBytes);
+
+    // 2. Extract directly to GalTransl tokenized format
+    const workDir = join(dir, "work");
+    const extracted = await runCli(["extract", zipPath, "-o", workDir, "--format", "galtransl", "--tokenized"]);
     assert.equal(extracted.engine, "softpal");
-    assert.equal(extracted.stats.entries, 2);
-    assert.equal(extracted.stats.speakers, 1);
+    assert.equal(extracted.format, "galtransl");
+    assert.equal(extracted.stats.entries, 2); // noise entry "……" filtered!
 
-    // Validate gzipped upload with translated entries
-    const sourceDoc = JSON.parse(await readFile(softpalOut, "utf8"));
-    sourceDoc.speakers["リゼ"] = "莉泽";
-    sourceDoc.files[0].entries[1].translation = "早安<br>世界";
-    const uploadGzPath = join(dir, "upload.json.gz");
-    await writeFile(uploadGzPath, gzipSync(Buffer.from(JSON.stringify(sourceDoc), "utf8")));
-    const validatedOut = join(dir, "validated.json");
-    const validated = await validateTranslation({
-      sourcePath: softpalOut,
-      uploadPath: uploadGzPath,
-      outputPath: validatedOut,
-    });
-    assert.equal(validated.report.translatedEntries, 1);
-    assert.equal(validated.report.translatedSpeakers, 1);
-    assert.equal(validated.report.warningCount, 0);
+    // 3. Simulate imperfect GalTransl output (1 auto-repaired fuzzy bracket, 1 missing %d)
+    const gtOutDir = join(workDir, "gt_output");
+    await mkdir(gtOutDir, {recursive: true});
+    const inputFile = extracted.files[0];
+    const gtItems = JSON.parse(await readFile(inputFile, "utf8"));
+    assert.equal(gtItems[0].message, "おはよう⟦T1⟧世界");
+    assert.equal(gtItems[1].message, "ポーズ = ⟦T1⟧");
+    await writeFile(
+      join(gtOutDir, inputFile.split("/").pop()),
+      JSON.stringify([
+        {message: "早安【T1】世界"},
+        {message: "暂停（漏了占位符）"},
+      ]),
+    );
 
-    // Export P2 tokenized source + P0 delta + P0 incremental patch + P1 inline edit
-    const tokenizedOut = join(dir, "softpal-tokenized.json");
-    const tokenized = await exportTranslationSource({sourcePath: softpalOut, outputPath: tokenizedOut, tokenized: true});
-    assert.equal(tokenized.tokenized, true);
-    const tokenizedDoc = JSON.parse(await readFile(tokenizedOut, "utf8"));
-    assert.equal(tokenizedDoc.files[0].entries[1].original, "おはよう⟦T1⟧世界");
+    const readyV1 = join(dir, "zh-v1.json");
+    const built = await runCli(["build", gtOutDir, "--meta", extracted.metaPath, "-o", readyV1]);
+    assert.equal(built.report.translatedEntries, 1);
+    assert.equal(built.report.autoFixedEntries, 1);
+    assert.equal(built.issueCount, 1);
 
-    const brokenUpload = JSON.parse(JSON.stringify(tokenizedDoc));
-    brokenUpload.files[0].entries[1].translation = "早安世界";
-    const brokenPath = join(dir, "broken.json");
-    await writeFile(brokenPath, JSON.stringify(brokenUpload));
-    const brokenOut = join(dir, "broken-validated.json");
-    const brokenRes = await validateTranslation({sourcePath: softpalOut, uploadPath: brokenPath, outputPath: brokenOut});
-    assert.equal(brokenRes.issues.length, 1);
+    // 4. Export compact delta in ParaTranz format, fix the 1 broken line, and patch
+    const deltaDir = join(dir, "delta");
+    const delta = await runCli(["delta", gtOutDir, "--meta", extracted.metaPath, "-o", deltaDir, "--format", "paratranz", "--scope", "issues"]);
+    assert.equal(delta.stats.entries, 1);
+    const ptFile = delta.files[0];
+    const ptItems = JSON.parse(await readFile(ptFile, "utf8"));
+    ptItems[0].translation = "暂停 = ⟦T1⟧";
+    await writeFile(ptFile, JSON.stringify(ptItems));
 
-    const deltaOut = join(dir, "delta.json");
-    const deltaRes = await exportTranslationDelta({
-      sourcePath: softpalOut,
-      translationPath: brokenOut,
-      existingIssues: brokenRes.issues,
-      scope: "issues",
-      tokenized: true,
-      outputPath: deltaOut,
-    });
-    assert.equal(deltaRes.issueCount, 1);
+    const readyV2 = join(dir, "zh-v2.json");
+    const patched = await runCli(["patch", readyV1, ptFile, "--meta", extracted.metaPath, "-o", readyV2]);
+    assert.equal(patched.report.translatedEntries, 2);
+    assert.equal(patched.issueCount, 0);
 
-    const fixedOut = join(dir, "fixed-validated.json");
-    const fixedRes = await validateTranslation({
-      sourcePath: softpalOut,
-      basePath: brokenOut,
-      existingIssues: brokenRes.issues,
-      inlineEdits: [{file: "data/TEXT.DAT", id: "1", translation: "早安<br>世界"}],
-      outputPath: fixedOut,
-    });
-    assert.equal(fixedRes.issues.length, 0);
-    assert.equal(fixedRes.report.translatedEntries, 1);
+    // 5. Verify standalone check & server-side validateTranslationPack (gzipped canonical + direct MTool flat-kv)
+    const checked = await runCli(["check", readyV2, "--engine", "softpal"]);
+    assert.equal(checked.report.translatedEntries, 2);
+    assert.equal(checked.issueCount, 0);
 
-    // 2. TyranoScript scenario extraction
-    const htmlBytes = Buffer.from("<html></html>");
-    const ksBytes = Buffer.from("[chara_new name=\"akane\" jname=\"あかね\"]\n#akane\nこんにちは[p]\n[glink text=\"はい\" target=\"*a\"]\n", "utf8");
-    const htmlPath = join(dir, "index.html");
-    const ksPath = join(dir, "scene1.ks");
-    await writeFile(htmlPath, htmlBytes);
-    await writeFile(ksPath, ksBytes);
-    const tyranoOut = join(dir, "tyrano-source.json");
-    const tyranoExtracted = await extractText({
-      platformId: "tyranoscript",
-      coreId: "tyranoscript",
-      config: {content: {kind: "TYRANOSCRIPT_PROJECT", entryFile: "index.html"}},
-      files: [
-        {logicalKey: "index.html", name: "index.html", sizeBytes: htmlBytes.length, sha256: sha256(htmlBytes)},
-        {logicalKey: "data/scenario/scene1.ks", name: "data/scenario/scene1.ks", sizeBytes: ksBytes.length, sha256: sha256(ksBytes)},
-      ],
-      locators: {
-        "index.html": {path: htmlPath, offset: 0, sizeBytes: htmlBytes.length},
-        "data/scenario/scene1.ks": {path: ksPath, offset: 0, sizeBytes: ksBytes.length},
-      },
-      outputPath: tyranoOut,
-    });
-    assert.equal(tyranoExtracted.engine, "tyranoscript");
-    assert.equal(tyranoExtracted.stats.files, 1);
-    assert.equal(tyranoExtracted.stats.entries, 3);
-    assert.equal(tyranoExtracted.stats.speakers, 1);
+    const gzPath = join(dir, "zh-v2.json.gz");
+    await writeFile(gzPath, gzipSync(await readFile(readyV2)));
+    const mountedOut = join(dir, "mounted.json");
+    const mounted = await validateTranslationPack({engine: "softpal", uploadPath: gzPath, outputPath: mountedOut});
+    assert.equal(mounted.report.translatedEntries, 2);
+    assert.equal(mounted.report.warningCount, 0);
+
+    // Direct MTool ManualTransFile.json upload without CLI build
+    const mtoolPath = join(dir, "ManualTransFile.json");
+    await writeFile(mtoolPath, JSON.stringify({"おはよう<br>世界": "早上好<br>世界"}));
+    const mountedFlat = await validateTranslationPack({engine: "softpal", uploadPath: mtoolPath, outputPath: join(dir, "mounted-flat.json")});
+    assert.equal(mountedFlat.report.inputMode, "flat-kv");
+    assert.equal(mountedFlat.report.translatedEntries, 1);
+
+    // 6. TyranoScript local directory extraction in MTool format
+    const tyranoDir = join(dir, "tyrano-game");
+    await mkdir(join(tyranoDir, "data/scenario"), {recursive: true});
+    await writeFile(join(tyranoDir, "index.html"), "<html></html>");
+    await writeFile(
+      join(tyranoDir, "data/scenario/scene1.ks"),
+      "[chara_new name=\"akane\" jname=\"あかね\"]\n#akane\nこんにちは[p]\n[glink text=\"はい\" target=\"*a\"]\n",
+    );
+    const tyranoWork = join(dir, "tyrano-work");
+    const tyranoRes = await runCli(["extract", tyranoDir, "-o", tyranoWork, "--format", "mtool"]);
+    assert.equal(tyranoRes.engine, "tyranoscript");
+    assert.equal(tyranoRes.stats.entries, 3);
+    assert.equal(tyranoRes.stats.speakers, 1);
+    const mtoolDict = JSON.parse(await readFile(tyranoRes.files[0], "utf8"));
+    assert.equal(mtoolDict["こんにちは"], "こんにちは");
+    assert.equal(mtoolDict["あかね"], "あかね");
   } finally {
     await rm(dir, {recursive: true, force: true});
   }

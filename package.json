@@ -19,11 +19,16 @@
     "scripts/runtime-host-media.mjs",
     "scripts/runtime-normalize-content.mjs",
     "scripts/runtime-translations.mjs",
+    "scripts/retrom-translate.mjs",
+    "scripts/translate-game-io.mjs",
     "scripts/kirikiri",
     "scripts/normalization",
     "scripts/runtime-jsonl.mjs",
     "scripts/runtime-archive-input.mjs"
   ],
+  "bin": {
+    "retrom-translate": "./scripts/retrom-translate.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -32,6 +37,7 @@
   },
   "scripts": {
     "clean": "node scripts/clean.mjs",
+    "translate": "node scripts/retrom-translate.mjs",
     "lint": "eslint src scripts tests --max-warnings=0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "npm run build",

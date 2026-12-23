@@ -10,6 +10,12 @@ import {extractSoftpalTextDat} from "./softpal.js";
 import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, TEXT_HOOK_MAGIC} from "./text-hook.js";
 import {detokenizeProtectedText, isPureSymbolOrNumber, tokenizeProtectedText} from "./tokens.js";
 import {
+  exportExternalBundle,
+  exportExternalDeltaBundle,
+  importExternalTranslations,
+  validateStandaloneTranslationPack,
+} from "./formats.js";
+import {
   applyInlineTranslationEdits,
   buildExportSourceDocument,
   buildTranslationDeltaDocument,
@@ -463,5 +469,75 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       translation: {logicalKey: "translations/zh.json", sizeBytes: 512, sha256: "e".repeat(64)},
     });
     expect(withOverlay.resources.find(r => r.role === "translation")).toBeUndefined();
+  });
+
+  it("bridges GalTransl, ParaTranz, and MTool formats with delta/patch and standalone pack validation", () => {
+    const source = createVnTranslationDocument({
+      engine: "softpal",
+      sourceDigest: "d".repeat(64),
+      extractedAt: "2026-12-24T00:00:00Z",
+      speakers: {リゼ: ""},
+      files: [{
+        path: "data.pac/TEXT.DAT",
+        entries: [
+          {id: "1", kind: "dialogue", speaker: "リゼ", original: "おはよう<br>世界", translation: "", tags: ["<br>"], origHash: shortOriginalHash("おはよう<br>世界")},
+          {id: "2", kind: "dialogue", original: "ポーズ = %d", translation: "", origHash: shortOriginalHash("ポーズ = %d")},
+          {id: "3", kind: "dialogue", original: "また明日", translation: "", origHash: shortOriginalHash("また明日")},
+        ],
+      }],
+    });
+
+    // 1. GalTransl tokenized export + imperfect translation + delta + patch
+    const gtBundle = exportExternalBundle(source, {format: "galtransl", tokenized: true});
+    const gtInput = gtBundle.artifacts.find(a => a.relativePath.startsWith("gt_input/"))!.content as Array<{name?: string; message: string}>;
+    expect(gtInput).toEqual([
+      {name: "リゼ", message: "おはよう⟦T1⟧世界"},
+      {message: "ポーズ = ⟦T1⟧"},
+      {message: "また明日"},
+    ]);
+    const gtTranslated = [
+      {name: "莉泽", message: "早上好【T1】世界"},
+      {message: "暂停状态"},
+      {message: "また明日"},
+    ];
+    const gtBuild = importExternalTranslations(source, gtBundle.meta, new Map([[gtBundle.meta.files[0]!.exportName, gtTranslated]]));
+    expect(gtBuild.report.translatedEntries).toBe(1);
+    expect(gtBuild.report.autoFixedEntries).toBe(1);
+    expect(gtBuild.report.translatedSpeakers).toBe(1);
+    expect(gtBuild.document.speakers["リゼ"]).toBe("莉泽");
+    expect(gtBuild.document.files[0]!.entries[0]!.translation).toBe("早上好<br>世界");
+    expect(gtBuild.issues).toHaveLength(1);
+
+    // Export delta in ParaTranz format and patch back
+    const ptDelta = exportExternalDeltaBundle(source, gtBuild.document, gtBuild.issues, {
+      format: "paratranz", scope: "pending", tokenized: true,
+    });
+    const ptItems = ptDelta.artifacts[0]!.content as Array<{key: string; original: string; translation: string; context?: string}>;
+    expect(ptItems).toHaveLength(2);
+    expect(ptItems[0]!.context).toContain("FIX(FORMAT_MISMATCH_FALLBACK)");
+    ptItems[0]!.translation = "暂停 = ⟦T1⟧";
+    ptItems[1]!.translation = "明天见";
+    const patched = importExternalTranslations(source, ptDelta.meta, new Map([["delta.json", ptItems]]), {
+      base: gtBuild.document,
+      existingIssues: gtBuild.issues,
+    });
+    expect(patched.report.translatedEntries).toBe(3);
+    expect(patched.issues).toHaveLength(0);
+    expect(patched.document.files[0]!.entries[1]!.translation).toBe("暂停 = %d");
+
+    // 2. MTool export + standalone pack validation (canonical & direct flat-kv)
+    const mtoolBundle = exportExternalBundle(source, {format: "mtool"});
+    expect(mtoolBundle.artifacts[0]!.relativePath).toBe("ManualTransFile.json");
+
+    const standalone = validateStandaloneTranslationPack(patched.document, "softpal");
+    expect(standalone.report.translatedEntries).toBe(3);
+    expect(standalone.report.warningCount).toBe(0);
+    expect(() => validateStandaloneTranslationPack(patched.document, "tyranoscript")).toThrow("RUNTIME_TRANSLATION_ENGINE_MISMATCH");
+
+    const flatStandalone = validateStandaloneTranslationPack({"また明日": "明天见", "ポーズ = %d": "暂停 = ％ｄ"}, "softpal");
+    expect(flatStandalone.report.inputMode).toBe("flat-kv");
+    expect(flatStandalone.report.translatedEntries).toBe(2);
+    expect(flatStandalone.report.autoFixedEntries).toBe(1);
+    expect(flatStandalone.document.files[0]!.entries[1]!.translation).toBe("暂停 = %d");
   });
 });

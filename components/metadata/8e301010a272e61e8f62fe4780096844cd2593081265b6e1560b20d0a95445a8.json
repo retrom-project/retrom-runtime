@@ -6,17 +6,17 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "192eeb029be9ee3747d770716d682495015aca72",
+  "commit": "8e07e26d3dc313828df0e7c5b434b75320bcf173",
   "files": [
     {
       "filename": "siglus.mjs",
-      "sha256": "04357594c4ef711904696c841bd12a9944f6dfba7e9fbc27d9d6aa189b767493",
-      "sizeBytes": 107455
+      "sha256": "732df9824a63621a381d22cef7372b6f408ea1005aabab705cac1fd3cca1f148",
+      "sizeBytes": 109277
     },
     {
       "filename": "siglus_bg.wasm",
-      "sha256": "d673d486aa8b20e18fb2c0c03cf2e3541ad4440529dbc58acaf9089c97e9a806",
-      "sizeBytes": 32120694
+      "sha256": "7de715e1f2531c30f81cfb404bc3e52b60caa5f7628005ee39a095dc188e704a",
+      "sizeBytes": 32177880
     },
     {
       "filename": "LICENSE-MPL-2.0",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "siglus-source.tar.gz",
-    "sha256": "8f94c90dbdcaa9f3603add2d5461d7505f276b58531092bf24fbdc8bac8eeabf",
-    "sizeBytes": 177156439
+    "sha256": "52345fbd95653e41e792e1adc7dd1da507636ba48e05756fc903f90bba9cdeaf",
+    "sizeBytes": 177157526
   },
   "sourceCommits": {
     "engine": "88f9cee3c65061c90e42f3d39bbc4e804644903f"
   },
-  "sourceTreeSha256": "0f383a1139e4f4365c4e6d6d9fdf25d51d1195c2300bbe58de0846c0e4acdbf1",
-  "tag": "retrom-core-g88f9cee3c650-r3"
+  "sourceTreeSha256": "9057208c6b1be3e4ecbf6f25deb8023a3ccaf3b2f20f76808006dd49947138f3",
+  "tag": "retrom-core-g88f9cee3c650-r4"
 }

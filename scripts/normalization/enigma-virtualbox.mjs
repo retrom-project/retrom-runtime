@@ -8,13 +8,23 @@ import {enigmaResource} from "./enigma-vfs.mjs";
 const match = (b, at, pattern) => at >= 0 && at + pattern.length <= b.length && pattern.every((v, i) => v === null || b[at + i] === v);
 const find = (b, pattern) => {for (let at = 0; at + pattern.length <= b.length; at++) {if (match(b, at, pattern)) {return at;}} return -1;};
 const defaultFolder = "%DEFAULT FOLDER%";
-// Loader reads: section[count - 2].VirtualAddress/PointerToRawData + config[168],
-// then prefix length +156, prefix +176 and the external package count +164.
+// Loader reads: section[count - 2].VirtualAddress/PointerToRawData + config[packageOffsetOff],
+// then prefix length, prefix start and external package count across EVB 9.x/10.x/11.x layouts.
 const configSection = [0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, null, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0];
-const packageOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, 0xa8, 0, 0, 0];
-const prefixLength = [0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70];
-const prefixStart = [5, 0xb0, 0, 0, 0];
-const packageCount = [0x8b, 0x80, 0xa4, 0, 0, 0, 0x50];
+const prefixMaskLayouts = [
+  {prefixLengthOff: 0x9c, packageCountOff: 0xa4, packageOffsetOff: 0xa8, prefixStartOff: 0xb0, sizeOff: 0x70,
+    prefixStore: [0x8b, 0x16, 0x89, 0x42, 0x70], checkSize: false},
+  {prefixLengthOff: 0xc8, packageCountOff: 0xd0, packageOffsetOff: 0xd4, prefixStartOff: 0xd8, sizeOff: 0x70,
+    prefixStore: [0x8b, 0x16, 0x89, 0x82, 0x9c, 0, 0, 0], checkSize: true},
+  {prefixLengthOff: 0xd0, packageCountOff: 0xd8, packageOffsetOff: 0xdc, prefixStartOff: 0xe0, sizeOff: 0x74,
+    prefixStore: [0x8b, 0x16, 0x89, 0x82, 0xac, 0, 0, 0], checkSize: true},
+];
+const matchPrefixMaskLayout = (init, select) => prefixMaskLayouts.find(layout =>
+  find(init.subarray(select), [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, layout.packageOffsetOff, 0, 0, 0]) >= 0 &&
+  find(init, [0x8b, 0x80, layout.prefixLengthOff, 0, 0, 0, ...layout.prefixStore]) >= 0 &&
+  find(init, [5, layout.prefixStartOff, 0, 0, 0]) >= 0 &&
+  find(init, [0x8b, 0x80, layout.packageCountOff, 0, 0, 0, 0x50]) >= 0 &&
+  (!layout.checkSize || find(init.subarray(select), [0x8b, 0x40, layout.sizeOff]) >= 0));
 // The full-mask PE32 loader reads internal offset +0x9c, external count +0x98,
 // and counted UTF-16LE full masks beginning at +0xa0. Its internal size is +0x70.
 const fullMaskOffset = [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, 0x9c, 0, 0, 0];
@@ -150,38 +160,39 @@ export async function virtualBoxPE(handle, size, signal) {
   const callback = await readEnigma(handle, size, callbackAt, 128, signal);
   // The callback passes (0, 0) to the loader initializer; choose the nearest such
   // call target whose code contains every connected configuration read.
-  let initRva = -1, fullMasks = false, fullSizeOffset = 112;
+  let initRva = -1, fullMasks = false, fullSizeOffset = 112, matchedPrefixLayout = null;
   for (let call = 0; call + 9 <= callback.length; call++) {
     if (!match(callback, call, [0x33, 0xd2, 0x33, 0xc0, 0xe8])) {continue;}
     const target = callbackVa - pe.imageBase + call + 9 + callback.readInt32LE(call + 5), targetAt = pe.fromRva(target, 4096);
     if (targetAt < 0) {continue;}
     const init = await readEnigma(handle, size, targetAt, 4096, signal), select = find(init, configSection);
     if (select < 0 || !match(init, select + 17, [0x8b, 0x0d]) || target <= initRva) {continue;}
-    const prefixMasks = find(init.subarray(select), packageOffset) >= 0 && find(init, prefixLength) >= 0 &&
-      find(init, prefixStart) >= 0 && find(init, packageCount) >= 0;
+    const prefixLayout = matchPrefixMaskLayout(init, select);
     const sizeOff = fullMaskSizeOffset(init);
     const countedMasks = find(init.subarray(select), fullMaskOffset) >= 0 && sizeOff > 0 &&
       find(init, fullMaskCount) >= 0 && hasFullMaskList(init);
-    if (prefixMasks || countedMasks) {
-      initRva = target; fullMasks = countedMasks && !prefixMasks;
+    if (prefixLayout || countedMasks) {
+      initRva = target; fullMasks = countedMasks && !prefixLayout;
+      matchedPrefixLayout = prefixLayout ?? null;
       if (sizeOff > 0) {fullSizeOffset = sizeOff;}
     }
   }
   if (initRva < 0) {return null;}
   const section = pe.sections.at(-2);
-  requireEnigma(section.length >= (fullMasks ? 160 : 176), "UNSUPPORTED");
+  const layout = matchedPrefixLayout ?? prefixMaskLayouts[0];
+  requireEnigma(section.length >= (fullMasks ? 160 : layout.prefixStartOff), "UNSUPPORTED");
   const config = await readEnigma(handle, size, section.raw, Math.min(section.length, 64 * 1024), signal);
   if (fullMasks) {return fullMaskConfiguration(section, config,
     {tlsCallbackRva: callbackVa - pe.imageBase, loaderRva: initRva, configSection: pe.sections.length - 2}, fullSizeOffset);}
-  const prefixUnits = config.readUInt32LE(156), count = config.readUInt32LE(164);
-  requireEnigma(wide(config, 176, prefixUnits) === defaultFolder + "\\" && count <= 64, "UNSUPPORTED");
-  let at = 176 + prefixUnits * 2; const masks = [];
+  const prefixUnits = config.readUInt32LE(layout.prefixLengthOff), count = config.readUInt32LE(layout.packageCountOff);
+  requireEnigma(wide(config, layout.prefixStartOff, prefixUnits) === defaultFolder + "\\" && count <= 64, "UNSUPPORTED");
+  let at = layout.prefixStartOff + prefixUnits * 2; const masks = [];
   for (let i = 0; i < count; i++) {
     const units = enigmaRange(config, at, 2).readUInt16LE(), mask = wide(config, at + 2, units); at += 2 + units * 2;
     requireEnigma(units > 0 && !/[\\/:%]/u.test(mask) && [...mask].every(c => c.charCodeAt(0) >= 32), "PATH_INVALID");
     masks.push(mask);
   }
-  const internalOffset = config.readUInt32LE(168), internalSize = config.readUInt32LE(112);
+  const internalOffset = config.readUInt32LE(layout.packageOffsetOff), internalSize = config.readUInt32LE(layout.sizeOff);
   requireEnigma(internalOffset >= at && internalSize >= 64 && internalSize <= section.length - internalOffset, "UNSUPPORTED");
   return {masks, internal: {base: section.raw + internalOffset, size: internalSize},
     evidence: {tlsCallbackRva: callbackVa - pe.imageBase, loaderRva: initRva, configSection: pe.sections.length - 2, masks: masks.length}};
@@ -371,5 +382,5 @@ async function convert(context, plan) {
   return {files, summary: {archiveCount: plan.sources.length, verifiedEntries: plan.rows.length, details: []}};
 }
 export const enigmaVirtualBox = Object.freeze({id: "enigma-virtualbox", version: 1, phase: "container", priority: 100,
-  platforms: ["kirikiri", "artemis"], formats: ["enigma-virtualbox"], probe, convert});
+  platforms: ["kirikiri", "artemis", "bgi", "shiina", "catsystem2", "yuris"], formats: ["enigma-virtualbox"], probe, convert});
 export {enigmaResource as virtualBoxResource, enigmaResource as virtualBoxSlice};

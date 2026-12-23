@@ -12,6 +12,9 @@ export type Ai5Parameters = {
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: Ai5TextEncoding;
+  overlayRoot?: string | null;
+  overlayFontPath?: string | null;
+  textCodepagePath?: string | null;
 };
 
 export function mountAi5(
@@ -22,6 +25,10 @@ export function mountAi5(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const overlayRoot = parameters.overlayRoot ?? null;
+  const overlayFontPath = parameters.overlayFontPath ?? null;
+  const textCodepagePath = parameters.textCodepagePath ?? null;
+  const overlayRoots = overlayRoot ? [overlayRoot] : [];
   return mountFileSaveCore({
     parameters,
     target,
@@ -29,8 +36,8 @@ export function mountAi5(
     restore,
     content,
     reportExit,
-    identity: parameters.contentDigest,
-    project: new IndexedProjectContent(content, "AI5_PROJECT_INDEX_INVALID"),
+    identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+    project: new IndexedProjectContent(content, "AI5_PROJECT_INDEX_INVALID", {overlayRoots}),
     abi: "ai5-host-v1",
     prefix: "AI5",
     displayName: "AI5WIN (AI5-SDL2)",
@@ -43,7 +50,12 @@ export function mountAi5(
       wasmURL: "ai5.wasm",
       fontURL: "font.ttf",
     },
-    coreOptions: {textEncoding: parameters.textEncoding},
+    coreOptions: {
+      textEncoding: parameters.textEncoding,
+      overlayRoots,
+      overlayFontPath,
+      textCodepagePath,
+    },
     gamepadProtocol: "mouse",
     codec: {format: ai5SaveFormat, encode: encodeAi5Save, decode: decodeAi5Save},
   });

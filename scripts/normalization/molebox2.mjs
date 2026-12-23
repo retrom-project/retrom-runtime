@@ -6,9 +6,15 @@ import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {moleboxLimits, requireMolebox} from "./molebox-codec.mjs";
 import {inspectMolebox2Exe, inspectMolebox2Package, molebox2Resource} from "./molebox2-codec.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
+import {
+  buildOverlayManifestBytes,
+  hasEncryptedBgiScriptOverlay,
+  makeOverlayPaths,
+  overlayPlatformSpec,
+  readStreamHead,
+} from "./overlay-manifest.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
-const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, sha256: file.sha256});
 const rootOf = key => key.slice(0, key.lastIndexOf("/") + 1);
 
 function wildcardToRegex(prefix, mask) {
@@ -128,17 +134,15 @@ async function coalesceCandidates(context, candidates) {
   return [...unique.values()].sort((a, b) => compare(a.file.logicalKey, b.file.logicalKey));
 }
 
-function buildIsolatedPlans(candidates) {
+function buildIsolatedPlans(context, spec, candidates) {
   const plans = [];
   for (const cand of candidates) {
+    const projectRoot = spec.resolveRoot(context.files, cand.prefix);
     const id = posix.basename(cand.file.logicalKey);
-    const relativeRoot = ".retrom/patches/" + id;
-    const overlayRoot = cand.prefix + relativeRoot;
-    const manifest = cand.prefix + ".retrom/launches/" + id + ".json";
-    requireMolebox(relativeRoot.length <= 240 && cand.rows.length > 0 && cand.rows.length <= 10000, "RUNTIME_MOLEBOX_LIMIT");
-    requireMolebox(safePath(manifest), "RUNTIME_MOLEBOX_PATH_INVALID");
+    const {overlayRoot, manifest} = makeOverlayPaths(projectRoot, id);
+    requireMolebox(cand.rows.length > 0 && cand.rows.length <= 10000, "RUNTIME_MOLEBOX_LIMIT");
     const rows = cand.rows.map(row => {
-      const logicalKey = overlayRoot + "/" + row.name;
+      const logicalKey = `${overlayRoot}/${row.name}`;
       requireMolebox(safePath(logicalKey), "RUNTIME_MOLEBOX_PATH_INVALID");
       return {...row, logicalKey};
     });
@@ -151,6 +155,7 @@ function buildIsolatedPlans(candidates) {
       claims,
       outputs,
       isolated: true,
+      projectRoot,
       file: cand.file,
       sources: cand.sources,
       profile: cand.profile,
@@ -192,6 +197,24 @@ function buildDirectPlan(context, cand) {
   };
 }
 
+async function isIncompatibleBgiMolebox2(context, rows, profile) {
+  if (context.platformId !== "bgi") {return false;}
+  const handles = new Map();
+  try {
+    return await hasEncryptedBgiScriptOverlay(rows, async row => {
+      const locator = requireLocator(context, row.sourceFile);
+      let handle = handles.get(row.sourceFile.logicalKey);
+      if (!handle) {
+        handle = await openContent(locator);
+        handles.set(row.sourceFile.logicalKey, handle);
+      }
+      return readStreamHead(molebox2Resource(handle, locator.sizeBytes, row, profile, context.signal));
+    });
+  } finally {
+    for (const handle of handles.values()) {await handle.close();}
+  }
+}
+
 async function probe(context) {
   const byRoot = new Map();
   for (const file of context.files) {
@@ -206,16 +229,18 @@ async function probe(context) {
     if (!packages.length) {continue;}
     const rows = mergePackageRows(packages);
     if (!rows.length) {continue;}
+    if (await isIncompatibleBgiMolebox2(context, rows, profile)) {continue;}
     const sources = [...new Map([file, ...packages.map(p => p.sourceFile)].map(f => [f.logicalKey, f])).values()];
     if (!byRoot.has(prefix)) {byRoot.set(prefix, []);}
     byRoot.get(prefix).push({file, prefix, profile, sources, rows});
   }
   const plans = [];
+  const spec = overlayPlatformSpec(context.platformId);
   for (const [prefix, list] of byRoot) {
     const distinct = await coalesceCandidates(context, list);
     const launcherKeys = new Set(list.flatMap(cand => cand.sources.map(f => f.logicalKey)));
-    if (distinct.length > 1 || hasSiblingBaseGame(context, prefix, launcherKeys)) {
-      plans.push(...buildIsolatedPlans(distinct));
+    if (spec && (spec.alwaysIsolate || distinct.length > 1 || hasSiblingBaseGame(context, prefix, launcherKeys))) {
+      plans.push(...buildIsolatedPlans(context, spec, distinct));
     } else {
       plans.push(buildDirectPlan(context, distinct[0]));
     }
@@ -252,14 +277,14 @@ async function convert(context, plan) {
     await verifySource(locator, sourceFile.sha256, context.signal);
   }
   if (plan.isolated) {
-    const manifest = {
-      kind: "KIRIKIRI_RESOURCE_PATCH",
-      version: 1,
+    const manifestBytes = buildOverlayManifestBytes({
+      spec: overlayPlatformSpec(context.platformId),
+      projectRoot: plan.projectRoot,
       overlayRoot: plan.overlayRoot,
-      resources: written.map(fact).sort((a, b) => compare(a.logicalKey, b.logicalKey)),
-      sourceFiles: plan.sources.map(fact).sort((a, b) => compare(a.logicalKey, b.logicalKey)),
-    };
-    files.push(await destination(context, plan.manifest, [Buffer.from(JSON.stringify(manifest, null, 2) + "\n")]));
+      writtenFiles: written,
+      sourceFiles: plan.sources,
+    });
+    files.push(await destination(context, plan.manifest, [manifestBytes]));
   }
   await mkdir(context.auditRoot, {recursive: true});
   const auditName = createHash("sha256").update(plan.file.logicalKey).digest("hex");
@@ -275,7 +300,7 @@ export const molebox2 = Object.freeze({
   version: 1,
   phase: "container",
   priority: 100,
-  platforms: ["kirikiri"],
+  platforms: ["kirikiri", "bgi", "reallive"],
   formats: ["molebox2-feistel", "molebox2-idea"],
   probe,
   convert,

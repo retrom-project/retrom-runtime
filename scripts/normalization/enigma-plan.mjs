@@ -5,9 +5,19 @@ import {openContent, contentStream} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {requireEnigma} from "./enigma-codec.mjs";
 import {normalizationDestination as destination, verifyNormalizationSource as verifySource} from "./output.mjs";
+import {
+  buildOverlayManifestBytes,
+  detectOverlayFontPath,
+  detectOverlayTextEncoding,
+  hasEncryptedBgiScriptOverlay,
+  makeOverlayPaths,
+  overlayPlatformSpec,
+  readStreamHead,
+} from "./overlay-manifest.mjs";
+import {buildCp932CodepageTable, parseUifCharacterSubstitution} from "./uif-codepage.mjs";
 
-const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, sha256: file.sha256});
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
+const CODEPAGE_REL = "metadata/text-codepage.bin";
 
 /**
  * Both Enigma loaders order packages by descending timestamp with stable ties
@@ -35,6 +45,18 @@ export function enigmaVirtualRows(context, prefix, packages, sources) {
     rows.push({...row, logicalKey: old ?? target});
   }
   return {rows, overrides};
+}
+
+async function readVirtualRowBytes(context, row, sources, resource) {
+  const sourceItem = sources.find(item => item.logicalKey === row.sourceKey);
+  if (!sourceItem) {return null;}
+  const source = requireLocator(context, sourceItem);
+  const handle = await openContent(source);
+  try {
+    const chunks = [];
+    for await (const chunk of resource(handle, source.sizeBytes, row, context.signal)) {chunks.push(chunk);}
+    return Buffer.concat(chunks);
+  } finally {await handle.close();}
 }
 
 async function candidateNamespaceKey(context, candidate, resource) {
@@ -88,19 +110,56 @@ function hasSiblingKirikiriGame(context, prefix, launcherKeys) {
   return hasExe && hasEntry;
 }
 
+function uniqueLaunchId(baseId, usedIds) {
+  let candidate = baseId;
+  let seq = 2;
+  while (usedIds.has(candidate.toUpperCase())) {
+    candidate = `${baseId}-${seq++}`;
+  }
+  usedIds.add(candidate.toUpperCase());
+  return candidate;
+}
+
+async function isIncompatibleBgiCandidate(context, candidate, resource) {
+  if (context.platformId !== "bgi") {return false;}
+  const sourceByKey = new Map(candidate.sources.map(item => [item.logicalKey, item]));
+  const handles = new Map();
+  try {
+    return await hasEncryptedBgiScriptOverlay(candidate.rows, async row => {
+      const item = sourceByKey.get(row.sourceKey);
+      if (!item) {return null;}
+      const locator = requireLocator(context, item);
+      let handle = handles.get(item.logicalKey);
+      if (!handle) {
+        handle = await openContent(locator);
+        handles.set(item.logicalKey, handle);
+      }
+      return readStreamHead(resource(handle, locator.sizeBytes, row, context.signal));
+    });
+  } finally {
+    for (const handle of handles.values()) {await handle.close();}
+  }
+}
+
 /**
  * Coalesce duplicate launchers whose resolved virtual file namespaces are
- * byte-identical. For KiriKiri, isolate into `.retrom/patches/<exe>/` +
- * `.retrom/launches/<exe>.json` whenever 2+ distinct launchers exist OR a
- * single patch launcher sits alongside an original sibling game executable.
+ * byte-identical. For overlay-capable platforms (KiriKiri, BGI, ShiinaRio,
+ * CatSystem2), isolate into `<projectRoot>.retrom/patches/<id>/` +
+ * `<projectRoot>.retrom/launches/<id>.json`.
  */
 export async function finalizeEnigmaPlans(context, candidates, format, resource) {
   if (!candidates.length) {return [];}
+  const filtered = [];
+  for (const candidate of candidates) {
+    if (await isIncompatibleBgiCandidate(context, candidate, resource)) {continue;}
+    filtered.push(candidate);
+  }
+  if (!filtered.length) {return [];}
   const unique = new Map();
-  if (candidates.length === 1) {
-    unique.set("single", candidates[0]);
+  if (filtered.length === 1) {
+    unique.set("single", filtered[0]);
   } else {
-    for (const candidate of candidates) {
+    for (const candidate of filtered) {
       const key = await candidateNamespaceKey(context, candidate, resource);
       const existing = unique.get(key);
       if (!existing) {
@@ -115,33 +174,47 @@ export async function finalizeEnigmaPlans(context, candidates, format, resource)
     }
   }
   const distinct = [...unique.values()].sort((a, b) => compare(a.file.logicalKey, b.file.logicalKey));
-  if (context.platformId !== "kirikiri") {return distinct;}
-  const prefixes = new Set(distinct.map(item => item.prefix));
-  if (prefixes.size !== 1) {return distinct;}
-  const prefix = distinct[0].prefix;
-  const launcherKeys = new Set(candidates.flatMap(item => item.sources.map(source => source.logicalKey)));
-  if (distinct.length === 1 && !hasSiblingKirikiriGame(context, prefix, launcherKeys)) {return distinct;}
+  const spec = overlayPlatformSpec(context.platformId);
+  if (!spec) {return distinct;}
+  if (!spec.alwaysIsolate) {
+    const prefixes = new Set(distinct.map(item => item.prefix));
+    if (prefixes.size !== 1) {return distinct;}
+    const launcherKeys = new Set(filtered.flatMap(item => item.sources.map(source => source.logicalKey)));
+    if (distinct.length === 1 && !hasSiblingKirikiriGame(context, distinct[0].prefix, launcherKeys)) {return distinct;}
+  }
   const allSources = new Map();
-  const outputs = new Set(), launches = [];
+  const outputs = new Set(), launches = [], usedIds = new Set();
   for (const item of distinct) {
-    const id = posix.basename(item.file.logicalKey);
-    const relativeRoot = ".retrom/patches/" + id;
-    const overlayRoot = prefix + relativeRoot;
-    const manifest = prefix + ".retrom/launches/" + id + ".json";
-    requireEnigma(relativeRoot.length <= 240 && item.rows.length > 0 && item.rows.length <= 10000, "LIMIT");
+    const projectRoot = spec.resolveRoot(context.files, item.prefix);
+    const id = uniqueLaunchId(posix.basename(item.file.logicalKey), usedIds);
+    const {overlayRoot, manifest} = makeOverlayPaths(projectRoot, id);
+    requireEnigma(item.rows.length > 0 && item.rows.length <= 10000, "LIMIT");
     for (const source of item.sources) {
       allSources.set(source.logicalKey, source);
       outputs.add(source.logicalKey);
     }
     const rows = item.rows.map(row => {
-      const logicalKey = overlayRoot + "/" + row.name;
+      const logicalKey = `${overlayRoot}/${row.name}`;
       requireEnigma(safePath(logicalKey), "PATH_INVALID");
       outputs.add(logicalKey);
       return {...row, logicalKey};
     });
-    requireEnigma(safePath(manifest), "PATH_INVALID");
+    let uifCodepage = null;
+    if (spec.supportsUifCodepage) {
+      const uifRow = item.rows.find(row => /^uif_config\.json$/iu.test(row.name) && row.sizeBytes > 0 && row.sizeBytes <= 1024 * 1024);
+      if (uifRow) {
+        const uifBytes = await readVirtualRowBytes(context, uifRow, item.sources, resource);
+        const sub = parseUifCharacterSubstitution(uifBytes);
+        if (sub) {
+          const codepageKey = `${overlayRoot}/${CODEPAGE_REL}`;
+          requireEnigma(safePath(codepageKey), "PATH_INVALID");
+          outputs.add(codepageKey);
+          uifCodepage = {codepageKey, sources: sub.sources, targets: sub.targets};
+        }
+      }
+    }
     outputs.add(manifest);
-    launches.push({file: item.file, sources: item.sources, rows, overlayRoot, manifest, evidence: item.evidence});
+    launches.push({file: item.file, projectRoot, sources: item.sources, rows, overlayRoot, manifest, uifCodepage, evidence: item.evidence});
   }
   const sources = [...allSources.values()].sort((a, b) => compare(a.logicalKey, b.logicalKey));
   const outputList = [...outputs].sort(compare);
@@ -189,15 +262,33 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
     } finally {await handle.close();}
     await verifySource(source, item.sha256, context.signal);
   }
+  const spec = overlayPlatformSpec(context.platformId);
   for (const launch of plan.launches ?? []) {
-    const manifestBytes = Buffer.from(JSON.stringify({
-      kind: "KIRIKIRI_RESOURCE_PATCH",
-      version: 1,
-      sourceFiles: launch.sources.map(item => fact(sourceByKey.get(item.logicalKey))),
+    const launchWritten = launch.rows.map(row => writtenByKey.get(row.logicalKey));
+    let textCodepagePath;
+    let textEncoding;
+    if (launch.uifCodepage) {
+      const codepageBytes = buildCp932CodepageTable(launch.uifCodepage.sources, launch.uifCodepage.targets);
+      const codepageFile = await destination(context, launch.uifCodepage.codepageKey, [codepageBytes]);
+      files.push(codepageFile);
+      launchWritten.push(codepageFile);
+      textCodepagePath = launch.uifCodepage.codepageKey;
+      textEncoding = "cp932";
+    }
+    const fontPath = detectOverlayFontPath(launchWritten, launch.projectRoot, spec.fontExtensions);
+    if (!textEncoding) {
+      textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath);
+    }
+    const manifestBytes = buildOverlayManifestBytes({
+      spec,
+      projectRoot: launch.projectRoot,
       overlayRoot: launch.overlayRoot,
-      resources: launch.rows.map(row => fact(writtenByKey.get(row.logicalKey))),
-    }));
-    requireEnigma(manifestBytes.length <= 256 * 1024, "LIMIT");
+      writtenFiles: launchWritten,
+      sourceFiles: launch.sources.map(item => sourceByKey.get(item.logicalKey)),
+      textEncoding,
+      textCodepagePath,
+      fontPath,
+    });
     files.push(await destination(context, launch.manifest, [manifestBytes]));
   }
   await mkdir(context.auditRoot, {recursive: true});

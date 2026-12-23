@@ -15,6 +15,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   extraAssetPaths?: readonly string[];
   textEncodings?: readonly string[];
   resourceOverlay?: boolean;
+  textCodepage?: boolean;
   targetOptionsSchema?: TargetOptionsSchema;
   videoModes?: readonly VideoMode[];
 }>;
@@ -54,6 +55,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     ? {
       overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
       overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
+      ...(spec.textCodepage ? {textCodepagePath: {type: "string", format: "safe-path", maxLength: 240}} : {}),
     }
     : {};
   const targetOptionsSchema: TargetOptionsSchema = spec.targetOptionsSchema ?? (spec.textEncodings

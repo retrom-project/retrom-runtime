@@ -128,4 +128,33 @@ describe("artemis-media normalization plugin", () => {
       await rm(work, {recursive: true, force: true});
     }
   }, 30000);
+
+  it("reads PF8 archives from non-zero locator offsets and accepts archives with >512 video clips", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-artemis-media-many-"));
+    try {
+      const ogvHeader = Buffer.concat([Buffer.from("OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x07\x80theora"), Buffer.alloc(32)]);
+      const entries = Array.from({length: 530}, (_, idx) => ({
+        name: `image/ev/clip_${String(idx).padStart(4, "0")}.ogv`,
+        data: ogvHeader,
+      }));
+      const pfsBytes = buildPf8Archive(entries);
+      const containerPath = join(work, "store.zip");
+      const prefixPad = Buffer.alloc(128, 0x55);
+      await writeFile(containerPath, Buffer.concat([prefixPad, pfsBytes]));
+      const files = [{logicalKey: "game.pfs", name: "game.pfs", sizeBytes: pfsBytes.length, sha256: sha256(pfsBytes)}];
+      const locators = {"game.pfs": {path: containerPath, offset: prefixPad.length, sizeBytes: pfsBytes.length}};
+      const plans = await artemisMedia.probe({
+        platformId: "artemis",
+        files,
+        locators,
+        original: {files, locators},
+        sourceContentHash: "0".repeat(64),
+        cache: new Map(),
+      });
+      expect(plans).toHaveLength(1);
+      expect(plans[0].outputs).toHaveLength(531);
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  });
 });

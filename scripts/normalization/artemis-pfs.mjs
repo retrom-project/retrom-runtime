@@ -51,7 +51,7 @@ export async function readLocatorRange(locator, offset, length) {
     const out = Buffer.alloc(take);
     let pos = 0;
     while (pos < take) {
-      const {bytesRead} = await handle.read(out, pos, Math.min(CHUNK_BYTES, take - pos), locator.offset + offset + pos);
+      const {bytesRead} = await handle.read(out, pos, Math.min(CHUNK_BYTES, take - pos), offset + pos);
       if (!bytesRead) {break;}
       pos += bytesRead;
     }

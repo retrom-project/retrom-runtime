@@ -12,6 +12,8 @@ export type YurisParameters = {
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: YurisTextEncoding;
+  overlayRoot?: string | null;
+  overlayFontPath?: string | null;
 };
 
 export function mountYuris(
@@ -22,6 +24,9 @@ export function mountYuris(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const overlayRoot = parameters.overlayRoot ?? null;
+  const overlayFontPath = parameters.overlayFontPath ?? null;
+  const overlayRoots = overlayRoot ? [overlayRoot] : [];
   return mountFileSaveCore({
     parameters,
     target,
@@ -29,8 +34,8 @@ export function mountYuris(
     restore,
     content,
     reportExit,
-    identity: parameters.contentDigest,
-    project: new IndexedProjectContent(content, "YURIS_PROJECT_INDEX_INVALID"),
+    identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+    project: new IndexedProjectContent(content, "YURIS_PROJECT_INDEX_INVALID", {overlayRoots}),
     abi: "yuris-host-v1",
     prefix: "YURIS",
     displayName: "YU-RIS",
@@ -44,7 +49,11 @@ export function mountYuris(
       fontURL: "font.ttf",
       audioWorkletURL: "audio-worklet.mjs",
     },
-    coreOptions: {textEncoding: parameters.textEncoding},
+    coreOptions: {
+      textEncoding: parameters.textEncoding,
+      overlayRoots,
+      overlayFontPath,
+    },
     codec: {format: yurisSaveFormat, encode: encodeYurisSave, decode: decodeYurisSave},
   });
 }

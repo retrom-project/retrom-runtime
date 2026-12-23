@@ -1628,7 +1628,7 @@
     let networkObserver = createResourceNetworkObserver(global, { includeNavigation: !0 }), viewport = createTyranoViewportController(global), audioDiagnosticsEnabled = !1, networkDiagnosticsEnabled = !1, PROTOCOL_VERSION = 1, CHECKPOINT_FORMAT = "tyranoscript-snapshot-v1", MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024, MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024, MAX_DOM_SCREENSHOT_DIMENSION = 2048, MAX_DOM_SCREENSHOT_ELEMENTS = 512, MAX_DOM_SCREENSHOT_PIXELS = 4 * 1024 * 1024, MAX_DOM_SCREENSHOT_TEXT = 512, RESTORE_TIMEOUT_MS = 6e4;
     inputFilter.onHostShortcut((shortcut) => event("HOST_SHORTCUT", { shortcut }));
     let encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: !0 }), nativeClose = typeof global.close == "function" ? global.close.bind(global) : function() {
-    }, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
+    }, originalSetTimeout = typeof global.setTimeout == "function" ? global.setTimeout : null, originalClearTimeout = typeof global.clearTimeout == "function" ? global.clearTimeout : null, nativeSetTimeout = originalSetTimeout ? originalSetTimeout.bind(global) : null, nativeClearTimeout = originalClearTimeout ? originalClearTimeout.bind(global) : null, sessionId = null, nonce = null, parentOrigin = null, port = null, exited = !1, paused = !1, readySent = !1, frameCount = 0, animationFrameId = 0, bridgePollIntervalId = 0, pausedHowls = [], pausedMedia = [], legacyKag = null, legacyListeners = [], legacyButtons = [], legacyInputArmed = !1, legacyMediaPrototype = null, nativeLegacyMediaPlay = null, legacyMediaPlay = null, legacyMediaRequests = /* @__PURE__ */ new WeakMap(), nativeLegacyAudioConstructor = null, legacyAudioConstructor = null, legacyPlayBgmTag = null, nativeLegacyPlayBgmStart = null, legacyPlayBgmStart = null, stopBgmovieTag = null, nativeStopBgmovieStart = null, wrappedStopBgmovieStart = null, trackedEvalScriptKag = null, nativeEvalScript = null, wrappedEvalScript = null, scriptEvalDepth = 0, wrappedSetTimeout = null, wrappedClearTimeout = null, pendingScriptTimeouts = /* @__PURE__ */ new Set(), autoplayUnmuteInstalled = !1, autoplayAttempts = /* @__PURE__ */ new WeakSet(), autoplayMedia = /* @__PURE__ */ new Set(), detachedAutoplayMedia = /* @__PURE__ */ new WeakSet(), mutedAutoplayMedia = /* @__PURE__ */ new Set(), pendingAnimations = /* @__PURE__ */ new WeakMap(), completedAnimations = /* @__PURE__ */ new WeakSet(), LEGACY_GAMEPAD_BUTTON_COUNT = 17, legacyButtonKeys = /* @__PURE__ */ new Map([
       [0, ["Enter", 13]],
       [1, ["Escape", 27]],
       [2, [" ", 32]],
@@ -1645,9 +1645,68 @@
       let actual = Object.keys(value).sort(), sortedExpected = expected.slice().sort();
       return actual.length === sortedExpected.length && actual.every((key, index) => key === sortedExpected[index]);
     }
+    function isScenarioScriptTagActive() {
+      let kag = global.TYRANO && global.TYRANO.kag, ftag = kag && kag.ftag;
+      if (!ftag || !Array.isArray(ftag.array_tag) || !Number.isSafeInteger(ftag.current_order_index)) return !1;
+      let current = ftag.array_tag[ftag.current_order_index];
+      return !!(current && (current.name === "endscript" || current.name === "eval"));
+    }
+    function installScriptTimeoutTracker() {
+      if (!(!nativeSetTimeout || !nativeClearTimeout || wrappedSetTimeout)) {
+        wrappedSetTimeout = function(callback, delay, ...args) {
+          if (scriptEvalDepth === 0 && !isScenarioScriptTagActive())
+            return nativeSetTimeout(callback, delay, ...args);
+          let timerId;
+          return timerId = nativeSetTimeout(typeof callback == "function" ? function(...callbackArgs) {
+            pendingScriptTimeouts.delete(timerId), scriptEvalDepth += 1;
+            try {
+              return callback.apply(this, callbackArgs);
+            } finally {
+              scriptEvalDepth -= 1;
+            }
+          } : callback, delay, ...args), pendingScriptTimeouts.add(timerId), timerId;
+        }, wrappedClearTimeout = function(timerId) {
+          return pendingScriptTimeouts.delete(timerId), nativeClearTimeout(timerId);
+        };
+        try {
+          global.setTimeout = wrappedSetTimeout, global.clearTimeout = wrappedClearTimeout;
+        } catch {
+          wrappedSetTimeout = null, wrappedClearTimeout = null;
+        }
+      }
+    }
+    function installEvalScriptTracker(kag) {
+      trackedEvalScriptKag === kag || typeof kag.evalScript != "function" || (trackedEvalScriptKag = kag, nativeEvalScript = kag.evalScript, wrappedEvalScript = function() {
+        scriptEvalDepth += 1;
+        try {
+          return nativeEvalScript.apply(this, arguments);
+        } finally {
+          scriptEvalDepth -= 1;
+        }
+      }, kag.evalScript = wrappedEvalScript);
+    }
+    function clearPendingScriptTimeouts() {
+      nativeClearTimeout && (pendingScriptTimeouts.forEach((timerId) => {
+        nativeClearTimeout(timerId);
+      }), pendingScriptTimeouts.clear());
+    }
+    function restoreScriptTimeoutTracker() {
+      if (clearPendingScriptTimeouts(), trackedEvalScriptKag && trackedEvalScriptKag.evalScript === wrappedEvalScript && nativeEvalScript && (trackedEvalScriptKag.evalScript = nativeEvalScript), trackedEvalScriptKag = null, nativeEvalScript = null, wrappedEvalScript = null, wrappedSetTimeout && global.setTimeout === wrappedSetTimeout && originalSetTimeout)
+        try {
+          global.setTimeout = originalSetTimeout;
+        } catch {
+        }
+      if (wrappedClearTimeout && global.clearTimeout === wrappedClearTimeout && originalClearTimeout)
+        try {
+          global.clearTimeout = originalClearTimeout;
+        } catch {
+        }
+      wrappedSetTimeout = null, wrappedClearTimeout = null;
+    }
+    installScriptTimeoutTracker();
     function engine() {
       let kag = global.TYRANO && global.TYRANO.kag;
-      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), viewport.attach(kag), kag);
+      return !kag || !kag.menu || typeof kag.menu.snapSave != "function" || typeof kag.menu.loadGameData != "function" ? null : (installLegacyEventAPI(kag), installLegacyMediaFallback(kag), installStopBgmovieFallback(kag), installEvalScriptTracker(kag), viewport.attach(kag), kag);
     }
     function engineInitialized(kag) {
       return !!(kag && kag.menu && kag.menu.kag === kag && kag.ftag && kag.ftag.kag === kag && kag.layer && kag.layer.kag === kag && kag.key_mouse && kag.key_mouse.kag === kag && kag.event && kag.event.kag === kag && (kag.chara ? kag.chara.kag === kag : legacyKag === kag));
@@ -2004,9 +2063,9 @@
       if (exited) return Promise.reject(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED"));
       let checkpoint2 = decodeCheckpoint(data), snapshot = checkpoint2.snapshot, targetScenario = snapshot.stat.current_scenario, targetOrderIndex = snapshot.current_order_index + 1, kag = engine();
       return kag ? new Promise((resolve, reject) => {
-        let completed = !1, makeStarted = !1, preLoadArrayTag = null, pollTimer = 0, stableKey = "", stableTicks = 0, skippedIntroVideos = /* @__PURE__ */ new WeakSet(), endedIntroVideos = /* @__PURE__ */ new WeakSet(), legacyRestore = kag === legacyKag || typeof kag.once != "function" || typeof kag.on != "function", deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === !0, timer = global.setTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
+        let completed = !1, makeStarted = !1, preLoadArrayTag = null, pollTimer = 0, stableKey = "", stableTicks = 0, skippedIntroVideos = /* @__PURE__ */ new WeakSet(), endedIntroVideos = /* @__PURE__ */ new WeakSet(), legacyRestore = kag === legacyKag || typeof kag.once != "function" || typeof kag.on != "function", deferPageClear = legacyRestore && snapshot.stat.flag_ref_page === !0, scheduleTimeout = nativeSetTimeout || global.setTimeout.bind(global), cancelTimeout = nativeClearTimeout || global.clearTimeout.bind(global), timer = scheduleTimeout(() => finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_TIMEOUT")), RESTORE_TIMEOUT_MS);
         function finish(error) {
-          completed || (completed = !0, global.clearTimeout(timer), pollTimer && global.clearTimeout(pollTimer), typeof kag.off == "function" && kag.off(".retrom-runtime-restore"), error ? reject(error) : (deferPageClear && (kag.stat.flag_ref_page = !0), resolve()));
+          completed || (completed = !0, cancelTimeout(timer), pollTimer && cancelTimeout(pollTimer), typeof kag.off == "function" && kag.off(".retrom-runtime-restore"), error ? reject(error) : (deferPageClear && (kag.stat.flag_ref_page = !0), resolve()));
         }
         function pollTarget() {
           if (completed) return;
@@ -2017,7 +2076,7 @@
             finish();
             return;
           }
-          pollTimer = global.setTimeout(pollTarget, 16);
+          pollTimer = scheduleTimeout(pollTarget, 16);
         }
         function observeRestoreOrder(eventObject) {
           eventObject && eventObject.scenario === "make.ks" && (makeStarted = !0);
@@ -2052,7 +2111,7 @@
                 throw new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED");
               kag.variable.sf = cloneJSON(checkpoint2.systemVariables);
             }
-            deferPageClear && (snapshot.stat.flag_ref_page = !1), kag.menu.loadGameData(snapshot, { auto_next: "no", bgm_over: "false" }), pollTarget();
+            clearPendingScriptTimeouts(), deferPageClear && (snapshot.stat.flag_ref_page = !1), kag.menu.loadGameData(snapshot, { auto_next: "no", bgm_over: "false" }), pollTarget();
           } catch {
             finish(new Error("TYRANOSCRIPT_CHECKPOINT_RESTORE_FAILED"));
           }
@@ -2065,10 +2124,10 @@
                 startRestore();
                 return;
               }
-              pollTimer = global.setTimeout(waitForStableEngine, 16);
+              pollTimer = scheduleTimeout(waitForStableEngine, 16);
               return;
             }
-            stableKey = "", stableTicks = 0, advanceBlockingIntroVideo(), pollTimer = global.setTimeout(waitForStableEngine, 16);
+            stableKey = "", stableTicks = 0, advanceBlockingIntroVideo(), pollTimer = scheduleTimeout(waitForStableEngine, 16);
           }
         }
         waitForStableEngine();
@@ -2318,7 +2377,7 @@
             });
             break;
           case "CLEANUP":
-            audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
+            audioDiagnosticsEnabled = !1, audioObserver.dispose(), networkDiagnosticsEnabled = !1, networkObserver.dispose(), viewport.dispose(), inputFilter.stop(), releaseBrowserStorage(), exited = !0, animationFrameId && global.cancelAnimationFrame(animationFrameId), stopBridgePoll(), releaseLegacyInput(), legacyListeners = [], pausedHowls = [], pausedMedia = [], releaseAutoplayMediaAll(), restoreLegacyMediaFallback(), restoreScriptTimeoutTracker(), global.close = nativeClose, send(requestId, "CLEANUP_RESULT", {}), port.close(), port = null;
             break;
           default:
             throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");

@@ -208,46 +208,49 @@ function prepareTargetOptions(config: RuntimeConfiguration, target: TargetDeclar
   catch {configurationFailure("RUNTIME_OPTIONS_INVALID", {coreId});}
 }
 
+type OverlayValidationSpec = {
+  coreId: string;
+  contentKind: RuntimeConfiguration["content"]["kind"];
+  resolveRoot: (config: RuntimeConfiguration, files: readonly RuntimeContentFile[]) => string;
+  textCodepageBytes?: number;
+};
+
+function entryDirRoot(config: RuntimeConfiguration): string {
+  return "entryFile" in config.content ? config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1) : "";
+}
+
+const overlayValidationSpecs: Readonly<Record<string, OverlayValidationSpec>> = {
+  softpal: {coreId: "softpal", contentKind: "SOFTPAL_PROJECT", resolveRoot: () => ""},
+  bgi: {
+    coreId: "ethornell",
+    contentKind: "BGI_PROJECT",
+    resolveRoot: config => {
+      if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
+        configurationFailure("RUNTIME_ENTRY_INVALID");
+      }
+      return entryDirRoot(config);
+    },
+  },
+  shiina: {coreId: "openshiina", contentKind: "SHIINA_PROJECT", resolveRoot: (_c, files) => shiinaProjectRoot(files)},
+  wolf: {coreId: "wolf_web", contentKind: "WOLF_PROJECT", resolveRoot: (_c, files) => wolfProjectRoot(files)},
+  tyranoscript: {coreId: "tyranoscript", contentKind: "TYRANOSCRIPT_PROJECT", resolveRoot: entryDirRoot},
+  "rpgmaker-mv": {coreId: "rpgmaker", contentKind: "RPG_MAKER_PROJECT", resolveRoot: entryDirRoot},
+  "rpgmaker-mz": {coreId: "rpgmaker", contentKind: "RPG_MAKER_PROJECT", resolveRoot: entryDirRoot},
+  livemaker: {coreId: "livenyan", contentKind: "LIVEMAKER_PROJECT", resolveRoot: (_c, files) => livemakerProjectRoot(files), textCodepageBytes: livenyanTextCodepageBytes},
+  ai5: {coreId: "ai5", contentKind: "AI5WIN_PROJECT", resolveRoot: () => "", textCodepageBytes: catSystem2TextCodepageBytes},
+  yuris: {coreId: "yuris", contentKind: "YURIS_PROJECT", resolveRoot: () => ""},
+  reallive: {coreId: "siglus", contentKind: "REALLIVE_PROJECT", resolveRoot: () => ""},
+};
+
 function validateOverlayOptions(config: RuntimeConfiguration, target: TargetDeclaration,
   options: TargetOptionsV1, files: readonly RuntimeContentFile[]) {
-  if (target.id === "softpal") {
-    validateOverlayPathOptions("softpal", "", options, files);
-  } else if (target.id === "bgi") {
-    if (config.content.kind !== "BGI_PROJECT" || !/(?:^|\/)system\.arc$/iu.test(config.content.entryFile)) {
-      configurationFailure("RUNTIME_ENTRY_INVALID");
-    }
-    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
-    validateOverlayPathOptions("ethornell", root, options, files);
-  } else if (target.id === "shiina") {
-    if (config.content.kind !== "SHIINA_PROJECT") {
-      configurationFailure("RUNTIME_ENTRY_INVALID");
-    }
-    validateOverlayPathOptions("openshiina", shiinaProjectRoot(files), options, files);
-  } else if (target.id === "wolf") {
-    if (config.content.kind !== "WOLF_PROJECT") {
-      configurationFailure("RUNTIME_ENTRY_INVALID");
-    }
-    validateOverlayPathOptions("wolf_web", wolfProjectRoot(files), options, files);
-  } else if (target.id === "tyranoscript") {
-    if (config.content.kind !== "TYRANOSCRIPT_PROJECT") {
-      configurationFailure("RUNTIME_ENTRY_INVALID");
-    }
-    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
-    validateOverlayPathOptions("tyranoscript", root, options, files);
-  } else if (target.id === "rpgmaker-mv" || target.id === "rpgmaker-mz") {
-    if (config.content.kind !== "RPG_MAKER_PROJECT") {
-      configurationFailure("RUNTIME_ENTRY_INVALID");
-    }
-    const root = config.content.entryFile.slice(0, config.content.entryFile.lastIndexOf("/") + 1);
-    validateOverlayPathOptions("rpgmaker", root, options, files);
-  } else if (target.id === "catsystem2") {
-    validateCatSystem2OverlayOptions(config, options, files);
-  } else if (target.id === "livemaker") {
-    if (config.content.kind !== "LIVEMAKER_PROJECT") {configurationFailure("RUNTIME_ENTRY_INVALID");}
-    const root = livemakerProjectRoot(files);
-    validateOverlayPathOptions("livenyan", root, options, files);
-    validateTextCodepageOption("livenyan", root, options, files, livenyanTextCodepageBytes);
-  }
+  if (target.id === "catsystem2") {validateCatSystem2OverlayOptions(config, options, files); return;}
+  const spec = overlayValidationSpecs[target.id];
+  if (!spec) {return;}
+  if (config.content.kind !== spec.contentKind) {configurationFailure("RUNTIME_ENTRY_INVALID");}
+  const root = spec.resolveRoot(config, files);
+  validateOverlayPathOptions(spec.coreId, root, options, files);
+  if (spec.textCodepageBytes !== undefined) {validateTextCodepageOption(spec.coreId, root, options, files, spec.textCodepageBytes);}
 }
 
 function validateCatSystem2OverlayOptions(config: RuntimeConfiguration, options: TargetOptionsV1,

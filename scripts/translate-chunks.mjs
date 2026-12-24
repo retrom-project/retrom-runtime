@@ -1,5 +1,5 @@
-import {access, mkdir, readdir, stat} from "node:fs/promises";
-import {basename, join, relative, resolve} from "node:path";
+import {access, mkdir, readdir, rename, rm, stat, writeFile} from "node:fs/promises";
+import {basename, dirname, join, relative, resolve} from "node:path";
 import {readBoundedJson, writeAtomicJson} from "./runtime-translations.mjs";
 
 const MANIFEST_FILENAME = "manifest.json";
@@ -76,6 +76,44 @@ function normalizeGalTranslItems(raw, filePath) {
   });
 }
 
+function formatCompactChunkJson({chunkId, sourceFile, startIndex, count, prevContext, items}) {
+  const header = {
+    chunkId,
+    sourceFile,
+    startIndex,
+    count,
+    ...(prevContext.length > 0 ? {prevContext} : {}),
+  };
+  const prefix = JSON.stringify(header).slice(0, -1);
+  const rows = items.map(row => JSON.stringify(row)).join(",\n");
+  return `${prefix},"items":[\n${rows}\n]}\n`;
+}
+
+async function writeAtomicUtf8(outputPath, content) {
+  await mkdir(dirname(outputPath), {recursive: true});
+  const temp = join(dirname(outputPath), `.chk-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
+  try {
+    await writeFile(temp, content, {encoding: "utf8", flag: "wx", mode: 0o600});
+    await rename(temp, outputPath);
+  } catch (error) {
+    await rm(temp, {force: true}).catch(() => {});
+    throw error;
+  }
+}
+
+function normalizeOrigChunkItem(item, fallbackIdx) {
+  if (Array.isArray(item)) {
+    const idx = Number.isInteger(item[0]) ? item[0] : fallbackIdx;
+    const message = typeof item[1] === "string" ? item[1] : "";
+    const name = typeof item[2] === "string" && item[2].length > 0 ? item[2] : undefined;
+    return name ? {idx, name, message} : {idx, message};
+  }
+  const idx = Number.isInteger(item?.idx) ? item.idx : fallbackIdx;
+  const message = typeof item?.message === "string" ? item.message : "";
+  const name = typeof item?.name === "string" && item.name.length > 0 ? item.name : undefined;
+  return name ? {idx, name, message} : {idx, message};
+}
+
 export async function splitTranslationChunks({
   inputPath,
   outDir,
@@ -103,23 +141,25 @@ export async function splitTranslationChunks({
       const chunkId = String(seq).padStart(4, "0");
       const slice = items.slice(start, start + size);
       const prevStart = Math.max(0, start - ctxCount);
-      const prevContext = ctxCount > 0 ? items.slice(prevStart, start) : [];
+      const prevContext = ctxCount > 0
+        ? items.slice(prevStart, start).map(item => (item.name ? [item.message, item.name] : [item.message]))
+        : [];
       const numbered = slice.map((item, idx) => (
-        item.name ? {idx, name: item.name, message: item.message} : {idx, message: item.message}
+        item.name ? [idx, item.message, item.name] : [idx, item.message]
       ));
       const charCount = slice.reduce((acc, item) => acc + item.message.length, 0);
       totalEntries += slice.length;
       totalChars += charCount;
 
       const relChunkFile = `chunks/${chunkId}.json`;
-      await writeAtomicJson(join(absOut, relChunkFile), {
+      await writeAtomicUtf8(join(absOut, relChunkFile), formatCompactChunkJson({
         chunkId,
         sourceFile: relName,
         startIndex: start,
         count: slice.length,
-        ...(prevContext.length > 0 ? {prevContext} : {}),
+        prevContext,
         items: numbered,
-      });
+      }));
 
       const done = absTranslated ? await fileExists(join(absTranslated, `${chunkId}.json`)) : false;
       chunks.push({
@@ -261,6 +301,7 @@ export async function joinTranslationChunks({
 
   for (const entry of manifest.chunks) {
     const origChunk = await readBoundedJson(join(absChunksRoot, entry.file));
+    const origItems = origChunk.items.map((item, idx) => normalizeOrigChunkItem(item, idx));
     const transFile = join(absTranslated, `${entry.chunkId}.json`);
     const exists = await fileExists(transFile);
     let rows = assembledByFile.get(entry.sourceFile);
@@ -272,7 +313,7 @@ export async function joinTranslationChunks({
     if (!exists) {
       missingChunkIds.push(entry.chunkId);
       if (allowPartial) {
-        for (const item of origChunk.items) {
+        for (const item of origItems) {
           rows.push(item.name ? {name: item.name, message: item.message} : {message: item.message});
           fallbackItems++;
         }
@@ -284,11 +325,11 @@ export async function joinTranslationChunks({
     const parsedMap = parseTranslatedChunkPayload(
       await readBoundedJson(transFile),
       entry.chunkId,
-      origChunk.items.length,
+      origItems.length,
       allowPartial,
     );
-    for (let i = 0; i < origChunk.items.length; i++) {
-      const orig = origChunk.items[i];
+    for (let i = 0; i < origItems.length; i++) {
+      const orig = origItems[i];
       const translated = parsedMap.get(i);
       const message = translated && translated.message.length > 0 ? translated.message : orig.message;
       if (translated && translated.message.length > 0 && translated.message !== orig.message) {

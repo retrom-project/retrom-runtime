@@ -338,11 +338,11 @@ export function createEmulatorJsStreamProxy(
     });
   };
 
-  const paintPlan = (plan: EmulatorJsStreamPlan) => {
-    if (!resources || gl.isContextLost()) {return;}
+  const paintPlan = (plan: EmulatorJsStreamPlan): boolean => {
+    if (!resources || gl.isContextLost()) {return false;}
     const srcW = source.width;
     const srcH = source.height;
-    if (srcW < 2 || srcH < 2) {return;}
+    if (srcW < 2 || srcH < 2) {return false;}
     if (proxy.width !== plan.dstW) {proxy.width = plan.dstW;}
     if (proxy.height !== plan.dstH) {proxy.height = plan.dstH;}
     metadata = {displayAspect: plan.displayAspect, chromaAligned2x: plan.chromaAligned2x};
@@ -374,6 +374,7 @@ export function createEmulatorJsStreamProxy(
       gl.uniform1i(resources.uExtract, 0);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return true;
   };
 
   const onContextLost = (event: Event) => {
@@ -391,8 +392,11 @@ export function createEmulatorJsStreamProxy(
 
   const initialPlan = computePlan();
   if (initialPlan) {
-    lastPlanSig = planSignature(initialPlan);
-    try {paintPlan(initialPlan);} catch { /* Initial frame may wait for first core render. */ }
+    try {
+      if (paintPlan(initialPlan)) {
+        lastPlanSig = planSignature(initialPlan);
+      }
+    } catch { /* Initial frame may wait for first core render. */ }
   }
 
   const pump = (timestamp: number) => {
@@ -410,9 +414,12 @@ export function createEmulatorJsStreamProxy(
         return;
       }
     }
-    lastPlanSig = sig;
-    if (hasFrameNum) {lastFrameNum = frameNum;}
-    try {paintPlan(plan);} catch { /* Transient canvas resize must not stop the proxy pump. */ }
+    try {
+      if (paintPlan(plan)) {
+        lastPlanSig = sig;
+        if (hasFrameNum) {lastFrameNum = frameNum;}
+      }
+    } catch { /* Transient canvas resize must not stop the proxy pump. */ }
   };
   rafId = win.requestAnimationFrame(pump);
 

@@ -319,11 +319,14 @@ describe("createEmulatorJsStreamProxy", () => {
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(2);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(4);
 
-      // Context loss + restore invalidates texture storage and reallocates once via texImage2D.
+      // Context loss + restore invalidates texture storage and reallocates once via texImage2D,
+      // even when a tick fires while lost and the game stays paused (frameNum unchanged) after restore.
       proxy!.canvas.dispatchEvent(new Event("webglcontextlost"));
-      proxy!.canvas.dispatchEvent(new Event("webglcontextrestored"));
       frameNum = 14;
-      rafQueue.shift()!(90.0);
+      rafQueue.shift()!(82.0); // tick while context lost must not poison lastFrameNum/lastPlanSig
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(2);
+      proxy!.canvas.dispatchEvent(new Event("webglcontextrestored"));
+      rafQueue.shift()!(90.0); // same frameNum=14 still repaints and reallocates via texImage2D
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(4);
       frameNum = 15;
@@ -331,7 +334,8 @@ describe("createEmulatorJsStreamProxy", () => {
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(5);
 
-      // Transient texSubImage2D error resets cached texture dims so the next frame reallocates cleanly via texImage2D.
+      // Transient texSubImage2D error resets cached texture dims AND does not advance lastFrameNum,
+      // so the very next tick retries cleanly via texImage2D even when frameNum stays unchanged (paused).
       proxyGl.texSubImage2D.mockImplementationOnce(() => {
         throw new Error("transient upload failure");
       });
@@ -339,11 +343,10 @@ describe("createEmulatorJsStreamProxy", () => {
       rafQueue.shift()!(123.34);
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(6);
-      frameNum = 17;
-      rafQueue.shift()!(140.0);
+      rafQueue.shift()!(140.0); // frameNum still 16 -> must retry immediately via texImage2D
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(4);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(6);
-      frameNum = 18;
+      frameNum = 17;
       rafQueue.shift()!(156.67);
       expect(proxyGl.texImage2D).toHaveBeenCalledTimes(4);
       expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(7);

@@ -89,7 +89,7 @@ export function retainEmulatorJsDisplayedFrame(runtimeWindow: Window) {
   Object.defineProperty(prototype, "getContext", {
     ...previous,
     value(this: HTMLCanvasElement, kind: string, options?: unknown) {
-      if (this.dataset?.retromStreamProxy === "true") {
+      if (this?.dataset?.retromStreamProxy === "true") {
         return Reflect.apply(getContext, this, [kind, options]);
       }
       const webgl = kind === "webgl" || kind === "webgl2" || kind === "experimental-webgl";

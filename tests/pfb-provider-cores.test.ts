@@ -129,6 +129,14 @@ it("stages ONS in its declared assets/ons namespace and verifies the mandatory l
   const rebuilt = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "rebuild-extra"), index, new Set(["assets/ons/cjk-font.otf"]));
   expect(rebuilt.find(file => file.path === "assets/ons/cjk-font.otf")?.contents.toString()).toBe("owned cjk font");
   expect(rebuilt.find(file => file.path === "licenses/onsyuri/FONT-OFL.txt")?.contents.toString()).toBe("owned font license");
+  // After importing the rebuilt base, subsequent loose dev overrides see those paths in baseFileIndex and succeed.
+  const installedIndex = {
+    ...index,
+    "assets/ons/cjk-font.otf": {sha256: digest("owned cjk font"), sizeBytes: 14},
+    "licenses/onsyuri/FONT-OFL.txt": {sha256: digest("owned font license"), sizeBytes: 18},
+  };
+  const postImport = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "post-import"), installedIndex);
+  expect(postImport.find(file => file.path === "assets/ons/cjk-font.otf")?.contents.toString()).toBe("owned cjk font");
 });
 
 it("accepts the declared EasyRPG release pair and still validates every byte", async () => {

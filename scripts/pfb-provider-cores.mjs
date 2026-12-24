@@ -147,9 +147,9 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   const declared = [...catalog.upstreamReleases, ...catalog.developmentInputs ?? []].find(source => source.id === core.id);
   if (!declared) {invalid();}
   const baseAssets = declared.assets.map(({filename, output, maxSizeBytes}) => ({filename, output, maxSizeBytes}));
-  const assets = declared.distribution || !candidateAssets?.size
+  const assets = declared.distribution
     ? baseAssets
-    : await extendCandidateAssets(declared.id, baseAssets, core.directory, candidateAssets);
+    : await extendCandidateAssets(declared.id, baseAssets, core.directory, baseFiles, candidateAssets);
   const source = declared.sourceKind === "original" ? originalCoreDevelopmentSource(declared) : declared.distribution ? declared : {id: declared.id, repository: declared.repository,
     upstreamCommit: declared.upstreamCommit ?? declared.commit, adapterAbi: declared.adapterAbi, assets};
   if (!validCoreDevelopmentInput(source)) {invalid();}
@@ -173,12 +173,12 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   })));
 }
 
-async function extendCandidateAssets(coreId, baseAssets, directory, candidateAssets) {
+async function extendCandidateAssets(coreId, baseAssets, directory, baseFiles, candidateAssets) {
   const runtimeDir = {kirikiri2: "kirikiri", onsyuri: "ons"}[coreId] ?? coreId;
   const prefix = `assets/${runtimeDir}/`;
   const names = new Set(baseAssets.map(asset => asset.filename));
   const extra = [];
-  for (const path of candidateAssets) {
+  for (const path of new Set([...Object.keys(baseFiles), ...(candidateAssets ?? [])])) {
     if (!path.startsWith(prefix)) {continue;}
     const filename = path.slice(prefix.length);
     if (!filename || filename.includes("/") || names.has(filename)) {continue;}
@@ -191,6 +191,7 @@ async function extendCandidateAssets(coreId, baseAssets, directory, candidateAss
     const filename = file?.filename;
     if (typeof filename !== "string" || names.has(filename)) {continue;}
     if (!/^(?:FONT-OFL|LICENSE|COPYING|NOTICE|THIRD[-_]PARTY)[A-Za-z0-9._-]*$/u.test(filename)) {continue;}
+    if (!candidateAssets?.size && !Object.hasOwn(baseFiles, `licenses/${coreId}/${filename}`)) {continue;}
     names.add(filename);
     extra.push({filename, output: `licenses/${coreId}/${filename}`, maxSizeBytes: 1024 * 1024});
   }

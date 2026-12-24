@@ -37,6 +37,7 @@ type EngineOptions = {game: Game; canvas: HTMLCanvasElement; video: HTMLVideoEle
   audioContext: AudioContext; storageNamespace: string; prepareSceneWorkers?: boolean;
   sceneWorkers?: CatSystem2SceneWorkers; frameSource: {now(): number};
   textEncoding?: CatSystem2TextEncoding;
+  textHook?: Uint8Array;
   reclaimStorage?: (request: {targetBytes: number}) => Promise<unknown>; onClosed(): void};
 
 export type CatSystem2Core = {

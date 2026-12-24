@@ -133,6 +133,7 @@ export function ons(envelope: LaunchEnvelopeV1): OnsParameters {
     projectIndexUrl: game.indexUrl,
     runtimeBaseUrl: assetBase(envelope, "ons"),
     scriptEncoding: encoding,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -396,6 +397,7 @@ export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): i
     indexDigest: game.indexDigest, ...overlay, textEncoding: textEncoding as CatSystem2TextEncoding,
     ...(enginePath !== undefined ? {enginePath} : {}),
     ...(textCodepagePath !== undefined ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
     storageNamespace: `${storageOwner}:${envelope.session.purpose}:${catSystem2SaveIdentity(game.contentDigest, overlay.overlayRoot)}`};
 }
 
@@ -452,6 +454,7 @@ export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
     runtimeBaseURL: assetBase(envelope, "cmvs"),
     textEncoding: textEncoding as CmvsTextEncoding,
     engineProfile: engineProfile as CmvsEngineProfile,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -473,7 +476,7 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding,
-    ...optionalOverlayParameters(envelope)};
+    ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)};
 }
 
 export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
@@ -487,7 +490,8 @@ export function fvp(envelope: LaunchEnvelopeV1): FvpParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (typeof textEncoding !== "string" || !(fvpTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "rfvp"), textEncoding: textEncoding as FvpTextEncoding};
+    runtimeBaseURL: assetBase(envelope, "rfvp"), textEncoding: textEncoding as FvpTextEncoding,
+    ...optionalTranslationParameter(envelope)};
 }
 
 export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {

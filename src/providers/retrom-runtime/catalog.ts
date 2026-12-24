@@ -225,8 +225,10 @@ const targets = [
   defineTarget({...target(
     "onscripter-yuri", "ONScripter Yuri", "ons-yuri-web", onsOptionsSchema,
     false, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
-    ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm"],
-  ), fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
+    ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm", "assets/ons/cjk-font.otf"],
+  ), inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: runtimeGamePolicy("onscripter-yuri"), ...optionalTranslationContentIO()},
+  fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
   defineTarget({
     ...target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "SEEKABLE_BLOB",
       16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),

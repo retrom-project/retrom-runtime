@@ -146,9 +146,12 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   const catalog = await loadProviderSources(new URL("../", import.meta.url));
   const declared = [...catalog.upstreamReleases, ...catalog.developmentInputs ?? []].find(source => source.id === core.id);
   if (!declared) {invalid();}
+  const baseAssets = declared.assets.map(({filename, output, maxSizeBytes}) => ({filename, output, maxSizeBytes}));
+  const assets = declared.distribution || !candidateAssets?.size
+    ? baseAssets
+    : await extendCandidateAssets(declared.id, baseAssets, core.directory, candidateAssets);
   const source = declared.sourceKind === "original" ? originalCoreDevelopmentSource(declared) : declared.distribution ? declared : {id: declared.id, repository: declared.repository,
-    upstreamCommit: declared.upstreamCommit ?? declared.commit, adapterAbi: declared.adapterAbi,
-    assets: declared.assets.map(({filename, output, maxSizeBytes}) => ({filename, output, maxSizeBytes}))};
+    upstreamCommit: declared.upstreamCommit ?? declared.commit, adapterAbi: declared.adapterAbi, assets};
   if (!validCoreDevelopmentInput(source)) {invalid();}
   const publicPath = output => output.replace(/^runtime\//u, "assets/");
   // Offline facts and metadata parsers are not browser assets. Still validate
@@ -168,6 +171,30 @@ async function readRuntimeCore(core, staging, baseFiles, candidateAssets) {
   return Promise.all(outputs.map(async output => ({
     path: publicPath(output), contents: await readFile(join(destination, output)),
   })));
+}
+
+async function extendCandidateAssets(coreId, baseAssets, directory, candidateAssets) {
+  const runtimeDir = {kirikiri2: "kirikiri", onsyuri: "ons"}[coreId] ?? coreId;
+  const prefix = `assets/${runtimeDir}/`;
+  const names = new Set(baseAssets.map(asset => asset.filename));
+  const extra = [];
+  for (const path of candidateAssets) {
+    if (!path.startsWith(prefix)) {continue;}
+    const filename = path.slice(prefix.length);
+    if (!filename || filename.includes("/") || names.has(filename)) {continue;}
+    names.add(filename);
+    extra.push({filename, output: `runtime/${runtimeDir}/${filename}`, maxSizeBytes: 32 * 1024 * 1024});
+  }
+  if (!extra.length) {return baseAssets;}
+  const descriptor = JSON.parse((await regular(join(directory, "retrom-core-candidate.json"))).toString("utf8"));
+  for (const file of Array.isArray(descriptor.files) ? descriptor.files : []) {
+    const filename = file?.filename;
+    if (typeof filename !== "string" || names.has(filename)) {continue;}
+    if (!/^(?:FONT-OFL|LICENSE|COPYING|NOTICE|THIRD[-_]PARTY)[A-Za-z0-9._-]*$/u.test(filename)) {continue;}
+    names.add(filename);
+    extra.push({filename, output: `licenses/${coreId}/${filename}`, maxSizeBytes: 1024 * 1024});
+  }
+  return [...baseAssets, ...extra];
 }
 
 async function regular(path) {

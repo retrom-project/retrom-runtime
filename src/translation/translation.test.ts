@@ -471,16 +471,21 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     });
     expect(withOverlay.resources.find(r => r.role === "translation")).toBeUndefined();
 
-    // Verify all newly onboarded Tier-1 VN targets (BGI, Artemis, Siglus, RealLive, KiriKiri2, Ren'Py) accept optional translation ROM_BLOB
-    const tier1Cases = [
+    // Verify all onboarded Tier-1 + Tier-2 VN targets accept optional translation ROM_BLOB
+    const tierCases = [
       {platformId: "bgi", coreId: "ethornell", targetId: "bgi", kind: "BGI_PROJECT", files: ["system.arc"], entry: true, options: {textEncoding: "auto"}},
       {platformId: "artemis", coreId: "artemis", targetId: "artemis", kind: "ARTEMIS_PROJECT", files: ["root.pfs"], entry: false, options: {}},
       {platformId: "siglus", coreId: "siglus", targetId: "siglus", kind: "SIGLUS_PROJECT", files: ["Gameexe.dat"], entry: true, options: {language: "original"}},
       {platformId: "reallive", coreId: "siglus", targetId: "reallive", kind: "REALLIVE_PROJECT", files: ["Gameexe.ini", "Seen.txt"], entry: false, options: {nls: "auto"}},
       {platformId: "kirikiri", coreId: "kirikiri2", targetId: "kirikiri2-kag", kind: "KIRIKIRI_PROJECT", files: ["data.xp3"], entry: true, options: {startupXp3Path: "data.xp3"}},
       {platformId: "renpy", coreId: "renpy_web", targetId: "renpy", kind: "RENPY_PROJECT", files: ["game/script.rpyc"], entry: false, options: {engineVersion: "auto"}},
+      {platformId: "catsystem2", coreId: "catsystem2_web", targetId: "catsystem2", kind: "CATSYSTEM2_PROJECT", files: ["game.exe", "scene.int"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "yuris", coreId: "yuris", targetId: "yuris", kind: "YURIS_PROJECT", files: ["ysbin.ypf"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "cmvs", coreId: "cmvs", targetId: "cmvs", kind: "CMVS_PROJECT", files: ["data/pack/start.ps3", "data/pack/script.cpz"], entry: false, options: {textEncoding: "auto", engineProfile: "auto"}},
+      {platformId: "fvp", coreId: "rfvp", targetId: "fvp", kind: "FVP_PROJECT", files: ["game.hcb"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "ons", coreId: "onscripter_yuri", targetId: "onscripter-yuri", kind: "ONS_PROJECT", files: ["0.txt", "default.ttf"], entry: true, options: {scriptEncoding: "sjis"}},
     ] as const;
-    for (const tc of tier1Cases) {
+    for (const tc of tierCases) {
       const files = tc.files.map(f => ({logicalKey: f, name: f, sizeBytes: 64, sha256: "4".repeat(64)}));
       const content = tc.entry ? {kind: tc.kind, entryFile: tc.files[0]} : {kind: tc.kind};
       const base = {

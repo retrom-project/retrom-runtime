@@ -11,5 +11,6 @@ export const {adapter: rfvpAdapter, target: fvpTarget} = defineTextEncodedArchiv
   assetPrefix: "rfvp",
   files: ["rfvp.mjs", "rfvp-worker.mjs", "rfvp_bg.wasm", "audio-worklet.mjs", "font.ttf"],
   textEncodings: fvpTextEncodings,
+  translation: true,
   videoModes: ["original", "smooth"],
 });

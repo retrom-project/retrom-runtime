@@ -32,8 +32,10 @@ export function printfSpecifiers(text: string): string[] {
 const protectedTagPatterns: readonly RegExp[] = [
   /<\/?(?:br|hr|s\d*|ruby|rt|rb|font|color|size|b|i|u|strike|align|indent|img)(?:\s[^<>]{0,120})?\/?>/giu,
   /\[\/?(?:r|l|p|cm|er|ct|resetfont|endfont|endruby|endlink|endindent|endstyle|graph|ruby|font|color|size|style|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:[\s=][^[\]]{0,160})?\]/giu,
-  /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt)(?:=[^{}]{0,64})?\}/giu,
-  /\\(?:n|r|t|c\[\d+\]|v\[\d+\]|n\[\d+\]|p\[\d+\]|i\[\d+\]|f\[\d+\]|g|\$|\.|\||!|>|<|\^|\{|\})/gu,
+  /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt|\d+)(?:=[^{}]{0,64})?\}/giu,
+  /\\(?:@|n|r|t|s|fn|fl|fll|fs|fss|fr\d*;?|f[+-]?\d+;?|c[drs]?(?:0x[\da-f]+|\d+)?;?|p[lcr]|wf?\d+;?|wr|wc|ws|x\d+;?|y\d+;?|id\d+(?::\d+)?;?|z[^;]{0,32};|\$\d+;|c\[\d+\]|v\[\d+\]|n\[\d+\]|p\[\d+\]|i\[\d+\]|f\[\d+\]|g|\$|\.|\||!|>|<|\^|\{|\})/gu,
+  /!(?:sd|[swd]\d+)/gu,
+  /#[0-9a-fA-F]{6}\b/gu,
 ];
 
 /**

@@ -9849,6 +9849,7 @@
           "assets/catsystem2_web/src/native/task.mjs",
           "assets/catsystem2_web/src/native/text-config.mjs",
           "assets/catsystem2_web/src/native/text-core.mjs",
+          "assets/catsystem2_web/src/native/text-hook.mjs",
           "assets/catsystem2_web/src/native/text-layout.mjs",
           "assets/catsystem2_web/src/native/text-legacy.mjs",
           "assets/catsystem2_web/src/native/text-log.mjs",
@@ -10049,6 +10050,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -10139,6 +10147,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -10464,6 +10479,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -11607,6 +11629,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ons/cjk-font.otf",
           "assets/ons/onsyuri.js",
           "assets/ons/onsyuri.wasm"
         ],
@@ -11650,6 +11673,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13903,6 +13933,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {

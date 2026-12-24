@@ -105,12 +105,30 @@ it("validates Butterscotch metadata tools without publishing them as runtime ass
 });
 
 it("stages ONS in its declared assets/ons namespace and verifies the mandatory license", async () => {
-  const {root, directory, index} = await kirikiriFixture("onsyuri");
+  const {root, directory, index, descriptor} = await kirikiriFixture("onsyuri");
   const files = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "staging"), index);
   expect(files.map(file => file.path).sort()).toEqual(Object.keys(index).sort());
   expect(files.find(file => file.path === "assets/ons/onsyuri.wasm")?.contents.toString()).toBe("owned onsyuri.wasm fixture");
   await writeFile(join(directory, "COPYING"), "tampered");
   await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "tampered"), index)).rejects.toThrow("CORE_CANDIDATE_INVALID");
+
+  // Full base rebuild admits newly declared ONS assets (e.g. cjk-font.otf + FONT-OFL.txt) while loose mode rejects them.
+  await writeFile(join(directory, "COPYING"), "owned COPYING fixture");
+  await writeFile(join(directory, "cjk-font.otf"), "owned cjk font");
+  await writeFile(join(directory, "FONT-OFL.txt"), "owned font license");
+  const extended = {
+    ...descriptor,
+    files: [
+      ...descriptor.files,
+      {filename: "cjk-font.otf", sizeBytes: 14, sha256: digest("owned cjk font")},
+      {filename: "FONT-OFL.txt", sizeBytes: 18, sha256: digest("owned font license")},
+    ],
+  };
+  await writeFile(join(directory, "retrom-core-candidate.json"), JSON.stringify(extended));
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "loose-extra"), index)).rejects.toThrow("CORE_CANDIDATE_INVALID");
+  const rebuilt = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "rebuild-extra"), index, new Set(["assets/ons/cjk-font.otf"]));
+  expect(rebuilt.find(file => file.path === "assets/ons/cjk-font.otf")?.contents.toString()).toBe("owned cjk font");
+  expect(rebuilt.find(file => file.path === "licenses/onsyuri/FONT-OFL.txt")?.contents.toString()).toBe("owned font license");
 });
 
 it("accepts the declared EasyRPG release pair and still validates every byte", async () => {

@@ -8,8 +8,9 @@ import {
 } from "./schema.js";
 import {extractSoftpalTextDat} from "./softpal.js";
 import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, TEXT_HOOK_MAGIC} from "./text-hook.js";
-import {detokenizeProtectedText, isPureSymbolOrNumber, tokenizeProtectedText} from "./tokens.js";
+import {detectProtectedTags, detokenizeProtectedText, isPureSymbolOrNumber, tokenizeProtectedText} from "./tokens.js";
 import {
+  buildMetaFromExternalOriginals,
   exportExternalBundle,
   exportExternalDeltaBundle,
   importExternalTranslations,
@@ -539,5 +540,36 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(flatStandalone.report.translatedEntries).toBe(2);
     expect(flatStandalone.report.autoFixedEntries).toBe(1);
     expect(flatStandalone.document.files[0]!.entries[1]!.translation).toBe("暂停 = %d");
+
+    // 3. Meta-free external tool originals (e.g. VNTextPatch / SExtractor gt_input) + auto tag detection
+    expect(detectProtectedTags("テスト<br><s40>強調</s>[r]{color=#fff}\\n[1]")).toEqual([
+      "<br>", "<s40>", "</s>", "[r]", "{color=#fff}", "\\n",
+    ]);
+    const externalOrig = new Map<string, unknown>([
+      ["scene01.json", [
+        {name: "咲來", message: "おはよう[r]世界"},
+        {message: "スコア = %d"},
+        {message: "……"},
+      ]],
+    ]);
+    const synthMeta = buildMetaFromExternalOriginals(externalOrig, "kirikiri", {filterNoise: false});
+    const externalTrans = new Map<string, unknown>([
+      ["scene01.json", [
+        {name: "咲来", message: "早安世界"}, // missing [r] -> auto-detected & rejected!
+        {message: "分数 = ％ｄ"}, // fullwidth %d -> auto-repaired!
+        {message: "……"},
+      ]],
+    ]);
+    const extMerged = importExternalTranslations(synthMeta.source, synthMeta, externalTrans);
+    expect(extMerged.report.translatedEntries).toBe(1);
+    expect(extMerged.report.autoFixedEntries).toBe(1);
+    expect(extMerged.issues).toHaveLength(1);
+    expect(extMerged.issues[0]!.code).toBe("TAG_MISMATCH_FALLBACK");
+    expect(extMerged.document.files[0]!.entries[1]!.translation).toBe("分数 = %d");
+
+    // Flat-KV standalone validator now also guards auto-detected inline tags
+    const flatTagBroken = validateStandaloneTranslationPack({"おはよう<br>世界": "早安世界"}, "softpal");
+    expect(flatTagBroken.issues).toHaveLength(1);
+    expect(flatTagBroken.issues[0]!.code).toBe("TAG_MISMATCH_FALLBACK");
   });
 });

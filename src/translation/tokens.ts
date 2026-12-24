@@ -29,6 +29,28 @@ export function printfSpecifiers(text: string): string[] {
   return [...text.matchAll(PRINTF_SPECIFIER_PATTERN)].map(match => match[0]);
 }
 
+const protectedTagPatterns: readonly RegExp[] = [
+  /<\/?(?:br|hr|s\d*|ruby|rt|rb|font|color|size|b|i|u|strike|align|indent|img)(?:\s[^<>]{0,120})?\/?>/giu,
+  /\[(?:r|l|p|cm|er|ct|resetfont|endruby|endlink|endindent|graph|ruby|font|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:\s[^[\]]{0,160})?\]/giu,
+  /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt)(?:=[^{}]{0,64})?\}/giu,
+  /\\(?:n|r|t|c\[\d+\]|v\[\d+\]|n\[\d+\]|p\[\d+\]|i\[\d+\]|f\[\d+\]|g|\$|\.|\||!|>|<|\^|\{|\})/gu,
+];
+
+/**
+ * Automatically infer common VN engine formatting/control tags (HTML-like,
+ * KAG/Tyrano `[...]`, Ren'Py `{...}`, RPG Maker / BGI `\...`) from external
+ * tool exports that do not carry a pre-tagged metadata sidecar.
+ */
+export function detectProtectedTags(text: string): string[] {
+  const found = new Set<string>();
+  for (const pattern of protectedTagPatterns) {
+    for (const match of text.matchAll(pattern)) {
+      if (match[0].length > 0) {found.add(match[0]);}
+    }
+  }
+  return [...found];
+}
+
 /**
  * Returns true when text contains no translatable letters/ideographs once
  * protected tags, ruby markup, and printf specifiers are removed (e.g. `……`,

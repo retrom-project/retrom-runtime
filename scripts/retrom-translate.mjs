@@ -2,6 +2,7 @@
 import {mkdir, readdir, stat} from "node:fs/promises";
 import {basename, join, relative, resolve} from "node:path";
 import {
+  buildMetaFromExternalOriginals,
   exportExternalBundle,
   exportExternalDeltaBundle,
   importExternalTranslations,
@@ -17,14 +18,15 @@ const SCOPES = new Set(["pending", "issues", "untranslated"]);
 
 function usage() {
   return [
-    "retrom-translate — Offline VN translation toolkit for GalTransl / ParaTranz / MTool -> Retrom",
+    "retrom-translate — Offline VN translation validator, format bridge, and fallback extractor for Retrom",
     "",
     "Commands:",
     "  extract <game-dir-or-zip> -o <out-dir> [--format galtransl|paratranz|mtool] [--engine softpal|tyranoscript] [--tokenized]",
-    "  build   <translated-dir-or-file> --meta <meta.json> -o <ready.json> [--report <report.json>] [--strict]",
-    "  delta   <ready-or-translated> --meta <meta.json> -o <delta-dir> [--format galtransl|paratranz|mtool] [--scope pending|issues|untranslated] [--tokenized]",
-    "  patch   <base-ready.json> <delta-translated> --meta <meta.json> -o <merged.json> [--report <report.json>] [--strict]",
-    "  check   <ready-or-mtool.json> [--engine softpal|tyranoscript]",
+    "  prepare <external-orig-dir-or-file> --engine <engine> -o <out-dir> [--format galtransl|paratranz|mtool] [--tokenized]",
+    "  build   <translated-dir-or-file> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine> | --engine <engine>) -o <ready.json> [--report <report.json>] [--strict]",
+    "  delta   <ready-or-translated> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine> | --engine <engine>) -o <delta-dir> [--format galtransl|paratranz|mtool] [--scope pending|issues|untranslated] [--tokenized]",
+    "  patch   <base-ready.json> <delta-translated> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine>) -o <merged.json> [--delta-meta <meta.json>] [--report <report.json>] [--strict]",
+    "  check   <ready-or-mtool.json> [--engine <engine>] [--strict]",
     "",
   ].join("\n");
 }
@@ -41,8 +43,7 @@ function parseArgs(argv) {
     }
     if (token === "-o" || token === "--out" || token === "--output") {flags.out = argv[++i]; continue;}
     if (token.startsWith("--")) {
-      const name = token.slice(2);
-      flags[name] = argv[++i];
+      flags[token.slice(2)] = argv[++i];
       continue;
     }
     positional.push(token);
@@ -55,7 +56,7 @@ function requireOption(value, label) {
   return value;
 }
 
-async function readTranslatedMap(inputPath) {
+async function readJsonFileMap(inputPath) {
   const abs = resolve(inputPath);
   const info = await stat(abs);
   const map = new Map();
@@ -71,9 +72,7 @@ async function readTranslatedMap(inputPath) {
       if (entry.isDirectory()) {await walk(full); continue;}
       if (!entry.isFile() || !/\.json(?:\.gz)?$/iu.test(entry.name)) {continue;}
       const rel = relative(abs, full).replace(/\\/gu, "/");
-      const parsed = await readBoundedJson(full);
-      map.set(rel, parsed);
-      if (!map.has(entry.name)) {map.set(entry.name, parsed);}
+      map.set(rel, await readBoundedJson(full));
     }
   }
   await walk(abs);
@@ -95,7 +94,7 @@ async function writeBundle(outDir, bundle) {
   return {metaPath, writtenPaths};
 }
 
-async function loadMeta(metaPath) {
+async function loadMetaFile(metaPath) {
   const resolved = resolve(metaPath);
   const info = await stat(resolved);
   const target = info.isDirectory() ? join(resolved, META_FILENAME) : resolved;
@@ -104,6 +103,19 @@ async function loadMeta(metaPath) {
     throw new Error(`Invalid retrom-translate metadata file: ${target}`);
   }
   return meta;
+}
+
+async function resolveMeta(flags, selfContainedFiles) {
+  if (flags.meta) {return loadMetaFile(flags.meta);}
+  if (flags.orig) {
+    const engine = requireOption(flags.engine, "--engine <engine> (required with --orig)");
+    const origFiles = await readJsonFileMap(flags.orig);
+    return buildMetaFromExternalOriginals(origFiles, engine, {filterNoise: false});
+  }
+  if (flags.engine && selfContainedFiles) {
+    return buildMetaFromExternalOriginals(selfContainedFiles, flags.engine, {filterNoise: false});
+  }
+  throw new Error("Provide --meta <meta.json>, --orig <orig-dir> --engine <engine>, or --engine <engine> for ParaTranz/MTool input.");
 }
 
 async function runExtract(positional, flags) {
@@ -125,12 +137,32 @@ async function runExtract(positional, flags) {
   };
 }
 
+async function runPrepare(positional, flags) {
+  const origPath = requireOption(positional[0], "<external-orig-dir-or-file>");
+  const engine = requireOption(flags.engine, "--engine <engine>");
+  const outDir = requireOption(flags.out, "-o <out-dir>");
+  const format = flags.format || "galtransl";
+  if (!FORMATS.has(format)) {throw new Error(`Unsupported format "${format}". Expected galtransl, paratranz, or mtool.`);}
+  const origFiles = await readJsonFileMap(origPath);
+  const baseMeta = buildMetaFromExternalOriginals(origFiles, engine, {filterNoise: true});
+  const bundle = exportExternalBundle(baseMeta.source, {format, tokenized: Boolean(flags.tokenized)});
+  const {metaPath, writtenPaths} = await writeBundle(outDir, bundle);
+  return {
+    command: "prepare",
+    engine: baseMeta.source.engine,
+    format,
+    tokenized: Boolean(flags.tokenized),
+    stats: baseMeta.source.stats,
+    metaPath,
+    files: writtenPaths,
+  };
+}
+
 async function runBuild(positional, flags) {
   const translatedPath = requireOption(positional[0], "<translated-dir-or-file>");
-  const metaPath = requireOption(flags.meta, "--meta <meta.json>");
   const outPath = requireOption(flags.out, "-o <ready.json>");
-  const meta = await loadMeta(metaPath);
-  const translatedFiles = await readTranslatedMap(translatedPath);
+  const translatedFiles = await readJsonFileMap(translatedPath);
+  const meta = await resolveMeta(flags, translatedFiles);
   const merged = importExternalTranslations(meta.source, meta, translatedFiles);
   const written = await writeAtomicJson(resolve(outPath), merged.document);
   if (flags.report) {
@@ -152,14 +184,13 @@ async function runBuild(positional, flags) {
 
 async function runDelta(positional, flags) {
   const inputPath = requireOption(positional[0], "<ready-or-translated>");
-  const metaPath = requireOption(flags.meta, "--meta <meta.json>");
   const outDir = requireOption(flags.out, "-o <delta-dir>");
-  const meta = await loadMeta(metaPath);
+  const translatedFiles = await readJsonFileMap(inputPath);
+  const meta = await resolveMeta(flags, translatedFiles);
   const format = flags.format || meta.format || "galtransl";
   const scope = flags.scope || "pending";
   if (!FORMATS.has(format)) {throw new Error(`Unsupported format "${format}".`);}
   if (!SCOPES.has(scope)) {throw new Error(`Unsupported scope "${scope}". Expected pending, issues, or untranslated.`);}
-  const translatedFiles = await readTranslatedMap(inputPath);
   const merged = importExternalTranslations(meta.source, meta, translatedFiles);
   const tokenized = flags.tokenized !== undefined ? Boolean(flags.tokenized) : Boolean(meta.tokenized);
   const bundle = exportExternalDeltaBundle(meta.source, merged.document, merged.issues, {
@@ -181,15 +212,13 @@ async function runDelta(positional, flags) {
 async function runPatch(positional, flags) {
   const basePath = requireOption(positional[0], "<base-ready.json>");
   const deltaPath = requireOption(positional[1], "<delta-translated>");
-  const metaPath = requireOption(flags.meta, "--meta <meta.json>");
   const outPath = requireOption(flags.out, "-o <merged.json>");
-  const meta = await loadMeta(metaPath);
+  const meta = await resolveMeta(flags);
   const baseBytes = await readBoundedUploadBytes(resolve(basePath));
   const baseDoc = parseVnTranslationBytes(baseBytes, "RUNTIME_TRANSLATION_INVALID");
   const baseCheck = importExternalTranslations(meta.source, meta, new Map([["base.json", baseDoc]]));
-  const deltaMetaPath = flags["delta-meta"] || metaPath;
-  const deltaMeta = await loadMeta(deltaMetaPath);
-  const deltaFiles = await readTranslatedMap(deltaPath);
+  const deltaMeta = flags["delta-meta"] ? await loadMetaFile(flags["delta-meta"]) : meta;
+  const deltaFiles = await readJsonFileMap(deltaPath);
   const merged = importExternalTranslations(meta.source, deltaMeta, deltaFiles, {
     base: baseCheck.document,
     existingIssues: baseCheck.issues,
@@ -241,6 +270,7 @@ export async function runCli(argv) {
   }
   switch (command) {
   case "extract": return runExtract(positional, flags);
+  case "prepare": return runPrepare(positional, flags);
   case "build": return runBuild(positional, flags);
   case "delta": return runDelta(positional, flags);
   case "patch": return runPatch(positional, flags);

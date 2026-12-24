@@ -110,6 +110,61 @@ test("retrom-translate CLI end-to-end: SoftPAL ZIP -> GalTransl -> build -> delt
     const mtoolDict = JSON.parse(await readFile(tyranoRes.files[0], "utf8"));
     assert.equal(mtoolDict["こんにちは"], "こんにちは");
     assert.equal(mtoolDict["あかね"], "あかね");
+
+    // 7. Meta-free external-tool flow: external gt_input (--orig) -> build -> delta -> patch + prepare (--tokenized) + ParaTranz direct
+    const extOrigDir = join(dir, "ext_gt_input");
+    const extOutDir = join(dir, "ext_gt_output");
+    await mkdir(extOrigDir, {recursive: true});
+    await mkdir(extOutDir, {recursive: true});
+    await writeFile(join(extOrigDir, "ch01.json"), JSON.stringify([
+      {name: "アリス", message: "ようこそ<br>世界"},
+      {message: "HP = %d"},
+      {message: "……"},
+    ]));
+    // Test prepare: filters noise & tokenizes external dump
+    const prepDir = join(dir, "ext_prepared");
+    const prepared = await runCli(["prepare", extOrigDir, "--engine", "softpal", "--format", "galtransl", "--tokenized", "-o", prepDir]);
+    assert.equal(prepared.stats.entries, 2); // noise "……" filtered
+    const prepItems = JSON.parse(await readFile(prepared.files[0], "utf8"));
+    assert.equal(prepItems[0].message, "ようこそ⟦T1⟧世界");
+
+    // Test meta-free --orig build -> delta -> patch
+    await writeFile(join(extOutDir, "ch01.json"), JSON.stringify([
+      {name: "爱丽丝", message: "欢迎世界"}, // dropped <br> -> rejected
+      {message: "生命 = ％ｄ"}, // auto-fixed to %d
+      {message: "……"},
+    ]));
+    const extV1 = join(dir, "ext_v1.json");
+    const extBuilt = await runCli(["build", extOutDir, "--orig", extOrigDir, "--engine", "softpal", "-o", extV1]);
+    assert.equal(extBuilt.report.translatedEntries, 1);
+    assert.equal(extBuilt.report.autoFixedEntries, 1);
+    assert.equal(extBuilt.issueCount, 1);
+
+    const extDeltaDir = join(dir, "ext_delta");
+    const extDelta = await runCli([
+      "delta", extOutDir, "--orig", extOrigDir, "--engine", "softpal",
+      "--format", "paratranz", "--scope", "issues", "-o", extDeltaDir,
+    ]);
+    assert.equal(extDelta.stats.entries, 1);
+    const extPt = JSON.parse(await readFile(extDelta.files[0], "utf8"));
+    extPt[0].translation = "欢迎<br>世界";
+    await writeFile(extDelta.files[0], JSON.stringify(extPt));
+
+    const extV2 = join(dir, "ext_v2.json");
+    const extPatched = await runCli([
+      "patch", extV1, extDelta.files[0], "--orig", extOrigDir, "--engine", "softpal", "-o", extV2, "--strict",
+    ]);
+    assert.equal(extPatched.report.translatedEntries, 2);
+    assert.equal(extPatched.issueCount, 0);
+
+    // Test meta-free direct ParaTranz build (no --meta, no --orig)
+    const ptDirectPath = join(dir, "direct_pt.json");
+    await writeFile(ptDirectPath, JSON.stringify([
+      {key: "ch01.ks#1", original: "おはよう[r]世界", translation: "早上好[r]世界"},
+    ]));
+    const ptBuilt = await runCli(["build", ptDirectPath, "--engine", "tyranoscript", "-o", join(dir, "pt_ready.json"), "--strict"]);
+    assert.equal(ptBuilt.report.translatedEntries, 1);
+    assert.equal(ptBuilt.issueCount, 0);
   } finally {
     await rm(dir, {recursive: true, force: true});
   }

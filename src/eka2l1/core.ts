@@ -1,6 +1,6 @@
 import {contentLimits} from "../content-io/limits.js";
 import {ContentIOError} from "../content-io/errors.js";
-import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
+import {fileContentSource, materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import {eagerPolicy} from "../provider/content-policies.js";
 import {importVerifiedFrameModule} from "../provider/verified-module.js";
 import type {AssetIndexV1} from "../provider/module-api.js";
@@ -58,17 +58,20 @@ export type Eka2l1Core = {
   _eka2l1_web_frame_count(): number;
   _eka2l1_web_screen_width(): number;
   _eka2l1_web_screen_height(): number;
+  _eka2l1_web_fs_write_seq?(): number;
 };
 
 export type Eka2l1ModuleFactory = (options: Record<string, unknown>) => Promise<unknown>;
 export type Eka2l1ModuleLoader = (win: Window, bytes: Uint8Array, signal?: AbortSignal) => Promise<unknown>;
 
+export type Eka2l1BinaryPayload = Uint8Array | Blob;
+
 export type LoadedEka2l1 = {
   core: Eka2l1Core;
   gameBytes: Uint8Array;
   gameExtension: "sis" | "sisx" | "ngage";
-  romBytes: Uint8Array;
-  rpkgBytes: Uint8Array | null;
+  romBytes: Eka2l1BinaryPayload;
+  rpkgBytes: Eka2l1BinaryPayload | null;
   runtimePacks: {logicalName: string; bytes: Uint8Array}[];
   sendCommand(invoke: () => number, label: string, timeoutMs?: number, signal?: AbortSignal): Promise<Record<string, unknown>>;
   onEvent(listener: (event: Eka2l1CoreEvent) => void): () => void;
@@ -81,6 +84,13 @@ function parseGameExtension(url: string, base: URL): "sis" | "sisx" | "ngage" {
   return match[1].toLowerCase() as "sis" | "sisx" | "ngage";
 }
 
+function validateSource(source: Eka2l1FileSource, maximum: number): void {
+  if (!Number.isSafeInteger(source.sizeBytes) || source.sizeBytes < 1 || source.sizeBytes > maximum
+      || !/^[0-9a-f]{64}$/u.test(source.sha256)) {
+    throw new Error("EKA2L1_FILE_INVALID");
+  }
+}
+
 async function fetchSource(
   source: Eka2l1FileSource,
   purpose: "GAME" | "FIRMWARE" | "CORE_ASSET",
@@ -89,15 +99,42 @@ async function fetchSource(
   signal?: AbortSignal,
   session?: AdapterContentSession,
 ): Promise<Uint8Array> {
-  if (!Number.isSafeInteger(source.sizeBytes) || source.sizeBytes < 1 || source.sizeBytes > maximum
-      || !/^[0-9a-f]{64}$/u.test(source.sha256)) {
-    throw new Error("EKA2L1_FILE_INVALID");
-  }
+  validateSource(source, maximum);
   if (!session) {throw new ContentIOError("ABI_MISMATCH");}
   const policy = purpose === "CORE_ASSET"
     ? eagerPolicy(maximum)
     : session.inputPolicy(purpose === "FIRMWARE" ? "external" : "game");
   return materializeFileBytes(session, source, policy, purpose, signal, value => onProgress(value.readyBytes));
+}
+
+/**
+ * Large Symbian firmware files (40-135MB ROM/RPKG) materialize as a persistent OPFS Blob
+ * with zero-copy adoption on warm cache, avoiding 256KB-at-a-time block copying.
+ */
+async function fetchFirmwarePayload(
+  source: Eka2l1FileSource,
+  maximum: number,
+  onProgress: (loaded: number) => void,
+  signal?: AbortSignal,
+  session?: AdapterContentSession,
+): Promise<Eka2l1BinaryPayload> {
+  validateSource(source, maximum);
+  if (!session) {throw new ContentIOError("ABI_MISMATCH");}
+  const policy = session.inputPolicy("external");
+  const reader = await session.open(fileContentSource(source, policy, "FIRMWARE"), policy, signal);
+  try {
+    const result = await session.materialize(
+      reader.id,
+      {kind: "BLOB", maxBytes: policy.maxFileBytes},
+      signal,
+      value => onProgress(value.readyBytes),
+    );
+    if (result.kind === "BLOB") {return result.blob;}
+    if (result.kind === "BYTES") {return result.bytes;}
+    throw new ContentIOError("INTERNAL");
+  } finally {
+    await reader.close();
+  }
 }
 
 function validEka2l1Core(value: unknown): value is Eka2l1Core {
@@ -135,43 +172,21 @@ export async function loadEka2l1Core(
     return {name, url: new URL(name, base).href, sha256: info.sha256, sizeBytes: info.sizeBytes};
   });
 
-  const downloads: {source: Eka2l1FileSource; purpose: "GAME" | "FIRMWARE" | "CORE_ASSET"; max: number}[] = [
-    {source: config.game, purpose: "GAME", max: contentLimits.symbianPackage},
-    {source: rom, purpose: "FIRMWARE", max: contentLimits.symbianFirmware},
-    ...(rpkg ? [{source: rpkg, purpose: "FIRMWARE" as const, max: contentLimits.symbianFirmware}] : []),
-    ...packSources.map(p => ({source: p, purpose: "FIRMWARE" as const, max: contentLimits.symbianFirmware})),
-    ...assets.map(a => ({source: a, purpose: "CORE_ASSET" as const, max: 64 * 1024 * 1024})),
+  const allSources: Eka2l1FileSource[] = [
+    ...assets,
+    config.game,
+    rom,
+    ...(rpkg ? [rpkg] : []),
+    ...packSources,
   ];
-  const loaded = downloads.map(() => 0);
-  const totalBytes = downloads.reduce((sum, item) => sum + item.source.sizeBytes, 0);
+  const loaded = allSources.map(() => 0);
+  const totalBytes = allSources.reduce((sum, item) => sum + item.sizeBytes, 0);
   reportProgress({phase: "PROJECT_CONTENT", loadedBytes: 0, totalBytes});
+  const bumpProgress = (idx: number, n: number) => {
+    loaded[idx] = n;
+    reportProgress({phase: "PROJECT_CONTENT", loadedBytes: loaded.reduce((a, b) => a + b, 0), totalBytes});
+  };
 
-  const bytes = await Promise.all(downloads.map((item, idx) =>
-    fetchSource(item.source, item.purpose, item.max, n => {
-      loaded[idx] = n;
-      reportProgress({phase: "PROJECT_CONTENT", loadedBytes: loaded.reduce((a, b) => a + b, 0), totalBytes});
-    }, signal, session)));
-  signal?.throwIfAborted();
-
-  let cursor = 0;
-  const gameBytes = bytes[cursor++];
-  const romBytes = bytes[cursor++];
-  const rpkgBytes = rpkg ? bytes[cursor++] : null;
-  const runtimePacks = packSources.map(p => ({logicalName: p.logicalName, bytes: bytes[cursor++]}));
-  const assetBytes = new Map<string, Uint8Array>();
-  for (const asset of assets) {
-    assetBytes.set(asset.name, bytes[cursor++]);
-  }
-  const mjsBytes = assetBytes.get("eka2l1.mjs")!;
-  const wasmBytes = assetBytes.get("eka2l1.wasm")!;
-  const dataBytes = assetBytes.get("eka2l1.data")!;
-
-  const imported = await loader(frameWindow, mjsBytes, signal);
-  if (!imported || typeof imported !== "object" || !("default" in imported) || typeof imported.default !== "function") {
-    throw new Error("EKA2L1_CORE_ABI_MISMATCH");
-  }
-  const factory = imported.default as Eka2l1ModuleFactory;
-  const mjsBlobUrl = URL.createObjectURL(new Blob([mjsBytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}));
   const listeners = new Set<(event: Eka2l1CoreEvent) => void>();
   const pending = new Map<number, {
     resolve: (payload: Record<string, unknown>) => void;
@@ -180,38 +195,82 @@ export async function loadEka2l1Core(
     label: string;
   }>();
 
-  let value: unknown;
+  // Overlap small WASM/data asset load + module instantiation with large ROM/RPKG/game materialization.
+  const coreInitPromise = (async () => {
+    const assetPayloads = await Promise.all(assets.map((asset, idx) =>
+      fetchSource(asset, "CORE_ASSET", 64 * 1024 * 1024, n => bumpProgress(idx, n), signal, session)));
+    signal?.throwIfAborted();
+    const assetBytes = new Map<string, Uint8Array>();
+    assets.forEach((asset, idx) => assetBytes.set(asset.name, assetPayloads[idx]));
+    const mjsBytes = assetBytes.get("eka2l1.mjs")!;
+    const wasmBytes = assetBytes.get("eka2l1.wasm")!;
+    const dataBytes = assetBytes.get("eka2l1.data")!;
+
+    const imported = await loader(frameWindow, mjsBytes, signal);
+    if (!imported || typeof imported !== "object" || !("default" in imported) || typeof imported.default !== "function") {
+      throw new Error("EKA2L1_CORE_ABI_MISMATCH");
+    }
+    const factory = imported.default as Eka2l1ModuleFactory;
+    const mjsBlobUrl = URL.createObjectURL(new Blob([mjsBytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}));
+    try {
+      const value = await factory({
+        canvas,
+        wasmBinary: wasmBytes,
+        mainScriptUrlOrBlob: mjsBlobUrl,
+        getPreloadedPackage: () => dataBytes.buffer.slice(dataBytes.byteOffset, dataBytes.byteOffset + dataBytes.byteLength),
+        locateFile: (file: string) => new URL(file, base).href,
+        print: () => undefined,
+        printErr: () => undefined,
+        onCoreEvent: (event: Eka2l1CoreEvent) => {
+          for (const fn of [...listeners]) {fn(event);}
+        },
+        onCommandResult: (id: number, ok: boolean, payload: Record<string, unknown>) => {
+          const entry = pending.get(id);
+          if (!entry) {return;}
+          pending.delete(id);
+          frameWindow.clearTimeout(entry.timer);
+          if (ok) {entry.resolve(payload);}
+          else {entry.reject(new Error(typeof payload.error === "string" ? payload.error : `${entry.label} failed`));}
+        },
+      });
+      if (!validEka2l1Core(value)) {
+        URL.revokeObjectURL(mjsBlobUrl);
+        throw new Error("EKA2L1_CORE_ABI_MISMATCH");
+      }
+      return {core: value, mjsBlobUrl};
+    } catch (err) {
+      URL.revokeObjectURL(mjsBlobUrl);
+      throw err;
+    }
+  })();
+
+  let pIdx = assets.length;
+  const gameIdx = pIdx++;
+  const romIdx = pIdx++;
+  const rpkgIdx = rpkg ? pIdx++ : -1;
+  const packIdxs = packSources.map(() => pIdx++);
+
+  const contentPromise = Promise.all([
+    fetchSource(config.game, "GAME", contentLimits.symbianPackage, n => bumpProgress(gameIdx, n), signal, session),
+    fetchFirmwarePayload(rom, contentLimits.symbianFirmware, n => bumpProgress(romIdx, n), signal, session),
+    rpkg ? fetchFirmwarePayload(rpkg, contentLimits.symbianFirmware, n => bumpProgress(rpkgIdx, n), signal, session) : Promise.resolve(null),
+    ...packSources.map((p, i) => fetchSource(p, "FIRMWARE", contentLimits.symbianFirmware, n => bumpProgress(packIdxs[i], n), signal, session)),
+  ]);
+
+  let coreInit: {core: Eka2l1Core; mjsBlobUrl: string} | null = null;
+  let content: [Uint8Array, Eka2l1BinaryPayload, Eka2l1BinaryPayload | null, ...Uint8Array[]];
   try {
-    value = await factory({
-      canvas,
-      wasmBinary: wasmBytes,
-      mainScriptUrlOrBlob: mjsBlobUrl,
-      getPreloadedPackage: () => dataBytes.buffer.slice(dataBytes.byteOffset, dataBytes.byteOffset + dataBytes.byteLength),
-      locateFile: (file: string) => new URL(file, base).href,
-      print: () => undefined,
-      printErr: () => undefined,
-      onCoreEvent: (event: Eka2l1CoreEvent) => {
-        for (const fn of [...listeners]) {fn(event);}
-      },
-      onCommandResult: (id: number, ok: boolean, payload: Record<string, unknown>) => {
-        const entry = pending.get(id);
-        if (!entry) {return;}
-        pending.delete(id);
-        frameWindow.clearTimeout(entry.timer);
-        if (ok) {entry.resolve(payload);}
-        else {entry.reject(new Error(typeof payload.error === "string" ? payload.error : `${entry.label} failed`));}
-      },
-    });
+    [coreInit, content] = await Promise.all([coreInitPromise, contentPromise]);
   } catch (err) {
-    URL.revokeObjectURL(mjsBlobUrl);
+    // Ensure blob URL is cleaned up if content failed after core initialized.
+    coreInitPromise.then(res => URL.revokeObjectURL(res.mjsBlobUrl), () => undefined);
     throw err;
   }
+  signal?.throwIfAborted();
 
-  if (!validEka2l1Core(value)) {
-    URL.revokeObjectURL(mjsBlobUrl);
-    throw new Error("EKA2L1_CORE_ABI_MISMATCH");
-  }
-  const core = value;
+  const {core, mjsBlobUrl} = coreInit;
+  const [gameBytes, romBytes, rpkgBytes, ...packBytesList] = content;
+  const runtimePacks = packSources.map((p, i) => ({logicalName: p.logicalName, bytes: packBytesList[i]}));
 
   const sendCommand = (
     invoke: () => number,

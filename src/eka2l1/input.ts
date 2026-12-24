@@ -24,6 +24,7 @@ export const eka2l1KeyCodes = {
   DIGIT_9: 57,
   STAR: 133,
   POUND: 127,
+  LEFT_CTRL: 22,
 } as const;
 
 export type Eka2l1InputAction = keyof typeof eka2l1KeyCodes;
@@ -91,6 +92,7 @@ const keyboardMap: Readonly<Record<string, Eka2l1InputAction>> = {
   Equal: "POUND",
   NumpadDivide: "POUND",
   Tab: "SEND",
+  ControlLeft: "LEFT_CTRL",
 };
 
 export function keyboardAction(code: string): Eka2l1InputAction | null {

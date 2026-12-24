@@ -3,9 +3,34 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {Eka2l1Audio} from "./audio.js";
-import {loadEka2l1Core, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
+import {loadEka2l1Core, type Eka2l1BinaryPayload, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
 import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
-import {eka2l1NativeSaves} from "./native-saves.js";
+import {eka2l1NativeSaves, type Eka2l1FS} from "./native-saves.js";
+
+const STREAM_CHUNK_BYTES = 4 * 1024 * 1024;
+
+async function writePayloadToFS(
+  fs: Eka2l1FS,
+  path: string,
+  payload: Eka2l1BinaryPayload,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (payload instanceof Uint8Array) {
+    fs.writeFile(path, payload);
+    return;
+  }
+  const total = payload.size;
+  if (total === 0) {
+    fs.writeFile(path, new Uint8Array(0));
+    return;
+  }
+  for (let offset = 0; offset < total; offset += STREAM_CHUNK_BYTES) {
+    signal?.throwIfAborted();
+    const end = Math.min(total, offset + STREAM_CHUNK_BYTES);
+    const buf = await payload.slice(offset, end).arrayBuffer();
+    fs.writeFile(path, new Uint8Array(buf), {flags: offset === 0 ? "w" : "a"});
+  }
+}
 import {extractRuntimeSisPackages, parseAppEntries, selectInstalledGameUid, type Eka2l1AppEntry} from "./runtime-packs.js";
 
 async function installOptionalRuntimePacks(
@@ -230,9 +255,9 @@ export async function mountEka2l1(
     signal?.throwIfAborted();
 
     core.FS.mkdirTree("/inbox");
-    core.FS.writeFile("/inbox/symbian.rom", romBytes);
+    await writePayloadToFS(core.FS, "/inbox/symbian.rom", romBytes, signal);
     const rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
-    if (rpkgBytes) {core.FS.writeFile(rpkgPath, rpkgBytes);}
+    if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
     await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], ["/inbox/symbian.rom", rpkgPath])), "install_rom", 120000, signal);
     const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
     const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;
@@ -241,7 +266,10 @@ export async function mountEka2l1(
     const gameInstallRes = await installGamePackage(core, sendCommand, gameExtension, gameBytes, signal);
     const targetAppUid = selectInstalledGameUid(preGameApps, parseAppEntries(gameInstallRes));
 
-    const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload, {firmwareCode});
+    const writeSeq = typeof core._eka2l1_web_fs_write_seq === "function"
+      ? () => core._eka2l1_web_fs_write_seq!()
+      : undefined;
+    const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload, {firmwareCode, writeSeq});
     saves.importBeforeStart();
 
     if (config.rotation !== 0) {

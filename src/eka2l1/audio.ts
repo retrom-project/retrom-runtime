@@ -16,10 +16,15 @@ class Eka2l1AudioProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.cap = 16384;
+    this.prebuf = 1920; // ~40ms jitter buffer at 48kHz
+    this.maxQueued = 7680; // ~160ms cap to keep latency bounded
+    this.trimTarget = 3840; // ~80ms after trimming stale backlog
     this.buf = new Float32Array(this.cap * 2);
     this.r = 0;
     this.w = 0;
     this.avail = 0;
+    this.primed = false;
+    this.fadeIn = 0;
     this.port.onmessage = (e) => {
       const pcm = e.data;
       if (!(pcm instanceof Float32Array)) return;
@@ -35,6 +40,11 @@ class Eka2l1AudioProcessor extends AudioWorkletProcessor {
         this.w = (this.w + 1) % this.cap;
         this.avail++;
       }
+      if (this.avail > this.maxQueued) {
+        const drop = this.avail - this.trimTarget;
+        this.r = (this.r + drop) % this.cap;
+        this.avail -= drop;
+      }
     };
   }
   process(_inputs, outputs) {
@@ -43,17 +53,44 @@ class Eka2l1AudioProcessor extends AudioWorkletProcessor {
     const L = out[0];
     const R = out.length > 1 ? out[1] : null;
     const n = L.length;
-    for (let i = 0; i < n; i++) {
-      if (this.avail > 0) {
+    if (!this.primed) {
+      if (this.avail < this.prebuf) {
+        L.fill(0);
+        if (R) R.fill(0);
+        return true;
+      }
+      this.primed = true;
+      this.fadeIn = 32;
+    }
+    if (this.avail < n) {
+      const take = this.avail;
+      const ramp = Math.max(1, Math.min(32, take));
+      for (let i = 0; i < take; i++) {
         const idx = this.r * 2;
-        L[i] = this.buf[idx];
-        if (R) R[i] = this.buf[idx + 1];
+        const g = i >= take - ramp ? (take - 1 - i) / ramp : 1;
+        L[i] = this.buf[idx] * g;
+        if (R) R[i] = this.buf[idx + 1] * g;
         this.r = (this.r + 1) % this.cap;
         this.avail--;
-      } else {
+      }
+      for (let i = take; i < n; i++) {
         L[i] = 0;
         if (R) R[i] = 0;
       }
+      this.primed = false;
+      return true;
+    }
+    for (let i = 0; i < n; i++) {
+      const idx = this.r * 2;
+      let g = 1;
+      if (this.fadeIn > 0) {
+        g = (33 - this.fadeIn) / 32;
+        this.fadeIn--;
+      }
+      L[i] = this.buf[idx] * g;
+      if (R) R[i] = this.buf[idx + 1] * g;
+      this.r = (this.r + 1) % this.cap;
+      this.avail--;
     }
     return true;
   }
@@ -179,16 +216,24 @@ export class Eka2l1Audio {
       if (!this.paused && ctx.state === "suspended") {
         await ctx.resume().catch(() => undefined);
       }
-      this.pumpTimer = this.realm.setInterval(() => this.pump(), 10);
+      this.drainStale();
+      this.pumpTimer = this.realm.setInterval(() => this.pump(), 8);
     } catch {
       URL.revokeObjectURL(workletUrl);
       await ctx.close().catch(() => undefined);
     }
   }
 
+  private drainStale(): void {
+    if (!this.bufPtr) {return;}
+    for (let i = 0; i < 64; i++) {
+      if (this.core._eka2l1_web_audio_read(this.bufPtr, PUMP_FRAMES) <= 0) {break;}
+    }
+  }
+
   private pump(): void {
-    if (this.stopped || this.paused || !this.node || !this.bufPtr) {return;}
-    for (let burst = 0; burst < 4; burst++) {
+    if (this.stopped || this.paused || !this.node || !this.bufPtr || !this.ctx || this.ctx.state !== "running") {return;}
+    for (let burst = 0; burst < 6; burst++) {
       const frames = this.core._eka2l1_web_audio_read(this.bufPtr, PUMP_FRAMES);
       if (frames <= 0) {break;}
       const start = this.bufPtr >>> 2;

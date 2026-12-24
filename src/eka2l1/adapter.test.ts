@@ -21,9 +21,17 @@ function createFakeMemFS() {
       dirs.add(cur);
     }
   };
-  const writeFile = (path: string, bytes: Uint8Array) => {
+  const writeFile = (path: string, bytes: Uint8Array, opts?: {flags?: string | number}) => {
     const i = path.lastIndexOf("/");
     if (i > 0) {mkdirTree(path.slice(0, i));}
+    if (opts?.flags === "a" && files.has(path)) {
+      const prev = files.get(path)!;
+      const merged = new Uint8Array(prev.byteLength + bytes.byteLength);
+      merged.set(prev, 0);
+      merged.set(bytes, prev.byteLength);
+      files.set(path, merged);
+      return;
+    }
     files.set(path, Uint8Array.from(bytes));
   };
   return {
@@ -207,6 +215,99 @@ describe("mountEka2l1 adapter", () => {
     await adapter.exit();
     expect(adapter.getCanvas()).toBeNull();
     expect(calls).toContain("shutdown");
+    target.remove();
+  });
+
+  it("streams Blob firmware payloads cleanly and wires fs_write_seq into native saves", async () => {
+    const gameBytes = Uint8Array.of(10, 20, 30);
+    const romBytes = Uint8Array.of(1, 2, 3, 4, 5);
+    const rpkgBytes = Uint8Array.of(6, 7, 8, 9);
+    const mjsBytes = new TextEncoder().encode("export default () => {};");
+    const wasmBytes = Uint8Array.of(0, 97, 115, 109);
+    const dataBytes = Uint8Array.of(42);
+    const byUrl = new Map<string, Uint8Array>([
+      ["https://game.test/demo.sis", gameBytes],
+      ["https://bios.test/symbian.rom", romBytes],
+      ["https://bios.test/symbian.rpkg", rpkgBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.mjs", mjsBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.wasm", wasmBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.data", dataBytes],
+    ]);
+    const mem = createFakeMemFS();
+    let emitEvent: ((e: Eka2l1CoreEvent) => void) | undefined;
+    let emitResult: ((id: number, ok: boolean, payload: Record<string, unknown>) => void) | undefined;
+    let nextId = 1;
+    let writeSeq = 5;
+    const fakeCore: Eka2l1Core = {
+      HEAPU8: new Uint8Array(4096),
+      HEAPF32: new Float32Array(1024),
+      FS: mem.fs,
+      ccall: () => {const id = nextId++; queueMicrotask(() => emitResult?.(id, true, {})); return id;},
+      _malloc: () => 64,
+      _free: () => undefined,
+      _eka2l1_web_abi_version: () => 1,
+      _eka2l1_web_init: () => {queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0})); return 1;},
+      _eka2l1_web_shutdown: () => {queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));},
+      _eka2l1_web_key: () => undefined,
+      _eka2l1_web_touch: () => undefined,
+      _eka2l1_web_set_paused: () => undefined,
+      _eka2l1_web_set_rotation: () => undefined,
+      _eka2l1_web_audio_read: () => 0,
+      _eka2l1_web_set_master_volume: () => undefined,
+      _eka2l1_web_frame_count: () => 1,
+      _eka2l1_web_screen_width: () => 240,
+      _eka2l1_web_screen_height: () => 320,
+      _eka2l1_web_fs_write_seq: () => writeSeq,
+    };
+    const loader: Eka2l1ModuleLoader = async () => ({
+      default: async (opts: Record<string, unknown>) => {
+        emitEvent = opts.onCoreEvent as typeof emitEvent;
+        emitResult = opts.onCommandResult as typeof emitResult;
+        return fakeCore;
+      },
+    });
+    const opened = new Map<number, {url: string; bytes: Uint8Array}>();
+    let nextReaderId = 1;
+    const contentSession = {
+      inputPolicy: () => ({mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}),
+      open: async (source: {url: string}) => {
+        const bytes = byUrl.get(source.url)!;
+        const id = nextReaderId++;
+        opened.set(id, {url: source.url, bytes});
+        return {id, sizeBytes: bytes.byteLength, close: async () => {opened.delete(id);}};
+      },
+      materialize: async (id: number, req: {kind: string}) => {
+        const entry = opened.get(id)!;
+        if (req.kind === "BLOB") {return {kind: "BLOB", blob: new Blob([entry.bytes as Uint8Array<ArrayBuffer>])};}
+        return {kind: "BYTES", bytes: entry.bytes};
+      },
+      closeFile: async (id: number) => {opened.delete(id);},
+    } as unknown as AdapterContentSession;
+    const assetIndex = {
+      "assets/eka2l1/eka2l1.mjs": {sha256: sha(mjsBytes), sizeBytes: mjsBytes.byteLength},
+      "assets/eka2l1/eka2l1.wasm": {sha256: sha(wasmBytes), sizeBytes: wasmBytes.byteLength},
+      "assets/eka2l1/eka2l1.data": {sha256: sha(dataBytes), sizeBytes: dataBytes.byteLength},
+    };
+    const target = document.createElement("div");
+    document.body.append(target);
+    const adapter = await mountEka2l1(
+      {
+        game: {url: "https://game.test/demo.sis", sha256: sha(gameBytes), sizeBytes: gameBytes.byteLength},
+        bios: [
+          {logicalName: "symbian.rom", url: "https://bios.test/symbian.rom", sha256: sha(romBytes), sizeBytes: romBytes.byteLength},
+          {logicalName: "symbian.rpkg", url: "https://bios.test/symbian.rpkg", sha256: sha(rpkgBytes), sizeBytes: rpkgBytes.byteLength},
+        ],
+        runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
+        assetIndex,
+        rotation: 0,
+      },
+      target, window, null, () => undefined, () => undefined, () => undefined, undefined, loader, {contentSession, assetIndex},
+    );
+    expect(Array.from(mem.files.get("/inbox/symbian.rom") ?? [])).toEqual(Array.from(romBytes));
+    expect(Array.from(mem.files.get("/inbox/symbian.rpkg") ?? [])).toEqual(Array.from(rpkgBytes));
+    expect((await adapter.getCheckpointAvailability?.())?.blocker).toBe("NO_SAVE");
+    writeSeq++;
+    await adapter.exit();
     target.remove();
   });
 });

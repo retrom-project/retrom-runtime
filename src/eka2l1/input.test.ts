@@ -34,6 +34,8 @@ describe("eka2l1 input mapping", () => {
     expect(keyboardAction("KeyQ")).toBe("SOFT_LEFT");
     expect(keyboardAction("KeyE")).toBe("SOFT_RIGHT");
     expect(keyboardAction("Backspace")).toBe("BACKSPACE");
+    expect(keyboardAction("ControlLeft")).toBe("LEFT_CTRL");
+    expect(eka2l1KeyCodes.LEFT_CTRL).toBe(22);
     expect(keyboardAction("F12")).toBeNull();
 
     const events: [number, boolean][] = [];

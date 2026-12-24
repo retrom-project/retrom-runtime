@@ -134,4 +134,89 @@ describe("eka2l1 native saves", () => {
     const bad = encodeSave("d".repeat(64), [["c/private/1/s.sav", Uint8Array.of(1)]]);
     expect(() => eka2l1NativeSaves(fs, ID, bad)).toThrow("EKA2L1_SAVE_INVALID");
   });
+
+  it("skips hashing unchanged baseline assets via mtime and skips walking when writeSeq is unchanged", () => {
+    let clock = 10_000;
+    let writeSeq = 1;
+    let readCalls = 0;
+    let readdirCalls = 0;
+    const files = new Map<string, {bytes: Uint8Array; mtime: number}>([
+      ["/data/drives/e/data/big_asset.pak", {bytes: Uint8Array.of(1, 2, 3, 4), mtime: 1000}],
+      ["/data/drives/c/private/2001/profile.dat", {bytes: Uint8Array.of(9, 8), mtime: 1000}],
+    ]);
+    const dirs = new Set<string>([
+      "/", "/data", "/data/drives", "/data/drives/c", "/data/drives/c/private",
+      "/data/drives/c/private/2001", "/data/drives/e", "/data/drives/e/data",
+    ]);
+    const fs: Eka2l1FS = {
+      mkdirTree: p => {
+        let cur = "";
+        for (const seg of p.split("/").filter(Boolean)) {cur += `/${seg}`; dirs.add(cur);}
+      },
+      writeFile: (p, bytes) => {
+        const slash = p.lastIndexOf("/");
+        if (slash > 0) {fs.mkdirTree(p.slice(0, slash));}
+        files.set(p, {bytes: Uint8Array.from(bytes), mtime: clock});
+        writeSeq++;
+      },
+      readFile: p => {
+        readCalls++;
+        const f = files.get(p);
+        if (!f) {throw new Error("ENOENT");}
+        return f.bytes;
+      },
+      readdir: dir => {
+        readdirCalls++;
+        const pre = dir === "/" ? "/" : `${dir}/`;
+        const names = new Set<string>();
+        for (const k of [...dirs, ...files.keys()]) {
+          if (k.startsWith(pre)) {
+            const rest = k.slice(pre.length);
+            if (rest && !rest.includes("/")) {names.add(rest);}
+          }
+        }
+        return [".", "..", ...names];
+      },
+      stat: p => {
+        const f = files.get(p);
+        if (f) {return {size: f.bytes.byteLength, mode: 0o100644, mtime: new Date(f.mtime)};}
+        if (dirs.has(p)) {return {size: 0, mode: 0o040755, mtime: new Date(1000)};}
+        throw new Error("ENOENT");
+      },
+      isDir: m => (m & 0o170000) === 0o040000,
+      isFile: m => (m & 0o170000) === 0o100000,
+    };
+
+    const saves = eka2l1NativeSaves(fs, ID, null, {coalesceMs: 1500, now: () => clock, writeSeq: () => writeSeq});
+    // Baseline init must NOT readFile any asset when mtime is available.
+    expect(readCalls).toBe(0);
+
+    expect(saves.availability().blocker).toBe("NO_SAVE");
+    const readsAfterFirst = readCalls;
+    const dirsAfterFirst = readdirCalls;
+    expect(readsAfterFirst).toBe(0);
+
+    // Repeated availability polls with unchanged writeSeq must not even call readdir.
+    expect(saves.availability().blocker).toBe("NO_SAVE");
+    expect(saves.availability().blocker).toBe("NO_SAVE");
+    expect(readdirCalls).toBe(dirsAfterFirst);
+    expect(readCalls).toBe(0);
+
+    // Writing a save file increments writeSeq and only reads that one changed file.
+    clock += 500;
+    fs.writeFile("/data/drives/e/data/slot1.sav", Uint8Array.of(7, 7, 7));
+    expect(saves.availability().blocker).toBe("BUSY");
+    expect(readCalls).toBe(1); // Only slot1.sav read, never big_asset.pak!
+
+    // Coalesce window elapses without new writes: availability resolves from cached scan without re-walking.
+    const dirsDuringBusy = readdirCalls;
+    clock += 1600;
+    expect(saves.availability().available).toBe(true);
+    expect(readdirCalls).toBe(dirsDuringBusy);
+    expect(readCalls).toBe(1);
+
+    const cp = saves.capture();
+    saves.acknowledge(cp);
+    expect(saves.availability().blocker).toBe("UNCHANGED");
+  });
 });

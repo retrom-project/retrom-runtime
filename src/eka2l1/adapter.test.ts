@@ -266,19 +266,35 @@ describe("mountEka2l1 adapter", () => {
         return fakeCore;
       },
     });
-    const opened = new Map<number, {url: string; bytes: Uint8Array}>();
+    const opened = new Map<number, {url: string; bytes: Uint8Array; expectedResult: string}>();
     let nextReaderId = 1;
+    let releasedBlobs = 0;
     const contentSession = {
-      inputPolicy: () => ({mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}),
-      open: async (source: {url: string}) => {
+      inputPolicy: (role: string) => ({
+        mode: "EAGER",
+        bridge: "NONE",
+        result: role === "external" ? "BLOB" : "BYTES",
+        maxFileBytes: 256 * 1024 * 1024,
+        workspace: "NONE",
+        writes: "DENY",
+        contentLengthPolicy: "EXACT_IF_PRESENT",
+      }),
+      open: async (source: {url: string}, policy: {result: string}) => {
         const bytes = byUrl.get(source.url)!;
         const id = nextReaderId++;
-        opened.set(id, {url: source.url, bytes});
+        opened.set(id, {url: source.url, bytes, expectedResult: policy.result});
         return {id, sizeBytes: bytes.byteLength, close: async () => {opened.delete(id);}};
       },
       materialize: async (id: number, req: {kind: string}) => {
         const entry = opened.get(id)!;
-        if (req.kind === "BLOB") {return {kind: "BLOB", blob: new Blob([entry.bytes as Uint8Array<ArrayBuffer>])};}
+        if (req.kind !== entry.expectedResult) {throw new Error("CONTENT_IO_SOURCE_INVALID");}
+        if (req.kind === "BLOB") {
+          return {
+            kind: "BLOB",
+            blob: new Blob([entry.bytes as Uint8Array<ArrayBuffer>]),
+            release: async () => {releasedBlobs++;},
+          };
+        }
         return {kind: "BYTES", bytes: entry.bytes};
       },
       closeFile: async (id: number) => {opened.delete(id);},
@@ -305,6 +321,7 @@ describe("mountEka2l1 adapter", () => {
     );
     expect(Array.from(mem.files.get("/inbox/symbian.rom") ?? [])).toEqual(Array.from(romBytes));
     expect(Array.from(mem.files.get("/inbox/symbian.rpkg") ?? [])).toEqual(Array.from(rpkgBytes));
+    expect(releasedBlobs).toBe(2);
     expect((await adapter.getCheckpointAvailability?.())?.blocker).toBe("NO_SAVE");
     writeSeq++;
     await adapter.exit();

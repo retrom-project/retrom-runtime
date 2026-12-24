@@ -73,6 +73,7 @@ export type LoadedEka2l1 = {
   romBytes: Eka2l1BinaryPayload;
   rpkgBytes: Eka2l1BinaryPayload | null;
   runtimePacks: {logicalName: string; bytes: Uint8Array}[];
+  releaseFirmware(): Promise<void>;
   sendCommand(invoke: () => number, label: string, timeoutMs?: number, signal?: AbortSignal): Promise<Record<string, unknown>>;
   onEvent(listener: (event: Eka2l1CoreEvent) => void): () => void;
   dispose(): void;
@@ -107,6 +108,11 @@ async function fetchSource(
   return materializeFileBytes(session, source, policy, purpose, signal, value => onProgress(value.readyBytes));
 }
 
+type FirmwareMaterialized = {
+  payload: Eka2l1BinaryPayload;
+  release: () => Promise<void>;
+};
+
 /**
  * Large Symbian firmware files (40-135MB ROM/RPKG) materialize as a persistent OPFS Blob
  * with zero-copy adoption on warm cache, avoiding 256KB-at-a-time block copying.
@@ -117,23 +123,43 @@ async function fetchFirmwarePayload(
   onProgress: (loaded: number) => void,
   signal?: AbortSignal,
   session?: AdapterContentSession,
-): Promise<Eka2l1BinaryPayload> {
+): Promise<FirmwareMaterialized> {
   validateSource(source, maximum);
   if (!session) {throw new ContentIOError("ABI_MISMATCH");}
   const policy = session.inputPolicy("external");
+  const requestKind = policy.result === "BLOB" ? "BLOB" : "BYTES";
   const reader = await session.open(fileContentSource(source, policy, "FIRMWARE"), policy, signal);
   try {
     const result = await session.materialize(
       reader.id,
-      {kind: "BLOB", maxBytes: policy.maxFileBytes},
+      {kind: requestKind, maxBytes: policy.maxFileBytes},
       signal,
       value => onProgress(value.readyBytes),
     );
-    if (result.kind === "BLOB") {return result.blob;}
-    if (result.kind === "BYTES") {return result.bytes;}
+    if (result.kind === "BLOB") {
+      return {payload: result.blob, release: result.release};
+    }
+    if (result.kind === "BYTES") {
+      return {payload: result.bytes, release: async () => undefined};
+    }
     throw new ContentIOError("INTERNAL");
   } finally {
     await reader.close();
+  }
+}
+
+async function fetchFirmwareBytes(
+  source: Eka2l1FileSource,
+  maximum: number,
+  onProgress: (loaded: number) => void,
+  signal?: AbortSignal,
+  session?: AdapterContentSession,
+): Promise<Uint8Array> {
+  const {payload, release} = await fetchFirmwarePayload(source, maximum, onProgress, signal, session);
+  try {
+    return payload instanceof Uint8Array ? payload : new Uint8Array(await payload.arrayBuffer());
+  } finally {
+    await release();
   }
 }
 
@@ -254,22 +280,39 @@ export async function loadEka2l1Core(
     fetchSource(config.game, "GAME", contentLimits.symbianPackage, n => bumpProgress(gameIdx, n), signal, session),
     fetchFirmwarePayload(rom, contentLimits.symbianFirmware, n => bumpProgress(romIdx, n), signal, session),
     rpkg ? fetchFirmwarePayload(rpkg, contentLimits.symbianFirmware, n => bumpProgress(rpkgIdx, n), signal, session) : Promise.resolve(null),
-    ...packSources.map((p, i) => fetchSource(p, "FIRMWARE", contentLimits.symbianFirmware, n => bumpProgress(packIdxs[i], n), signal, session)),
+    ...packSources.map((p, i) => fetchFirmwareBytes(p, contentLimits.symbianFirmware, n => bumpProgress(packIdxs[i], n), signal, session)),
   ]);
 
   let coreInit: {core: Eka2l1Core; mjsBlobUrl: string} | null = null;
-  let content: [Uint8Array, Eka2l1BinaryPayload, Eka2l1BinaryPayload | null, ...Uint8Array[]];
+  let content: [Uint8Array, FirmwareMaterialized, FirmwareMaterialized | null, ...Uint8Array[]];
   try {
     [coreInit, content] = await Promise.all([coreInitPromise, contentPromise]);
   } catch (err) {
-    // Ensure blob URL is cleaned up if content failed after core initialized.
+    // Ensure blob URL and any materialized firmware leases are cleaned up on failure.
     coreInitPromise.then(res => URL.revokeObjectURL(res.mjsBlobUrl), () => undefined);
+    contentPromise.then(
+      ([, romRes, rpkgRes]) => Promise.allSettled([romRes.release(), rpkgRes?.release() ?? Promise.resolve()]),
+      () => undefined,
+    );
     throw err;
   }
-  signal?.throwIfAborted();
 
   const {core, mjsBlobUrl} = coreInit;
-  const [gameBytes, romBytes, rpkgBytes, ...packBytesList] = content;
+  const [gameBytes, romRes, rpkgRes, ...packBytesList] = content;
+  const romBytes = romRes.payload;
+  const rpkgBytes = rpkgRes?.payload ?? null;
+  let firmwareReleased = false;
+  const releaseFirmware = async () => {
+    if (firmwareReleased) {return;}
+    firmwareReleased = true;
+    await Promise.allSettled([romRes.release(), rpkgRes?.release() ?? Promise.resolve()]);
+  };
+
+  if (signal?.aborted) {
+    URL.revokeObjectURL(mjsBlobUrl);
+    await releaseFirmware();
+    signal.throwIfAborted();
+  }
   const runtimePacks = packSources.map((p, i) => ({logicalName: p.logicalName, bytes: packBytesList[i]}));
 
   const sendCommand = (
@@ -310,6 +353,7 @@ export async function loadEka2l1Core(
     }
     listeners.clear();
     URL.revokeObjectURL(mjsBlobUrl);
+    void releaseFirmware();
   };
 
   return {
@@ -319,6 +363,7 @@ export async function loadEka2l1Core(
     romBytes,
     rpkgBytes,
     runtimePacks,
+    releaseFirmware,
     sendCommand,
     onEvent: listener => {
       listeners.add(listener);

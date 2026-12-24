@@ -37,7 +37,7 @@ export const eka2l1Target = defineTarget({
   inputFilter: true,
   contentIO: {
     game: runtimeGamePolicy("eka2l1"),
-    external: eagerPolicy(limits.symbianFirmware),
+    external: eagerPolicy(limits.symbianFirmware, {result: "BLOB"}),
   },
   inputs: [
     {role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},

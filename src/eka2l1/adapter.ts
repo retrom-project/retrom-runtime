@@ -255,9 +255,13 @@ export async function mountEka2l1(
     signal?.throwIfAborted();
 
     core.FS.mkdirTree("/inbox");
-    await writePayloadToFS(core.FS, "/inbox/symbian.rom", romBytes, signal);
     const rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
-    if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
+    try {
+      await writePayloadToFS(core.FS, "/inbox/symbian.rom", romBytes, signal);
+      if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
+    } finally {
+      await loaded.releaseFirmware();
+    }
     await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], ["/inbox/symbian.rom", rpkgPath])), "install_rom", 120000, signal);
     const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
     const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;

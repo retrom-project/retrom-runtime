@@ -148,4 +148,77 @@ describe("captureRuntimeMediaStream", () => {
       if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
     }
   });
+
+  it("upscales low-resolution pixel canvases by an even integer factor with nearest-neighbor sampling", () => {
+    const {win} = createFakeAudioWindow();
+    const audio = new RuntimeAudioDiagnosticsController();
+    audio.observe(win);
+
+    const drawImage = vi.fn();
+    const proxyCtx = {imageSmoothingEnabled: true, drawImage};
+    const videoStop = vi.fn();
+    const proxyTrack = {kind: "video", stop: videoStop} as unknown as MediaStreamTrack;
+    const proxyStream = {
+      getVideoTracks: () => [proxyTrack],
+      getTracks: () => [proxyTrack],
+      addTrack: vi.fn(),
+    } as unknown as MediaStream;
+    const proxyCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => proxyCtx),
+      captureStream: vi.fn(() => proxyStream),
+    };
+    const cancelAnimationFrame = vi.fn();
+    const requestAnimationFrame = vi.fn(() => 77);
+    const sourceCanvas = {
+      width: 320,
+      height: 240,
+      captureStream: vi.fn(),
+      ownerDocument: {
+        createElement: vi.fn(() => proxyCanvas),
+        defaultView: {requestAnimationFrame, cancelAnimationFrame},
+      },
+    } as unknown as HTMLCanvasElement;
+
+    const originalMediaStream = globalThis.MediaStream;
+    Reflect.deleteProperty(globalThis, "MediaStream");
+    try {
+      // 320x240 -> 2x even integer upscale to 640x480 (1:1 native YUV 4:2:0 chroma).
+      const handle = captureRuntimeMediaStream(() => sourceCanvas, audio);
+      expect(handle).not.toBeNull();
+      expect(sourceCanvas.captureStream).not.toHaveBeenCalled();
+      expect(proxyCanvas.width).toBe(640);
+      expect(proxyCanvas.height).toBe(480);
+      expect(proxyCtx.imageSmoothingEnabled).toBe(false);
+      expect(drawImage).toHaveBeenCalledWith(sourceCanvas, 0, 0, 320, 240, 0, 0, 640, 480);
+      handle!.stop();
+
+      // Tiny 128x128 canvas -> 4x even integer upscale to 512x512.
+      (sourceCanvas as {width: number; height: number}).width = 128;
+      (sourceCanvas as {width: number; height: number}).height = 128;
+      drawImage.mockClear();
+      const tiny = captureRuntimeMediaStream(() => sourceCanvas, audio);
+      expect(proxyCanvas.width).toBe(512);
+      expect(proxyCanvas.height).toBe(512);
+      expect(drawImage).toHaveBeenCalledWith(sourceCanvas, 0, 0, 128, 128, 0, 0, 512, 512);
+      tiny!.stop();
+
+      // Already >= 640x480 even canvas stays zero-copy direct capture.
+      const hdCanvas = {
+        width: 640,
+        height: 480,
+        captureStream: vi.fn(() => proxyStream),
+        ownerDocument: sourceCanvas.ownerDocument,
+      } as unknown as HTMLCanvasElement;
+      const hd = captureRuntimeMediaStream(() => hdCanvas, audio);
+      expect(hd).not.toBeNull();
+      expect(hdCanvas.captureStream).toHaveBeenCalledWith();
+      hd!.stop();
+
+      audio.dispose();
+    } finally {
+      if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
+    }
+  });
 });

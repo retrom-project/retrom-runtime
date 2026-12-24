@@ -19,6 +19,7 @@ import {
 import {detectProtectedTags, printfSpecifiers} from "./tokens.js";
 
 const FLAT_KV_SOURCE_DIGEST = hashBytes(new TextEncoder().encode("retrom-flat-kv-v1"));
+const PARATRANZ_SOURCE_DIGEST = hashBytes(new TextEncoder().encode("retrom-paratranz-v1"));
 const engineIdPattern = /^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$/u;
 const standaloneKinds = new Set(["dialogue", "speaker", "choice", "ui", "title", "ruby_base"]);
 
@@ -160,23 +161,94 @@ function readStandaloneFiles(
   return {files, ...counters};
 }
 
-/**
- * Self-contained validation of a finished translation JSON (canonical
- * retrom-vn-translation-v1 or direct MTool flat-kv dictionary) with zero
- * dependency on reading or unpacking game files on the server.
- */
-export function validateStandaloneTranslationPack(
-  raw: unknown,
-  expectedEngine?: string,
-): VnTranslationMergeResult {
-  if (!object(raw)) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
-  if (expectedEngine !== undefined && !engineIdPattern.test(expectedEngine)) {
+function parseParaTranzKey(rawKey: string): {filePath: string; id: string} {
+  const sep = rawKey.lastIndexOf("#");
+  if (sep > 0 && sep < rawKey.length - 1) {
+    return {filePath: rawKey.slice(0, sep), id: rawKey.slice(sep + 1)};
+  }
+  return {filePath: "paratranz.json", id: rawKey};
+}
+
+function parseParaTranzItem(item: unknown): {filePath: string; id: string; original: string; rawTrans: string} {
+  if (!object(item) || !isValidTranslationText(item.key, 512) || !item.key.length ||
+    !isValidTranslationText(item.original) || !item.original.length) {
     throw new Error("RUNTIME_TRANSLATION_INVALID");
   }
-  if (isFlatTranslationDictionary(raw)) {
-    if (!expectedEngine) {throw new Error("RUNTIME_TRANSLATION_ENGINE_MISMATCH");}
-    return validateStandaloneFlatKv(raw, expectedEngine);
+  const rawTrans = item.translation === undefined ? "" : item.translation;
+  if (!isValidTranslationText(rawTrans)) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
+  const {filePath, id} = parseParaTranzKey(item.key);
+  return {filePath, id, original: item.original, rawTrans};
+}
+
+function getOrCreateParaTranzBucket(
+  grouped: Map<string, {seenIds: Set<string>; entries: VnTranslationEntry[]}>,
+  filePath: string,
+  id: string,
+) {
+  let bucket = grouped.get(filePath);
+  if (!bucket) {
+    if (grouped.size >= VN_TRANSLATION_MAX_FILES) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
+    bucket = {seenIds: new Set(), entries: []};
+    grouped.set(filePath, bucket);
   }
+  if (bucket.seenIds.has(id)) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
+  bucket.seenIds.add(id);
+  return bucket;
+}
+
+function validateStandaloneParaTranz(
+  raw: readonly unknown[],
+  expectedEngine: string,
+): VnTranslationMergeResult {
+  if (raw.length === 0 || raw.length > VN_TRANSLATION_MAX_ENTRIES) {
+    throw new Error("RUNTIME_TRANSLATION_INVALID");
+  }
+  const warnings = createWarningCollector();
+  const grouped = new Map<string, {seenIds: Set<string>; entries: VnTranslationEntry[]}>();
+  let translatedEntries = 0;
+  let autoFixedEntries = 0;
+
+  for (const item of raw) {
+    const {filePath, id, original, rawTrans} = parseParaTranzItem(item);
+    const bucket = getOrCreateParaTranzBucket(grouped, filePath, id);
+    const detectedTags = detectProtectedTags(original);
+    const baseEntry: VnTranslationEntry = {
+      id,
+      kind: "dialogue",
+      original,
+      translation: "",
+      ...(detectedTags.length ? {tags: detectedTags} : {}),
+      origHash: shortOriginalHash(original),
+    };
+    const effectiveTrans = rawTrans === original ? "" : rawTrans;
+    const checked = validateAndRepairEntryTranslation(filePath, baseEntry, effectiveTrans, warnings);
+    if (checked.translation.trim().length > 0) {
+      translatedEntries++;
+      if (checked.autoFixed) {autoFixedEntries++;}
+    }
+    bucket.entries.push({...baseEntry, translation: checked.translation});
+  }
+
+  if (translatedEntries === 0 && warnings.count === 0) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
+  const files: VnTranslationFile[] = [...grouped.entries()].map(([path, bucket]) => ({path, entries: bucket.entries}));
+  const source = createVnTranslationDocument({
+    engine: expectedEngine,
+    sourceDigest: PARATRANZ_SOURCE_DIGEST,
+    extractedAt: new Date().toISOString(),
+    speakers: {},
+    files,
+  });
+  return buildMergeResult({
+    source, inputMode: "structured", speakers: {}, files,
+    translatedEntries, autoFixedEntries, translatedSpeakers: 0,
+    unmatchedEntries: 0, hashMismatches: 0, warnings,
+  });
+}
+
+function validateStandaloneStructured(
+  raw: Record<string, unknown>,
+  expectedEngine?: string,
+): VnTranslationMergeResult {
   if (raw.schemaVersion !== VN_TRANSLATION_SCHEMA_VERSION || raw.format !== VN_TRANSLATION_FORMAT) {
     throw new Error("RUNTIME_TRANSLATION_INVALID");
   }
@@ -208,4 +280,29 @@ export function validateStandaloneTranslationPack(
     translatedEntries, autoFixedEntries, translatedSpeakers,
     unmatchedEntries: 0, hashMismatches: 0, warnings,
   });
+}
+
+/**
+ * Self-contained validation of a finished translation JSON (canonical
+ * retrom-vn-translation-v1, direct MTool flat-kv dictionary, or direct
+ * ParaTranz JSON array) with zero dependency on reading or unpacking game
+ * files on the server.
+ */
+export function validateStandaloneTranslationPack(
+  raw: unknown,
+  expectedEngine?: string,
+): VnTranslationMergeResult {
+  if (expectedEngine !== undefined && !engineIdPattern.test(expectedEngine)) {
+    throw new Error("RUNTIME_TRANSLATION_INVALID");
+  }
+  if (Array.isArray(raw)) {
+    if (!expectedEngine) {throw new Error("RUNTIME_TRANSLATION_ENGINE_MISMATCH");}
+    return validateStandaloneParaTranz(raw, expectedEngine);
+  }
+  if (!object(raw)) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
+  if (isFlatTranslationDictionary(raw)) {
+    if (!expectedEngine) {throw new Error("RUNTIME_TRANSLATION_ENGINE_MISMATCH");}
+    return validateStandaloneFlatKv(raw, expectedEngine);
+  }
+  return validateStandaloneStructured(raw, expectedEngine);
 }

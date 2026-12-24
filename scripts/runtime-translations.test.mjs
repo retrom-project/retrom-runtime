@@ -94,6 +94,17 @@ test("retrom-translate CLI end-to-end: SoftPAL ZIP -> GalTransl -> build -> delt
     assert.equal(mountedFlat.report.inputMode, "flat-kv");
     assert.equal(mountedFlat.report.translatedEntries, 1);
 
+    // Direct ParaTranz JSON array upload without CLI build
+    const ptUploadPath = join(dir, "paratranz-direct.json");
+    await writeFile(ptUploadPath, JSON.stringify([
+      {key: "scene1.ks#1", original: "おはよう<br>世界", translation: "早上好<br>世界"},
+      {key: "scene1.ks#2", original: "ポーズ = %d", translation: "暂停"},
+    ]));
+    const mountedPt = await validateTranslationPack({engine: "bgi", uploadPath: ptUploadPath, outputPath: join(dir, "mounted-pt.json")});
+    assert.equal(mountedPt.report.inputMode, "structured");
+    assert.equal(mountedPt.report.translatedEntries, 1);
+    assert.equal(mountedPt.report.warningCount, 1);
+
     // 6. TyranoScript local directory extraction in MTool format
     const tyranoDir = join(dir, "tyrano-game");
     await mkdir(join(tyranoDir, "data/scenario"), {recursive: true});

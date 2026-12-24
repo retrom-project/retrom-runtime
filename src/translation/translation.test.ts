@@ -576,5 +576,19 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     const flatTagBroken = validateStandaloneTranslationPack({"おはよう<br>世界": "早安世界"}, "softpal");
     expect(flatTagBroken.issues).toHaveLength(1);
     expect(flatTagBroken.issues[0]!.code).toBe("TAG_MISMATCH_FALLBACK");
+
+    // Direct ParaTranz JSON array upload support (standalone server validator + check)
+    const ptStandalone = validateStandaloneTranslationPack([
+      {key: "ch01.ks#1", original: "おはよう[r]世界", translation: "早上好[r]世界", stage: 1},
+      {key: "ch01.ks#2", original: "スコア = %d", translation: "分数 = ％ｄ"},
+      {key: "ch01.ks#3", original: "ウィンドウの<br>濃さ", translation: "窗口浓度"},
+    ], "bgi");
+    expect(ptStandalone.report.inputMode).toBe("structured");
+    expect(ptStandalone.document.engine).toBe("bgi");
+    expect(ptStandalone.report.translatedEntries).toBe(2);
+    expect(ptStandalone.report.autoFixedEntries).toBe(1);
+    expect(ptStandalone.issues).toHaveLength(1);
+    expect(ptStandalone.issues[0]!.code).toBe("TAG_MISMATCH_FALLBACK");
+    expect(ptStandalone.document.files[0]!.entries[1]!.translation).toBe("分数 = %d");
   });
 });

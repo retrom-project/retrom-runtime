@@ -199,6 +199,7 @@ export async function mountEka2l1(
   hostContainer.append(canvas);
 
   let loaded: Awaited<ReturnType<typeof loadEka2l1Core>> | null = null;
+  let coreInitialized = false;
   let firmwareContent: MountedFirmwareContent | null = null;
   let audio: Eka2l1Audio | null = null;
   let gamepad: ReturnType<typeof installGamepadPoller> | null = null;
@@ -241,9 +242,12 @@ export async function mountEka2l1(
     if (loaded) {
       const current = loaded;
       loaded = null;
-      const shutdownWait = waitForEvent(current.onEvent, "shutdown", frameWindow, 2000).catch(() => undefined);
-      try {current.core._eka2l1_web_shutdown();} catch { /* ignore */ }
-      await shutdownWait;
+      if (coreInitialized) {
+        coreInitialized = false;
+        const shutdownWait = waitForEvent(current.onEvent, "shutdown", frameWindow, 2000).catch(() => undefined);
+        try {current.core._eka2l1_web_shutdown();} catch { /* ignore */ }
+        await shutdownWait;
+      }
       unsubEvents?.();
       await mountedContent?.dispose();
       await current.dispose();
@@ -269,6 +273,7 @@ export async function mountEka2l1(
 
     const readyPromise = waitForEvent(onEvent, "ready", frameWindow, 30000, signal);
     if (!core._eka2l1_web_init()) {throw new Error("EKA2L1_INIT_FAILED");}
+    coreInitialized = true;
     await readyPromise;
     signal?.throwIfAborted();
 

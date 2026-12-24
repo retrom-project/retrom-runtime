@@ -31,10 +31,14 @@ function compareByPriority(a: string, b: string): number {
   return a.toLowerCase().localeCompare(b.toLowerCase());
 }
 
+function isRuntimePackName(base: string): boolean {
+  return /(?:^|[_-])(?:openc|pips|stdcpp|qt)(?:$|[_.-])/u.test(base);
+}
+
 function isRofsArchiveName(name: string): boolean {
   const base = name.split("/").at(-1)?.toLowerCase() ?? name.toLowerCase();
   if (base.endsWith(".rpkg")) {return true;}
-  if (!base.endsWith(".zip")) {return false;}
+  if (!base.endsWith(".zip") || isRuntimePackName(base)) {return false;}
   return base.includes("rofs") || /(?:^|[_-])s60v[0-9]/u.test(base);
 }
 

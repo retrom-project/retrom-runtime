@@ -74,4 +74,36 @@ describe("EmulatorJS displayed frame retention", () => {
       });
     } finally {cleanup(); original.mockRestore(); frame.remove();}
   });
+
+  it("skips preserveDrawingBuffer override and viewport tracking for canvases tagged as retrom stream proxies", () => {
+    const frame = document.createElement("iframe"); document.body.append(frame);
+    const target = frame.contentWindow as Window & typeof globalThis;
+    const origDrawArrays = vi.fn();
+    const proxyGl = {
+      FRAMEBUFFER: 0x8d40,
+      DRAW_FRAMEBUFFER: 0x8ca9,
+      bindFramebuffer: vi.fn(),
+      viewport: vi.fn(),
+      drawArrays: origDrawArrays,
+      drawElements: vi.fn(),
+    };
+    const original = vi.spyOn(target.HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(proxyGl as unknown as RenderingContext);
+    const cleanup = retainEmulatorJsDisplayedFrame(target);
+    try {
+      const proxy = target.document.createElement("canvas");
+      proxy.width = 512;
+      proxy.height = 448;
+      proxy.dataset.retromStreamProxy = "true";
+      const attrs = {alpha: false, antialias: false, preserveDrawingBuffer: false};
+      const gl = proxy.getContext("webgl2", attrs) as unknown as typeof proxyGl;
+
+      expect(original).toHaveBeenLastCalledWith("webgl2", attrs);
+      expect(gl.drawArrays).toBe(origDrawArrays);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, 512, 448);
+      gl.drawArrays(5, 0, 4);
+      expect(getEmulatorJsDrawViewport(proxy)).toBeNull();
+    } finally {cleanup(); original.mockRestore(); frame.remove();}
+  });
 });

@@ -172,6 +172,8 @@ type ProxyGlResources = {
   program: WebGLProgram;
   buffer: WebGLBuffer;
   texture: WebGLTexture;
+  texSrcW: number;
+  texSrcH: number;
   uSrcSize: WebGLUniformLocation | null;
   uDstSize: WebGLUniformLocation | null;
   uRect: WebGLUniformLocation | null;
@@ -251,6 +253,8 @@ function initProxyGlResources(gl: WebGLRenderingContext | WebGL2RenderingContext
     program,
     buffer,
     texture,
+    texSrcW: 0,
+    texSrcH: 0,
     uSrcSize: gl.getUniformLocation(program, "u_srcSize"),
     uDstSize: gl.getUniformLocation(program, "u_dstSize"),
     uRect: gl.getUniformLocation(program, "u_rect"),
@@ -264,7 +268,8 @@ function isRealGl(ctx: unknown): ctx is WebGLRenderingContext | WebGL2RenderingC
   return Boolean(
     ctx &&
     typeof (ctx as WebGLRenderingContext).createShader === "function" &&
-    typeof (ctx as WebGLRenderingContext).texImage2D === "function",
+    typeof (ctx as WebGLRenderingContext).texImage2D === "function" &&
+    typeof (ctx as WebGLRenderingContext).texSubImage2D === "function",
   );
 }
 
@@ -295,6 +300,7 @@ export function createEmulatorJsStreamProxy(
   if (typeof (proxy as HTMLCanvasElement & {captureStream?: unknown}).captureStream !== "function") {
     return null;
   }
+  proxy.dataset.retromStreamProxy = "true";
   const attrs: WebGLContextAttributes = {
     alpha: false,
     antialias: false,
@@ -334,15 +340,30 @@ export function createEmulatorJsStreamProxy(
 
   const paintPlan = (plan: EmulatorJsStreamPlan) => {
     if (!resources || gl.isContextLost()) {return;}
+    const srcW = source.width;
+    const srcH = source.height;
+    if (srcW < 2 || srcH < 2) {return;}
     if (proxy.width !== plan.dstW) {proxy.width = plan.dstW;}
     if (proxy.height !== plan.dstH) {proxy.height = plan.dstH;}
     metadata = {displayAspect: plan.displayAspect, chromaAligned2x: plan.chromaAligned2x};
     gl.viewport(0, 0, plan.dstW, plan.dstH);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, resources.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    try {
+      if (resources.texSrcW === srcW && resources.texSrcH === srcH) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        resources.texSrcW = srcW;
+        resources.texSrcH = srcH;
+      }
+    } catch (error) {
+      resources.texSrcW = 0;
+      resources.texSrcH = 0;
+      throw error;
+    }
     gl.useProgram(resources.program);
-    gl.uniform2f(resources.uSrcSize, source.width, source.height);
+    gl.uniform2f(resources.uSrcSize, srcW, srcH);
     gl.uniform2f(resources.uDstSize, plan.dstW, plan.dstH);
     if (plan.mode === "extract") {
       gl.uniform4f(resources.uRect, plan.rectX, plan.rectY, plan.rectW, plan.rectH);
@@ -360,7 +381,10 @@ export function createEmulatorJsStreamProxy(
     resources = null;
   };
   const onContextRestored = () => {
-    if (active) {resources = initProxyGlResources(gl);}
+    if (active) {
+      resources = initProxyGlResources(gl);
+      lastPlanSig = "";
+    }
   };
   proxy.addEventListener("webglcontextlost", onContextLost);
   proxy.addEventListener("webglcontextrestored", onContextRestored);

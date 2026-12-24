@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest";
-import {retainEmulatorJsDisplayedFrame} from "./displayed-frame.js";
+import {getEmulatorJsDrawViewport, retainEmulatorJsDisplayedFrame} from "./displayed-frame.js";
 import {
   createEmulatorJsStreamProxy,
   resolveEmulatorJsStreamPlan,
@@ -190,6 +190,7 @@ function createMockProxyGl() {
     bindTexture: vi.fn(),
     texParameteri: vi.fn(),
     texImage2D: vi.fn(),
+    texSubImage2D: vi.fn(),
     deleteTexture: vi.fn(),
     getUniformLocation: vi.fn((_p, name: string) => name),
     useProgram: vi.fn(),
@@ -223,9 +224,11 @@ describe("createEmulatorJsStreamProxy", () => {
     win.cancelAnimationFrame = vi.fn();
 
     let createdCount = 0;
+    const capturedAttrs: Array<{canvas: HTMLCanvasElement; kind: string; attrs: unknown}> = [];
     const origGetContext = win.HTMLCanvasElement.prototype.getContext;
-    win.HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement, kind: string) {
+    win.HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement, kind: string, attrs?: unknown) {
       if (kind === "webgl2" || kind === "webgl") {
+        capturedAttrs.push({canvas: this, kind, attrs});
         createdCount += 1;
         return (createdCount === 1 ? emuGl : proxyGl) as unknown as RenderingContext;
       }
@@ -264,29 +267,86 @@ describe("createEmulatorJsStreamProxy", () => {
         getVideoMode: () => mode,
       });
       expect(proxy).not.toBeNull();
+      expect(proxy!.canvas.dataset.retromStreamProxy).toBe("true");
+      expect(capturedAttrs[1].attrs).toMatchObject({preserveDrawingBuffer: false});
+      expect(getEmulatorJsDrawViewport(proxy!.canvas)).toBeNull();
       expect(proxy!.canvas.width).toBe(512);
       expect(proxy!.canvas.height).toBe(448);
       expect(proxy!.getVideoMetadata()).toEqual({displayAspect: 940 / 720, chromaAligned2x: true});
       expect(proxyGl.drawArrays).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(0);
 
-      // Tick 1: frameNum=10 triggers first tracked paint; Tick 2 with same frameNum=10 skips redraw!
+      // Tick 1: frameNum=10 triggers first tracked paint using texSubImage2D (source dims unchanged);
+      // Tick 2 with same frameNum=10 skips redraw!
       rafQueue.shift()!(16.67);
       expect(proxyGl.drawArrays).toHaveBeenCalledTimes(2);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texSubImage2D).toHaveBeenLastCalledWith(
+        proxyGl.TEXTURE_2D, 0, 0, 0, proxyGl.RGBA, proxyGl.UNSIGNED_BYTE, source,
+      );
       rafQueue.shift()!(23.61); // 144Hz duplicate tick with unchanged frameNum
       expect(proxyGl.drawArrays).toHaveBeenCalledTimes(2);
 
-      // Frame advances -> redraws once.
+      // Frame advances -> redraws once via texSubImage2D.
       frameNum = 11;
       rafQueue.shift()!(33.34);
       expect(proxyGl.drawArrays).toHaveBeenCalledTimes(3);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(2);
 
-      // Switching videoMode to smooth immediately switches proxy to passthrough 1280x720 even without frame advance.
+      // Switching videoMode to smooth immediately switches proxy to passthrough 1280x720 even without frame advance;
+      // source canvas dimensions are still 1280x720 so texture storage is reused via texSubImage2D.
       mode = "smooth";
       rafQueue.shift()!(40.0);
       expect(proxyGl.drawArrays).toHaveBeenCalledTimes(4);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(1);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(3);
       expect(proxy!.canvas.width).toBe(1280);
       expect(proxy!.canvas.height).toBe(720);
       expect(proxy!.getVideoMetadata()).toEqual({displayAspect: null, chromaAligned2x: false});
+
+      // Resizing the source canvas reallocates texture storage via texImage2D once, then returns to texSubImage2D.
+      source.width = 960;
+      source.height = 540;
+      frameNum = 12;
+      rafQueue.shift()!(56.67);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(2);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(3);
+      frameNum = 13;
+      rafQueue.shift()!(73.34);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(2);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(4);
+
+      // Context loss + restore invalidates texture storage and reallocates once via texImage2D.
+      proxy!.canvas.dispatchEvent(new Event("webglcontextlost"));
+      proxy!.canvas.dispatchEvent(new Event("webglcontextrestored"));
+      frameNum = 14;
+      rafQueue.shift()!(90.0);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(4);
+      frameNum = 15;
+      rafQueue.shift()!(106.67);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(5);
+
+      // Transient texSubImage2D error resets cached texture dims so the next frame reallocates cleanly via texImage2D.
+      proxyGl.texSubImage2D.mockImplementationOnce(() => {
+        throw new Error("transient upload failure");
+      });
+      frameNum = 16;
+      rafQueue.shift()!(123.34);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(3);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(6);
+      frameNum = 17;
+      rafQueue.shift()!(140.0);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(4);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(6);
+      frameNum = 18;
+      rafQueue.shift()!(156.67);
+      expect(proxyGl.texImage2D).toHaveBeenCalledTimes(4);
+      expect(proxyGl.texSubImage2D).toHaveBeenCalledTimes(7);
 
       proxy!.stop();
       expect(proxyGl.deleteProgram).toHaveBeenCalledTimes(1);

@@ -1,9 +1,8 @@
-import {materializeFileBytes, type AdapterContentOptions} from "../provider/content-inputs.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
-import {parseVnTranslationBytes} from "../translation/schema.js";
-import {compileRetromTextHook} from "../translation/text-hook.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {nativeVnCodecs} from "./checkpoint.js";
 
 export type NativeVnCore = "softpal";
@@ -17,7 +16,7 @@ export type NativeVnParameters = {
   overlayFontPath?: string | null;
   language?: "jp" | "cn" | "tc";
   soundApi?: "auto" | "combined" | "preloaded";
-  translation?: {url: string; sha256: string; sizeBytes: number} | null;
+  translation?: TranslationBlobSource | null;
 };
 
 export async function mountNativeVn(parameters: NativeVnParameters, target: HTMLElement, frameWindow: Window,
@@ -26,13 +25,7 @@ export async function mountNativeVn(parameters: NativeVnParameters, target: HTML
   const codec = nativeVnCodecs[core];
   const overlayRoot = parameters.overlayRoot ?? null, overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
-  let textHook: Uint8Array | undefined;
-  if (!overlayRoot && parameters.translation) {
-    const raw = await materializeFileBytes(content.contentSession, parameters.translation,
-      content.contentSession.inputPolicy("translation"), "GAME", content.signal);
-    const compiled = compileRetromTextHook(parseVnTranslationBytes(raw));
-    if (compiled) {textHook = compiled.binary;}
-  }
+  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
   return mountFileSaveCore({
     parameters, target, frameWindow, restore, content, reportExit,
     identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,

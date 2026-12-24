@@ -162,6 +162,7 @@ export function kirikiri(envelope: LaunchEnvelopeV1): KirikiriParameters {
     overlayArchives,
     engineArguments,
     steamService,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -363,14 +364,15 @@ export function siglus(envelope: LaunchEnvelopeV1): import("../../siglus/adapter
   const game = resource(envelope, "game", "FILE_TREE"), language = envelope.targetOptions.language;
   if (language !== "original" && language !== "chs") {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "siglus"), language};
+    runtimeBaseURL: assetBase(envelope, "siglus"), language, ...optionalTranslationParameter(envelope)};
 }
 
 export function reallive(envelope: LaunchEnvelopeV1): RealLiveParameters {
   const game = resource(envelope, "game", "FILE_TREE"), nls = envelope.targetOptions.nls;
   if (typeof nls !== "string" || !(realliveNlsOptions as readonly string[]).includes(nls)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls, ...optionalOverlayParameters(envelope)};
+    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls,
+    ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)};
 }
 
 export function avg32(envelope: LaunchEnvelopeV1): Avg32Parameters {
@@ -434,6 +436,7 @@ export function bgi(envelope: LaunchEnvelopeV1): BgiParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "ethornell", bgiTextEncodings),
     ...optionalOverlayParameters(envelope),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -454,7 +457,6 @@ export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
 
 export function nativeVn(envelope: LaunchEnvelopeV1): import("../../native-vn/adapter.js").NativeVnParameters {
   const game = resource(envelope, "game", "FILE_TREE");
-  const translation = optionalResource(envelope, "translation", "ROM_BLOB");
   const core = "softpal";
   const base = {core, projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, core)} as const;
@@ -463,8 +465,7 @@ export function nativeVn(envelope: LaunchEnvelopeV1): import("../../native-vn/ad
   if (textEncoding !== "sjis" && textEncoding !== "gbk" && textEncoding !== "utf8") {invalidRequest();}
   if (language !== "jp" && language !== "cn" && language !== "tc") {invalidRequest();}
   if (soundApi !== "auto" && soundApi !== "combined" && soundApi !== "preloaded") {invalidRequest();}
-  return {...base, textEncoding, language, soundApi, ...overlays,
-    ...(translation ? {translation: {url: translation.url, sha256: translation.sha256, sizeBytes: translation.sizeBytes}} : {})};
+  return {...base, textEncoding, language, soundApi, ...overlays, ...optionalTranslationParameter(envelope)};
 }
 
 export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
@@ -498,11 +499,19 @@ export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
     contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "renpy_web"),
     engineVersion: engineVersion as RenpyEngineOption,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
 export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {
-  return archiveProjectParameters(envelope, "artemis");
+  return {...archiveProjectParameters(envelope, "artemis"), ...optionalTranslationParameter(envelope)};
+}
+
+function optionalTranslationParameter(
+  envelope: LaunchEnvelopeV1,
+): {translation?: import("../../provider/translation-hook.js").TranslationBlobSource} {
+  const translation = optionalResource(envelope, "translation", "ROM_BLOB");
+  return translation ? {translation: {url: translation.url, sha256: translation.sha256, sizeBytes: translation.sizeBytes}} : {};
 }
 
 export function love(envelope: LaunchEnvelopeV1): LoveParameters {

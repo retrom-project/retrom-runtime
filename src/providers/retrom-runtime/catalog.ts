@@ -7,6 +7,7 @@ import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameCol
 import {providerVersion} from "../../provider/version.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {archiveFetchPolicy, discRangeFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
@@ -208,7 +209,9 @@ const targets = [
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
-  ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
+  ), inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: runtimeGamePolicy("kirikiri2-kag"), ...optionalTranslationContentIO()},
+  fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
   videoModes: ["original", "smooth"]}),
   livemakerTarget,
   loveTarget,

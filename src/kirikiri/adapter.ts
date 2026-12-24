@@ -18,6 +18,7 @@ import {installKirikiriDialogInput, type KirikiriDialogModule} from "./dialog-in
 import {installCappedCanvasSizer} from "../provider/render-resolution.js";
 import type {RuntimeRenderResolutionV1} from "../provider/module-api.js";
 import {retainDisplayedWebGLFrame} from "./webgl-frames.js";
+import {loadOptionalTextHook} from "../provider/translation-hook.js";
 
 type KirikiriVlfs = {
   contentAbi: string;
@@ -61,7 +62,9 @@ type KirikiriModule = KirikiriCheckpointModule & KirikiriDialogModule & {
   retromGamepadVibrate(index: number, id: string, left: number, right: number): void;
   onGamepadInputChanged(active: boolean): void;
   _krkr2_host_resource_overlay_abi?(): number;
+  _krkr2_host_text_hook_abi?(): number;
   _resourceOverlayFiles: Array<{path: string; relativePath: string}>;
+  _textHookBytes?: Uint8Array;
   _startupXp3Path?: string;
 };
 type KirikiriHostWindow = Window & Record<string, unknown> & {
@@ -227,6 +230,7 @@ export async function mountKirikiri2(
     await vlfs.registerZipBlob(assets.archive, {stripPrefix: ""});
     const project = await registerKirikiriProject(vlfs, config.projectIndexUrl, document.baseURI, content, config.contentDigest,
       config.overlayRoot, config.overlayArchives, scope.signal);
+    const textHookOption = await optionalKirikiriTextHook(contentOptions, config, scope.signal);
     const engineMode = await resolveKirikiriEngineMode(config.engineMode, project.files, scope.signal);
     const embeddedArguments = await resolveKirikiriEmbeddedArguments(config.engineArguments, project.files, scope.signal);
     const restore = restorePayload ? await decodeKirikiriCheckpoint(restorePayload) : null;
@@ -275,6 +279,7 @@ export async function mountKirikiri2(
         } catch { /* Device enumeration and optional hardware output are best effort. */ }
       },
       _resourceOverlayFiles: project.overlayFiles,
+      ...textHookOption,
       retromContentBridge: {abi: content.abi, contractSha256: content.contractSha256},
       canvas,
       locateFile: (path) => path === "index.wasm" ? assets.wasmUrl : new URL(path, base).href,
@@ -291,14 +296,11 @@ export async function mountKirikiri2(
           "KIRIKIRI_RUNTIME_EXIT_FAILED", "CORE", [`Core exit status: ${status}`])));}
       },
       onRuntimeInitialized: () => {
-        const unsupported = unsupportedNativeOptions(config, host.Module);
+        const unsupported = unsupportedNativeOptions(
+          config, host.Module, project.overlayFiles.length > 0, Boolean(textHookOption._textHookBytes),
+        );
         if (unsupported) {
           const error = new RuntimeFailureError(unsupported, "CORE");
-          reportFailure(error);
-          throw error;
-        }
-        if (project.overlayFiles.length && host.Module?._krkr2_host_resource_overlay_abi?.() !== 1) {
-          const error = new RuntimeFailureError("KIRIKIRI_RESOURCE_OVERLAY_UNSUPPORTED", "CORE");
           reportFailure(error);
           throw error;
         }
@@ -409,12 +411,32 @@ function bestEffortGamepadOutput(operation: () => Promise<GamepadHapticsResult>)
   catch { /* Browser hardware may reject an unsupported or disconnected actuator. */ }
 }
 
-function unsupportedNativeOptions(config: KirikiriParameters, module: Partial<KirikiriModule> | undefined) {
+async function optionalKirikiriTextHook(
+  contentOptions: AdapterContentOptions,
+  config: KirikiriParameters,
+  signal: AbortSignal,
+): Promise<{_textHookBytes?: Uint8Array}> {
+  const hook = await loadOptionalTextHook(contentOptions, config.translation, config.overlayRoot, signal);
+  return hook ? {_textHookBytes: hook.binary} : {};
+}
+
+function unsupportedNativeOptions(
+  config: KirikiriParameters,
+  module: Partial<KirikiriModule> | undefined,
+  hasOverlayFiles: boolean,
+  hasTextHook: boolean,
+) {
   if (config.engineArguments.length && module?._krkr2_host_engine_arguments_abi?.() !== 1) {
     return "KIRIKIRI_ENGINE_ARGUMENTS_UNSUPPORTED";
   }
   if (config.steamService === "LOCAL" && module?._krkr2_host_local_steam_service_abi?.() !== 1) {
     return "KIRIKIRI_LOCAL_STEAM_SERVICE_UNSUPPORTED";
+  }
+  if (hasOverlayFiles && module?._krkr2_host_resource_overlay_abi?.() !== 1) {
+    return "KIRIKIRI_RESOURCE_OVERLAY_UNSUPPORTED";
+  }
+  if (hasTextHook && module?._krkr2_host_text_hook_abi?.() !== 1) {
+    return "KIRIKIRI_TEXT_HOOK_UNSUPPORTED";
   }
   return null;
 }

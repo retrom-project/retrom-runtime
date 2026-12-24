@@ -1,5 +1,6 @@
 import {defineAdapter, defineTarget, type TargetDeclaration} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {contentLimits} from "../../content-io/limits.js";
 
 function siglusFamilyAdapter(id: string, kind: "SIGLUS_WEB" | "REALLIVE_WEB" | "AVG32_WEB", format: string) {
@@ -13,6 +14,7 @@ function siglusFamilyAdapter(id: string, kind: "SIGLUS_WEB" | "REALLIVE_WEB" | "
 function siglusFamilyTarget(
   id: string, displayName: string, adapterId: string,
   targetOptionsSchema: NonNullable<TargetDeclaration["targetOptionsSchema"]>,
+  supportsTranslation = false,
 ) {
   return defineTarget({
     id, displayName, adapterId,
@@ -21,8 +23,13 @@ function siglusFamilyTarget(
     checkpointMaxBytes: 128 * 1024 * 1024,
     frameMode: "SAME_ORIGIN_BLANK", implementation: {}, inputFilter: true,
     hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: false,
-    inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
-    contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+    inputs: supportsTranslation
+      ? [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput]
+      : [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
+    contentIO: {
+      game: rangePolicy("ASYNC", contentLimits.indexedFile),
+      ...(supportsTranslation ? optionalTranslationContentIO() : {}),
+    },
     fetchPolicy: archiveFetchPolicy,
     targetOptionsSchema,
     videoModes: ["original", "smooth"],
@@ -33,7 +40,7 @@ export const siglusAdapter = siglusFamilyAdapter("siglus-web", "SIGLUS_WEB", "si
 export const siglusTarget = siglusFamilyTarget("siglus", "SiglusEngine", siglusAdapter.id, {
   type: "object", additionalProperties: false, required: ["language"],
   properties: {language: {type: "string", enum: ["chs", "original"]}},
-});
+}, true);
 
 export const realliveAdapter = siglusFamilyAdapter("reallive-web", "REALLIVE_WEB", "reallive-save-files-v1");
 export const realliveTarget = siglusFamilyTarget("reallive", "RealLive", realliveAdapter.id, {
@@ -43,7 +50,7 @@ export const realliveTarget = siglusFamilyTarget("reallive", "RealLive", realliv
     overlayRoot: {type: "string", format: "safe-path", maxLength: 240},
     overlayFontPath: {type: "string", format: "safe-path", maxLength: 240},
   },
-});
+}, true);
 
 export const avg32Adapter = siglusFamilyAdapter("avg32-web", "AVG32_WEB", "avg32-save-files-v1");
 export const avg32Target = siglusFamilyTarget("avg32", "AVG32", avg32Adapter.id, {

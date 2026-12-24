@@ -470,6 +470,35 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       translation: {logicalKey: "translations/zh.json", sizeBytes: 512, sha256: "e".repeat(64)},
     });
     expect(withOverlay.resources.find(r => r.role === "translation")).toBeUndefined();
+
+    // Verify all newly onboarded Tier-1 VN targets (BGI, Artemis, Siglus, RealLive, KiriKiri2, Ren'Py) accept optional translation ROM_BLOB
+    const tier1Cases = [
+      {platformId: "bgi", coreId: "ethornell", targetId: "bgi", kind: "BGI_PROJECT", files: ["system.arc"], entry: true, options: {textEncoding: "auto"}},
+      {platformId: "artemis", coreId: "artemis", targetId: "artemis", kind: "ARTEMIS_PROJECT", files: ["root.pfs"], entry: false, options: {}},
+      {platformId: "siglus", coreId: "siglus", targetId: "siglus", kind: "SIGLUS_PROJECT", files: ["Gameexe.dat"], entry: true, options: {language: "original"}},
+      {platformId: "reallive", coreId: "siglus", targetId: "reallive", kind: "REALLIVE_PROJECT", files: ["Gameexe.ini", "Seen.txt"], entry: false, options: {nls: "auto"}},
+      {platformId: "kirikiri", coreId: "kirikiri2", targetId: "kirikiri2-kag", kind: "KIRIKIRI_PROJECT", files: ["data.xp3"], entry: true, options: {startupXp3Path: "data.xp3"}},
+      {platformId: "renpy", coreId: "renpy_web", targetId: "renpy", kind: "RENPY_PROJECT", files: ["game/script.rpyc"], entry: false, options: {engineVersion: "auto"}},
+    ] as const;
+    for (const tc of tier1Cases) {
+      const files = tc.files.map(f => ({logicalKey: f, name: f, sizeBytes: 64, sha256: "4".repeat(64)}));
+      const content = tc.entry ? {kind: tc.kind, entryFile: tc.files[0]} : {kind: tc.kind};
+      const base = {
+        directory: {platformId: tc.platformId, defaultCoreId: tc.coreId, allowedCoreIds: [tc.coreId]},
+        config: {content, cores: {[tc.coreId]: {options: tc.options}}},
+        files,
+        fingerprints: {[`retrom-runtime/${tc.targetId}`]: "f".repeat(64)},
+      };
+      const plain = prepareRuntime(base);
+      const translated = prepareRuntime({
+        ...base,
+        translation: {logicalKey: "translations/zh.json", sizeBytes: 256, sha256: "e".repeat(64)},
+      });
+      expect(translated.romHash, tc.targetId).toBe(plain.romHash);
+      expect(translated.resources.find(r => r.role === "translation"), tc.targetId).toEqual({
+        role: "translation", kind: "ROM_BLOB", ordinal: 0, files: ["translations/zh.json"],
+      });
+    }
   });
 
   it("bridges GalTransl, ParaTranz, and MTool formats with delta/patch and standalone pack validation", () => {

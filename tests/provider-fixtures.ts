@@ -210,8 +210,8 @@ const fixtureExternalFileSets: Readonly<Record<string, {logicalName: string; vir
     {logicalName: "bios.min", virtualPath: "bios.min", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/bios.min"},
   ],
   eka2l1: [
-    {logicalName: "symbian.rom", virtualPath: "firmware/symbian.rom", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian.rom"},
-    {logicalName: "symbian.rpkg", virtualPath: "firmware/symbian.rpkg", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian.rpkg"},
+    {logicalName: "symbian_s60v3.rom", virtualPath: "firmware/symbian_s60v3.rom", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rom"},
+    {logicalName: "symbian_s60v3.rpkg", virtualPath: "firmware/symbian_s60v3.rpkg", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rpkg"},
   ],
 };
 

@@ -1211,26 +1211,74 @@
   },
   {
     "coreId": "eka2l1",
-    "logicalName": "symbian.rom",
+    "logicalName": "symbian_s60v3.rom",
     "mode": "REQUIRED",
-    "condition": "",
+    "condition": "EKA2L1_S60V3",
     "sizeBytes": null,
     "md5": null,
     "sha256": null,
     "activationOptions": {},
     "delivery": "EXTERNAL_FILE",
-    "virtualPath": "/firmware/symbian.rom"
+    "virtualPath": "/firmware/symbian_s60v3.rom"
   },
   {
     "coreId": "eka2l1",
-    "logicalName": "symbian.rpkg",
+    "logicalName": "symbian_s60v3.rpkg",
     "mode": "OPTIONAL",
-    "condition": "",
+    "condition": "EKA2L1_S60V3",
     "sizeBytes": null,
     "md5": null,
     "sha256": null,
     "activationOptions": {},
     "delivery": "EXTERNAL_FILE",
-    "virtualPath": "/firmware/symbian.rpkg"
+    "virtualPath": "/firmware/symbian_s60v3.rpkg"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v5.rom",
+    "mode": "REQUIRED",
+    "condition": "EKA2L1_S60V5",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_s60v5.rom"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v5.rpkg",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_S60V5",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_s60v5.rpkg"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_openc.zip",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_OPENC",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_openc.zip"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_qt.zip",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_QT",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_qt.zip"
   }
 ]

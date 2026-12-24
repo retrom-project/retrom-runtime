@@ -6,6 +6,7 @@ import {importVerifiedFrameModule} from "../provider/verified-module.js";
 import type {AssetIndexV1} from "../provider/module-api.js";
 import type {RuntimeProgressReporter} from "../internal-adapter.js";
 import type {Eka2l1FS} from "./native-saves.js";
+import {selectEka2l1ExternalFiles} from "./runtime-packs.js";
 
 export const eka2l1CoreAssetFiles = [
   "eka2l1.data",
@@ -19,11 +20,14 @@ export type Eka2l1Rotation = typeof eka2l1Rotations[number];
 export type Eka2l1FileSource = {url: string; sha256: string; sizeBytes: number};
 export type Eka2l1BiosFile = Eka2l1FileSource & {logicalName: string};
 
+export type Eka2l1DeviceProfile = "s60v3" | "s60v5";
+
 export type Eka2l1Parameters = {
   game: Eka2l1FileSource;
   bios: Eka2l1BiosFile[];
   runtimeBaseUrl: string;
   assetIndex: AssetIndexV1;
+  deviceProfile?: Eka2l1DeviceProfile;
   rotation: Eka2l1Rotation;
 };
 
@@ -65,6 +69,7 @@ export type LoadedEka2l1 = {
   gameExtension: "sis" | "sisx" | "ngage";
   romBytes: Uint8Array;
   rpkgBytes: Uint8Array | null;
+  runtimePacks: {logicalName: string; bytes: Uint8Array}[];
   sendCommand(invoke: () => number, label: string, timeoutMs?: number, signal?: AbortSignal): Promise<Record<string, unknown>>;
   onEvent(listener: (event: Eka2l1CoreEvent) => void): () => void;
   dispose(): void;
@@ -74,16 +79,6 @@ function parseGameExtension(url: string, base: URL): "sis" | "sisx" | "ngage" {
   const match = /\.(sisx|sis|ngage)$/iu.exec(decodeURIComponent(new URL(url, base).pathname));
   if (!match) {throw new Error("EKA2L1_GAME_FORMAT_UNSUPPORTED");}
   return match[1].toLowerCase() as "sis" | "sisx" | "ngage";
-}
-
-function selectFirmwareFiles(bios: readonly Eka2l1BiosFile[]): {rom: Eka2l1BiosFile; rpkg: Eka2l1BiosFile | null} {
-  const rom = bios.find(f => f.logicalName.toLowerCase() === "symbian.rom")
-    ?? bios.find(f => f.logicalName.toLowerCase().endsWith(".rom"));
-  if (!rom) {throw new Error("EKA2L1_BIOS_MISSING");}
-  const rpkg = bios.find(f => f.logicalName.toLowerCase() === "symbian.rpkg")
-    ?? bios.find(f => f.logicalName.toLowerCase().endsWith(".rpkg"))
-    ?? null;
-  return {rom, rpkg};
 }
 
 async function fetchSource(
@@ -132,7 +127,7 @@ export async function loadEka2l1Core(
 ): Promise<LoadedEka2l1> {
   const base = new URL(config.runtimeBaseUrl, frameWindow.document.baseURI);
   const gameExtension = parseGameExtension(config.game.url, base);
-  const {rom, rpkg} = selectFirmwareFiles(config.bios);
+  const {rom, rpkg, runtimePacks: packSources} = selectEka2l1ExternalFiles(config.bios);
   const assets = eka2l1CoreAssetFiles.map(name => {
     const path = `assets/eka2l1/${name}`;
     const info = config.assetIndex[path];
@@ -144,6 +139,7 @@ export async function loadEka2l1Core(
     {source: config.game, purpose: "GAME", max: contentLimits.symbianPackage},
     {source: rom, purpose: "FIRMWARE", max: contentLimits.symbianFirmware},
     ...(rpkg ? [{source: rpkg, purpose: "FIRMWARE" as const, max: contentLimits.symbianFirmware}] : []),
+    ...packSources.map(p => ({source: p, purpose: "FIRMWARE" as const, max: contentLimits.symbianFirmware})),
     ...assets.map(a => ({source: a, purpose: "CORE_ASSET" as const, max: 64 * 1024 * 1024})),
   ];
   const loaded = downloads.map(() => 0);
@@ -161,6 +157,7 @@ export async function loadEka2l1Core(
   const gameBytes = bytes[cursor++];
   const romBytes = bytes[cursor++];
   const rpkgBytes = rpkg ? bytes[cursor++] : null;
+  const runtimePacks = packSources.map(p => ({logicalName: p.logicalName, bytes: bytes[cursor++]}));
   const assetBytes = new Map<string, Uint8Array>();
   for (const asset of assets) {
     assetBytes.set(asset.name, bytes[cursor++]);
@@ -262,6 +259,7 @@ export async function loadEka2l1Core(
     gameExtension,
     romBytes,
     rpkgBytes,
+    runtimePacks,
     sendCommand,
     onEvent: listener => {
       listeners.add(listener);

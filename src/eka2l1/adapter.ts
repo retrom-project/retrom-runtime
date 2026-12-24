@@ -6,6 +6,34 @@ import {Eka2l1Audio} from "./audio.js";
 import {loadEka2l1Core, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
 import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
 import {eka2l1NativeSaves} from "./native-saves.js";
+import {extractRuntimeSisPackages, parseAppEntries, selectInstalledGameUid, type Eka2l1AppEntry} from "./runtime-packs.js";
+
+async function installOptionalRuntimePacks(
+  core: Awaited<ReturnType<typeof loadEka2l1Core>>["core"],
+  sendCommand: Awaited<ReturnType<typeof loadEka2l1Core>>["sendCommand"],
+  runtimePacks: readonly {logicalName: string; bytes: Uint8Array}[],
+  signal?: AbortSignal,
+): Promise<Eka2l1AppEntry[]> {
+  const sisList = extractRuntimeSisPackages(runtimePacks);
+  let apps: Eka2l1AppEntry[] = [];
+  for (let i = 0; i < sisList.length; i++) {
+    signal?.throwIfAborted();
+    const rtPath = `/inbox/runtime_${i}.sis`;
+    core.FS.writeFile(rtPath, sisList[i].bytes);
+    try {
+      const res = await sendCommand(
+        () => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [rtPath, 0])),
+        `install_runtime_${i}`,
+        120000,
+        signal,
+      );
+      apps = parseAppEntries(res);
+    } catch {
+      // Non-fatal: e.g. base PIPS already built into ROM or non-upgradable stub; continue installing remaining libraries.
+    }
+  }
+  return apps;
+}
 
 function waitForEvent(
   onEvent: (fn: (event: Eka2l1CoreEvent) => void) => () => void,
@@ -86,6 +114,26 @@ function attachCanvasPointer(
   };
 }
 
+function initialScreenSize(profile: Eka2l1Parameters["deviceProfile"], rotation: Eka2l1Parameters["rotation"]): [number, number] {
+  const baseW = profile === "s60v5" ? 360 : 240;
+  const baseH = profile === "s60v5" ? 640 : 320;
+  return rotation % 180 === 0 ? [baseW, baseH] : [baseH, baseW];
+}
+
+async function installGamePackage(
+  core: Awaited<ReturnType<typeof loadEka2l1Core>>["core"],
+  sendCommand: Awaited<ReturnType<typeof loadEka2l1Core>>["sendCommand"],
+  gameExtension: "sis" | "sisx" | "ngage",
+  gameBytes: Uint8Array,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  const gamePath = `/inbox/game.${gameExtension}`;
+  core.FS.writeFile(gamePath, gameBytes);
+  return gameExtension === "ngage"
+    ? sendCommand(() => Number(core.ccall("eka2l1_web_install_ngage_card", "number", ["string"], [gamePath])), "install_ngage", 120000, signal)
+    : sendCommand(() => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [gamePath, 1])), "install_package", 120000, signal);
+}
+
 export async function mountEka2l1(
   config: Eka2l1Parameters,
   target: HTMLElement,
@@ -104,8 +152,8 @@ export async function mountEka2l1(
   let stopped = false;
   let paused = false;
   let exitReported = false;
-  let screenWidth = config.rotation % 180 === 0 ? 240 : 320;
-  let screenHeight = config.rotation % 180 === 0 ? 320 : 240;
+  const isTouchProfile = config.deviceProfile === "s60v5";
+  let [screenWidth, screenHeight] = initialScreenSize(config.deviceProfile, config.rotation);
 
   const canvas = frameWindow.document.createElement("canvas");
   canvas.id = "canvas";
@@ -115,7 +163,7 @@ export async function mountEka2l1(
   canvas.setAttribute("aria-label", "Symbian S60 game");
 
   let inputState: ReturnType<typeof createEka2l1InputState> | null = null;
-  const phoneTouch = installPhoneTouchControls(
+  const phoneTouch = isTouchProfile ? null : installPhoneTouchControls(
     target,
     frameWindow,
     (source, actions) => inputState?.replace(source, actions),
@@ -174,7 +222,7 @@ export async function mountEka2l1(
 
   try {
     loaded = await loadEka2l1Core(config, frameWindow, canvas, reportProgress, signal, loader, content?.contentSession);
-    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes} = loaded;
+    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes, runtimePacks} = loaded;
 
     const readyPromise = waitForEvent(onEvent, "ready", frameWindow, 30000, signal);
     if (!core._eka2l1_web_init()) {throw new Error("EKA2L1_INIT_FAILED");}
@@ -189,13 +237,9 @@ export async function mountEka2l1(
     const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
     const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;
 
-    const gamePath = `/inbox/game.${gameExtension}`;
-    core.FS.writeFile(gamePath, gameBytes);
-    if (gameExtension === "ngage") {
-      await sendCommand(() => Number(core.ccall("eka2l1_web_install_ngage_card", "number", ["string"], [gamePath])), "install_ngage", 120000, signal);
-    } else {
-      await sendCommand(() => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [gamePath, 1])), "install_package", 120000, signal);
-    }
+    const preGameApps = await installOptionalRuntimePacks(core, sendCommand, runtimePacks, signal);
+    const gameInstallRes = await installGamePackage(core, sendCommand, gameExtension, gameBytes, signal);
+    const targetAppUid = selectInstalledGameUid(preGameApps, parseAppEntries(gameInstallRes));
 
     const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload, {firmwareCode});
     saves.importBeforeStart();
@@ -232,7 +276,7 @@ export async function mountEka2l1(
     });
     audio = new Eka2l1Audio(frameWindow, core);
 
-    await sendCommand(() => Number(core.ccall("eka2l1_web_launch_app", "number", ["number"], [0])), "launch_app", 60000, signal);
+    await sendCommand(() => Number(core.ccall("eka2l1_web_launch_app", "number", ["number"], [targetAppUid])), "launch_app", 60000, signal);
     signal?.throwIfAborted();
 
     frameWindow.addEventListener("keydown", onKeyDown);

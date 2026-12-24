@@ -24,18 +24,31 @@ describe("unified runtime facts", () => {
     expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
     expect(catalog.cores.find(core => core.id === "eka2l1")?.displayName).toBe("EKA2L1");
   });
-  it("configures and prepares a single-file Symbian S60 game for EKA2L1 with firmware BIOS", () => {
+  it("configures and prepares a single-file Symbian S60 game for EKA2L1 with conditional profile BIOS and runtime packs", () => {
     const symDir = {platformId: "symbian", defaultCoreId: "eka2l1", allowedCoreIds: ["eka2l1"]};
     const files = [file("game.sisx")];
     const config = configureRuntime({platformId: symDir.platformId, coreIds: symDir.allowedCoreIds, files});
-    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.sisx"}, cores: {eka2l1: {options: {rotation: "0"}}}});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.sisx"}, cores: {eka2l1: {options: {deviceProfile: "s60v3", rotation: "0"}}}});
     const prepared = prepareRuntime({directory: symDir, config, files, fingerprints: {"retrom-runtime/eka2l1": fingerprint}});
     expect(prepared.targetId).toBe("eka2l1");
     expect(prepared.providerId).toBe("retrom-runtime");
-    expect(prepared.targetOptions).toEqual({rotation: "0"});
+    expect(prepared.targetOptions).toEqual({deviceProfile: "s60v3", rotation: "0"});
     expect(prepared.biosRequirements.map(b => [b.logicalName, b.required])).toEqual([
-      ["symbian.rom", true],
-      ["symbian.rpkg", false],
+      ["symbian_s60v3.rom", true],
+      ["symbian_s60v3.rpkg", false],
+    ]);
+
+    const v5Qt = prepareRuntime({
+      directory: symDir,
+      config: {content: {kind: "SINGLE_FILE", entryFile: "game.sisx"}, cores: {eka2l1: {options: {deviceProfile: "s60v5", qtRuntime: true, rotation: "0"}}}},
+      files,
+      fingerprints: {"retrom-runtime/eka2l1": fingerprint},
+    });
+    expect(v5Qt.biosRequirements.map(b => [b.logicalName, b.required])).toEqual([
+      ["symbian_s60v5.rom", true],
+      ["symbian_s60v5.rpkg", false],
+      ["symbian_openc.zip", false],
+      ["symbian_qt.zip", false],
     ]);
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {

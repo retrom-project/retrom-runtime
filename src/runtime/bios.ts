@@ -60,6 +60,16 @@ const conditionalExtensions: Readonly<Record<string, readonly string[]>> = {
   AMIGA_COMPUTER_CONTENT: [".adf", ".adz", ".dms", ".ipf", ".hdf", ".hdz", ".lha", ".zip"],
   FDS_CONTENT: [".fds"], GB_CONTENT: [".gb", ".dmg"], GBC_CONTENT: [".gbc"], GBA_CONTENT: [".gba"],
 };
+function eka2l1ConditionApplies(condition: string, config: RuntimeConfiguration): boolean | null {
+  const opts = config.cores?.eka2l1?.options;
+  const profile = opts?.deviceProfile === "s60v5" ? "s60v5" : "s60v3";
+  if (condition === "EKA2L1_S60V3") {return profile === "s60v3";}
+  if (condition === "EKA2L1_S60V5") {return profile === "s60v5";}
+  if (condition === "EKA2L1_OPENC") {return opts?.opencRuntime === true || opts?.qtRuntime === true;}
+  if (condition === "EKA2L1_QT") {return opts?.qtRuntime === true;}
+  return null;
+}
+
 function conditionApplies(condition: string, extension: string, config: RuntimeConfiguration, psxRegion?: import("./psx.js").PSXRegion | null): boolean {
   if (["", "SNES_BSX_FIRMWARE", "SNES_SUFAMI_FIRMWARE"].includes(condition)) {return true;}
   if (condition === "RPG_RTP") {return config.content.kind === "RPG_MAKER_PROJECT" && config.content.rtp !== undefined;}
@@ -67,6 +77,8 @@ function conditionApplies(condition: string, extension: string, config: RuntimeC
   if (extensions) {return extensions.includes(extension);}
   if (condition === "GAME_GENIE_ADDON_MODE") {return config.cores?.fceumm?.options?.gameGenie === true;}
   if (condition === "MGBA_SGB_MODEL") {return config.cores?.mgba?.options?.model === "SGB";}
+  const eka2l1Match = eka2l1ConditionApplies(condition, config);
+  if (eka2l1Match !== null) {return eka2l1Match;}
   if (["PSX_REGION_JP", "PSX_REGION_US", "PSX_REGION_EU"].includes(condition)) {return !psxRegion || condition === `PSX_REGION_${psxRegion}`;}
   configurationFailure("RUNTIME_DECLARATION_INVALID", {condition});
 }

@@ -51,6 +51,9 @@ export const eka2l1Target = defineTarget({
     type: "object",
     additionalProperties: false,
     properties: {
+      deviceProfile: {type: "string", enum: ["s60v3", "s60v5"]},
+      opencRuntime: {type: "boolean"},
+      qtRuntime: {type: "boolean"},
       rotation: {type: "string", enum: ["0", "180", "270", "90"]},
     },
     required: [],

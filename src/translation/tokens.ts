@@ -31,7 +31,7 @@ export function printfSpecifiers(text: string): string[] {
 
 const protectedTagPatterns: readonly RegExp[] = [
   /<\/?(?:br|hr|s\d*|ruby|rt|rb|font|color|size|b|i|u|strike|align|indent|img)(?:\s[^<>]{0,120})?\/?>/giu,
-  /\[(?:r|l|p|cm|er|ct|resetfont|endruby|endlink|endindent|graph|ruby|font|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:\s[^[\]]{0,160})?\]/giu,
+  /\[\/?(?:r|l|p|cm|er|ct|resetfont|endfont|endruby|endlink|endindent|endstyle|graph|ruby|font|color|size|style|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:[\s=][^[\]]{0,160})?\]/giu,
   /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt)(?:=[^{}]{0,64})?\}/giu,
   /\\(?:n|r|t|c\[\d+\]|v\[\d+\]|n\[\d+\]|p\[\d+\]|i\[\d+\]|f\[\d+\]|g|\$|\.|\||!|>|<|\^|\{|\})/gu,
 ];

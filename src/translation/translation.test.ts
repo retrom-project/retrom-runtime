@@ -542,9 +542,14 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(flatStandalone.document.files[0]!.entries[1]!.translation).toBe("暂停 = %d");
 
     // 3. Meta-free external tool originals (e.g. VNTextPatch / SExtractor gt_input) + auto tag detection
-    expect(detectProtectedTags("テスト<br><s40>強調</s>[r]{color=#fff}\\n[1]")).toEqual([
-      "<br>", "<s40>", "</s>", "[r]", "{color=#fff}", "\\n",
+    expect(detectProtectedTags("テスト<br><s40>強調</s>[font size=24]大[/font][color=#fff]色[/color][r]{color=#fff}{/color}\\n[1]")).toEqual([
+      "<br>", "<s40>", "</s>", "[font size=24]", "[/font]", "[color=#fff]", "[/color]", "[r]", "{color=#fff}", "{/color}", "\\n",
     ]);
+    const closingTok = tokenizeProtectedText(
+      "ああ、[font size=24]大変[/font][r]あと %d 分で始まるぞ！",
+      detectProtectedTags("ああ、[font size=24]大変[/font][r]あと %d 分で始まるぞ！"),
+    );
+    expect(closingTok.tokenized).toBe("ああ、⟦T1⟧大変⟦T2⟧⟦T3⟧あと ⟦T4⟧ 分で始まるぞ！");
     const externalOrig = new Map<string, unknown>([
       ["scene01.json", [
         {name: "咲來", message: "おはよう[r]世界"},

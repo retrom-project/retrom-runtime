@@ -3,6 +3,14 @@ import type {RuntimeMediaStreamHandleV1} from "./module-api.js";
 
 const MIN_CAPTURE_FPS = 15;
 const MAX_CAPTURE_FPS = 120;
+const DEFAULT_PROXY_MAX_FPS = 60;
+const HIGH_REFRESH_ENTER_RATIO = 82 / 60;
+const HIGH_REFRESH_EXIT_RATIO = 78 / 60;
+const MIN_VALID_RAF_DELTA_MS = 1.5;
+const MAX_VALID_RAF_DELTA_MS = 100;
+const REFRESH_WARMUP_SAMPLES = 4;
+const REFRESH_EMA_ALPHA = 0.25;
+const ACCUMULATOR_LEAD_MS = 1.0;
 const LOW_RES_WIDTH_THRESHOLD = 640;
 const LOW_RES_HEIGHT_THRESHOLD = 480;
 const MIN_UPSCALED_LONG_EDGE = 480;
@@ -71,13 +79,15 @@ export function captureRuntimeMediaStream(
   if (!canvas || typeof canvas.captureStream !== "function") {
     return null;
   }
-  const hasExplicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps);
+  const explicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps)
+    ? Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps)))
+    : null;
   const captureFrom = (target: CaptureCanvas): MediaStream =>
-    hasExplicitFps
-      ? target.captureStream!(Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps!))))
+    explicitFps !== null
+      ? target.captureStream!(explicitFps)
       : target.captureStream!();
 
-  const streamProxy = maybeCreateStreamProxyCanvas(canvas);
+  const streamProxy = maybeCreateStreamProxyCanvas(canvas, explicitFps ?? DEFAULT_PROXY_MAX_FPS);
   const videoStream = captureFrom(streamProxy ? streamProxy.canvas : canvas);
   const videoTracks = videoStream.getVideoTracks();
   if (videoTracks.length === 0) {
@@ -114,7 +124,61 @@ export function captureRuntimeMediaStream(
   };
 }
 
-function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCanvas; stop: () => void} | null {
+function createProxyFrameGate(targetFps: number): (timestamp?: number) => boolean {
+  const targetIntervalMs = 1000 / targetFps;
+  const enterIntervalMs = 1000 / (targetFps * HIGH_REFRESH_ENTER_RATIO);
+  const exitIntervalMs = 1000 / (targetFps * HIGH_REFRESH_EXIT_RATIO);
+  const leadMs = Math.min(ACCUMULATOR_LEAD_MS, targetIntervalMs * 0.1);
+  let lastTs: number | null = null;
+  let smoothedRafMs = targetIntervalMs;
+  let sampleCount = 0;
+  let highRefresh = false;
+  let accumulatorMs = 0;
+
+  return (timestamp?: number) => {
+    if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
+      return true;
+    }
+    if (lastTs === null) {
+      lastTs = timestamp;
+      return true;
+    }
+    const dt = timestamp - lastTs;
+    lastTs = timestamp;
+    if (dt >= MIN_VALID_RAF_DELTA_MS && dt <= MAX_VALID_RAF_DELTA_MS) {
+      smoothedRafMs = sampleCount === 0
+        ? dt
+        : smoothedRafMs * (1 - REFRESH_EMA_ALPHA) + dt * REFRESH_EMA_ALPHA;
+      sampleCount += 1;
+      if (sampleCount >= REFRESH_WARMUP_SAMPLES) {
+        if (!highRefresh && smoothedRafMs <= enterIntervalMs) {
+          highRefresh = true;
+          accumulatorMs = 0;
+        } else if (highRefresh && smoothedRafMs >= exitIntervalMs) {
+          highRefresh = false;
+          accumulatorMs = 0;
+        }
+      }
+    }
+    if (!highRefresh) {
+      return true;
+    }
+    if (dt <= 0) {
+      return false;
+    }
+    accumulatorMs += Math.min(dt, targetIntervalMs);
+    if (accumulatorMs + leadMs < targetIntervalMs) {
+      return false;
+    }
+    accumulatorMs = Math.max(-leadMs, Math.min(accumulatorMs - targetIntervalMs, targetIntervalMs));
+    return true;
+  };
+}
+
+function maybeCreateStreamProxyCanvas(
+  source: CaptureCanvas,
+  maxFps: number,
+): {canvas: CaptureCanvas; stop: () => void} | null {
   const initial = resolveStreamProxyDimensions(source.width, source.height);
   if (!initial) {
     return null;
@@ -146,11 +210,14 @@ function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCa
   };
   paintFrame();
 
+  const shouldPaint = createProxyFrameGate(maxFps);
   let rafId = 0;
   let active = true;
-  const pump = () => {
+  const pump = (timestamp: number) => {
     if (!active) {return;}
-    paintFrame();
+    if (shouldPaint(timestamp)) {
+      paintFrame();
+    }
     rafId = win.requestAnimationFrame(pump);
   };
   rafId = win.requestAnimationFrame(pump);

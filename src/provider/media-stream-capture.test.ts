@@ -221,4 +221,115 @@ describe("captureRuntimeMediaStream", () => {
       if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
     }
   });
+
+  it("passes through <= 75Hz displays without dropping jittered 60fps frames and gates >= 90Hz displays to ~60fps", () => {
+    const {win} = createFakeAudioWindow();
+    const audio = new RuntimeAudioDiagnosticsController();
+    audio.observe(win);
+
+    const runProxyTicks = (deltasMs: number[], options?: {fps?: number}) => {
+      const drawImage = vi.fn();
+      const proxyCtx = {imageSmoothingEnabled: true, drawImage};
+      const proxyTrack = {kind: "video", stop: vi.fn()} as unknown as MediaStreamTrack;
+      const proxyStream = {
+        getVideoTracks: () => [proxyTrack],
+        getTracks: () => [proxyTrack],
+        addTrack: vi.fn(),
+      } as unknown as MediaStream;
+      const proxyCanvas = {
+        width: 0,
+        height: 0,
+        getContext: vi.fn(() => proxyCtx),
+        captureStream: vi.fn(() => proxyStream),
+      };
+      const scheduledQueue: FrameRequestCallback[] = [];
+      let nextId = 1;
+      const requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+        scheduledQueue.push(cb);
+        return nextId++;
+      });
+      const cancelAnimationFrame = vi.fn();
+      const sourceCanvas = {
+        width: 320,
+        height: 240,
+        captureStream: vi.fn(),
+        ownerDocument: {
+          createElement: vi.fn(() => proxyCanvas),
+          defaultView: {requestAnimationFrame, cancelAnimationFrame},
+        },
+      } as unknown as HTMLCanvasElement;
+
+      const handle = captureRuntimeMediaStream(() => sourceCanvas, audio, options);
+      expect(handle).not.toBeNull();
+      // Clear the synchronous initial paintFrame() before pumping rAF ticks.
+      drawImage.mockClear();
+
+      let now = 1000;
+      const paintedAtTick: boolean[] = [];
+      for (const dt of deltasMs) {
+        now += dt;
+        const cb = scheduledQueue.shift();
+        const before = drawImage.mock.calls.length;
+        cb?.(now);
+        paintedAtTick.push(drawImage.mock.calls.length > before);
+      }
+      handle!.stop();
+      return {paintedAtTick, totalPaints: drawImage.mock.calls.length};
+    };
+
+    const originalMediaStream = globalThis.MediaStream;
+    Reflect.deleteProperty(globalThis, "MediaStream");
+    try {
+      // Jittered 60Hz (alternating short/long frames averaging ~16.67ms): zero frames dropped.
+      const jitter60Pattern = [13.5, 19.8, 14.0, 19.3, 15.2, 18.1];
+      const jitter60Deltas = Array.from({length: 120}, (_, i) => jitter60Pattern[i % jitter60Pattern.length]);
+      const jitter60 = runProxyTicks(jitter60Deltas);
+      expect(jitter60.totalPaints).toBe(120);
+
+      // 75Hz display (13.33ms): passes through 1:1 without gating.
+      const hz75 = runProxyTicks(Array.from({length: 75}, () => 1000 / 75));
+      expect(hz75.totalPaints).toBe(75);
+
+      // High-refresh displays (>= 90Hz): second 1-second window converges to ~60 paints/sec.
+      for (const [hz, deltas] of [
+        [90, Array.from({length: 180}, () => 1000 / 90)],
+        [120, Array.from({length: 240}, () => 1000 / 120)],
+        [120, Array.from({length: 240}, (_, i) => [8.0, 8.6, 8.2, 8.5][i % 4])],
+        [144, Array.from({length: 288}, () => 1000 / 144)],
+        [240, Array.from({length: 480}, () => 1000 / 240)],
+      ] as const) {
+        const result = runProxyTicks([...deltas]);
+        const steadySecondPaints = result.paintedAtTick.slice(hz).filter(Boolean).length;
+        expect(steadySecondPaints, `${hz}Hz steady paints/sec`).toBeGreaterThanOrEqual(59);
+        expect(steadySecondPaints, `${hz}Hz steady paints/sec`).toBeLessThanOrEqual(61);
+      }
+
+      // Moving from a 120Hz monitor back to a 60Hz monitor resumes 1:1 pass-through.
+      const transition = runProxyTicks([
+        ...Array.from({length: 60}, () => 1000 / 120),
+        ...Array.from({length: 40}, () => 1000 / 60),
+      ]);
+      const tail60Paints = transition.paintedAtTick.slice(80).filter(Boolean).length;
+      expect(tail60Paints).toBe(20);
+
+      // Background tab pause on 120Hz paints immediately on resume and stays gated at ~60fps.
+      const tabResume = runProxyTicks([
+        ...Array.from({length: 30}, () => 1000 / 120),
+        5000,
+        ...Array.from({length: 120}, () => 1000 / 120),
+      ]);
+      expect(tabResume.paintedAtTick[30]).toBe(true);
+      const afterResumePaints = tabResume.paintedAtTick.slice(31).filter(Boolean).length;
+      expect(afterResumePaints).toBeGreaterThanOrEqual(59);
+      expect(afterResumePaints).toBeLessThanOrEqual(61);
+
+      // Explicit fps: 120 override is not throttled to 60fps on a 120Hz display.
+      const explicit120 = runProxyTicks(Array.from({length: 120}, () => 1000 / 120), {fps: 120});
+      expect(explicit120.totalPaints).toBe(120);
+
+      audio.dispose();
+    } finally {
+      if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
+    }
+  });
 });

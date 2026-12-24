@@ -143,8 +143,18 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
   }
   const targetOptions = fixtureTargetOptions(targetId);
   const external = fixtureExternalFiles(targetId);
+  const resources: LaunchEnvelopeV1["resources"] = [resource];
+  if (external) {
+    resources.push({kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0, files: external});
+  }
+  if (targetId === "eka2l1") {
+    resources.push({
+      kind: "SEEKABLE_BLOB", role: "rofs", ordinal: 0, rangeRequired: true,
+      sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rpkg",
+    });
+  }
   return {
-    resources: external ? [resource, {kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0, files: external}] : [resource],
+    resources,
     restore: null,
     runtime: {
       coreId: "fixture-core", coreFingerprint: digest, romHash: digest,
@@ -211,7 +221,6 @@ const fixtureExternalFileSets: Readonly<Record<string, {logicalName: string; vir
   ],
   eka2l1: [
     {logicalName: "symbian_s60v3.rom", virtualPath: "firmware/symbian_s60v3.rom", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rom"},
-    {logicalName: "symbian_s60v3.rpkg", virtualPath: "firmware/symbian_s60v3.rpkg", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rpkg"},
   ],
 };
 

@@ -21,6 +21,17 @@ describe("eka2l1 runtime packs", () => {
     ]);
   });
 
+  it("never misclassifies ROFS zip archives as OpenC or Qt SIS runtime packs", () => {
+    const selected = selectEka2l1ExternalFiles([
+      file("symbian_s60v3_rofs.zip"),
+      file("symbian_openc.zip"),
+      file("symbian_s60v3.rom"),
+    ]);
+    expect(selected.rom.logicalName).toBe("symbian_s60v3.rom");
+    expect(selected.rpkg?.logicalName).toBe("symbian_s60v3_rofs.zip");
+    expect(selected.runtimePacks.map(p => p.logicalName)).toEqual(["symbian_openc.zip"]);
+  });
+
   it("extracts and orders OpenC++ and Qt SIS files from zip archives", () => {
     const opencZip = zipSync({
       "STDCPP_s60_1_7_SS.sis": Uint8Array.of(3),

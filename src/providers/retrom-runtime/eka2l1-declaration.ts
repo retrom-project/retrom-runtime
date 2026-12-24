@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {eagerPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, eagerPolicy, rangePolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {eka2l1CoreAssetFiles} from "../../eka2l1/core.js";
 import {maximumSaveBytes, saveFormat} from "../../eka2l1/save.js";
@@ -38,10 +38,13 @@ export const eka2l1Target = defineTarget({
   contentIO: {
     game: runtimeGamePolicy("eka2l1"),
     external: eagerPolicy(limits.symbianFirmware, {result: "BLOB"}),
+    rofs: rangePolicy("WASMFS", limits.symbianFirmware),
   },
+  fetchPolicy: archiveFetchPolicy,
   inputs: [
     {role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false},
+    {role: "rofs", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: true},
   ],
   implementation: {},
   nativeSettings: false,

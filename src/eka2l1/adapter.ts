@@ -4,6 +4,7 @@ import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {Eka2l1Audio} from "./audio.js";
 import {loadEka2l1Core, type Eka2l1BinaryPayload, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
+import {mountFirmwareContentFiles, type MountedFirmwareContent} from "./firmware-content.js";
 import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
 import {eka2l1NativeSaves, type Eka2l1FS} from "./native-saves.js";
 
@@ -198,6 +199,7 @@ export async function mountEka2l1(
   hostContainer.append(canvas);
 
   let loaded: Awaited<ReturnType<typeof loadEka2l1Core>> | null = null;
+  let firmwareContent: MountedFirmwareContent | null = null;
   let audio: Eka2l1Audio | null = null;
   let gamepad: ReturnType<typeof installGamepadPoller> | null = null;
   let unsubEvents: (() => void) | null = null;
@@ -233,6 +235,9 @@ export async function mountEka2l1(
     frameWindow.removeEventListener("keyup", onKeyUp);
     frameWindow.removeEventListener("blur", onBlur);
     if (audio) {await audio.dispose(); audio = null;}
+    const mountedContent = firmwareContent;
+    firmwareContent = null;
+    mountedContent?.close();
     if (loaded) {
       const current = loaded;
       loaded = null;
@@ -240,14 +245,27 @@ export async function mountEka2l1(
       try {current.core._eka2l1_web_shutdown();} catch { /* ignore */ }
       await shutdownWait;
       unsubEvents?.();
-      current.dispose();
+      await mountedContent?.dispose();
+      await current.dispose();
+    } else if (mountedContent) {
+      await mountedContent.dispose();
     }
     canvas.remove();
   };
 
   try {
     loaded = await loadEka2l1Core(config, frameWindow, canvas, reportProgress, signal, loader, content?.contentSession);
-    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes, runtimePacks} = loaded;
+    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes, rofsReader, runtimePacks} = loaded;
+
+    // Register WasmFS ContentFile mounts BEFORE spawning worker threads so SYM.ROM and
+    // on-demand ROFS ZIP never duplicate into WasmFS MemoryBackend and remain valid across reboots.
+    firmwareContent = mountFirmwareContentFiles({
+      core,
+      romBytes,
+      rpkgBytes,
+      rofsReader,
+      onFailure: err => {if (!stopped) {reportFailure(err);}},
+    });
 
     const readyPromise = waitForEvent(onEvent, "ready", frameWindow, 30000, signal);
     if (!core._eka2l1_web_init()) {throw new Error("EKA2L1_INIT_FAILED");}
@@ -255,14 +273,22 @@ export async function mountEka2l1(
     signal?.throwIfAborted();
 
     core.FS.mkdirTree("/inbox");
-    const rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
-    try {
-      await writePayloadToFS(core.FS, "/inbox/symbian.rom", romBytes, signal);
-      if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
-    } finally {
-      await loaded.releaseFirmware();
+    let romPath: string;
+    let rpkgPath: string;
+    if (firmwareContent) {
+      romPath = firmwareContent.romPath;
+      rpkgPath = firmwareContent.rpkgPath;
+    } else {
+      romPath = "/inbox/symbian.rom";
+      rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
+      try {
+        await writePayloadToFS(core.FS, romPath, romBytes, signal);
+        if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
+      } finally {
+        await loaded.releaseFirmware();
+      }
     }
-    await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], ["/inbox/symbian.rom", rpkgPath])), "install_rom", 120000, signal);
+    await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], [romPath, rpkgPath])), "install_rom", 120000, signal);
     const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
     const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;
 

@@ -1,7 +1,10 @@
+import type {SeekableBlobSource} from "../contract.js";
+import type {ContentReaderV1} from "../../contracts/content-io/v1/content-io.js";
 import {contentLimits} from "../content-io/limits.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {fileContentSource, materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import {eagerPolicy} from "../provider/content-policies.js";
+import {LazyContentReader} from "../provider/lazy-reader.js";
 import {importVerifiedFrameModule} from "../provider/verified-module.js";
 import type {AssetIndexV1} from "../provider/module-api.js";
 import type {RuntimeProgressReporter} from "../internal-adapter.js";
@@ -25,6 +28,7 @@ export type Eka2l1DeviceProfile = "s60v3" | "s60v5";
 export type Eka2l1Parameters = {
   game: Eka2l1FileSource;
   bios: Eka2l1BiosFile[];
+  rofs?: SeekableBlobSource;
   runtimeBaseUrl: string;
   assetIndex: AssetIndexV1;
   deviceProfile?: Eka2l1DeviceProfile;
@@ -59,6 +63,7 @@ export type Eka2l1Core = {
   _eka2l1_web_screen_width(): number;
   _eka2l1_web_screen_height(): number;
   _eka2l1_web_fs_write_seq?(): number;
+  _eka2l1_web_get_content_read_slot?(): number;
 };
 
 export type Eka2l1ModuleFactory = (options: Record<string, unknown>) => Promise<unknown>;
@@ -72,11 +77,12 @@ export type LoadedEka2l1 = {
   gameExtension: "sis" | "sisx" | "ngage";
   romBytes: Eka2l1BinaryPayload;
   rpkgBytes: Eka2l1BinaryPayload | null;
+  rofsReader: ContentReaderV1 | null;
   runtimePacks: {logicalName: string; bytes: Uint8Array}[];
   releaseFirmware(): Promise<void>;
   sendCommand(invoke: () => number, label: string, timeoutMs?: number, signal?: AbortSignal): Promise<Record<string, unknown>>;
   onEvent(listener: (event: Eka2l1CoreEvent) => void): () => void;
-  dispose(): void;
+  dispose(): Promise<void>;
 };
 
 function parseGameExtension(url: string, base: URL): "sis" | "sisx" | "ngage" {
@@ -179,6 +185,18 @@ function validEka2l1Core(value: unknown): value is Eka2l1Core {
     && core._eka2l1_web_abi_version?.() === 1;
 }
 
+function openRofsReader(
+  rofs: SeekableBlobSource | undefined,
+  session: AdapterContentSession | undefined,
+  signal?: AbortSignal,
+): ContentReaderV1 | null {
+  if (!rofs) {return null;}
+  validateSource(rofs, contentLimits.symbianFirmware);
+  if (!session) {throw new ContentIOError("ABI_MISMATCH");}
+  const policy = session.inputPolicy("rofs");
+  return new LazyContentReader(session, fileContentSource(rofs, policy, "FIRMWARE"), policy, signal);
+}
+
 export async function loadEka2l1Core(
   config: Eka2l1Parameters,
   frameWindow: Window,
@@ -190,7 +208,10 @@ export async function loadEka2l1Core(
 ): Promise<LoadedEka2l1> {
   const base = new URL(config.runtimeBaseUrl, frameWindow.document.baseURI);
   const gameExtension = parseGameExtension(config.game.url, base);
-  const {rom, rpkg, runtimePacks: packSources} = selectEka2l1ExternalFiles(config.bios);
+  const selected = selectEka2l1ExternalFiles(config.bios);
+  const {rom, runtimePacks: packSources} = selected;
+  const rpkg = config.rofs ? null : selected.rpkg;
+  const rofsReader = openRofsReader(config.rofs, session, signal);
   const assets = eka2l1CoreAssetFiles.map(name => {
     const path = `assets/eka2l1/${name}`;
     const info = config.assetIndex[path];
@@ -198,6 +219,7 @@ export async function loadEka2l1Core(
     return {name, url: new URL(name, base).href, sha256: info.sha256, sizeBytes: info.sizeBytes};
   });
 
+  // On-demand Range ROFS is never included in startup PROJECT_CONTENT totalBytes.
   const allSources: Eka2l1FileSource[] = [
     ...assets,
     config.game,
@@ -288,7 +310,8 @@ export async function loadEka2l1Core(
   try {
     [coreInit, content] = await Promise.all([coreInitPromise, contentPromise]);
   } catch (err) {
-    // Ensure blob URL and any materialized firmware leases are cleaned up on failure.
+    // Ensure blob URL, on-demand ROFS reader and any materialized firmware leases are cleaned up on failure.
+    void rofsReader?.close().catch(() => undefined);
     coreInitPromise.then(res => URL.revokeObjectURL(res.mjsBlobUrl), () => undefined);
     contentPromise.then(
       ([, romRes, rpkgRes]) => Promise.allSettled([romRes.release(), rpkgRes?.release() ?? Promise.resolve()]),
@@ -310,7 +333,7 @@ export async function loadEka2l1Core(
 
   if (signal?.aborted) {
     URL.revokeObjectURL(mjsBlobUrl);
-    await releaseFirmware();
+    await Promise.allSettled([rofsReader?.close() ?? Promise.resolve(), releaseFirmware()]);
     signal.throwIfAborted();
   }
   const runtimePacks = packSources.map((p, i) => ({logicalName: p.logicalName, bytes: packBytesList[i]}));
@@ -345,7 +368,7 @@ export async function loadEka2l1Core(
     });
   });
 
-  const dispose = () => {
+  const dispose = async () => {
     for (const [id, entry] of pending) {
       frameWindow.clearTimeout(entry.timer);
       entry.reject(new Error("EKA2L1_DISPOSED"));
@@ -353,7 +376,7 @@ export async function loadEka2l1Core(
     }
     listeners.clear();
     URL.revokeObjectURL(mjsBlobUrl);
-    void releaseFirmware();
+    await Promise.allSettled([rofsReader?.close() ?? Promise.resolve(), releaseFirmware()]);
   };
 
   return {
@@ -362,6 +385,7 @@ export async function loadEka2l1Core(
     gameExtension,
     romBytes,
     rpkgBytes,
+    rofsReader,
     runtimePacks,
     releaseFirmware,
     sendCommand,

@@ -320,6 +320,7 @@ export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): impo
 export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../eka2l1/core.js").Eka2l1Parameters {
   const game = resource(envelope, "game", "ROM_BLOB");
   const bios = resource(envelope, "external", "EXTERNAL_FILE_SET");
+  const rofs = optionalResource(envelope, "rofs", "SEEKABLE_BLOB");
   const profileRaw = envelope.targetOptions.deviceProfile ?? "s60v3";
   if (profileRaw !== "s60v3" && profileRaw !== "s60v5") {invalidRequest();}
   const opencRaw = envelope.targetOptions.opencRuntime;
@@ -331,6 +332,7 @@ export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): im
   return {
     game,
     bios: bios.files,
+    ...(rofs ? {rofs: seekableSource(rofs)} : {}),
     runtimeBaseUrl: assetBase(envelope, "eka2l1"),
     assetIndex,
     deviceProfile: profileRaw,

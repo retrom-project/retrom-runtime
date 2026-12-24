@@ -10185,7 +10185,7 @@
           "assets/eka2l1/eka2l1.wasm"
         ],
         "capabilities": {
-          "contentLoading": "PRELOAD_ONLY",
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
           "multiplayer": {
             "maxPorts": 1,
             "mediaStream": true,
@@ -10231,6 +10231,13 @@
             "kind": "EXTERNAL_FILE_SET",
             "cardinality": "ONE",
             "optional": false,
+            "maxFileBytes": 268435456
+          },
+          {
+            "role": "rofs",
+            "kind": "SEEKABLE_BLOB",
+            "cardinality": "ONE",
+            "optional": true,
             "maxFileBytes": 268435456
           }
         ],

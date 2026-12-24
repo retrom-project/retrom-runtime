@@ -33,9 +33,9 @@ describe("unified runtime facts", () => {
     expect(prepared.targetId).toBe("eka2l1");
     expect(prepared.providerId).toBe("retrom-runtime");
     expect(prepared.targetOptions).toEqual({deviceProfile: "s60v3", rotation: "0"});
-    expect(prepared.biosRequirements.map(b => [b.logicalName, b.required])).toEqual([
-      ["symbian_s60v3.rom", true],
-      ["symbian_s60v3.rpkg", false],
+    expect(prepared.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
+      ["symbian_s60v3.rom", true, "EXTERNAL_FILE", null],
+      ["symbian_s60v3.rpkg", false, "SEEKABLE_BLOB", "rofs"],
     ]);
 
     const v5Qt = prepareRuntime({
@@ -44,11 +44,11 @@ describe("unified runtime facts", () => {
       files,
       fingerprints: {"retrom-runtime/eka2l1": fingerprint},
     });
-    expect(v5Qt.biosRequirements.map(b => [b.logicalName, b.required])).toEqual([
-      ["symbian_s60v5.rom", true],
-      ["symbian_s60v5.rpkg", false],
-      ["symbian_openc.zip", false],
-      ["symbian_qt.zip", false],
+    expect(v5Qt.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
+      ["symbian_s60v5.rom", true, "EXTERNAL_FILE", null],
+      ["symbian_s60v5.rpkg", false, "SEEKABLE_BLOB", "rofs"],
+      ["symbian_openc.zip", false, "EXTERNAL_FILE", null],
+      ["symbian_qt.zip", false, "EXTERNAL_FILE", null],
     ]);
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {

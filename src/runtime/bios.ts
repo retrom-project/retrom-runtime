@@ -30,7 +30,9 @@ export function biosCatalog(): BIOSRequirement[] {
       delivery: item.delivery as BIOSRequirement["delivery"], virtualPath: publicFirmwarePath(item.virtualPath),
       activationOptions: item.activationOptions as Readonly<Record<string, string>>,
       ...("members" in item ? {members: item.members} : {}),
-      ...("resourceRole" in item ? {resourceRole: item.resourceRole, archiveEntries: item.archiveEntries, archiveExcludes: item.archiveExcludes} : {}),
+      ...("resourceRole" in item ? {resourceRole: item.resourceRole} : {}),
+      ...("archiveEntries" in item ? {archiveEntries: item.archiveEntries} : {}),
+      ...("archiveExcludes" in item ? {archiveExcludes: item.archiveExcludes} : {}),
     })));
 }
 

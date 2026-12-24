@@ -31,6 +31,13 @@ function compareByPriority(a: string, b: string): number {
   return a.toLowerCase().localeCompare(b.toLowerCase());
 }
 
+function isRofsArchiveName(name: string): boolean {
+  const base = name.split("/").at(-1)?.toLowerCase() ?? name.toLowerCase();
+  if (base.endsWith(".rpkg")) {return true;}
+  if (!base.endsWith(".zip")) {return false;}
+  return base.includes("rofs") || /(?:^|[_-])s60v[0-9]/u.test(base);
+}
+
 export function selectEka2l1ExternalFiles(bios: readonly Eka2l1BiosFile[]): {
   rom: Eka2l1BiosFile;
   rpkg: Eka2l1BiosFile | null;
@@ -38,9 +45,9 @@ export function selectEka2l1ExternalFiles(bios: readonly Eka2l1BiosFile[]): {
 } {
   const rom = bios.find(f => f.logicalName.toLowerCase().endsWith(".rom"));
   if (!rom) {throw new Error("EKA2L1_BIOS_MISSING");}
-  const rpkg = bios.find(f => f.logicalName.toLowerCase().endsWith(".rpkg")) ?? null;
+  const rpkg = bios.find(f => isRofsArchiveName(f.logicalName)) ?? null;
   const runtimePacks = bios
-    .filter(f => /\.(?:zip|sis|sisx)$/iu.test(f.logicalName))
+    .filter(f => f !== rom && f !== rpkg && !isRofsArchiveName(f.logicalName) && /\.(?:zip|sis|sisx)$/iu.test(f.logicalName))
     .sort((a, b) => compareByPriority(a.logicalName, b.logicalName));
   return {rom, rpkg, runtimePacks};
 }

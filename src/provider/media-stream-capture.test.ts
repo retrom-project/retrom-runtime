@@ -312,21 +312,100 @@ describe("captureRuntimeMediaStream", () => {
       const tail60Paints = transition.paintedAtTick.slice(80).filter(Boolean).length;
       expect(tail60Paints).toBe(20);
 
-      // Background tab pause on 120Hz paints immediately on resume and stays gated at ~60fps.
+      // Background tab pause on 120Hz paints immediately on resume without a back-to-back double paint,
+      // and stays gated at ~60fps afterward (even when paused right after a skipped odd tick).
       const tabResume = runProxyTicks([
-        ...Array.from({length: 30}, () => 1000 / 120),
+        ...Array.from({length: 31}, () => 1000 / 120),
         5000,
         ...Array.from({length: 120}, () => 1000 / 120),
       ]);
-      expect(tabResume.paintedAtTick[30]).toBe(true);
-      const afterResumePaints = tabResume.paintedAtTick.slice(31).filter(Boolean).length;
+      expect(tabResume.paintedAtTick[31]).toBe(true);
+      expect(tabResume.paintedAtTick[32]).toBe(false);
+      const afterResumePaints = tabResume.paintedAtTick.slice(32).filter(Boolean).length;
       expect(afterResumePaints).toBeGreaterThanOrEqual(59);
       expect(afterResumePaints).toBeLessThanOrEqual(61);
+
+      // Non-monotonic or duplicate timestamps do not emit duplicate paints or shift lastTs backwards.
+      const dupResult = runProxyTicks([16.67, 0, -5, 16.67, 16.67]);
+      expect(dupResult.paintedAtTick).toEqual([true, false, false, true, true]);
+
+      // Ultra-high refresh rates (> 480Hz, dt ~1ms) still trigger the 60fps gate instead of bypassing EMA.
+      const ultraHz = runProxyTicks(Array.from({length: 2000}, () => 1.0));
+      const ultraSecondPaints = ultraHz.paintedAtTick.slice(1000).filter(Boolean).length;
+      expect(ultraSecondPaints).toBeGreaterThanOrEqual(59);
+      expect(ultraSecondPaints).toBeLessThanOrEqual(61);
 
       // Explicit fps: 120 override is not throttled to 60fps on a 120Hz display.
       const explicit120 = runProxyTicks(Array.from({length: 120}, () => 1000 / 120), {fps: 120});
       expect(explicit120.totalPaints).toBe(120);
 
+      audio.dispose();
+    } finally {
+      if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}
+    }
+  });
+
+  it("survives transient 0x0 source canvas dimensions without stopping the proxy rAF loop", () => {
+    const {win} = createFakeAudioWindow();
+    const audio = new RuntimeAudioDiagnosticsController();
+    audio.observe(win);
+
+    const drawImage = vi.fn((src: {width: number; height: number}) => {
+      if (src.width === 0 || src.height === 0) {
+        throw new DOMException("InvalidStateError: 0-sized canvas");
+      }
+    });
+    const proxyCtx = {imageSmoothingEnabled: true, drawImage};
+    const proxyTrack = {kind: "video", stop: vi.fn()} as unknown as MediaStreamTrack;
+    const proxyStream = {
+      getVideoTracks: () => [proxyTrack],
+      getTracks: () => [proxyTrack],
+      addTrack: vi.fn(),
+    } as unknown as MediaStream;
+    const proxyCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => proxyCtx),
+      captureStream: vi.fn(() => proxyStream),
+    };
+    const scheduledQueue: FrameRequestCallback[] = [];
+    const requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+      scheduledQueue.push(cb);
+      return scheduledQueue.length;
+    });
+    const sourceCanvas = {
+      width: 320,
+      height: 240,
+      captureStream: vi.fn(),
+      ownerDocument: {
+        createElement: vi.fn(() => proxyCanvas),
+        defaultView: {requestAnimationFrame, cancelAnimationFrame: vi.fn()},
+      },
+    } as unknown as HTMLCanvasElement;
+
+    const originalMediaStream = globalThis.MediaStream;
+    Reflect.deleteProperty(globalThis, "MediaStream");
+    try {
+      const handle = captureRuntimeMediaStream(() => sourceCanvas, audio);
+      expect(handle).not.toBeNull();
+      drawImage.mockClear();
+
+      // Transient 0x0 resize must skip drawing without throwing or stopping rAF scheduling.
+      (sourceCanvas as {width: number; height: number}).width = 0;
+      (sourceCanvas as {width: number; height: number}).height = 0;
+      expect(() => scheduledQueue.shift()?.(1016)).not.toThrow();
+      expect(drawImage).not.toHaveBeenCalled();
+      expect(scheduledQueue).toHaveLength(1);
+
+      // Once valid dimensions return (e.g. 640x480), the proxy resumes painting seamlessly.
+      (sourceCanvas as {width: number; height: number}).width = 640;
+      (sourceCanvas as {width: number; height: number}).height = 480;
+      scheduledQueue.shift()?.(1033);
+      expect(drawImage).toHaveBeenCalledTimes(1);
+      expect(proxyCanvas.width).toBe(640);
+      expect(proxyCanvas.height).toBe(480);
+
+      handle!.stop();
       audio.dispose();
     } finally {
       if (originalMediaStream) {globalThis.MediaStream = originalMediaStream;}

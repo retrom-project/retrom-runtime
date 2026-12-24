@@ -6,7 +6,7 @@ const MAX_CAPTURE_FPS = 120;
 const DEFAULT_PROXY_MAX_FPS = 60;
 const HIGH_REFRESH_ENTER_RATIO = 82 / 60;
 const HIGH_REFRESH_EXIT_RATIO = 78 / 60;
-const MIN_VALID_RAF_DELTA_MS = 1.5;
+const MIN_VALID_RAF_DELTA_MS = 0.5;
 const MAX_VALID_RAF_DELTA_MS = 100;
 const REFRESH_WARMUP_SAMPLES = 4;
 const REFRESH_EMA_ALPHA = 0.25;
@@ -144,6 +144,9 @@ function createProxyFrameGate(targetFps: number): (timestamp?: number) => boolea
       return true;
     }
     const dt = timestamp - lastTs;
+    if (dt <= 0) {
+      return false;
+    }
     lastTs = timestamp;
     if (dt >= MIN_VALID_RAF_DELTA_MS && dt <= MAX_VALID_RAF_DELTA_MS) {
       smoothedRafMs = sampleCount === 0
@@ -163,8 +166,9 @@ function createProxyFrameGate(targetFps: number): (timestamp?: number) => boolea
     if (!highRefresh) {
       return true;
     }
-    if (dt <= 0) {
-      return false;
+    if (dt > MAX_VALID_RAF_DELTA_MS) {
+      accumulatorMs = 0;
+      return true;
     }
     accumulatorMs += Math.min(dt, targetIntervalMs);
     if (accumulatorMs + leadMs < targetIntervalMs) {
@@ -197,6 +201,14 @@ function maybeCreateStreamProxyCanvas(
     return null;
   }
   const paintFrame = () => {
+    if (
+      !Number.isFinite(source.width) ||
+      !Number.isFinite(source.height) ||
+      source.width < 2 ||
+      source.height < 2
+    ) {
+      return;
+    }
     const resolved = resolveStreamProxyDimensions(source.width, source.height) ?? {
       srcW: Math.max(2, Math.floor(source.width) - (Math.floor(source.width) % 2)),
       srcH: Math.max(2, Math.floor(source.height) - (Math.floor(source.height) % 2)),
@@ -215,10 +227,12 @@ function maybeCreateStreamProxyCanvas(
   let active = true;
   const pump = (timestamp: number) => {
     if (!active) {return;}
-    if (shouldPaint(timestamp)) {
-      paintFrame();
-    }
     rafId = win.requestAnimationFrame(pump);
+    if (shouldPaint(timestamp)) {
+      try {
+        paintFrame();
+      } catch { /* Transient canvas resize/reset must not stop the proxy pump. */ }
+    }
   };
   rafId = win.requestAnimationFrame(pump);
   return {

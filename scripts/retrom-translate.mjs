@@ -10,6 +10,7 @@ import {
   validateStandaloneTranslationPack,
 } from "../dist/runtime/index.js";
 import {readBoundedJson, readBoundedUploadBytes, writeAtomicJson} from "./runtime-translations.mjs";
+import {joinTranslationChunks, splitTranslationChunks} from "./translate-chunks.mjs";
 import {extractLocalGame} from "./translate-game-io.mjs";
 
 const META_FILENAME = ".retrom-meta.json";
@@ -23,6 +24,8 @@ function usage() {
     "Commands:",
     "  extract <game-dir-or-zip> -o <out-dir> [--format galtransl|paratranz|mtool] [--engine softpal|tyranoscript] [--tokenized]",
     "  prepare <external-orig-dir-or-file> --engine <engine> -o <out-dir> [--format galtransl|paratranz|mtool] [--tokenized]",
+    "  split   <prepared-or-gt-dir> -o <chunks-dir> [--chunk-size 120] [--context 3] [--translated <chunks-out-dir>]",
+    "  join    <chunks-dir> <chunks-out-dir> -o <gt-output-dir> [--speakers <speakers-zh.json>] [--allow-partial]",
     "  build   <translated-dir-or-file> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine> | --engine <engine>) -o <ready.json> [--report <report.json>] [--strict]",
     "  delta   <ready-or-translated> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine> | --engine <engine>) -o <delta-dir> [--format galtransl|paratranz|mtool] [--scope pending|issues|untranslated] [--tokenized]",
     "  patch   <base-ready.json> <delta-translated> (--meta <meta.json> | --orig <orig-dir-or-file> --engine <engine>) -o <merged.json> [--delta-meta <meta.json>] [--report <report.json>] [--strict]",
@@ -37,7 +40,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (token === "-h" || token === "--help") {flags.help = true; continue;}
-    if (token === "--tokenized" || token === "--strict" || token === "--json") {
+    if (token === "--tokenized" || token === "--strict" || token === "--json" || token === "--allow-partial") {
       flags[token.slice(2)] = true;
       continue;
     }
@@ -257,6 +260,31 @@ async function runCheck(positional, flags) {
   };
 }
 
+async function runSplit(positional, flags) {
+  const inputPath = requireOption(positional[0], "<prepared-or-gt-dir>");
+  const outDir = requireOption(flags.out, "-o <chunks-dir>");
+  return splitTranslationChunks({
+    inputPath,
+    outDir,
+    chunkSize: flags["chunk-size"],
+    contextLines: flags.context,
+    translatedDir: flags.translated,
+  });
+}
+
+async function runJoin(positional, flags) {
+  const chunksDir = requireOption(positional[0], "<chunks-dir>");
+  const translatedDir = requireOption(positional[1], "<chunks-out-dir>");
+  const outDir = requireOption(flags.out, "-o <gt-output-dir>");
+  return joinTranslationChunks({
+    chunksDir,
+    translatedDir,
+    outDir,
+    speakersPath: flags.speakers,
+    allowPartial: Boolean(flags["allow-partial"]),
+  });
+}
+
 export async function runCli(argv) {
   const [command, ...rest] = argv;
   if (!command || command === "-h" || command === "--help") {
@@ -271,6 +299,8 @@ export async function runCli(argv) {
   switch (command) {
   case "extract": return runExtract(positional, flags);
   case "prepare": return runPrepare(positional, flags);
+  case "split": return runSplit(positional, flags);
+  case "join": return runJoin(positional, flags);
   case "build": return runBuild(positional, flags);
   case "delta": return runDelta(positional, flags);
   case "patch": return runPatch(positional, flags);

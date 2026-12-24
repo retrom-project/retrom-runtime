@@ -165,6 +165,60 @@ test("retrom-translate CLI end-to-end: SoftPAL ZIP -> GalTransl -> build -> delt
     const ptBuilt = await runCli(["build", ptDirectPath, "--engine", "tyranoscript", "-o", join(dir, "pt_ready.json"), "--strict"]);
     assert.equal(ptBuilt.report.translatedEntries, 1);
     assert.equal(ptBuilt.issueCount, 0);
+
+    // 8. Chunk split & join (compact tuple output + speaker map + partial resume)
+    const chunkSrcDir = join(dir, "chunk_src");
+    await mkdir(chunkSrcDir, {recursive: true});
+    const twentyLines = Array.from({length: 12}, (_, i) => ({
+      name: i % 2 === 0 ? "アリス" : "ボブ",
+      message: i === 0 ? "ようこそ<br>世界" : `セリフ ${i}`,
+    }));
+    await writeFile(join(chunkSrcDir, "ch01.json"), JSON.stringify(twentyLines));
+    const chunkPrep = join(dir, "chunk_prep");
+    const prepped = await runCli(["prepare", chunkSrcDir, "--engine", "softpal", "--format", "galtransl", "--tokenized", "-o", chunkPrep]);
+    const chunksDir = join(dir, "chunks");
+    const splitRes = await runCli(["split", chunkPrep, "-o", chunksDir, "--chunk-size", "10", "--context", "2"]);
+    assert.equal(splitRes.totalEntries, 12);
+    assert.equal(splitRes.totalChunks, 2);
+    assert.equal(splitRes.pendingChunks, 2);
+    const chunk2 = JSON.parse(await readFile(join(chunksDir, "chunks/0002.json"), "utf8"));
+    assert.equal(chunk2.prevContext.length, 2);
+    assert.equal(chunk2.items.length, 2);
+
+    const chunksOut = join(dir, "chunks_out");
+    await mkdir(chunksOut, {recursive: true});
+    // Chunk 0001 uses compact tuple array [[idx, text], ...]
+    await writeFile(join(chunksOut, "0001.json"), JSON.stringify([
+      [0, "欢迎⟦T1⟧世界"],
+      ...Array.from({length: 9}, (_, i) => [i + 1, `台词 ${i + 1}`]),
+    ]));
+    // Resume check detects 1 done, 1 pending
+    const splitResume = await runCli(["split", chunkPrep, "-o", chunksDir, "--chunk-size", "10", "--context", "2", "--translated", chunksOut]);
+    assert.equal(splitResume.completedChunks, 1);
+    assert.equal(splitResume.pendingChunks, 1);
+
+    // Partial join succeeds with --allow-partial and preserves untranslated chunk 0002
+    const speakersZh = join(dir, "speakers-zh.json");
+    await writeFile(speakersZh, JSON.stringify({"アリス": "爱丽丝", "ボブ": "鲍勃"}));
+    const partialOut = join(dir, "gt_partial");
+    const partialJoined = await runCli(["join", chunksDir, chunksOut, "-o", partialOut, "--speakers", speakersZh, "--allow-partial"]);
+    assert.equal(partialJoined.completedChunks, 1);
+    assert.equal(partialJoined.missingChunks, 1);
+    assert.equal(partialJoined.translatedItems, 10);
+
+    // Finish chunk 0002 using wrapped {items: [{idx, message}]} format, then strict join -> build -> check
+    await writeFile(join(chunksOut, "0002.json"), JSON.stringify({
+      items: [{idx: 0, message: "台词 10"}, {idx: 1, message: "台词 11"}],
+    }));
+    const fullOut = join(dir, "gt_full");
+    const fullJoined = await runCli(["join", chunksDir, chunksOut, "-o", fullOut, "--speakers", speakersZh]);
+    assert.equal(fullJoined.completedChunks, 2);
+    assert.equal(fullJoined.missingChunks, 0);
+    assert.equal(fullJoined.translatedItems, 12);
+    const fullBuilt = await runCli(["build", fullOut, "--meta", prepped.metaPath, "-o", join(dir, "chunk_ready.json"), "--strict"]);
+    assert.equal(fullBuilt.report.translatedEntries, 12);
+    assert.equal(fullBuilt.report.translatedSpeakers, 2);
+    assert.equal(fullBuilt.issueCount, 0);
   } finally {
     await rm(dir, {recursive: true, force: true});
   }

@@ -100,17 +100,18 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs).toEqual([expect.objectContaining({
-      id: "eka2l1",
+    expect(sources.developmentInputs).toEqual([]);
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const eka2l1 = sources.upstreamReleases.find((release: {id: string}) => release.id === "eka2l1");
+    expect(eka2l1).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/EKA2L1",
+      tag: "retrom-core-g847a4d6b309b-r1",
       adapterAbi: "eka2l1-host-v1",
-    })]);
-    expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).toThrow();
+    }));
     const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");
     expect(livenyan).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/livenyan",

@@ -4636,38 +4636,52 @@
           "url": "https://github.com/retrom-project/livenyan/releases/download/retrom-core-g7b898829e69c-r1/livenyan_bg.wasm"
         }
       ]
-    }
-  ],
-  "developmentInputs": [
+    },
     {
       "id": "eka2l1",
       "repository": "https://github.com/retrom-project/EKA2L1",
       "upstreamCommit": "847a4d6b309b1de870aa7f8c48b978791d35e9ec",
       "adapterAbi": "eka2l1-host-v1",
+      "tag": "retrom-core-g847a4d6b309b-r1",
+      "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+      "metadataUrl": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "LICENSE",
           "output": "licenses/eka2l1/LICENSE",
-          "maxSizeBytes": 131072
+          "maxSizeBytes": 131072,
+          "sizeBytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/LICENSE"
         },
         {
           "filename": "eka2l1.mjs",
           "output": "runtime/eka2l1/eka2l1.mjs",
-          "maxSizeBytes": 2097152
+          "maxSizeBytes": 2097152,
+          "sizeBytes": 114133,
+          "sha256": "2e3b39e724ebdf3ab2ab260e99566c4e6c72e30527e6fbbca8d35d79f57a6b51",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.mjs"
         },
         {
           "filename": "eka2l1.wasm",
           "output": "runtime/eka2l1/eka2l1.wasm",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 9367178,
+          "sha256": "d56f1ea12b017fca15086b7eb9f4142b69f3130ac64be4334cd9c02c9480de1f",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.wasm"
         },
         {
           "filename": "eka2l1.data",
           "output": "runtime/eka2l1/eka2l1.data",
-          "maxSizeBytes": 8388608
+          "maxSizeBytes": 8388608,
+          "sizeBytes": 1169162,
+          "sha256": "db12a88b2350cb89977899d82bc98ef63d17aed2c33bc78f493bc696dfdee99e",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.data"
         }
       ]
     }
   ],
+  "developmentInputs": [],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

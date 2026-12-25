@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "7158b32d51253eda02cbc5e91a64a49630426f75616418d3c6220b5b0a413443",
+    "providerSourcesSha256": "6d7e2077c53ee2d3230959bc5aa0a280c6a32d70995df0c19edb660ebfd47500",
     "emulatorJsSourceCatalogSha256": "6eeb8222a66dac3e9d911765f168f8b7cd029bfb02b347c01a6c06e29f653b81"
   },
   "artifacts": [
@@ -3202,6 +3202,58 @@
       "format": "raw",
       "sizeBytes": 8980409,
       "sha256": "39e9f4b885026157ae45fa8dbbf0bd16b31bee9a9cbf1ddd5ec3defeeebad4c4"
+    },
+    {
+      "id": "native-eka2l1-eka2l1-data-1866bff92d10",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/EKA2L1",
+        "tag": "retrom-core-g847a4d6b309b-r1",
+        "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+        "asset": "eka2l1.data"
+      },
+      "format": "raw",
+      "sizeBytes": 1169162,
+      "sha256": "db12a88b2350cb89977899d82bc98ef63d17aed2c33bc78f493bc696dfdee99e"
+    },
+    {
+      "id": "native-eka2l1-eka2l1-mjs-552ff2d5ead5",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/EKA2L1",
+        "tag": "retrom-core-g847a4d6b309b-r1",
+        "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+        "asset": "eka2l1.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 114133,
+      "sha256": "2e3b39e724ebdf3ab2ab260e99566c4e6c72e30527e6fbbca8d35d79f57a6b51"
+    },
+    {
+      "id": "native-eka2l1-eka2l1-wasm-dbffdffdd833",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/EKA2L1",
+        "tag": "retrom-core-g847a4d6b309b-r1",
+        "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+        "asset": "eka2l1.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 9367178,
+      "sha256": "d56f1ea12b017fca15086b7eb9f4142b69f3130ac64be4334cd9c02c9480de1f"
+    },
+    {
+      "id": "native-eka2l1-license-f84e5251c014",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/EKA2L1",
+        "tag": "retrom-core-g847a4d6b309b-r1",
+        "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
     },
     {
       "id": "native-ethornell-audio-worklet-mjs-877bf59d86cf",
@@ -13060,6 +13112,30 @@
           "member": null
         },
         {
+          "path": "assets/eka2l1/eka2l1.data",
+          "sizeBytes": 1169162,
+          "sha256": "db12a88b2350cb89977899d82bc98ef63d17aed2c33bc78f493bc696dfdee99e",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-eka2l1-eka2l1-data-1866bff92d10",
+          "member": null
+        },
+        {
+          "path": "assets/eka2l1/eka2l1.mjs",
+          "sizeBytes": 114133,
+          "sha256": "2e3b39e724ebdf3ab2ab260e99566c4e6c72e30527e6fbbca8d35d79f57a6b51",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-eka2l1-eka2l1-mjs-552ff2d5ead5",
+          "member": null
+        },
+        {
+          "path": "assets/eka2l1/eka2l1.wasm",
+          "sizeBytes": 9367178,
+          "sha256": "d56f1ea12b017fca15086b7eb9f4142b69f3130ac64be4334cd9c02c9480de1f",
+          "mediaType": "application/wasm",
+          "artifactId": "native-eka2l1-eka2l1-wasm-dbffdffdd833",
+          "member": null
+        },
+        {
           "path": "assets/ethornell/audio-worklet.mjs",
           "sizeBytes": 1545,
           "sha256": "fbddeac9b96851a4ab64c47e7e6aaa2a8da843b15fec6897065e125ed708e57c",
@@ -17857,6 +17933,14 @@
           "sha256": "472b210bd1f6e90240adff3068d3624208e4b75bc24df868f59f5b6b321aa550",
           "mediaType": "application/octet-stream",
           "artifactId": "native-cmvs-cmvs-source-tar-gz-efea7c5ade43",
+          "member": null
+        },
+        {
+          "path": "licenses/eka2l1/LICENSE",
+          "sizeBytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-eka2l1-license-f84e5251c014",
           "member": null
         },
         {

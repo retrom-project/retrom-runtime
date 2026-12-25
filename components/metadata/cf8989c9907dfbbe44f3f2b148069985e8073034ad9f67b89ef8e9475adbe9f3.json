@@ -1,0 +1,42 @@
+{
+  "adapterAbi": "eka2l1-host-v1",
+  "build": {
+    "emsdk": "7.0.2"
+  },
+  "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+  "files": [
+    {
+      "filename": "LICENSE",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "sizeBytes": 35147
+    },
+    {
+      "filename": "eka2l1.data",
+      "sha256": "db12a88b2350cb89977899d82bc98ef63d17aed2c33bc78f493bc696dfdee99e",
+      "sizeBytes": 1169162
+    },
+    {
+      "filename": "eka2l1.mjs",
+      "sha256": "2e3b39e724ebdf3ab2ab260e99566c4e6c72e30527e6fbbca8d35d79f57a6b51",
+      "sizeBytes": 114133
+    },
+    {
+      "filename": "eka2l1.wasm",
+      "sha256": "d56f1ea12b017fca15086b7eb9f4142b69f3130ac64be4334cd9c02c9480de1f",
+      "sizeBytes": 9367178
+    }
+  ],
+  "repository": "https://github.com/retrom-project/EKA2L1",
+  "schemaVersion": 1,
+  "sourceTreeSha256": "e42708dace51ac40eaf4eca603169d6361ed7d31301b7bded0aa480b21995987",
+  "tag": "retrom-core-g847a4d6b309b-r1",
+  "upstreams": [
+    {
+      "commit": "847a4d6b309b1de870aa7f8c48b978791d35e9ec",
+      "ref": "847a4d6b309b1de870aa7f8c48b978791d35e9ec",
+      "refType": "COMMIT",
+      "repository": "https://github.com/EKA2L1/EKA2L1",
+      "role": "eka2l1"
+    }
+  ]
+}

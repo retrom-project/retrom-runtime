@@ -1,8 +1,16 @@
 import type {RuntimeAudioDiagnosticsController} from "./audio-diagnostics.js";
-import type {RuntimeMediaStreamHandleV1} from "./module-api.js";
+import type {RuntimeMediaStreamHandleV1, RuntimeMediaVideoMetadataV1} from "./module-api.js";
 
 const MIN_CAPTURE_FPS = 15;
 const MAX_CAPTURE_FPS = 120;
+const DEFAULT_PROXY_MAX_FPS = 60;
+const HIGH_REFRESH_ENTER_RATIO = 82 / 60;
+const HIGH_REFRESH_EXIT_RATIO = 78 / 60;
+const MIN_VALID_RAF_DELTA_MS = 0.5;
+const MAX_VALID_RAF_DELTA_MS = 100;
+const REFRESH_WARMUP_SAMPLES = 4;
+const REFRESH_EMA_ALPHA = 0.25;
+const ACCUMULATOR_LEAD_MS = 1.0;
 const LOW_RES_WIDTH_THRESHOLD = 640;
 const LOW_RES_HEIGHT_THRESHOLD = 480;
 const MIN_UPSCALED_LONG_EDGE = 480;
@@ -13,11 +21,19 @@ type CaptureCanvas = HTMLCanvasElement & {
   captureStream?: (frameRequestRate?: number) => MediaStream;
 };
 
-type ProxyDimensions = {
+export type ProxyDimensions = {
   srcW: number;
   srcH: number;
   dstW: number;
   dstH: number;
+  scale: number;
+  chromaAligned2x: boolean;
+};
+
+export type RuntimeStreamProxy = {
+  canvas: HTMLCanvasElement;
+  getVideoMetadata(): RuntimeMediaVideoMetadataV1;
+  stop(): void;
 };
 
 /**
@@ -44,14 +60,14 @@ export function resolveStreamProxyDimensions(width: number, height: number): Pro
     ) {
       scale += 2;
     }
-    return {srcW: w, srcH: h, dstW: w * scale, dstH: h * scale};
+    return {srcW: w, srcH: h, dstW: w * scale, dstH: h * scale, scale, chromaAligned2x: true};
   }
   if ((w & 1) === 0 && (h & 1) === 0) {
     return null;
   }
   const evenW = Math.max(2, w - (w % 2));
   const evenH = Math.max(2, h - (h % 2));
-  return {srcW: evenW, srcH: evenH, dstW: evenW, dstH: evenH};
+  return {srcW: evenW, srcH: evenH, dstW: evenW, dstH: evenH, scale: 1, chromaAligned2x: false};
 }
 
 /**
@@ -65,20 +81,27 @@ export function resolveStreamProxyDimensions(width: number, height: number): Pro
 export function captureRuntimeMediaStream(
   getCanvas: () => HTMLCanvasElement | null,
   audioDiagnostics: RuntimeAudioDiagnosticsController,
-  options?: { fps?: number },
+  options?: {
+    fps?: number;
+    createProxy?: (source: HTMLCanvasElement, maxFps: number) => RuntimeStreamProxy | null;
+  },
 ): RuntimeMediaStreamHandleV1 | null {
   const canvas = getCanvas() as CaptureCanvas | null;
   if (!canvas || typeof canvas.captureStream !== "function") {
     return null;
   }
-  const hasExplicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps);
+  const explicitFps = typeof options?.fps === "number" && Number.isFinite(options.fps)
+    ? Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps)))
+    : null;
+  const maxFps = explicitFps ?? DEFAULT_PROXY_MAX_FPS;
   const captureFrom = (target: CaptureCanvas): MediaStream =>
-    hasExplicitFps
-      ? target.captureStream!(Math.max(MIN_CAPTURE_FPS, Math.min(MAX_CAPTURE_FPS, Math.round(options.fps!))))
+    explicitFps !== null
+      ? target.captureStream!(explicitFps)
       : target.captureStream!();
 
-  const streamProxy = maybeCreateStreamProxyCanvas(canvas);
-  const videoStream = captureFrom(streamProxy ? streamProxy.canvas : canvas);
+  const streamProxy = options?.createProxy?.(canvas, maxFps) ?? maybeCreateStreamProxyCanvas(canvas, maxFps);
+  const captureTarget = (streamProxy ? streamProxy.canvas : canvas) as CaptureCanvas;
+  const videoStream = captureFrom(captureTarget);
   const videoTracks = videoStream.getVideoTracks();
   if (videoTracks.length === 0) {
     streamProxy?.stop();
@@ -102,6 +125,9 @@ export function captureRuntimeMediaStream(
   let stopped = false;
   return {
     stream,
+    getVideoMetadata(): RuntimeMediaVideoMetadataV1 {
+      return streamProxy ? streamProxy.getVideoMetadata() : {displayAspect: null, chromaAligned2x: false};
+    },
     stop() {
       if (stopped) {return;}
       stopped = true;
@@ -114,7 +140,65 @@ export function captureRuntimeMediaStream(
   };
 }
 
-function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCanvas; stop: () => void} | null {
+export function createProxyFrameGate(targetFps: number): (timestamp?: number) => boolean {
+  const targetIntervalMs = 1000 / targetFps;
+  const enterIntervalMs = 1000 / (targetFps * HIGH_REFRESH_ENTER_RATIO);
+  const exitIntervalMs = 1000 / (targetFps * HIGH_REFRESH_EXIT_RATIO);
+  const leadMs = Math.min(ACCUMULATOR_LEAD_MS, targetIntervalMs * 0.1);
+  let lastTs: number | null = null;
+  let smoothedRafMs = targetIntervalMs;
+  let sampleCount = 0;
+  let highRefresh = false;
+  let accumulatorMs = 0;
+
+  return (timestamp?: number) => {
+    if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
+      return true;
+    }
+    if (lastTs === null) {
+      lastTs = timestamp;
+      return true;
+    }
+    const dt = timestamp - lastTs;
+    if (dt <= 0) {
+      return false;
+    }
+    lastTs = timestamp;
+    if (dt >= MIN_VALID_RAF_DELTA_MS && dt <= MAX_VALID_RAF_DELTA_MS) {
+      smoothedRafMs = sampleCount === 0
+        ? dt
+        : smoothedRafMs * (1 - REFRESH_EMA_ALPHA) + dt * REFRESH_EMA_ALPHA;
+      sampleCount += 1;
+      if (sampleCount >= REFRESH_WARMUP_SAMPLES) {
+        if (!highRefresh && smoothedRafMs <= enterIntervalMs) {
+          highRefresh = true;
+          accumulatorMs = 0;
+        } else if (highRefresh && smoothedRafMs >= exitIntervalMs) {
+          highRefresh = false;
+          accumulatorMs = 0;
+        }
+      }
+    }
+    if (!highRefresh) {
+      return true;
+    }
+    if (dt > MAX_VALID_RAF_DELTA_MS) {
+      accumulatorMs = 0;
+      return true;
+    }
+    accumulatorMs += Math.min(dt, targetIntervalMs);
+    if (accumulatorMs + leadMs < targetIntervalMs) {
+      return false;
+    }
+    accumulatorMs = Math.max(-leadMs, Math.min(accumulatorMs - targetIntervalMs, targetIntervalMs));
+    return true;
+  };
+}
+
+function maybeCreateStreamProxyCanvas(
+  source: CaptureCanvas,
+  maxFps: number,
+): RuntimeStreamProxy | null {
   const initial = resolveStreamProxyDimensions(source.width, source.height);
   if (!initial) {
     return null;
@@ -132,13 +216,25 @@ function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCa
   if (!ctx) {
     return null;
   }
+  let chromaAligned2x = initial.chromaAligned2x;
   const paintFrame = () => {
+    if (
+      !Number.isFinite(source.width) ||
+      !Number.isFinite(source.height) ||
+      source.width < 2 ||
+      source.height < 2
+    ) {
+      return;
+    }
     const resolved = resolveStreamProxyDimensions(source.width, source.height) ?? {
       srcW: Math.max(2, Math.floor(source.width) - (Math.floor(source.width) % 2)),
       srcH: Math.max(2, Math.floor(source.height) - (Math.floor(source.height) % 2)),
       dstW: Math.max(2, Math.floor(source.width) - (Math.floor(source.width) % 2)),
       dstH: Math.max(2, Math.floor(source.height) - (Math.floor(source.height) % 2)),
+      scale: 1,
+      chromaAligned2x: false,
     };
+    chromaAligned2x = resolved.chromaAligned2x;
     if (proxy.width !== resolved.dstW) {proxy.width = resolved.dstW;}
     if (proxy.height !== resolved.dstH) {proxy.height = resolved.dstH;}
     ctx.imageSmoothingEnabled = false;
@@ -146,16 +242,22 @@ function maybeCreateStreamProxyCanvas(source: CaptureCanvas): {canvas: CaptureCa
   };
   paintFrame();
 
+  const shouldPaint = createProxyFrameGate(maxFps);
   let rafId = 0;
   let active = true;
-  const pump = () => {
+  const pump = (timestamp: number) => {
     if (!active) {return;}
-    paintFrame();
     rafId = win.requestAnimationFrame(pump);
+    if (shouldPaint(timestamp)) {
+      try {
+        paintFrame();
+      } catch { /* Transient canvas resize/reset must not stop the proxy pump. */ }
+    }
   };
   rafId = win.requestAnimationFrame(pump);
   return {
     canvas: proxy,
+    getVideoMetadata: () => ({displayAspect: null, chromaAligned2x}),
     stop() {
       active = false;
       if (rafId && typeof win.cancelAnimationFrame === "function") {

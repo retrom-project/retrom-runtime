@@ -106,6 +106,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private cleanupFrameStyle: (() => void) | null = null;
   private outputViewport: ReturnType<typeof installEmulatorJsOutputViewport> | null = null;
   private videoModeController: ReturnType<typeof createEmulatorJsVideoModeController> | null = null;
+  private videoMode: RuntimeVideoModeV1 = "pixel";
   private cleanupStateRestore: (() => void) | null = null;
   private cleanupSupermodelState: (() => void) | null = null;
   private supermodelRestore: ReturnType<typeof installSupermodelRestore> | null = null;
@@ -231,11 +232,13 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       const canvas = this.requireInstance().canvas;
       if (!canvas || (mode !== "original" && mode !== "pixel")) {throw contractError();}
       canvas.style.setProperty("image-rendering", mode === "pixel" ? "pixelated" : "auto", "important");
+      this.videoMode = mode;
       this.outputViewport?.setVideoMode(mode);
       return;
     }
     this.videoModeController ??= createEmulatorJsVideoModeController(this.requireInstance(), this.runtimeWindow!);
     if (!this.videoModeController.setVideoMode(mode)) {throw contractError();}
+    this.videoMode = mode;
     this.outputViewport?.setVideoMode(mode);
   }
   async openNativeSettings(panel: "controls" | "display" | "core") {
@@ -258,7 +261,11 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   }
   startAudioDiagnostics() {return this.audioDiagnostics.start();}
   startNetworkDiagnostics() {return this.networkDiagnostics.start();}
-  async captureMediaStream(options?: {fps?: number}) {this.requireInstance(); return this.multiplayer.captureMediaStream(this.capabilities, () => this.getCanvas(), this.audioDiagnostics, options);}
+  async captureMediaStream(options?: {fps?: number}) {
+    this.requireInstance();
+    return this.multiplayer.captureMediaStream(this.capabilities, () => this.getCanvas(), this.audioDiagnostics, options,
+      {core: this.implementation.runtimeCore, getInstance: () => this.instance, getVideoMode: () => this.videoMode});
+  }
   getMultiplayerInput() {return this.state === "RUNNING" || this.state === "PAUSED" ? this.multiplayer.getInput(this.capabilities, this.implementation.runtimeCore, () => this.instance) : null;}
 
   subscribe(listener: (event: RuntimeEventV1) => void) {this.listeners.add(listener); return () => this.listeners.delete(listener);}

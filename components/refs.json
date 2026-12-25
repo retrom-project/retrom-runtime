@@ -1843,18 +1843,18 @@
     },
     {
       "id": "native-wolf_web",
-      "version": "v0.4.11",
+      "version": "v0.5.0",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/wolf-web",
-          "tag": "v0.4.11",
-          "commit": "4480a4c1bc1519655f94679144fd4a4b20081387",
+          "tag": "v0.5.0",
+          "commit": "7651a8965f870a63d89c8e5cddd58f7e29a6244a",
           "asset": "wolf-web-release.json"
         },
         "format": "retrom-release-files-v1",
-        "sizeBytes": 1054,
-        "sha256": "e140c6cc1c82dc3f054b7b896cc2896378d45a9fe948e0b345101d7346810c62"
+        "sizeBytes": 1052,
+        "sha256": "5bc092595792209f6270ac9b261e1b2720e1cb2b20841fba0c868a93469df772"
       }
     },
     {

@@ -191,6 +191,9 @@ describe("PCSX2 adapter", () => {
     await expect(mountPcsx2({...config, bios: [cnConfig.bios[1], {...cnConfig.bios[0], virtualPath: "bios/scph50009.erom"}]},
       document.createElement("div"), window, null, vi.fn(), undefined, loader, {contentSession: owner.session, assetIndex: {}}))
       .rejects.toThrow("PCSX2_RUNTIME_CONFIG_INVALID");
+    await expect(mountPcsx2({...config, bios: [cnConfig.bios[1], {...cnConfig.bios[0], logicalName: "rom2", virtualPath: "rom2"}]},
+      document.createElement("div"), window, null, vi.fn(), undefined, loader, {contentSession: owner.session, assetIndex: {}}))
+      .rejects.toThrow("PCSX2_RUNTIME_CONFIG_INVALID");
   });
 
   it("keeps 4:3 frame-surface layout across aspect-ratio viewport shrinks and restores", async () => {

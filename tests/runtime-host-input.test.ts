@@ -222,6 +222,15 @@ it("detects Mainland China PS2 discs from ISO, MODE1/2352 BIN, and CHD v5 zstd w
 
   chdInput.files[0].sizeBytes++;
   await expect(prepareHostInput(chdReq)).rejects.toThrow("RUNTIME_CONTENT_CHANGED");
+
+  // Truncated compressed CHD map payload must fail closed (returning null region, never silently reading zero bits).
+  const truncatedChd = Buffer.from(chdBytes);
+  const mapOff = Number(truncatedChd.readBigUInt64BE(40));
+  const origMapLen = truncatedChd.readUInt32BE(mapOff);
+  truncatedChd.writeUInt32BE(Math.max(1, origMapLen - 8), mapOff);
+  const truncInput = await tree({"truncated.chd": truncatedChd});
+  const truncReq = {...truncInput, directory: ps2Dir, fingerprints: {}, config: {content: {kind: "SINGLE_FILE", entryFile: "truncated.chd"}}};
+  expect((await prepareHostInput(truncReq)).firmwareEvidence).toEqual({ps2Region: null});
 });
 it("checks an explicit DOS executable against actual archive members but leaves the menu unopened", async () => {
   const input = await tree({"game.zip": zipSync({"START.BAT": Uint8Array.of(1), "GAME.EXE": Uint8Array.of(2)})});

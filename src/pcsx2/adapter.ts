@@ -62,7 +62,8 @@ function classifyBiosFiles(files: readonly Pcsx2BiosFile[]): {
       primary = file;
       continue;
     }
-    const ext = name.slice(name.lastIndexOf(".") + 1) as Pcsx2BiosCompanionKey;
+    const dot = name.lastIndexOf(".");
+    const ext = dot >= 0 ? name.slice(dot + 1) : "";
     if (ext === "rom1" || ext === "rom2" || ext === "nvm" || ext === "mec") {
       if (seen.has(ext)) {throw new Error("PCSX2_RUNTIME_CONFIG_INVALID");}
       seen.add(ext);

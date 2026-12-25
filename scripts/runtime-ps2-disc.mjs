@@ -78,8 +78,9 @@ function decompressCdBase(raw, hunkBytes, decompressor) {
   let compLen = (raw[eccBytes] << 8) | raw[eccBytes + 1];
   if (compLenBytes === 3) {compLen = (compLen << 8) | raw[eccBytes + 2];}
   if (headerBytes + compLen > raw.length) {return null;}
-  const base = decompressor(raw.subarray(headerBytes, headerBytes + compLen));
-  if (base.length !== frames * RAW_CD_SECTOR_BYTES) {return null;}
+  const expectedBaseBytes = frames * RAW_CD_SECTOR_BYTES;
+  const base = decompressor(raw.subarray(headerBytes, headerBytes + compLen), {maxOutputLength: expectedBaseBytes});
+  if (base.length !== expectedBaseBytes) {return null;}
   const out = Buffer.alloc(hunkBytes);
   for (let f = 0; f < frames; f++) {
     base.copy(out, f * CHD_CD_UNIT_BYTES, f * RAW_CD_SECTOR_BYTES, (f + 1) * RAW_CD_SECTOR_BYTES);
@@ -89,11 +90,11 @@ function decompressCdBase(raw, hunkBytes, decompressor) {
 
 function decodeChdHunk(codecTag, raw, hunkBytes) {
   if (codecTag === CHD_CODEC_ZSTD) {
-    const decoded = zstdDecompressSync(raw);
+    const decoded = zstdDecompressSync(raw, {maxOutputLength: hunkBytes});
     return decoded.length === hunkBytes ? decoded : null;
   }
   if (codecTag === CHD_CODEC_ZLIB) {
-    const decoded = inflateRawSync(raw);
+    const decoded = inflateRawSync(raw, {maxOutputLength: hunkBytes});
     return decoded.length === hunkBytes ? decoded : null;
   }
   if (codecTag === CHD_CODEC_CD_ZSTD) {return decompressCdBase(raw, hunkBytes, zstdDecompressSync);}
@@ -163,7 +164,7 @@ async function openChdV5UnitReader(handle, fileSize) {
         if (entry.offset + BigInt(hunkBytes) > BigInt(fileSize)) {return null;}
         decoded = await readExact(handle, Number(entry.offset), hunkBytes);
       } else if (entry.compression <= 3) {
-        if (entry.offset + BigInt(entry.length) > BigInt(fileSize)) {return null;}
+        if (entry.length < 1 || entry.length > hunkBytes || entry.offset + BigInt(entry.length) > BigInt(fileSize)) {return null;}
         const raw = await readExact(handle, Number(entry.offset), entry.length);
         if (!raw) {return null;}
         try {decoded = decodeChdHunk(compressors[entry.compression], raw, hunkBytes);}

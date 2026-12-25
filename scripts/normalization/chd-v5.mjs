@@ -523,6 +523,7 @@ export function lookupChdV5MapEntries(prepared, hunkBytes, targetHunks) {
       prepared.rawComp[h], reader, hunkBytes,
       prepared.lengthBits, prepared.selfBits, prepared.parentBits, state,
     );
+    if (reader.overflow()) {throw new Error("RUNTIME_CHD_MAP_INVALID");}
     if (targetHunks.has(h)) {result.set(h, entry);}
   }
   return result;
@@ -541,6 +542,7 @@ export function decodeChdV5Map(mapBytes, hunkCount, hunkBytes) {
       prepared.rawComp[h], reader, hunkBytes,
       prepared.lengthBits, prepared.selfBits, prepared.parentBits, state,
     );
+    if (reader.overflow()) {throw new Error("RUNTIME_CHD_MAP_INVALID");}
     rawEntry[0] = entry.compression;
     rawEntry[1] = (entry.length >>> 16) & 0xff;
     rawEntry[2] = (entry.length >>> 8) & 0xff;
@@ -869,7 +871,7 @@ export async function inspectChdV5File(path) {
       const raw = Buffer.alloc(entry.length);
       const readRes = await handle.read(raw, 0, entry.length, Number(entry.offset));
       if (readRes.bytesRead !== entry.length) {throw new Error("RUNTIME_CHD_READ_ERROR");}
-      const decoded = entry.compression === COMPRESSION_NONE ? raw : zstdDecompressSync(raw);
+      const decoded = entry.compression === COMPRESSION_NONE ? raw : zstdDecompressSync(raw, {maxOutputLength: hunkBytes});
       if (decoded.length !== hunkBytes || crc16(decoded) !== entry.crc) {
         throw new Error("RUNTIME_CHD_DECOMPRESSION_ERROR");
       }

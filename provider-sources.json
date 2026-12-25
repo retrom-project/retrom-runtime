@@ -4658,9 +4658,9 @@
       "repository": "https://github.com/retrom-project/EKA2L1",
       "upstreamCommit": "847a4d6b309b1de870aa7f8c48b978791d35e9ec",
       "adapterAbi": "eka2l1-host-v1",
-      "tag": "retrom-core-g847a4d6b309b-r1",
-      "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
-      "metadataUrl": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/rpg-runtime-release.json",
+      "tag": "retrom-core-g847a4d6b309b-r2",
+      "commit": "80f9bda4911e8770db95fcaf1f22d1d5d8a11ddd",
+      "metadataUrl": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "LICENSE",
@@ -4668,31 +4668,31 @@
           "maxSizeBytes": 131072,
           "sizeBytes": 35147,
           "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
-          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/LICENSE"
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/LICENSE"
         },
         {
           "filename": "eka2l1.mjs",
           "output": "runtime/eka2l1/eka2l1.mjs",
           "maxSizeBytes": 2097152,
-          "sizeBytes": 114133,
-          "sha256": "2e3b39e724ebdf3ab2ab260e99566c4e6c72e30527e6fbbca8d35d79f57a6b51",
-          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.mjs"
+          "sizeBytes": 114274,
+          "sha256": "b010e1b2acb78c444881ab191dabbe824976f497f6a4ecff72c40adbc01c76ef",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/eka2l1.mjs"
         },
         {
           "filename": "eka2l1.wasm",
           "output": "runtime/eka2l1/eka2l1.wasm",
           "maxSizeBytes": 33554432,
-          "sizeBytes": 9367178,
-          "sha256": "d56f1ea12b017fca15086b7eb9f4142b69f3130ac64be4334cd9c02c9480de1f",
-          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.wasm"
+          "sizeBytes": 9370280,
+          "sha256": "b12842b2ec5ace0f5e890c404fe00392c0e41b84e7746810ce664b8bf7c7c374",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/eka2l1.wasm"
         },
         {
           "filename": "eka2l1.data",
           "output": "runtime/eka2l1/eka2l1.data",
           "maxSizeBytes": 8388608,
-          "sizeBytes": 1169162,
-          "sha256": "db12a88b2350cb89977899d82bc98ef63d17aed2c33bc78f493bc696dfdee99e",
-          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r1/eka2l1.data"
+          "sizeBytes": 3300593,
+          "sha256": "276fecf1ef08abd328e9700a99968433c669cbd55ff564166202f39ecf5c7220",
+          "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/eka2l1.data"
         }
       ]
     }

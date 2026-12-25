@@ -28,12 +28,21 @@ const MAX_UNCOMPRESSED_BYTES = 9 * 1024 ** 3; // covers up to DVD-9 dual layer (
 const MAX_OUTPUT_BYTES = 8 * 1024 ** 3;
 const HASH_READ_BYTES = 256 * 1024;
 const ISO_CD001 = Buffer.from("CD001", "ascii");
+const CD_SYNC_HEADER = Buffer.from([0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
 
 const NON_GZIP_CONTAINER_RE = /\.(?:chd|cso|zso)$/iu;
 
 function hasIsoPvdMarker(buffer, sectorBytes, userOffset) {
-  const offset = 16 * sectorBytes + userOffset + 1;
-  return buffer.length >= offset + 5 && buffer.subarray(offset, offset + 5).equals(ISO_CD001);
+  const typeOffset = 16 * sectorBytes + userOffset;
+  return buffer.length >= typeOffset + 6 &&
+    buffer[typeOffset] === 0x01 &&
+    buffer.subarray(typeOffset + 1, typeOffset + 6).equals(ISO_CD001);
+}
+
+function hasCdSyncHeader(buffer) {
+  const sector16 = 16 * CD_INPUT_SECTOR_BYTES;
+  return buffer.length >= sector16 + CD_SYNC_HEADER.length &&
+    buffer.subarray(sector16, sector16 + CD_SYNC_HEADER.length).equals(CD_SYNC_HEADER);
 }
 
 export function detectPs2DiscGeometry(prefix) {
@@ -45,7 +54,7 @@ export function detectPs2DiscGeometry(prefix) {
       hunkBytes: DVD_HUNK_BYTES,
     };
   }
-  if (hasIsoPvdMarker(prefix, CD_INPUT_SECTOR_BYTES, 24)) {
+  if (hasCdSyncHeader(prefix) && hasIsoPvdMarker(prefix, CD_INPUT_SECTOR_BYTES, 24)) {
     return {
       kind: "cd-mode2-raw",
       trackType: "MODE2_RAW",
@@ -54,7 +63,7 @@ export function detectPs2DiscGeometry(prefix) {
       hunkBytes: CD_HUNK_BYTES,
     };
   }
-  if (hasIsoPvdMarker(prefix, CD_INPUT_SECTOR_BYTES, 16)) {
+  if (hasCdSyncHeader(prefix) && hasIsoPvdMarker(prefix, CD_INPUT_SECTOR_BYTES, 16)) {
     return {
       kind: "cd-mode1-raw",
       trackType: "MODE1_RAW",
@@ -341,6 +350,9 @@ export async function convertPs2GzipToChd({
 
     if (sourceError) {throw sourceError;}
     signal?.throwIfAborted();
+    if (gunzip.bytesWritten !== locator.sizeBytes) {
+      throw new Error("RUNTIME_PS2_GZIP_INVALID");
+    }
     if (sourceHash && sourceHash.digest("hex") !== expectedSourceSha256) {
       throw new Error("RUNTIME_CONTENT_CHANGED");
     }

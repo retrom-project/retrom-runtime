@@ -272,13 +272,36 @@ it("rejects truncated, corrupt, trailing-garbage, non-gzip, and non-ISO PS2 .gz 
   const trailing = await createInput({"extra.gz": Buffer.concat([validGz, Buffer.from("GARBAGE")])});
   await expect(runNormalization(trailing.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
 
+  // Trailing 0x00 bytes (where Node createGunzip terminates cleanly without consuming the tail).
+  const zeroByteTail = await createInput({"zero-one.gz": Buffer.concat([validGz, Buffer.from([0x00])])});
+  await expect(runNormalization(zeroByteTail.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
+  const zeroGarbage = await createInput({"zero-garbage.gz": Buffer.concat([validGz, Buffer.alloc(1024), Buffer.from("GARBAGE")])});
+  await expect(runNormalization(zeroGarbage.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
+  const zeroMember2 = await createInput({"zero-member2.gz": Buffer.concat([validGz, Buffer.alloc(1024), validGz])});
+  await expect(runNormalization(zeroMember2.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
+  const largeZeroTail = await createInput({"zero-256k.gz": Buffer.concat([validGz, Buffer.alloc(256 * 1024)])});
+  await expect(runNormalization(largeZeroTail.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
   // Non-gzip bytes with .gz extension.
   const wrongMagic = await createInput({"fake.gz": Buffer.alloc(64, 0x42)});
   await expect(runNormalization(wrongMagic.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
 
-  // Valid gzip whose payload is not an ISO9660 disc image.
+  // Valid gzip whose payload is not an ISO9660 disc image (missing PVD or bad PVD type / CD sync).
   const nonIso = await createInput({"readme.gz": gzipSync(Buffer.alloc(20 * 2048, 0x20))});
   await expect(runNormalization(nonIso.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
+  const badPvdType = Buffer.from(validIso);
+  badPvdType[16 * 2048] = 0x02;
+  const badPvd = await createInput({"badpvd.gz": gzipSync(badPvdType)});
+  await expect(runNormalization(badPvd.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
+
+  const badCdSync = makeSyntheticRawCd(20, "MODE2_RAW");
+  badCdSync.fill(0x00, 16 * 2352, 16 * 2352 + 12);
+  const badSync = await createInput({"badsync.gz": gzipSync(badCdSync)});
+  await expect(runNormalization(badSync.request, normalizers)).rejects.toThrow("RUNTIME_PS2_GZIP_INVALID");
 
   // Valid ISO9660 header but truncated to non-sector-aligned byte length.
   const misaligned = await createInput({"misaligned.gz": gzipSync(validIso.subarray(0, validIso.length - 13))});

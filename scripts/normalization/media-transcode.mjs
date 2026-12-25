@@ -12,7 +12,7 @@ import {normalizationDestination} from "./output.mjs";
 
 const {AbortController} = globalThis;
 
-export const HEADER_PROBE_BYTES = 256;
+export const HEADER_PROBE_BYTES = 512;
 export const EXTRACT_CHUNK_BYTES = 4 * 1024 * 1024;
 export const MAX_MEDIA_MANIFEST_BYTES = 1024 * 1024;
 export const SHA256_RE = /^[a-f0-9]{64}$/u;
@@ -136,13 +136,17 @@ export function hasLegacyVideoHeader(header) {
   // ASF / WMV: 30 26 B2 75 8E 66 CF 11
   if (header[0] === 0x30 && header[1] === 0x26 && header[2] === 0xb2 && header[3] === 0x75 &&
       header[4] === 0x8e && header[5] === 0x66 && header[6] === 0xcf && header[7] === 0x11) {return true;}
-  // Ogg container with Theora video header (avoids matching Ogg Vorbis/Opus audio)
+  // Ogg container with Theora video header (avoids matching Ogg Vorbis/Opus audio; 512-byte probe covers Ogg Skeleton & audio-first BOS pages)
   if (header[0] === 0x4f && header[1] === 0x67 && header[2] === 0x67 && header[3] === 0x53) {
     return header.includes(Buffer.from("theora"));
   }
-  // MPEG-1/2 program stream or elementary stream
-  if (header[0] === 0x00 && header[1] === 0x00 && header[2] === 0x01 &&
-      (header[3] === 0xba || header[3] === 0xb3 || header[3] === 0x00)) {return true;}
+  // MPEG-1/2 program stream or elementary stream (allowing leading zero padding)
+  let mpegAt = 0;
+  while (mpegAt + 4 <= header.length && header[mpegAt] === 0x00 && header[mpegAt + 1] === 0x00 && header[mpegAt + 2] === 0x00) {
+    mpegAt++;
+  }
+  if (mpegAt + 4 <= header.length && header[mpegAt] === 0x00 && header[mpegAt + 1] === 0x00 && header[mpegAt + 2] === 0x01 &&
+      (header[mpegAt + 3] === 0xba || header[mpegAt + 3] === 0xb3 || header[mpegAt + 3] === 0xbb || header[mpegAt + 3] === 0x00)) {return true;}
   // MPEG-TS (188-byte packet sync)
   if (header.length >= 189 && header[0] === 0x47 && header[188] === 0x47) {return true;}
   // RIFF AVI

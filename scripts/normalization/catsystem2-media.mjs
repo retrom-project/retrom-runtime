@@ -228,7 +228,7 @@ function convert(context, plan) {
 
 export const catsystem2Media = Object.freeze({
   id: "catsystem2-media",
-  phase: "resource",
+  phase: "launch",
   version: 1,
   priority: 120,
   platforms: ["catsystem2"],

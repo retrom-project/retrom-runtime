@@ -175,8 +175,21 @@ function buildCatSystem2Exe(vcode2: string, keyCode?: string): Buffer {
   return buildPeWithResources(resources);
 }
 
+function encryptKifNameBytes(raw: Buffer, v2Hash: number, index: number): Buffer {
+  const alpha = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const k = kifFirstUint32((v2Hash + index) >>> 0);
+  const baseShift = ((k >>> 24) + ((k >>> 16) & 0xff) + ((k >>> 8) & 0xff) + (k & 0xff)) & 0xff;
+  const out = Buffer.alloc(raw.length);
+  for (let j = 0; j < raw.length; j++) {
+    const c = raw[j]!;
+    const p = c >= 0x61 && c <= 0x7a ? c - 0x61 : c >= 0x41 && c <= 0x5a ? c - 0x41 + 26 : -1;
+    out[j] = p >= 0 ? alpha.charCodeAt((((51 - ((baseShift + j) % 52) - p) % 52) + 52) % 52) : c;
+  }
+  return out;
+}
+
 function buildKifArchive(
-  entries: Array<{name: string; data: Buffer}>,
+  entries: Array<{name: string; rawName?: Buffer; data: Buffer}>,
   options?: {stride?: 72 | 40; vcode2?: string; seed?: number},
 ): Buffer {
   const stride = options?.stride ?? 72;
@@ -203,8 +216,9 @@ function buildKifArchive(
     entries.forEach((entry, idx) => {
       const i = idx + 1;
       const at = 8 + i * stride;
-      const encName = decryptKifFilename(Buffer.from(entry.name, "ascii"), v2Hash, i);
-      table.write(encName, at, Math.min(nameBytes - 1, encName.length), "latin1");
+      const rawName = entry.rawName ?? Buffer.from(entry.name, "ascii");
+      const encName = encryptKifNameBytes(rawName, v2Hash, i);
+      encName.copy(table, at, 0, Math.min(nameBytes - 1, encName.length));
       const pair = Buffer.alloc(8);
       pair.writeUInt32LE(offset, 0);
       pair.writeUInt32LE(entry.data.length, 4);
@@ -267,16 +281,19 @@ function generateSampleVideos(dir: string): {mpgAudio: Buffer; wmvSilent: Buffer
 }
 
 describe("catsystem2-media normalization plugin", () => {
-  it("is registered for catsystem2 platform in resource phase", () => {
+  it("is registered for catsystem2 platform in launch phase so resource-phase overlays are visible", () => {
     expect(normalizers.some(plugin => plugin.id === "catsystem2-media" && plugin.platforms.includes("catsystem2"))).toBe(true);
-    expect(catsystem2Media.phase).toBe("resource");
+    expect(catsystem2Media.phase).toBe("launch");
   });
 
-  it("extracts V_CODE2 from PE resources with both default open_cs2 and XOR-0xcd KEY_CODE", () => {
+  it("extracts V_CODE2 from PE resources with default open_cs2, short KEY_CODE, and >56-byte KEY_CODE up to 511 bytes", () => {
     const exeDefault = buildCatSystem2Exe("CS2-TEST-CODE");
     expect(Buffer.from(readCatSystem2VCode2FromBytes(exeDefault)!).toString("ascii")).toBe("CS2-TEST-CODE");
     const exeCustom = buildCatSystem2Exe("CUSTOM-KEY-V2", "my_secret_key");
     expect(Buffer.from(readCatSystem2VCode2FromBytes(exeCustom)!).toString("ascii")).toBe("CUSTOM-KEY-V2");
+    const longKey = "K".repeat(72);
+    const exeLongKey = buildCatSystem2Exe("LONG-KEY-V2", longKey);
+    expect(Buffer.from(readCatSystem2VCode2FromBytes(exeLongKey)!).toString("ascii")).toBe("LONG-KEY-V2");
   });
 
   it("skips games with only native webm/mp4, non-KIF .int stubs, or .fwp installers", async () => {
@@ -517,6 +534,120 @@ describe("catsystem2-media normalization plugin", () => {
       expect(sha256(Buffer.from(await resolvedBase!.blob.arrayBuffer()))).toBe(baseRecs[0].sha256);
       expect(sha256(Buffer.from(await resolvedOverlay!.blob.arrayBuffer()))).toBe(overlayRec.sha256);
       expect(baseRecs[0].sha256).not.toBe(overlayRec.sha256);
+    } finally {
+      await rm(work, {recursive: true, force: true});
+    }
+  }, 45000);
+
+  it("resolves per-layer V_CODE2 independently, transcodes split-root UIF overlay videos, veff/extra archives, Shift_JIS names, audio-first Ogg Theora, and plane-movie streams", async () => {
+    const work = await mkdtemp(join(tmpdir(), "retrom-cs2-media-edge-"));
+    try {
+      const sampleDir = join(work, "samples");
+      await mkdir(sampleDir, {recursive: true});
+      const {mpgAudio, wmvSilent, aviSilent} = generateSampleVideos(sampleDir);
+      // Audio-first Ogg Theora (.ogv) to verify the 512-byte header probe finds "theora" past the Vorbis BOS page.
+      const ogvPath = join(sampleDir, "audio-first.ogv");
+      execFileSync("ffmpeg", [
+        "-nostdin", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=0.3",
+        "-f", "lavfi", "-i", "color=c=purple:s=64x48:d=0.3:r=10",
+        "-map", "0:a", "-map", "1:v", "-shortest", "-c:v", "libtheora", "-c:a", "libvorbis", ogvPath,
+      ]);
+      const ogvBytes = execFileSync("cat", [ogvPath]);
+      // Leading zero-padded MPEG-PS to verify zero-padding skip in hasLegacyVideoHeader.
+      const mpgPadded = Buffer.concat([Buffer.from([0x00, 0x00, 0x00, 0x00]), mpgAudio]);
+
+      const baseVCode = "BASE-V2-KEY";
+      const patchVCode = "PATCH-V2-KEY";
+      const baseExe = buildCatSystem2Exe(baseVCode);
+      const patchExe = buildCatSystem2Exe(patchVCode, "L".repeat(70));
+      const startupXml = Buffer.from(
+        "<?xml version=\"1.0\"?><startup><INT>" +
+          "<int05><name>movie</name><int>movie.int</int><ext>mpg</ext><dir>movie</dir></int05>" +
+          "<int18><name>veff</name><int>veff.int</int><ext>avi</ext><dir>veff</dir></int18>" +
+          "</INT></startup>",
+        "ascii",
+      );
+      // Shift_JIS bytes for "動画.mpg" = 0x93 0xAE 0x89 0xE6 + ".mpg" (contains high bytes + ASCII trail).
+      const sjisMovieRaw = Buffer.from([0x93, 0xae, 0x89, 0xe6, 0x2e, 0x6d, 0x70, 0x67]);
+      expect(decryptKifFilename(encryptKifNameBytes(sjisMovieRaw, kifHash(Buffer.from(baseVCode, "ascii")), 1), kifHash(Buffer.from(baseVCode, "ascii")), 1)).toBe("動画.mpg");
+      const baseMovieInt = buildKifArchive([{name: "動画.mpg", rawName: sjisMovieRaw, data: mpgPadded}], {vcode2: baseVCode, seed: 0x11112222});
+      const extraArchiveInt = buildKifArchive([{name: "ef_slash.ogv", data: ogvBytes}], {vcode2: baseVCode, seed: 0x33334444});
+      const patchMovieInt = buildKifArchive([{name: "op_cn.wmv", data: wmvSilent}], {vcode2: patchVCode, seed: 0x55556666});
+      const splitUifUpdateInt = buildKifArchive([{name: "uif_op.avi", data: aviSilent}]);
+      const uifConfig = Buffer.from(JSON.stringify({
+        character_substitution: {enable: true, source_characters: "堯這", target_characters: "啊这"},
+      }), "utf8");
+
+      // Split-root layout: setup/cs2.exe defines projectRoot="setup/", while parent holds uif_config.json + update03.int.
+      // uif-char-sub (resource phase) copies update03.int into setup/.retrom/patches/uif-char-sub/update03.int,
+      // and catsystem2-media (launch phase) then discovers and transcodes BOTH base and UIF/manual overlay archives!
+      const filesMap: Record<string, Buffer> = {
+        "uif_config.json": uifConfig,
+        "update03.int": splitUifUpdateInt,
+        "setup/cs2.exe": baseExe,
+        "setup/config/startup.xml": startupXml,
+        "setup/movie.int": baseMovieInt,
+        "setup/cndate05.int": extraArchiveInt,
+        "setup/.retrom/patches/zh/cs2_cn.exe": patchExe,
+        "setup/.retrom/patches/zh/patch_mov.int": patchMovieInt,
+      };
+      const files = [];
+      const locators: Record<string, {path: string; offset: number; sizeBytes: number}> = {};
+      for (const [key, data] of Object.entries(filesMap)) {
+        const disk = join(work, "src", key);
+        await mkdir(join(disk, ".."), {recursive: true});
+        await writeFile(disk, data);
+        files.push({logicalKey: key, name: key, sizeBytes: data.length, sha256: sha256(data)});
+        locators[key] = {path: disk, offset: 0, sizeBytes: data.length};
+      }
+
+      const res = await runNormalization({platformId: "catsystem2", files, locators, outputRoot: join(work, "out")}, normalizers);
+      expect(res.normalization?.plugins.map(p => p.id)).toEqual(["uif-char-sub", "catsystem2-media"]);
+
+      const manifestKey = `setup/${CATSYSTEM2_MEDIA_MANIFEST}`;
+      const manifestEntry = res.files.find(f => f.logicalKey === manifestKey)!;
+      const manifest = JSON.parse(await readFile(manifestEntry.path!, "utf8"));
+      expect(manifest.records).toHaveLength(4);
+
+      const bySourceSha = new Map<string, {sources: string[]; sha256: string; hasAudio: boolean}>(
+        manifest.records.map((r: {sourceSha256: string; sources: string[]; sha256: string; hasAudio: boolean}) => [r.sourceSha256, r]),
+      );
+      const baseRec = bySourceSha.get(sha256(mpgPadded))!;
+      const extraRec = bySourceSha.get(sha256(ogvBytes))!;
+      const patchRec = bySourceSha.get(sha256(wmvSilent))!;
+      const uifRec = bySourceSha.get(sha256(aviSilent))!;
+      expect(baseRec.sources).toEqual(expect.arrayContaining(["movie.int/動画.mpg", "movie/動画.mpg", "動画.mpg"]));
+      expect(extraRec.sources).toEqual(expect.arrayContaining(["cndate05.int/ef_slash.ogv", "movie.int/ef_slash.ogv", "veff.int/ef_slash.ogv", "veff/ef_slash.ogv"]));
+      expect(extraRec.hasAudio).toBe(true);
+      expect(patchRec.sources).toEqual(expect.arrayContaining(["patch_mov.int/op_cn.wmv", "movie.int/op_cn.wmv", "veff.int/op_cn.wmv"]));
+      expect(uifRec.sources).toEqual(expect.arrayContaining(["update03.int/uif_op.avi", "movie.int/uif_op.avi", "veff.int/uif_op.avi"]));
+
+      // Verify NativePlaneMovies (stream callback) AND Shift_JIS hit resolution through preparedMovies!
+      const mountedMap = new Map<string, {size: number; sha256: string; read: (o: number, c: number) => Promise<Uint8Array>; movieBlob: (m: string) => Promise<{blob: Blob; release: () => void}>}>();
+      for (const f of res.files) {
+        if (!f.logicalKey.startsWith(`setup/${CATSYSTEM2_MEDIA_DIR}`) || !f.path) {continue;}
+        const rel = f.logicalKey.slice("setup/".length);
+        const bytes = new Uint8Array(await readFile(f.path));
+        mountedMap.set(rel, {
+          size: bytes.length,
+          sha256: f.sha256,
+          read: async (o, c) => bytes.subarray(o, o + c),
+          movieBlob: async mime => ({blob: new Blob([bytes], {type: mime}), release: () => {}}),
+        });
+      }
+      const resolver = (await preparedMovies(mountedMap))!;
+      const sjisHit = {
+        file: {size: mpgPadded.length, read: async (o: number, c: number) => new Uint8Array(mpgPadded.subarray(o, o + c))},
+        offset: 0,
+        size: mpgPadded.length,
+      };
+      const resolvedSjis = await resolver("movie.int/動画.mpg", sjisHit, null, () => "probably");
+      expect(sha256(Buffer.from(await resolvedSjis!.blob.arrayBuffer()))).toBe(baseRec.sha256);
+
+      // NativePlaneMovies passes stream={bytes, sha256} with hit=null (even for an arbitrary native alias).
+      const resolvedStream = await resolver("veff.int/ef_slash.ogv", null, {bytes: new Uint8Array(ogvBytes), sha256: sha256(ogvBytes)}, () => "probably");
+      expect(sha256(Buffer.from(await resolvedStream!.blob.arrayBuffer()))).toBe(extraRec.sha256);
     } finally {
       await rm(work, {recursive: true, force: true});
     }

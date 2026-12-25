@@ -168,8 +168,8 @@ for (let i = 0; i < 794; i++) {
 }
 
 export function makeCatSystem2Blowfish(keyBytes) {
-  if (!keyBytes || keyBytes.length === 0 || keyBytes.length > 56) {return null;}
-  const decrypt = makeMoleboxBlowfish(BLOWFISH_P_BYTES, BLOWFISH_S_BYTES, Buffer.from(keyBytes));
+  if (!keyBytes || keyBytes.length === 0 || keyBytes.length > 511) {return null;}
+  const decrypt = makeMoleboxBlowfish(BLOWFISH_P_BYTES, BLOWFISH_S_BYTES, Buffer.from(keyBytes), 511);
   return bytes => decrypt(bytes, false);
 }
 
@@ -408,12 +408,17 @@ export function readCatSystem2VCode2FromBytes(bytes) {
   if (!input || input.length === 0) {return null;}
   const keyRes = findPeResource(buf, "KEY_CODE", "KEY");
   let key = null;
-  if (keyRes && keyRes.length > 0 && keyRes.length < 512) {
-    const decoded = Buffer.allocUnsafe(keyRes.length);
-    for (let i = 0; i < keyRes.length; i++) {decoded[i] = keyRes[i] ^ 0xcd;}
-    key = cString(decoded);
-  }
-  if (!key || key.length === 0) {
+  if (keyRes) {
+    if (keyRes.length === 512) {return null;}
+    if (keyRes.length > 0 && keyRes.length < 512) {
+      const decoded = Buffer.allocUnsafe(keyRes.length);
+      for (let i = 0; i < keyRes.length; i++) {decoded[i] = keyRes[i] ^ 0xcd;}
+      key = cString(decoded);
+      if (!key.length) {return null;}
+    } else {
+      key = Buffer.from("open_cs2", "ascii");
+    }
+  } else {
     key = extractCompiledDefaultStartupKey(buf) ?? Buffer.from("open_cs2", "ascii");
   }
   const decrypt = makeCatSystem2Blowfish(key);
@@ -746,29 +751,75 @@ function collectLayerEntries(files, projectRoot) {
   return layers;
 }
 
-function makeVCode2Resolver(context, layers) {
-  let cachedPromise = null;
-  return () => {
-    if (cachedPromise) {return cachedPromise;}
-    cachedPromise = (async () => {
-      let fallback = null;
-      const exeItems = [
-        ...layers.slice(1).flat().filter(item => /\.exe$/iu.test(item.rel)),
-        ...layers[0].filter(item => /\.exe$/iu.test(item.rel)),
-      ];
-      for (const item of exeItems) {
-        try {
-          const code = await readCatSystem2VCode2FromLocator(requireLocator(context, item.file), context.signal);
-          if (!code?.length) {continue;}
-          if (isCleanVCodeToken(code)) {return code;}
-          fallback ??= code;
-        } catch {
-          // Helper or non-CatSystem2 executables do not supply V_CODE2.
+function compareExeOrder(a, b) {
+  const isPatchA = /(?:^|\/)patch\//iu.test(a.rel);
+  const isPatchB = /(?:^|\/)patch\//iu.test(b.rel);
+  if (isPatchA !== isPatchB) {return Number(isPatchA) - Number(isPatchB);}
+  const depthA = a.rel.split("/").length - 1;
+  const depthB = b.rel.split("/").length - 1;
+  if (depthA !== depthB) {return depthA - depthB;}
+  return utf8Compare(a.rel, b.rel);
+}
+
+async function resolveFirstVCode2FromItems(context, exeItems) {
+  let fallback = null;
+  for (const item of exeItems) {
+    try {
+      const code = await readCatSystem2VCode2FromLocator(requireLocator(context, item.file), context.signal);
+      if (!code?.length) {continue;}
+      if (isCleanVCodeToken(code)) {return {clean: code, fallback: code};}
+      fallback ??= code;
+    } catch {
+      // Helper or non-CatSystem2 executables do not supply V_CODE2.
+    }
+  }
+  return {clean: null, fallback};
+}
+
+function makeLayerVCode2Resolvers(context, layers) {
+  const cache = new Map();
+  const resolveLayerOwn = layerIdx => {
+    const key = `own:${layerIdx}`;
+    let promise = cache.get(key);
+    if (!promise) {
+      const exeItems = layers[layerIdx].filter(item => /\.exe$/iu.test(item.rel)).sort(compareExeOrder);
+      promise = resolveFirstVCode2FromItems(context, exeItems);
+      cache.set(key, promise);
+    }
+    return promise;
+  };
+  const resolveBase = () => {
+    let promise = cache.get("base");
+    if (!promise) {
+      promise = (async () => {
+        const own = await resolveLayerOwn(0);
+        if (own.clean) {return own.clean;}
+        for (let i = 1; i < layers.length; i++) {
+          const patch = await resolveLayerOwn(i);
+          if (patch.clean) {return patch.clean;}
         }
+        return own.fallback;
+      })();
+      cache.set("base", promise);
+    }
+    return promise;
+  };
+  return layerIdx => {
+    if (layerIdx === 0) {return resolveBase;}
+    return () => {
+      const key = `layer:${layerIdx}`;
+      let promise = cache.get(key);
+      if (!promise) {
+        promise = (async () => {
+          const own = await resolveLayerOwn(layerIdx);
+          if (own.clean) {return own.clean;}
+          const base = await resolveBase();
+          return base ?? own.fallback;
+        })();
+        cache.set(key, promise);
       }
-      return fallback;
-    })();
-    return cachedPromise;
+      return promise;
+    };
   };
 }
 
@@ -801,7 +852,7 @@ function addOverrideCategoryAliases(sources, entryRel, startupMounts, hasMovieIn
   const ext = entryRel.split(".").at(-1)?.toLowerCase() ?? "";
   let matchedMount = false;
   for (const mount of startupMounts) {
-    if (mount.name !== "movie" && (!mount.ext || mount.ext !== ext)) {continue;}
+    if (mount.name !== "movie" && mount.name !== "veff" && (!mount.ext || mount.ext !== ext)) {continue;}
     matchedMount = true;
     if (mount.archive) {
       addAlias(sources, `${mount.archive}/${entryRel}`);
@@ -819,8 +870,8 @@ function addOverrideCategoryAliases(sources, entryRel, startupMounts, hasMovieIn
 
 export async function scanCatSystem2Media(context, projectRoot) {
   const layers = collectLayerEntries(context.files, projectRoot);
-  const getVCode2 = makeVCode2Resolver(context, layers);
-  const baseStartupMounts = await collectStartupMounts(context, layers[0], getVCode2);
+  const vcode2ForLayer = makeLayerVCode2Resolvers(context, layers);
+  const baseStartupMounts = await collectStartupMounts(context, layers[0], vcode2ForLayer(0));
   const baseListRows = await parseListMounts(context, layers[0]);
   const hasMovieInt = layers[0].some(item => /(?:^|\/)movie\.int$/iu.test(item.rel));
 
@@ -829,7 +880,9 @@ export async function scanCatSystem2Media(context, projectRoot) {
 
   for (let layerIdx = 0; layerIdx < layers.length; layerIdx++) {
     const layer = layers[layerIdx];
+    const getVCode2 = vcode2ForLayer(layerIdx);
     const startupMounts = layerIdx === 0 ? baseStartupMounts : [...baseStartupMounts, ...await collectStartupMounts(context, layer, getVCode2)];
+    const mountedArchives = new Set(startupMounts.map(mount => mount.archive).filter(Boolean));
     const listRows = layerIdx === 0 ? baseListRows : [...baseListRows, ...await parseListMounts(context, layer)];
 
     for (const item of layer) {
@@ -840,6 +893,7 @@ export async function scanCatSystem2Media(context, projectRoot) {
         if (!kif) {continue;}
         const logicalArchive = item.rel.replace(/^patch\//iu, "");
         const archiveStem = logicalArchive.replace(/\.int$/iu, "");
+        const isOverrideArchive = layerIdx > 0 || /^update[^/]*\.int$/iu.test(logicalArchive) || !mountedArchives.has(logicalArchive);
         for (const entry of kif.entries) {
           context.signal?.throwIfAborted();
           if (entry.size < 12 || /\.fwp$/iu.test(entry.name) || !VIDEO_EXT_RE.test(entry.name)) {continue;}
@@ -858,7 +912,7 @@ export async function scanCatSystem2Media(context, projectRoot) {
               addAlias(sources, `${mount.directory}/${entryRel}`);
             }
           }
-          if (layerIdx > 0 || /^update[^/]*\.int$/iu.test(logicalArchive)) {
+          if (isOverrideArchive) {
             addOverrideCategoryAliases(sources, entryRel, startupMounts, hasMovieInt);
           }
           applyListAliases(sources, listRows, false);
@@ -889,11 +943,18 @@ export async function scanCatSystem2Media(context, projectRoot) {
       }
       addAlias(sources, basename);
       for (const mount of startupMounts) {
-        if (!mount.directory || !mount.archive) {continue;}
-        const prefix = `${mount.directory}/`;
-        if (logicalPath.startsWith(prefix)) {
-          addAlias(sources, `${mount.archive}/${logicalPath.slice(prefix.length)}`);
+        if (!mount.archive) {continue;}
+        if (mount.directory) {
+          const prefix = `${mount.directory}/`;
+          if (logicalPath.startsWith(prefix)) {
+            addAlias(sources, `${mount.archive}/${logicalPath.slice(prefix.length)}`);
+          }
+        } else if (slash < 0 && (mount.name === "movie" || mount.name === "veff")) {
+          addAlias(sources, `${mount.archive}/${logicalPath}`);
         }
+      }
+      if (layerIdx > 0 && slash < 0) {
+        addOverrideCategoryAliases(sources, logicalPath, startupMounts, hasMovieInt);
       }
       applyListAliases(sources, listRows, true);
 

@@ -106,14 +106,13 @@ it("refuses derived media with incorrect source hashes, bad manifest header, siz
   await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
 });
 
-it("ignores legacy _retrom/catsystem2-media/ paths without compatibility fallback", async () => {
+it("returns undefined when no derived media directory is mounted", async () => {
   const bytes = Uint8Array.of(7);
   const movieBlob = vi.fn(async () => ({blob: new Blob([bytes], {type: "video/mp4"}), release: vi.fn()}));
-  const legacyFiles = new Map([
-    ["_retrom/catsystem2-media/provenance.json", {size: 2, sha256: hashBytes(Uint8Array.of(123, 125)), read: vi.fn(async () => Uint8Array.of(123, 125)), movieBlob}],
-    ["_retrom/catsystem2-media/start.mp4", {size: 1, sha256: hashBytes(bytes), read: vi.fn(async () => bytes), movieBlob}],
+  const plainFiles = new Map([
+    ["movie.int", {size: 1, sha256: hashBytes(bytes), read: vi.fn(async () => bytes), movieBlob}],
   ]);
-  expect(await preparedMovies(legacyFiles)).toBeUndefined();
+  expect(await preparedMovies(plainFiles)).toBeUndefined();
 });
 
 it("keeps conversions for different mounted locations with identical source bytes", async () => {

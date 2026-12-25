@@ -696,14 +696,9 @@
     "play": {
       "extensions": [
         "chd",
-        "cso",
-        "cue",
-        "elf",
-        "iso",
-        "isz"
+        "iso"
       ],
-      "source": "play_libretro.info",
-      "sourceSha256": "caa9f1a687d055a820426cb987ecb02e88ac31eac9970069822bd943ada53b20"
+      "source": "runtime-owned adapter input formats"
     },
     "potator": {
       "extensions": [

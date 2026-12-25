@@ -181,13 +181,17 @@ export function dosEntryCandidates(entries: readonly string[]) {
 }
 function singleFileContent(input: ConfigureRequest): RuntimeContent {
   const declarations = formats.cores as Readonly<Record<string, {extensions: readonly string[]}>>;
-  const extensions = new Set(input.coreIds.flatMap(coreId => {
+  const resolved = input.coreIds.map(coreId => {
     const declaration = declarations[coreId];
     if (!declaration) {configurationFailure("RUNTIME_DECLARATION_INVALID");}
-    return declaration.extensions;
-  }));
-  if (input.coreIds.some(coreId => resolveRuntimeTarget(input.platformId, coreId,
-    {kind: "SINGLE_FILE", entryFile: "content"}).target.contentRequirements?.kind === "FLYCAST_CARTRIDGE")) {
+    const {target} = resolveRuntimeTarget(input.platformId, coreId, {kind: "SINGLE_FILE", entryFile: "content"});
+    return {declaration, target};
+  });
+  const extensions = new Set(resolved.flatMap(({declaration, target}) =>
+    target.inputs.some(item => item.role === "game-files")
+      ? declaration.extensions
+      : declaration.extensions.filter(ext => ext !== "cue")));
+  if (resolved.some(({target}) => target.contentRequirements?.kind === "FLYCAST_CARTRIDGE")) {
     const parents = new Set(input.files.flatMap(file => Object.values(input.flycastCatalogs ?? {})
       .flatMap(catalog => catalog.filter(machine => machine.name === archiveName(file) && machine.parent).map(machine => machine.parent!))));
     return {kind: "SINGLE_FILE", entryFile: chooseFile(input, name => name.endsWith(".zip") &&

@@ -27,6 +27,10 @@ it("keeps incidental disc sheets opaque when the selected project core does not 
   delete input.locators["bonus/disc.cue"];
   await expect(discoverContentDependencies({...input,
     directory: {platformId: "kirikiri", defaultCoreId: "kirikiri2", allowedCoreIds: ["kirikiri2"]}})).resolves.toEqual({files: []});
+  for (const defaultCoreId of ["pcsx2", "play"]) {
+    await expect(discoverContentDependencies({...input,
+      directory: {platformId: "ps2", defaultCoreId, allowedCoreIds: ["pcsx2", "play"]}})).resolves.toEqual({files: []});
+  }
 });
 
 it("uses the same CP932 track names during discovery and actual disc preparation", async () => {

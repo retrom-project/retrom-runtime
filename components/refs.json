@@ -1251,18 +1251,18 @@
     },
     {
       "id": "native-catsystem2_web",
-      "version": "v0.12.0",
+      "version": "v0.12.1",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/catsystem2-web",
-          "tag": "v0.12.0",
-          "commit": "edce40b1c14cafacdb3d14c8eeb36b61eb0cbc59",
+          "tag": "v0.12.1",
+          "commit": "7683c8858ca81e523a87169622fae3aefc49d02f",
           "asset": "catsystem2-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1097,
-        "sha256": "6c4162a12eb90b45a959ca66062b85c2f2698414b22a69365a4e94ce3d065729"
+        "sha256": "ce835d42e93734cd548f663baea827ebfbfc52177f6d38f03458e682ce9292e5"
       }
     },
     {
@@ -1379,18 +1379,18 @@
     },
     {
       "id": "native-kirikiri2",
-      "version": "retrom-core-g13dda190f837-r31",
+      "version": "retrom-core-g13dda190f837-r32",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/kirikiroid2-web",
-          "tag": "retrom-core-g13dda190f837-r31",
-          "commit": "ffe37b1a01cc4ce37bf657f58f248e81f229f720",
+          "tag": "retrom-core-g13dda190f837-r32",
+          "commit": "de1719ae086423e33450fe2795a6a160e6d82ff4",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1195,
-        "sha256": "c30563481197250c77d782e634af897fd1c758f14505f902a5a7d893ece67ece"
+        "sha256": "73f26ecbd827ec334b250dd1da21fab6941f9f9224a639899cd47e6b0ce92491"
       }
     },
     {

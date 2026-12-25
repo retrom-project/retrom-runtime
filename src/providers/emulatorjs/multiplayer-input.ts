@@ -5,9 +5,11 @@ import type {
   RuntimeMediaStreamHandleV1,
   RuntimeMultiplayerInputV1,
   RuntimeStandardGamepadStateV1,
+  RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {gamepadControls} from "./default-controls.js";
 import type {EjsInstance} from "./emulator-instance.js";
+import {createEmulatorJsStreamProxy} from "./multiplayer-stream-proxy.js";
 
 const ANALOG_SCALE = 0x7fff;
 const ANALOG_DEADZONE = 0.12;
@@ -148,10 +150,20 @@ export class EmulatorMultiplayerController {
     getCanvas: () => HTMLCanvasElement | null,
     audio: RuntimeAudioDiagnosticsController,
     options?: {fps?: number},
+    streamContext?: {
+      core: string;
+      getInstance: () => EjsInstance | null;
+      getVideoMode: () => RuntimeVideoModeV1;
+    },
   ): RuntimeMediaStreamHandleV1 | null {
     if (!capabilities.multiplayer?.mediaStream) {return null;}
     this.capture?.stop();
-    this.capture = captureRuntimeMediaStream(getCanvas, audio, options);
+    this.capture = captureRuntimeMediaStream(getCanvas, audio, {
+      ...options,
+      ...(streamContext
+        ? {createProxy: (source, maxFps) => createEmulatorJsStreamProxy(source, maxFps, streamContext)}
+        : {}),
+    });
     return this.capture;
   }
 

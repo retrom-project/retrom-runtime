@@ -25,13 +25,14 @@ const highRes3DCores = new Set([
   "ppsspp",
 ]);
 
-export function emulatorJsCanvasResolutionCap(core?: string): Readonly<CanvasResolutionCap> {
-  if (!core) {return emulatorJsRetroCanvasCap;}
+export function isEmulatorJsHighRes3DCore(core?: string): boolean {
+  if (!core) {return false;}
   const normalized = core.replaceAll("-", "_");
-  if (normalized.startsWith("flycast_") || highRes3DCores.has(normalized)) {
-    return emulatorJsHighResCanvasCap;
-  }
-  return emulatorJsRetroCanvasCap;
+  return normalized.startsWith("flycast_") || highRes3DCores.has(normalized);
+}
+
+export function emulatorJsCanvasResolutionCap(core?: string): Readonly<CanvasResolutionCap> {
+  return isEmulatorJsHighRes3DCore(core) ? emulatorJsHighResCanvasCap : emulatorJsRetroCanvasCap;
 }
 
 export type CappedCanvasMetrics = {

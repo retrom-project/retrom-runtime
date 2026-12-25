@@ -35,14 +35,15 @@ describe("LÖVE runtime catalog, validation and preparation", () => {
     const catalog = runtimeCatalog();
     expect(catalog.platforms).toContainEqual({id: "love2d", displayName: "LÖVE"});
     expect(catalog.cores).toContainEqual({id: "love", displayName: "LÖVE (love.js)", platformIds: ["love2d"]});
-    expect(catalog.bindings).toContainEqual({
+    expect(catalog.bindings).toContainEqual(expect.objectContaining({
       coreId: "love",
       providerId: "retrom-runtime",
       targetId: "love2d",
       platformIds: ["love2d"],
       contentKinds: ["LOVE_PROJECT"],
       storageLayout: "ZIP_STORE",
-    });
+      controlGuide: expect.objectContaining({summary: expect.any(String)}),
+    }));
     const provider = catalog.providers.find(item => item.providerId === "retrom-runtime");
     const target = provider?.targets.find(item => item.id === "love2d");
     expect(target).toMatchObject({

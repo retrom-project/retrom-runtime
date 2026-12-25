@@ -6,22 +6,22 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "5f40825e53d8129c1ee78781cbfb4c49b2f10da0",
+  "commit": "d63cdeeca6a630880df512606951e362e3f152b5",
   "files": [
     {
       "filename": "ethornell.mjs",
-      "sha256": "8127cdee09c68851bd1cb9eb86541cd8473730f4bbd2d6f4ed6636bac0f52f33",
-      "sizeBytes": 9281
+      "sha256": "cd8b433034e71a894d6dfd5b73a526e0c76076e030c3d74c4718f1bc90186d31",
+      "sizeBytes": 9673
     },
     {
       "filename": "ethornell-worker.mjs",
-      "sha256": "39ca8fd7aa1604fcedd47ab87bbe0ecdc5a3b9907a90ea737eddc52add9b5a81",
-      "sizeBytes": 47269
+      "sha256": "327f6376bbcc24bec026994e6ce82be9f4ae18ee33003559cbcaa8fda944ff97",
+      "sizeBytes": 47316
     },
     {
       "filename": "ethornell_bg.wasm",
-      "sha256": "42d8b82dd56de2b183eb3ea1388dc475cfc225910ebc90521094a04d7f7a7c13",
-      "sizeBytes": 15592621
+      "sha256": "72cc71c67a5b318d6a26bb0dd9c17f4609ae6c6db7c45cebbb7ea83799ed674a",
+      "sizeBytes": 15637108
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ethornell-source.tar.gz",
-    "sha256": "322502aaa6b3aa616a936ea6ab5848d213f3b375a153a8016ff329f1c701d8ec",
-    "sizeBytes": 20321608
+    "sha256": "029ba88c19d3d955ad541a089663527ffeb577d1ccfefb3f24b15de844a9e44e",
+    "sizeBytes": 20346003
   },
   "sourceCommits": {
     "engine": "f789215aec8197168f885632f5134f39ca501834"
   },
-  "sourceTreeSha256": "1242ce2750a9a6a46f243caab6787960f10b07c75f972a6fa909ba63c4abbc03",
-  "tag": "retrom-core-gf789215aec81-r7"
+  "sourceTreeSha256": "4547a079e748178f1e7f3d9a04a0363ece1c7bcc25172ba347b0230a408426ff",
+  "tag": "retrom-core-gf789215aec81-r8"
 }

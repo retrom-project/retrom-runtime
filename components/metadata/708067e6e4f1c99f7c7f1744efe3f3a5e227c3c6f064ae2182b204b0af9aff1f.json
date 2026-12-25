@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "23c243a78d129ed18414a1f812775a1f2967ee49",
+  "commit": "0a7f2f6cb121aa39d8db5a57f7510d8a21e0fccb",
   "files": [
     {
       "filename": "system3-bridge.mjs",
-      "sha256": "e440f3dac07c011317adb910af2e8818f82f2b9a0f71e861b321fa3c28e80129",
-      "sizeBytes": 14167
+      "sha256": "90809bc24d8596ae4ad3d85da647c28b4aa947711d9c05d6c5b00c6b68981199",
+      "sizeBytes": 14712
     },
     {
       "filename": "system3.js",
-      "sha256": "0e907eb2a4f56e72e45786daf4ee8f857327056163a89d5171354205af6272eb",
-      "sizeBytes": 186623
+      "sha256": "3a81b6c944bb2700038e454d686cd76b0b3fa061a6b180ef94c23424dcdcd1ce",
+      "sizeBytes": 186844
     },
     {
       "filename": "system3.wasm",
-      "sha256": "62cca6c9b98d7d51a5412d1d5de737255330b80084c080c05fb1a9ab89dddff6",
-      "sizeBytes": 2523652
+      "sha256": "965756387cd9636f748c8dcfa7eaf5c8eba8ab5c24c7de28d80be74ffe62c323",
+      "sizeBytes": 2549075
     },
     {
       "filename": "font.ttf",
@@ -47,13 +47,13 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "system3-source.tar.gz",
-    "sha256": "32a0c6d8e1548ee0903466315f95c2667bc9497120b626c40d2693d1ea1ba3b7",
-    "sizeBytes": 499729
+    "sha256": "c7ee5aba05703fa6efe3a862917c22ee7deae4a328a1c3d83c09539a9ebb69c2",
+    "sizeBytes": 512370
   },
   "sourceCommits": {
     "engine": "f29b13658a2bcd4ba5b85f890a575bd36b1a5b72",
     "library": "10c72f79bea3e0ab66af32d4295519aa17e6ea0f"
   },
-  "sourceTreeSha256": "ccb9b5aad70d7b7ebeef5ee2d16fbdca120129d66dbb19ed7d11d2beb1e2d083",
-  "tag": "retrom-core-gf29b13658a2b-r1"
+  "sourceTreeSha256": "5afbc8ece0060227b8f363c98a05b0464789a5f20c4f23a6461b5ddfcf5d47e2",
+  "tag": "retrom-core-gf29b13658a2b-r2"
 }

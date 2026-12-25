@@ -6,22 +6,22 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "7800201545e9f500ccc08c4cb7f8fec0731e5a63",
+  "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
   "files": [
     {
       "filename": "livenyan.mjs",
-      "sha256": "a759b207c322afcfbb1da835860ea9d2b922a29b94d053143f93d5e72f393954",
-      "sizeBytes": 17720
+      "sha256": "cf2252f894c01a27c5030e95ded6f9ef5ea7e53fb67bf6edbbd0844b0e3d5307",
+      "sizeBytes": 18144
     },
     {
       "filename": "livenyan-worker.mjs",
-      "sha256": "821d9ed1ac805a7675b0823f3e3be01b62a70489cd9dd83d33e39d7e33a4b750",
-      "sizeBytes": 20809
+      "sha256": "34ba22bfc87f3cc237e79dd50a0b21826c3af77bf6b3ee8a812e0905ef7af62c",
+      "sizeBytes": 22118
     },
     {
       "filename": "livenyan_bg.wasm",
-      "sha256": "96fe6b6876d51de20bcc298ac109c99724ac90d7605573dd27c791758cd506a4",
-      "sizeBytes": 3122216
+      "sha256": "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
+      "sizeBytes": 3195568
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "livenyan-source.tar.gz",
-    "sha256": "a4507dcf3509a1808487327009ea6c97f199b05d8bb3e17f2e47e809da9bd1ce",
-    "sizeBytes": 6342316
+    "sha256": "0696e0ab1a7cfc6a1593710bb088450772d040c3121e2033614c2020efe0baf6",
+    "sizeBytes": 6370298
   },
   "sourceCommits": {
     "engine": "7b898829e69c9ab5e03df41d65057b57085738d5"
   },
-  "sourceTreeSha256": "c60a2496de4ca831b65b173593cfaef5f7b0141eae1acff9066d41c7c9e4fe8c",
-  "tag": "retrom-core-g7b898829e69c-r1"
+  "sourceTreeSha256": "ab7b5c8844dcfe14c83cf11db27d908768396dfcf6f1dd34c5004e7b30736e35",
+  "tag": "retrom-core-g7b898829e69c-r2"
 }

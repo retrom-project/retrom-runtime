@@ -3,13 +3,13 @@
   "assets": [
     {
       "filename": "index.js",
-      "observedSha256": "dd484bd03b38ef73d39a7e9e08339ff6b6463f856b9c5eebfb4a6a57153409a6",
-      "sizeBytes": 429243
+      "observedSha256": "45d33ccf1a3bf98f1411590ec573c284955b03895ff6caeea4a7e471628017c9",
+      "sizeBytes": 430240
     },
     {
       "filename": "index.wasm",
-      "observedSha256": "540157ec71c410fa0a78b70980e8435299e08d68e51df0798b9327d8b8265400",
-      "sizeBytes": 24807309
+      "observedSha256": "5b39f989a90a734942841d86a21067328e5703be6ac175c341cf011f54322dc3",
+      "sizeBytes": 24838068
     },
     {
       "filename": "vlfs.js",
@@ -18,7 +18,7 @@
     },
     {
       "filename": "assets.zip",
-      "observedSha256": "056060f22abf146c77c06ebf44a0ea1cb4c694ec0dd439fa815983021f27c4ca",
+      "observedSha256": "7df5774326d6c0a0c423ae8cebef8fce035e3a12a36fa2d3fec0943395206a3b",
       "sizeBytes": 16189290
     },
     {
@@ -27,12 +27,12 @@
       "sizeBytes": 44457
     }
   ],
-  "commit": "de1719ae086423e33450fe2795a6a160e6d82ff4",
+  "commit": "fe686816b7241a6429d0167aa2fa0481c3973e02",
   "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
   "repository": "https://github.com/retrom-project/kirikiroid2-web",
   "schemaVersion": 1,
   "sourceCommits": {
     "engine": "13dda190f8370d02b6cf59286a088529b355658c"
   },
-  "tag": "retrom-core-g13dda190f837-r32"
+  "tag": "retrom-core-g13dda190f837-r33"
 }

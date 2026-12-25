@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "e0e1cca19e7434ae624dc28aa955cef5a02c35dd",
+  "commit": "8a6431f5decc1d8877e4c62764ee97f90723dbac",
   "files": [
     {
       "filename": "xsystem35-bridge.mjs",
-      "sha256": "a84283e59b601191a371ef28a8f000c8f00505ed56428e748affb4a15e5a952b",
-      "sizeBytes": 17188
+      "sha256": "3578c486c016c77449d2d5c57fc2141afa0e71b8d48d4539ca683cae72117951",
+      "sizeBytes": 17730
     },
     {
       "filename": "xsystem35.js",
-      "sha256": "b34d92630a0c35a1e1a4e9517ef89bd83806e89bd0533c2ee24d695772b0abfc",
-      "sizeBytes": 179081
+      "sha256": "ee0932ae43d26f1f4bdf50ffe706e87bae237a2524cdac59174b008acc11390c",
+      "sizeBytes": 179302
     },
     {
       "filename": "xsystem35.wasm",
-      "sha256": "9f1413defb2f554a1337085a9b53fe5e2aa2148deabbab51daf26770d6b1cea8",
-      "sizeBytes": 1975642
+      "sha256": "615afbbf9d5d923dcb3343b56a7645021138b401ee7689ea6352e321a1d58fa9",
+      "sizeBytes": 2000661
     },
     {
       "filename": "font.ttf",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "xsystem35-source.tar.gz",
-    "sha256": "b8a8267bc141d4c3739fa74401570bf5711a81f5a1892bc3286675d53cb52ffe",
-    "sizeBytes": 549882
+    "sha256": "88be060f47dbc9fb3deacdd1410a3935a8a628fb354f8c21a9183de975978b7b",
+    "sizeBytes": 565194
   },
   "sourceCommits": {
     "engine": "4cabebfdfe97a0aaeffc16acb2c3db112465f5a6"
   },
-  "sourceTreeSha256": "1b47371894497323ef4c12c9690c0259945088cc8114e88c6fbaeea1547af0d7",
-  "tag": "retrom-core-g4cabebfdfe97-r2"
+  "sourceTreeSha256": "bb43edb7338f9584a677c76ee4428a482a78b7a58a11e5d12f67490d138c5dee",
+  "tag": "retrom-core-g4cabebfdfe97-r3"
 }

@@ -5,22 +5,22 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "09da1e2064cd0cec863198eb681ab6d7ddd67ece",
+  "commit": "7e2f22fac02df297c3b45c12b17f2bf3b4633899",
   "files": [
     {
       "filename": "xsystem4-bridge.mjs",
-      "sha256": "2a5e434fc449e65ca3656bb831bbd368e256afb67e6e02ffd70eeb9b26223c28",
-      "sizeBytes": 13565
+      "sha256": "4a633eb66d6bd594c9aa85695d5708ba90c4cbf018a8878e06ef8e23f1739847",
+      "sizeBytes": 14735
     },
     {
       "filename": "xsystem4.js",
-      "sha256": "67ecb9489597df69b65358cbad80b539331a76727d2a9f3b53d21e094c4433ad",
-      "sizeBytes": 205714
+      "sha256": "241d0a57aaf893fb9ad04cd23cde789ef81b71b51b4c998fef83c19db4710c8c",
+      "sizeBytes": 205920
     },
     {
       "filename": "xsystem4.wasm",
-      "sha256": "cbb2935c37f715a2f1d88a3e5cdbd0b1698607f3776d8fdd0d64d23ee406442d",
-      "sizeBytes": 4038071
+      "sha256": "a11cbef2902ca4eeb26b58f41443290ff2b227c499dd2cdbaf137fe081aced3e",
+      "sizeBytes": 4063626
     },
     {
       "filename": "font.ttf",
@@ -47,13 +47,13 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "xsystem4-source.tar.gz",
-    "sha256": "e8d286da09a6c13b34385fadc858556810ce3ea39fc291966d47e43bb17398fa",
-    "sizeBytes": 849432
+    "sha256": "d9d7771ac47970df01f503a867b064966479152ebf9557ef9ec0c8b2454f2887",
+    "sizeBytes": 879795
   },
   "sourceCommits": {
     "engine": "4caecfd7a524e3edc6412b962b4c28ebdaabf929",
     "library": "e2bf438d0156a2ca70fc6018fddf7c870794a2ca"
   },
-  "sourceTreeSha256": "aa7e21495c55aa6de7e2c66fcc8f05d71ff1460e02089a8082e9d8e9df712c9b",
-  "tag": "retrom-core-g4caecfd7a524-r2"
+  "sourceTreeSha256": "84c1f6560c12c019b6260e5acc11f4c6d822701878e9a47b16c61f40c90d9afb",
+  "tag": "retrom-core-g4caecfd7a524-r3"
 }

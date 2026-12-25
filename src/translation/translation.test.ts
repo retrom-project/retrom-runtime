@@ -1,27 +1,10 @@
 import {describe, expect, it, vi} from "vitest";
-import {
-  VN_TRANSLATION_FORMAT,
-  createVnTranslationDocument,
-  mergeTranslationWithSource,
-  parseVnTranslationBytes,
-  shortOriginalHash,
-} from "./schema.js";
+import {VN_TRANSLATION_FORMAT, createVnTranslationDocument, mergeTranslationWithSource, parseVnTranslationBytes, shortOriginalHash} from "./schema.js";
 import {extractSoftpalTextDat} from "./softpal.js";
-import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, TEXT_HOOK_MAGIC} from "./text-hook.js";
+import {compileRetromTextHook, decodeRetromTextHookBinary, encodeRetromTextHookBinary, isRetromTextHookBinary, TEXT_HOOK_MAGIC, wrapPrecompiledRetromTextHook} from "./text-hook.js";
 import {detectProtectedTags, detokenizeProtectedText, isPureSymbolOrNumber, tokenizeProtectedText} from "./tokens.js";
-import {
-  buildMetaFromExternalOriginals,
-  exportExternalBundle,
-  exportExternalDeltaBundle,
-  importExternalTranslations,
-  validateStandaloneTranslationPack,
-} from "./formats.js";
-import {
-  applyInlineTranslationEdits,
-  buildExportSourceDocument,
-  buildTranslationDeltaDocument,
-  patchTranslationWithSource,
-} from "./workflow.js";
+import {buildMetaFromExternalOriginals, exportExternalBundle, exportExternalDeltaBundle, importExternalTranslations, validateStandaloneTranslationPack} from "./formats.js";
+import {applyInlineTranslationEdits, buildExportSourceDocument, buildTranslationDeltaDocument, patchTranslationWithSource} from "./workflow.js";
 import {applyTyranoScriptTranslation, extractTyranoScriptScenario} from "./tyranoscript.js";
 import {NativeContentFiles} from "../native-web/content-files.js";
 import {rangePolicy} from "../provider/content-policies.js";
@@ -122,6 +105,23 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(decodeRetromTextHookBinary(noFontPriority).fontPriority).toBe(false);
     expect(() => decodeRetromTextHookBinary(new Uint8Array([1, 2, 3]))).toThrow("VN_TEXT_HOOK_INVALID");
     expect(() => decodeRetromTextHookBinary(new Uint8Array([...compiled!.binary, 0]))).toThrow("VN_TEXT_HOOK_INVALID");
+
+    expect(isRetromTextHookBinary(compiled!.binary)).toBe(true);
+    expect(isRetromTextHookBinary(new TextEncoder().encode("{\"format\":\"retrom-vn-translation-v1\"}"))).toBe(false);
+    expect(isRetromTextHookBinary(new Uint8Array([0x52, 0x54]))).toBe(false);
+    const wrapped = wrapPrecompiledRetromTextHook(compiled!.binary);
+    expect(wrapped.binary).toBe(compiled!.binary);
+    expect(wrapped.json).toEqual(decoded);
+    expect(wrapped.json).toBe(wrapped.json);
+    const badVersion = new Uint8Array(compiled!.binary);
+    new DataView(badVersion.buffer).setUint32(8, 2, true);
+    expect(() => wrapPrecompiledRetromTextHook(badVersion)).toThrow("VN_TEXT_HOOK_INVALID");
+    expect(() => wrapPrecompiledRetromTextHook(new Uint8Array(27))).toThrow("VN_TEXT_HOOK_INVALID");
+    expect(() => wrapPrecompiledRetromTextHook(new Uint8Array(32))).toThrow("VN_TEXT_HOOK_INVALID");
+    const truncatedBody = new Uint8Array([...compiled!.binary.subarray(0, 16), 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const lazyBad = wrapPrecompiledRetromTextHook(truncatedBody);
+    expect(lazyBad.binary).toBe(truncatedBody);
+    expect(() => lazyBad.json).toThrow("VN_TEXT_HOOK_INVALID");
   });
 
   it("namespaces multi-file TextHook byId keys with file path and NUL separator", () => {

@@ -2,7 +2,12 @@ import {contentLimits} from "../content-io/limits.js";
 import {eagerPolicy} from "./content-policies.js";
 import {materializeFileBytes, type AdapterContentOptions} from "./content-inputs.js";
 import {parseVnTranslationBytes} from "../translation/schema.js";
-import {compileRetromTextHook, type CompiledRetromTextHook} from "../translation/text-hook.js";
+import {
+  compileRetromTextHook,
+  isRetromTextHookBinary,
+  wrapPrecompiledRetromTextHook,
+  type CompiledRetromTextHook,
+} from "../translation/text-hook.js";
 
 export type TranslationBlobSource = {
   url: string;
@@ -37,8 +42,11 @@ export async function loadOptionalTextHook(
     content.contentSession,
     translation,
     content.contentSession.inputPolicy("translation"),
-    "GAME",
+    "CORE_ASSET",
     signal ?? content.signal,
   );
+  if (isRetromTextHookBinary(raw)) {
+    return wrapPrecompiledRetromTextHook(raw);
+  }
   return compileRetromTextHook(parseVnTranslationBytes(raw));
 }

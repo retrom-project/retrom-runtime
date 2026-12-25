@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {access, mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {gzipSync} from "node:zlib";
 import {zipSync} from "fflate";
-import {validateTranslationPack} from "./runtime-translations.mjs";
+import {compileTranslationHook, validateTranslationPack, writeAtomicBytes} from "./runtime-translations.mjs";
 import {runCli} from "./retrom-translate.mjs";
+import {
+  VN_TRANSLATION_MAX_BYTES,
+  createVnTranslationDocument,
+  decodeRetromTextHookBinary,
+  shortOriginalHash,
+} from "../dist/runtime/index.js";
 
 function buildSoftpalTextDat() {
   const header = Buffer.from("$TEXT_LIST__");
@@ -230,6 +237,135 @@ test("retrom-translate CLI end-to-end: SoftPAL ZIP -> GalTransl -> build -> delt
     assert.equal(fullBuilt.report.translatedEntries, 12);
     assert.equal(fullBuilt.report.translatedSpeakers, 2);
     assert.equal(fullBuilt.issueCount, 0);
+  } finally {
+    await rm(dir, {recursive: true, force: true});
+  }
+});
+
+test("runtime-translations writes minified canonical JSON and precompiles RTXTTHK1 runtime hooks", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "retrom-translations-opt-test-"));
+  try {
+    const softpalDoc = createVnTranslationDocument({
+      engine: "softpal",
+      sourceDigest: "a".repeat(64),
+      extractedAt: "2026-12-25T00:00:00Z",
+      speakers: {リゼ: "莉泽"},
+      files: [{
+        path: "data.pac/TEXT.DAT",
+        entries: [{
+          id: "1",
+          kind: "dialogue",
+          original: "おはよう<br>世界",
+          translation: "早上好<br>世界",
+          tags: ["<br>"],
+          origHash: shortOriginalHash("おはよう<br>世界"),
+        }],
+      }],
+    });
+    const prettyBytes = Buffer.from(JSON.stringify(softpalDoc, null, 2) + "\n", "utf8");
+    const uploadPath = join(dir, "upload.json");
+    await writeFile(uploadPath, prettyBytes);
+
+    // 1. validateTranslationPack writes minified canonical JSON & precompiles RTXTTHK1 for non-tyrano engines
+    const outJson = join(dir, "canonical.json");
+    const outHook = join(dir, "hook.rthk");
+    const validated = await validateTranslationPack({
+      engine: "softpal",
+      uploadPath,
+      outputPath: outJson,
+      runtimeOutputPath: outHook,
+    });
+    const rawCanonical = await readFile(outJson, "utf8");
+    assert.equal(rawCanonical.includes("\n"), false);
+    assert.ok(Buffer.byteLength(rawCanonical, "utf8") < prettyBytes.byteLength);
+    assert.equal(validated.sizeBytes, Buffer.byteLength(rawCanonical, "utf8"));
+    assert.equal(validated.sha256, createHash("sha256").update(rawCanonical).digest("hex"));
+    assert.ok(validated.runtime);
+    assert.equal(validated.runtime.format, "rtxtthk1");
+    const hookBytes = await readFile(outHook);
+    assert.equal(validated.runtime.sizeBytes, hookBytes.byteLength);
+    assert.equal(validated.runtime.sha256, createHash("sha256").update(hookBytes).digest("hex"));
+    const decoded = decodeRetromTextHookBinary(new Uint8Array(hookBytes));
+    assert.deepEqual(decoded.speakers, {リゼ: "莉泽"});
+    assert.deepEqual(decoded.byText, {"おはよう<br>世界": "早上好<br>世界"});
+
+    // 2. validateTranslationPack without runtimeOutputPath returns runtime: null
+    const noRuntime = await validateTranslationPack({
+      engine: "softpal",
+      uploadPath,
+      outputPath: join(dir, "canonical-no-hook.json"),
+    });
+    assert.equal(noRuntime.runtime, null);
+
+    // 3. TyranoScript skips RTXTTHK1 precompilation and returns runtime: null
+    const tyranoUpload = join(dir, "tyrano-upload.json");
+    await writeFile(tyranoUpload, JSON.stringify({"こんにちは": "你好"}));
+    const tyranoHook = join(dir, "tyrano.rthk");
+    const tyranoValidated = await validateTranslationPack({
+      engine: "tyranoscript",
+      uploadPath: tyranoUpload,
+      outputPath: join(dir, "tyrano-canonical.json"),
+      runtimeOutputPath: tyranoHook,
+    });
+    assert.equal(tyranoValidated.runtime, null);
+    await assert.rejects(() => access(tyranoHook));
+
+    // 4. Empty canonical document returns runtime: null and does not emit a binary file
+    const emptyDoc = createVnTranslationDocument({
+      engine: "bgi",
+      sourceDigest: "b".repeat(64),
+      extractedAt: "2026-12-25T00:00:00Z",
+      speakers: {リゼ: ""},
+      files: [{
+        path: "scene.txt",
+        entries: [{id: "1", kind: "dialogue", original: "おはよう", translation: "", origHash: shortOriginalHash("おはよう")}],
+      }],
+    });
+    const emptyUpload = join(dir, "empty-upload.json");
+    await writeFile(emptyUpload, JSON.stringify(emptyDoc));
+    const emptyHook = join(dir, "empty.rthk");
+    const emptyValidated = await validateTranslationPack({
+      engine: "bgi",
+      uploadPath: emptyUpload,
+      outputPath: join(dir, "empty-canonical.json"),
+      runtimeOutputPath: emptyHook,
+    });
+    assert.equal(emptyValidated.runtime, null);
+    await assert.rejects(() => access(emptyHook));
+
+    // 5. Invalid relative runtimeOutputPath is rejected
+    await assert.rejects(
+      () => validateTranslationPack({engine: "softpal", uploadPath, outputPath: join(dir, "bad.json"), runtimeOutputPath: "relative.rthk"}),
+      /RUNTIME_TRANSLATION_INPUT_INVALID/u,
+    );
+
+    // 6. compileTranslationHook compiles non-empty canonical JSON and handles empty/invalid inputs
+    const compiledHookPath = join(dir, "compiled.rthk");
+    const compiled = await compileTranslationHook({inputPath: outJson, outputPath: compiledHookPath});
+    assert.equal(compiled.format, "rtxtthk1");
+    assert.equal(compiled.sizeBytes, hookBytes.byteLength);
+    assert.equal(compiled.sha256, validated.runtime.sha256);
+    assert.deepEqual(await readFile(compiledHookPath), hookBytes);
+
+    const emptyCompiledPath = join(dir, "empty-compiled.rthk");
+    const emptyCompiled = await compileTranslationHook({inputPath: join(dir, "empty-canonical.json"), outputPath: emptyCompiledPath});
+    assert.deepEqual(emptyCompiled, {format: null, sizeBytes: 0, sha256: ""});
+    await assert.rejects(() => access(emptyCompiledPath));
+
+    await assert.rejects(
+      () => compileTranslationHook({inputPath: tyranoUpload, outputPath: join(dir, "invalid.rthk")}),
+      /RUNTIME_TRANSLATION_INVALID/u,
+    );
+    await assert.rejects(
+      () => compileTranslationHook({inputPath: "relative.json", outputPath: compiledHookPath}),
+      /RUNTIME_TRANSLATION_INPUT_INVALID/u,
+    );
+
+    // 7. writeAtomicBytes enforces VN_TRANSLATION_MAX_BYTES
+    await assert.rejects(
+      () => writeAtomicBytes(join(dir, "oversized.rthk"), Buffer.alloc(VN_TRANSLATION_MAX_BYTES + 1)),
+      /RUNTIME_TRANSLATION_TOO_LARGE/u,
+    );
   } finally {
     await rm(dir, {recursive: true, force: true});
   }

@@ -3,7 +3,7 @@ import {afterAll, beforeAll, expect, it} from "vitest";
 import {build} from "esbuild";
 import {spawn, type ChildProcessWithoutNullStreams} from "node:child_process";
 import {createInterface} from "node:readline";
-import {cp, mkdir, mkdtemp, rm, symlink, writeFile} from "node:fs/promises";
+import {cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile} from "node:fs/promises";
 import {join, resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {once} from "node:events";
@@ -224,5 +224,53 @@ it("lists current DOS program paths without validating a stale entry selection o
     files: [{...input.files[0], sizeBytes: empty.length, sha256: createHash("sha256").update(empty).digest("hex")}],
   }}) + "\n");
   expect(await read()).toEqual({id: "empty", result: {entries: []}});
+  expect((await once(child, "close"))[0]).toBe(0);
+}, 15000);
+
+it("validates translation packs with minified JSON and compiles RTXTTHK1 hooks via the packaged CLI", async () => {
+  const {child, read} = worker();
+  const dir = join(root, "tr-cli");
+  await mkdir(dir, {recursive: true});
+  const uploadPath = join(dir, "flat.json");
+  await writeFile(uploadPath, JSON.stringify({"おはよう": "早上好"}));
+  const softpalJson = join(dir, "softpal.json");
+  const softpalHook = join(dir, "softpal.rthk");
+  const tyranoJson = join(dir, "tyrano.json");
+  const tyranoHook = join(dir, "tyrano.rthk");
+  const compiledHook = join(dir, "compiled.rthk");
+  const emptyJson = join(dir, "empty.json");
+  const emptyHook = join(dir, "empty.rthk");
+  await writeFile(emptyJson, JSON.stringify({
+    schemaVersion: 1, format: "retrom-vn-translation-v1", engine: "bgi",
+    sourceDigest: "a".repeat(64), extractedAt: "2026-12-25T00:00:00Z",
+    stats: {files: 0, entries: 0, speakers: 0}, speakers: {}, files: [],
+  }));
+  child.stdin.write(JSON.stringify({id: "val-softpal", command: "validate-translation-pack", input: {
+    engine: "softpal", uploadPath, outputPath: softpalJson, runtimeOutputPath: softpalHook,
+  }}) + "\n");
+  const softpalRes = await read();
+  expect(softpalRes.id).toBe("val-softpal");
+  expect(softpalRes.result.runtime).toMatchObject({format: "rtxtthk1"});
+  expect(softpalRes.result.runtime.sizeBytes).toBeGreaterThanOrEqual(28);
+  const rawMinified = await readFile(softpalJson, "utf8");
+  expect(rawMinified).not.toContain("\n");
+  const hookBytes = await readFile(softpalHook);
+  expect(hookBytes.subarray(0, 8).toString("ascii")).toBe("RTXTTHK1");
+  expect(softpalRes.result.runtime.sha256).toBe(createHash("sha256").update(hookBytes).digest("hex"));
+
+  child.stdin.end([
+    {id: "val-tyrano", command: "validate-translation-pack", input: {
+      engine: "tyranoscript", uploadPath, outputPath: tyranoJson, runtimeOutputPath: tyranoHook,
+    }},
+    {id: "compile-ok", command: "compile-translation-hook", input: {inputPath: softpalJson, outputPath: compiledHook}},
+    {id: "compile-empty", command: "compile-translation-hook", input: {inputPath: emptyJson, outputPath: emptyHook}},
+    {id: "compile-bad", command: "compile-translation-hook", input: {inputPath: "relative.json", outputPath: compiledHook}},
+  ].map(value => JSON.stringify(value)).join("\n") + "\n");
+  const replies = [await read(), await read(), await read(), await read()];
+  expect(replies.find(r => r.id === "val-tyrano")?.result.runtime).toBeNull();
+  expect(replies.find(r => r.id === "compile-ok")).toEqual({id: "compile-ok", result: softpalRes.result.runtime});
+  expect(replies.find(r => r.id === "compile-empty")).toEqual({id: "compile-empty", result: {format: null, sizeBytes: 0, sha256: ""}});
+  expect(replies.find(r => r.id === "compile-bad")).toEqual({id: "compile-bad", error: "RUNTIME_TRANSLATION_INPUT_INVALID"});
+  expect(await readFile(compiledHook)).toEqual(hookBytes);
   expect((await once(child, "close"))[0]).toBe(0);
 }, 15000);

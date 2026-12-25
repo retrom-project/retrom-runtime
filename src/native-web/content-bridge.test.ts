@@ -2,7 +2,9 @@ import {MessageChannel} from "node:worker_threads";
 import {afterEach, expect, it, vi} from "vitest";
 import {adapterFixture} from "../../tests/provider-adapter-fixture.js";
 import {rpgMvEnvelope} from "../../tests/provider-fixtures.js";
-import {rangePolicy} from "../provider/content-policies.js";
+import {eagerPolicy, rangePolicy} from "../provider/content-policies.js";
+import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
+import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {NativeContentFiles} from "./content-files.js";
 import {mountWithNativeContent} from "./content-bridge.js";
 import type {NativeContentActivity} from "./startup-timeout.js";
@@ -110,4 +112,44 @@ it("reports cumulative data progress for an admitted read before returning its b
     finish({status: 200, bytes: new Uint8Array([1, 2])});
     await vi.waitFor(() => expect(replies).toContainEqual({id: 1, status: 200, bytes: new Uint8Array([1, 2])}));
   } finally {pair.port2.close(); await mounted.exit();}
+});
+it("fetches TyranoScript translations as CORE_ASSET so HTTP compression and OPFS cache apply", async () => {
+  const frame = document.createElement("iframe"); document.body.append(frame);
+  vi.spyOn(NativeContentFiles.prototype, "load").mockResolvedValue();
+  const setTyrano = vi.spyOn(NativeContentFiles.prototype, "setTyranoTranslation").mockImplementation(() => {});
+  vi.spyOn(NativeContentFiles.prototype, "close").mockResolvedValue();
+  const doc = createVnTranslationDocument({
+    engine: "tyranoscript",
+    sourceDigest: "a".repeat(64),
+    extractedAt: "2026-12-25T00:00:00Z",
+    speakers: {あかね: "茜"},
+    files: [{path: "data/scenario/s1.ks", entries: [{id: "L1:text", kind: "dialogue", original: "はい", translation: "是的", origHash: shortOriginalHash("はい")}]}],
+  });
+  const payload = new TextEncoder().encode(JSON.stringify(doc));
+  const opened: ContentSourceV1[] = [];
+  const base = rpgMvEnvelope();
+  const envelope = {
+    ...base,
+    runtime: {...base.runtime, targetId: "tyranoscript"},
+    resources: [
+      ...base.resources,
+      {role: "translation" as const, ordinal: 0, kind: "ROM_BLOB" as const, url: "https://runtime.test/tr.json", sha256: "e".repeat(64), sizeBytes: payload.byteLength, rangeRequired: false},
+    ],
+  };
+  let receivedHook: unknown = null;
+  const mounted = await mountWithNativeContent(envelope, frame, {
+    open: vi.fn(async (source: ContentSourceV1) => {
+      opened.push(source);
+      return {id: "tr", abi: "content-io-v1" as const, sizeBytes: payload.byteLength, readInto: vi.fn(), tryReadInto: () => null, stream: async function* () {yield payload;}, close: vi.fn(async () => {})};
+    }),
+    materialize: vi.fn(async () => ({kind: "BYTES" as const, bytes: payload, receipt: {objectKey: "tr", storageGeneration: "g", sizeBytes: payload.byteLength, localSha256: "e".repeat(64), assurance: "EXPECTED_SHA256" as const, pinnedEtag: null}})),
+    closeFile: vi.fn(),
+    inputPolicy: role => role === "translation" ? eagerPolicy(64 * 1024 * 1024) : rangePolicy("ASYNC", 1024),
+  }, async (_activity, _plugins, _overlay, hook) => {receivedHook = hook; return adapterFixture();});
+  try {
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toMatchObject({purpose: "CORE_ASSET", transport: "WHOLE_ALLOWED", etagPolicy: "NONE_FULL_SHA256"});
+    expect(setTyrano).toHaveBeenCalledOnce();
+    expect(receivedHook).toMatchObject({speakers: {あかね: "茜"}, byText: {はい: "是的"}});
+  } finally {await mounted.exit();}
 });

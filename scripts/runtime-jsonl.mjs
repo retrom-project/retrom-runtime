@@ -6,7 +6,8 @@ export const maximumMessage = 64 * 1024 * 1024;
 const validId = id => typeof id === "string" ? /^[!-~]{1,128}$/u.test(id) : Number.isSafeInteger(id) && id >= 0;
 const failure = error => error instanceof Error ? error.message : "RUNTIME_REQUEST_FAILED";
 const deadline = command => command === "normalize-content" ? 60 * 60 * 1000 : command === "extract-text" ? 5 * 60 * 1000 :
-  command === "detect-scummvm" ? 60000 : command === "assemble-resource" ? 120000 : 30000;
+  command === "detect-scummvm" || command === "validate-translation-pack" || command === "compile-translation-hook" ? 60000 :
+  command === "assemble-resource" ? 120000 : 30000;
 
 async function* messages(input) {
   let length = 0, chunks = [];

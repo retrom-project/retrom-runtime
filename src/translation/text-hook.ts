@@ -130,13 +130,23 @@ export function encodeRetromTextHookBinary(hook: RetromTextHookJson): Uint8Array
   return out;
 }
 
+function isUint8Array(value: unknown): value is Uint8Array {
+  return value instanceof Uint8Array || Object.prototype.toString.call(value) === "[object Uint8Array]";
+}
+
+/** Check whether `bytes` starts with the 8-byte `RTXTTHK1` binary magic header. */
+export function isRetromTextHookBinary(bytes: Uint8Array): boolean {
+  if (!isUint8Array(bytes) || bytes.byteLength < magicBytes.length) {return false;}
+  for (let i = 0; i < magicBytes.length; i++) {
+    if (bytes[i] !== magicBytes[i]) {return false;}
+  }
+  return true;
+}
+
 /** Decode and strictly validate an `RTXTTHK1` binary dictionary table. */
 export function decodeRetromTextHookBinary(bytes: Uint8Array): RetromTextHookJson {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 28 || bytes.byteLength > maxTextHookBytes) {
+  if (!isUint8Array(bytes) || bytes.byteLength < 28 || bytes.byteLength > maxTextHookBytes || !isRetromTextHookBinary(bytes)) {
     throw new Error("VN_TEXT_HOOK_INVALID");
-  }
-  for (let i = 0; i < magicBytes.length; i++) {
-    if (bytes[i] !== magicBytes[i]) {throw new Error("VN_TEXT_HOOK_INVALID");}
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint32(8, true);
@@ -155,6 +165,28 @@ export function decodeRetromTextHookBinary(bytes: Uint8Array): RetromTextHookJso
     speakers: speakers.record,
     byId: byId.record,
     byText: byText.record,
+  };
+}
+
+/**
+ * Wrap a precompiled `RTXTTHK1` binary table with O(1) header validation and
+ * lazy `.json` decoding so binary cores skip JSON parsing and recompilation.
+ */
+export function wrapPrecompiledRetromTextHook(bytes: Uint8Array): CompiledRetromTextHook {
+  if (!isUint8Array(bytes) || bytes.byteLength < 28 || bytes.byteLength > maxTextHookBytes || !isRetromTextHookBinary(bytes)) {
+    throw new Error("VN_TEXT_HOOK_INVALID");
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint32(8, true) !== TEXT_HOOK_VERSION) {
+    throw new Error("VN_TEXT_HOOK_INVALID");
+  }
+  let cached: RetromTextHookJson | null = null;
+  return {
+    binary: bytes,
+    get json(): RetromTextHookJson {
+      cached ??= decodeRetromTextHookBinary(bytes);
+      return cached;
+    },
   };
 }
 

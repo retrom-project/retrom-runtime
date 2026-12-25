@@ -96,7 +96,7 @@ async function loadTyranoTranslation(
   if (envelope.runtime.targetId !== "tyranoscript" || overlayRoot) {return null;}
   const translationResource = envelope.resources.find(item => item.role === "translation" && item.kind === "ROM_BLOB");
   if (!translationResource || !("url" in translationResource)) {return null;}
-  const bytes = await materializeFileBytes(session, translationResource, session.inputPolicy("translation"), "GAME", signal);
+  const bytes = await materializeFileBytes(session, translationResource, session.inputPolicy("translation"), "CORE_ASSET", signal);
   const doc = parseVnTranslationBytes(bytes);
   files.setTyranoTranslation(doc);
   return compileRetromTextHook(doc)?.json ?? null;

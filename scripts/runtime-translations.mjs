@@ -6,6 +6,8 @@ import {pipeline} from "node:stream/promises";
 import {createGunzip} from "node:zlib";
 import {
   VN_TRANSLATION_MAX_BYTES,
+  compileRetromTextHook,
+  parseVnTranslationObject,
   validateStandaloneTranslationPack,
 } from "../dist/runtime/index.js";
 
@@ -16,26 +18,35 @@ function requireAbsolutePath(value, code) {
   return value;
 }
 
-export async function writeAtomicJson(outputPath, value) {
-  await mkdir(dirname(outputPath), {recursive: true});
-  const bytes = Buffer.from(JSON.stringify(value, null, 2) + "\n", "utf8");
-  if (bytes.byteLength > VN_TRANSLATION_MAX_BYTES) {
+export async function writeAtomicBytes(outputPath, bytes) {
+  if (!(bytes instanceof Uint8Array) && Object.prototype.toString.call(bytes) !== "[object Uint8Array]") {
+    throw new Error("RUNTIME_TRANSLATION_INVALID");
+  }
+  const buffer = Buffer.isBuffer(bytes)
+    ? bytes
+    : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (buffer.byteLength > VN_TRANSLATION_MAX_BYTES) {
     throw new Error("RUNTIME_TRANSLATION_TOO_LARGE");
   }
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  await mkdir(dirname(outputPath), {recursive: true});
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
   const temp = join(dirname(outputPath), `.tr-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
   try {
     const stream = createWriteStream(temp, {flags: "wx", mode: 0o600});
     await new Promise((resolve, reject) => {
       stream.once("error", reject);
-      stream.end(bytes, err => err ? reject(err) : resolve());
+      stream.end(buffer, err => err ? reject(err) : resolve());
     });
     await rename(temp, outputPath);
   } catch (error) {
     await rm(temp, {force: true}).catch(() => {});
     throw error;
   }
-  return {sizeBytes: bytes.byteLength, sha256};
+  return {sizeBytes: buffer.byteLength, sha256};
+}
+
+export async function writeAtomicJson(outputPath, value) {
+  return writeAtomicBytes(outputPath, Buffer.from(JSON.stringify(value), "utf8"));
 }
 
 export async function readBoundedUploadBytes(uploadPath, signal) {
@@ -89,9 +100,26 @@ export async function validateTranslationPack(input, signal) {
   }
   const uploadPath = requireAbsolutePath(input.uploadPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
   const outputPath = requireAbsolutePath(input.outputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const runtimeOutputPath = input.runtimeOutputPath === undefined || input.runtimeOutputPath === null
+    ? null
+    : requireAbsolutePath(input.runtimeOutputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
   const parsed = await readBoundedJson(uploadPath, signal);
   const validated = validateStandaloneTranslationPack(parsed, input.engine);
   const written = await writeAtomicJson(outputPath, validated.document);
+  let runtime = null;
+  if (runtimeOutputPath && validated.document.engine !== "tyranoscript") {
+    signal?.throwIfAborted();
+    const hook = compileRetromTextHook(validated.document);
+    if (hook) {
+      signal?.throwIfAborted();
+      const compiled = await writeAtomicBytes(runtimeOutputPath, hook.binary);
+      runtime = {
+        format: "rtxtthk1",
+        sizeBytes: compiled.sizeBytes,
+        sha256: compiled.sha256,
+      };
+    }
+  }
   return {
     format: validated.document.format,
     engine: validated.document.engine,
@@ -99,5 +127,33 @@ export async function validateTranslationPack(input, signal) {
     sha256: written.sha256,
     stats: validated.document.stats,
     report: validated.report,
+    runtime,
+  };
+}
+
+/**
+ * Compile a stored canonical `retrom-vn-translation-v1` JSON file into a
+ * precompiled `RTXTTHK1` binary table on disk.
+ */
+export async function compileTranslationHook(input, signal) {
+  signal?.throwIfAborted();
+  if (!input || typeof input !== "object") {
+    throw new Error("RUNTIME_TRANSLATION_INPUT_INVALID");
+  }
+  const inputPath = requireAbsolutePath(input.inputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const outputPath = requireAbsolutePath(input.outputPath, "RUNTIME_TRANSLATION_INPUT_INVALID");
+  const parsed = await readBoundedJson(inputPath, signal);
+  signal?.throwIfAborted();
+  const document = parseVnTranslationObject(parsed, "RUNTIME_TRANSLATION_INVALID");
+  const hook = compileRetromTextHook(document);
+  if (!hook) {
+    return {format: null, sizeBytes: 0, sha256: ""};
+  }
+  signal?.throwIfAborted();
+  const written = await writeAtomicBytes(outputPath, hook.binary);
+  return {
+    format: "rtxtthk1",
+    sizeBytes: written.sizeBytes,
+    sha256: written.sha256,
   };
 }

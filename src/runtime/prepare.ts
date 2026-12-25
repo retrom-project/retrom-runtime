@@ -17,7 +17,7 @@ import {validateSiglusOptions} from "./siglus.js";
 import {catSystem2ProjectRoot, livemakerProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
-import {arcadeBIOSRequirements, resolveBIOSRequirements} from "./bios.js";
+import {arcadeBIOSRequirements, resolveBIOSRequirements, type FirmwareEvidence} from "./bios.js";
 import {flycastDependencies, requireFlycastDependencies, type FlycastMachine} from "./flycast-arcade.js";
 import {arcadeCRCWarnings, type CRCWarning} from "./arcade-crc.js";
 import {arcadeMissingROMMembers, type MissingROMMember} from "./arcade-completeness.js";
@@ -41,7 +41,7 @@ export type PrepareRuntimeRequest = {
   flycastCatalog?: readonly FlycastMachine[];
   cueFiles?: string[];
   dosEntries?: readonly string[];
-  firmwareEvidence?: {psxRegion?: import("./psx.js").PSXRegion | null};
+  firmwareEvidence?: FirmwareEvidence;
   providerCapabilities?: RuntimeCapabilitiesV1;
 };
 

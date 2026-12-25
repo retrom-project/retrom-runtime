@@ -46,6 +46,43 @@ describe("unified runtime facts", () => {
       delivery: "EXTERNAL_FILE",
       virtualPath: "bios/scph39001.bin",
     })]);
+    const cnAuto = prepareRuntime({
+      directory: ps2Dir,
+      config,
+      files,
+      firmwareEvidence: {ps2Region: "CN"},
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(cnAuto.biosRequirements.map(item => [item.requirementKey, item.required, item.virtualPath])).toEqual([
+      ["firmware/scph50009.bin", true, "bios/scph50009.bin"],
+      ["firmware/scph50009.rom2", true, "bios/scph50009.rom2"],
+      ["firmware/scph50009.rom1", false, "bios/scph50009.rom1"],
+    ]);
+    const cnForced = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {biosRegion: "cn"}}}},
+      files,
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(cnForced.biosRequirements.map(item => item.requirementKey)).toEqual([
+      "firmware/scph50009.bin", "firmware/scph50009.rom2", "firmware/scph50009.rom1",
+    ]);
+    const usOverride = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {biosRegion: "us"}}}},
+      files,
+      firmwareEvidence: {ps2Region: "CN"},
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(usOverride.biosRequirements.map(item => item.requirementKey)).toEqual(["firmware/scph39001.bin"]);
+    expect(() => resolveBIOSRequirements({
+      providerId: "retrom-runtime", targetId: "pcsx2-ps2", config, files,
+      firmwareEvidence: {ps2Region: "INVALID" as never},
+    })).toThrow("RUNTIME_EVIDENCE_INVALID");
+    const cnCatalog = biosCatalog().filter(item => item.coreId === "pcsx2" && item.condition === "PS2_BIOS_CN");
+    for (const req of cnCatalog) {
+      expect(identifyBIOSFile({sizeBytes: req.sizeBytes!, md5: req.md5!, sha256: req.sha256!}, cnCatalog)).toEqual([req]);
+    }
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};

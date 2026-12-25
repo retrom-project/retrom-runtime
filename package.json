@@ -17,6 +17,7 @@
     "scripts/runtime-kirikiri-entries.mjs",
     "scripts/runtime-host-content.mjs",
     "scripts/runtime-host-media.mjs",
+    "scripts/runtime-ps2-disc.mjs",
     "scripts/runtime-normalize-content.mjs",
     "scripts/kirikiri",
     "scripts/normalization",

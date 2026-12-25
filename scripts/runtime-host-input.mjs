@@ -18,6 +18,7 @@ import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-in
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
 import {withKirikiriPatchEvidence, hostLaunchOptions} from "./runtime-kirikiri-patches.mjs";
 import {withKirikiriEntryEvidence} from "./runtime-kirikiri-entries.mjs";
+import {readPs2RegionFromDisc} from "./runtime-ps2-disc.mjs";
 
 export async function configureHostInput(input, signal) {
   signal?.throwIfAborted();
@@ -303,11 +304,31 @@ export async function hostArcadeParentOptions(input) {
 }
 
 async function prepareFirmwareEvidence(input, config, coreId) {
-  if (coreId !== "mednafen_psx_hw" || config.content.kind !== "SINGLE_FILE") {return input;}
-  if (config.content.entryFile.toLowerCase().endsWith(".cue") && !input.cueFiles) {
-    input = {...input, cueFiles: await cueFiles(input, config.content.entryFile)};
+  if (config.content.kind !== "SINGLE_FILE") {return input;}
+  if (coreId === "mednafen_psx_hw") {
+    if (config.content.entryFile.toLowerCase().endsWith(".cue") && !input.cueFiles) {
+      input = {...input, cueFiles: await cueFiles(input, config.content.entryFile)};
+    }
+    return {...input, firmwareEvidence: {psxRegion: await psxRegion(input, config.content.entryFile)}};
   }
-  return {...input, firmwareEvidence: {psxRegion: await psxRegion(input, config.content.entryFile)}};
+  if (coreId === "pcsx2") {
+    const override = config.cores?.pcsx2?.options?.biosRegion;
+    if (override === "us" || override === "cn") {return input;}
+    return {...input, firmwareEvidence: {ps2Region: await ps2Region(input, config.content.entryFile)}};
+  }
+  return input;
+}
+
+async function ps2Region(input, entry) {
+  if (!/\.(?:iso|bin|img|chd)$/iu.test(entry)) {return null;}
+  const file = input.files.find(item => item.logicalKey === entry);
+  if (!file) {throw new Error("RUNTIME_ENTRY_MISSING");}
+  const handle = await openContent(requireLocator(input, file));
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || info.size !== file.sizeBytes) {throw new Error("RUNTIME_CONTENT_CHANGED");}
+    return await readPs2RegionFromDisc(handle, info.size, file.logicalKey);
+  } finally {await handle.close();}
 }
 
 /** The managed store already verified whole-file SHA; inspect only the disc system area. */

@@ -1,10 +1,11 @@
 // @vitest-environment node
 import {afterEach, expect, it} from "vitest";
 import {createHash} from "node:crypto";
-import {mkdtemp, readFile, writeFile, rm, access} from "node:fs/promises";
+import {mkdtemp, open, readFile, writeFile, rm, access} from "node:fs/promises";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {unzipSync, zipSync} from "fflate";
+import {ChdV5StreamWriter, DVD_METADATA_TAG} from "../scripts/normalization/chd-v5.mjs";
 import {assembleResource, prepareHostInput, configureHostInput, discoverContentDependencies, identifyHostBIOS, flycastTable, contentHostBIOSRequirements, hostDOSEntryCandidates} from "../scripts/runtime-host-input.mjs";
 import {gbkProgramName, legacyZip} from "./zip-encoding-fixture.js";
 import type {RuntimeContentFile} from "../src/runtime/types.js";
@@ -137,6 +138,90 @@ it("identifies PSX regional firmware from bounded disc evidence, including a CUE
   expect((await prepareHostInput(request)).firmwareEvidence).toEqual({psxRegion: "US"});
   input.files[1].sizeBytes++;
   await expect(prepareHostInput(request)).rejects.toThrow("RUNTIME_CONTENT_CHANGED");
+});
+
+function buildSyntheticPs2Iso(boot2Serial: string, sectorSize: 2048 | 2352 = 2048, dataOffset = 0): Buffer {
+  const totalSectors = 24;
+  const buf = Buffer.alloc(totalSectors * sectorSize);
+  const putSector = (lba: number, payload: Buffer) => {
+    payload.copy(buf, lba * sectorSize + dataOffset);
+  };
+  const pvd = Buffer.alloc(2048);
+  pvd[0] = 0x01;
+  pvd.write("CD001", 1, "ascii");
+  pvd[156] = 34;
+  pvd.writeUInt32LE(18, 158);
+  pvd.writeUInt32LE(2048, 166);
+  putSector(16, pvd);
+
+  const cnf = Buffer.from(`BOOT2 = cdrom0:\\${boot2Serial};1\r\nVER = 1.00\r\nVMODE = NTSC\r\n`, "ascii");
+  const rootDir = Buffer.alloc(2048);
+  const name = Buffer.from("SYSTEM.CNF;1", "ascii");
+  const recLen = 33 + name.length + ((33 + name.length) % 2);
+  rootDir[0] = recLen;
+  rootDir.writeUInt32LE(20, 2);
+  rootDir.writeUInt32LE(cnf.length, 10);
+  rootDir[32] = name.length;
+  name.copy(rootDir, 33);
+  putSector(18, rootDir);
+  putSector(20, cnf);
+  return buf;
+}
+
+it("detects Mainland China PS2 discs from ISO, MODE1/2352 BIN, and CHD v5 zstd while respecting biosRegion overrides", async () => {
+  const cnIso = buildSyntheticPs2Iso("SCCS_400.01", 2048, 0);
+  const stdIso = buildSyntheticPs2Iso("SLPM_664.19", 2048, 0);
+  const cnRawCd = buildSyntheticPs2Iso("SCCS_400.05", 2352, 16);
+  const ps2Dir = {platformId: "ps2", defaultCoreId: "pcsx2", allowedCoreIds: ["pcsx2", "play"]};
+
+  const cnInput = await tree({"ape2.iso": cnIso});
+  const cnReq = {...cnInput, directory: ps2Dir, fingerprints: {}, config: {content: {kind: "SINGLE_FILE", entryFile: "ape2.iso"}}};
+  expect((await prepareHostInput(cnReq)).firmwareEvidence).toEqual({ps2Region: "CN"});
+  expect((await contentHostBIOSRequirements(cnReq)).biosRequirements.map(item => [item.requirementKey, item.required])).toEqual([
+    ["firmware/scph50009.bin", true],
+    ["firmware/scph50009.rom2", true],
+    ["firmware/scph50009.rom1", false],
+  ]);
+
+  // Explicit biosRegion override skips disc inspection and selects the requested profile.
+  const usOverrideReq = {...cnReq, config: {content: {kind: "SINGLE_FILE", entryFile: "ape2.iso"}, cores: {pcsx2: {options: {biosRegion: "us"}}}}};
+  expect((await contentHostBIOSRequirements(usOverrideReq)).biosRequirements.map(item => item.requirementKey))
+    .toEqual(["firmware/scph39001.bin"]);
+
+  const stdInput = await tree({"vp2.iso": stdIso});
+  const stdReq = {...stdInput, directory: ps2Dir, fingerprints: {}, config: {content: {kind: "SINGLE_FILE", entryFile: "vp2.iso"}}};
+  expect((await prepareHostInput(stdReq)).firmwareEvidence).toEqual({ps2Region: "STANDARD"});
+  expect((await contentHostBIOSRequirements(stdReq)).biosRequirements.map(item => item.requirementKey))
+    .toEqual(["firmware/scph39001.bin"]);
+
+  const rawCdInput = await tree({"ico.bin": cnRawCd});
+  const rawCdReq = {...rawCdInput, directory: ps2Dir, fingerprints: {}, config: {content: {kind: "SINGLE_FILE", entryFile: "ico.bin"}}};
+  expect((await prepareHostInput(rawCdReq)).firmwareEvidence).toEqual({ps2Region: "CN"});
+
+  // Build a real CHD v5 zstd disc image containing SCCS_400.01 and verify CHD SYSTEM.CNF detection.
+  const chdDir = await mkdtemp(join(tmpdir(), "retrom-ps2-chd-"));
+  roots.push(chdDir);
+  const chdPath = join(chdDir, "ape2.chd");
+  const handle = await open(chdPath, "w+");
+  try {
+    const writer = new ChdV5StreamWriter(handle, {hunkBytes: 2048, unitBytes: 2048});
+    for (let off = 0; off < cnIso.length; off += 2048) {
+      await writer.writeHunk(cnIso.subarray(off, off + 2048));
+    }
+    await writer.finalize({
+      logicalBytes: BigInt(cnIso.length),
+      rawSha1: createHash("sha1").update(cnIso).digest(),
+      metadataTag: DVD_METADATA_TAG,
+      metadataPayload: Buffer.from("DVD", "ascii"),
+    });
+  } finally {await handle.close();}
+  const chdBytes = await readFile(chdPath);
+  const chdInput = await tree({"ape2.chd": chdBytes});
+  const chdReq = {...chdInput, directory: ps2Dir, fingerprints: {}, config: {content: {kind: "SINGLE_FILE", entryFile: "ape2.chd"}}};
+  expect((await prepareHostInput(chdReq)).firmwareEvidence).toEqual({ps2Region: "CN"});
+
+  chdInput.files[0].sizeBytes++;
+  await expect(prepareHostInput(chdReq)).rejects.toThrow("RUNTIME_CONTENT_CHANGED");
 });
 it("checks an explicit DOS executable against actual archive members but leaves the menu unopened", async () => {
   const input = await tree({"game.zip": zipSync({"START.BAT": Uint8Array.of(1), "GAME.EXE": Uint8Array.of(2)})});

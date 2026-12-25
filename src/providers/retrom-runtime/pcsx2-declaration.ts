@@ -26,6 +26,7 @@ export const pcsx2Target = defineTarget({
       renderer: {type: "string", enum: ["auto", "software", "webgpu"]},
       upscale: {type: "integer", minimum: 1, maximum: 2},
       eeCycleRate: {type: "integer", minimum: -3, maximum: 0},
+      biosRegion: {type: "string", enum: ["auto", "cn", "us"]},
     },
     required: [],
   },

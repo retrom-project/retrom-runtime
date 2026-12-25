@@ -40,6 +40,15 @@ export type Pcsx2Core = {
   stop(): Promise<void>;
 };
 
+export type Pcsx2BiosPayload = {
+  name: string;
+  bytes: Uint8Array;
+  rom1?: Uint8Array;
+  rom2?: Uint8Array;
+  nvm?: Uint8Array;
+  mec?: Uint8Array;
+};
+
 export type Pcsx2Module = {
   RETROM_PCSX2_ABI: string;
   contentAbi: string;
@@ -47,7 +56,7 @@ export type Pcsx2Module = {
   RETROM_PCSX2_CHECKPOINT_MAX_BYTES: number;
   createRetromPcsx2(options: {
     disc: Pick<SeekableBlobSource, "sha256" | "sizeBytes">;
-    bios: {name: string; bytes: Uint8Array};
+    bios: Pcsx2BiosPayload;
     content: {abi: "content-io-v1"; contractSha256: string; disc: ContentReaderV1};
     options: Pcsx2TargetOptions;
     restorePayload: Uint8Array | null;

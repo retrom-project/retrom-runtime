@@ -159,6 +159,14 @@ class BitReader {
   overflow() {
     return (this.offset - Math.trunc(this.bits / 8)) > this.bytes.length;
   }
+
+  clone() {
+    const copy = new BitReader(this.bytes);
+    copy.offset = this.offset;
+    copy.buffer = this.buffer;
+    copy.bits = this.bits;
+    return copy;
+  }
 }
 
 function buildScaledHuffmanLengths(histogram, totalCount, scaledTotal) {
@@ -431,8 +439,12 @@ export function encodeChdV5Map({hunkCount, hunkBytes, firstOffset, compTypes, le
   return {bytes: Buffer.concat([header, payload]), mapCrc, lengthBits, selfBits, endOffset: curOffset};
 }
 
-/** Decode a V5 compressed map buffer (16-byte header + compressed payload) and verify its CRC-16. */
-export function decodeChdV5Map(mapBytes, hunkCount, hunkBytes) {
+/**
+ * Parse a V5 compressed map header and Huffman compression-type stream once so
+ * callers can either decode the full map (with CRC verification) or look up a
+ * handful of target hunks without allocating an object array for all hunks.
+ */
+export function prepareChdV5CompressedMap(mapBytes, hunkCount) {
   if (mapBytes.length < 16) {throw new Error("RUNTIME_CHD_MAP_INVALID");}
   const payloadLength = mapBytes.readUInt32BE(0);
   const firstOffset = readUInt48BE(mapBytes, 4);
@@ -465,50 +477,88 @@ export function decodeChdV5Map(mapBytes, hunkCount, hunkBytes) {
       }
     }
   }
+  return {firstOffset, expectedCrc, lengthBits, selfBits, parentBits, rawComp, dataReader: reader};
+}
 
-  let curOffset = firstOffset;
-  let lastSelf = 0n;
+function stepChdV5MapHunk(comp, reader, hunkBytes, lengthBits, selfBits, parentBits, state) {
+  let length = 0;
+  let offset = state.curOffset;
+  let crc = 0;
+  if (comp <= 3) {
+    length = reader.read(lengthBits);
+    crc = reader.read(16);
+    state.curOffset += BigInt(length);
+  } else if (comp === COMPRESSION_NONE) {
+    length = hunkBytes;
+    crc = reader.read(16);
+    state.curOffset += BigInt(hunkBytes);
+  } else if (comp === COMPRESSION_SELF) {
+    offset = BigInt(reader.read(selfBits));
+    state.lastSelf = offset;
+  } else if (comp === COMPRESSION_SELF_0) {
+    comp = COMPRESSION_SELF;
+    offset = state.lastSelf;
+  } else if (comp === COMPRESSION_SELF_1) {
+    comp = COMPRESSION_SELF;
+    state.lastSelf += 1n;
+    offset = state.lastSelf;
+  } else {
+    throw new Error(`RUNTIME_CHD_MAP_UNSUPPORTED:${comp}:${parentBits}`);
+  }
+  return {compression: comp, length, offset, crc};
+}
+
+/** Look up a small set of hunk map entries without materializing the full map array. */
+export function lookupChdV5MapEntries(prepared, hunkBytes, targetHunks) {
+  const result = new Map();
+  let maxTarget = -1;
+  for (const idx of targetHunks) {
+    if (idx > maxTarget) {maxTarget = idx;}
+  }
+  if (maxTarget < 0) {return result;}
+  const reader = prepared.dataReader.clone();
+  const state = {curOffset: prepared.firstOffset, lastSelf: 0n};
+  for (let h = 0; h <= maxTarget; h++) {
+    const entry = stepChdV5MapHunk(
+      prepared.rawComp[h], reader, hunkBytes,
+      prepared.lengthBits, prepared.selfBits, prepared.parentBits, state,
+    );
+    if (targetHunks.has(h)) {result.set(h, entry);}
+  }
+  return result;
+}
+
+/** Decode a V5 compressed map buffer (16-byte header + compressed payload) and verify its CRC-16. */
+export function decodeChdV5Map(mapBytes, hunkCount, hunkBytes) {
+  const prepared = prepareChdV5CompressedMap(mapBytes, hunkCount);
+  const reader = prepared.dataReader.clone();
+  const state = {curOffset: prepared.firstOffset, lastSelf: 0n};
   let mapCrc = 0xffff;
   const rawEntry = Buffer.allocUnsafe(12);
   const entries = new Array(hunkCount);
   for (let h = 0; h < hunkCount; h++) {
-    let comp = rawComp[h];
-    let length = 0;
-    let offset = curOffset;
-    let crc = 0;
-    if (comp <= 3) {
-      length = reader.read(lengthBits);
-      crc = reader.read(16);
-      curOffset += BigInt(length);
-    } else if (comp === COMPRESSION_NONE) {
-      length = hunkBytes;
-      crc = reader.read(16);
-      curOffset += BigInt(hunkBytes);
-    } else if (comp === COMPRESSION_SELF) {
-      offset = BigInt(reader.read(selfBits));
-      lastSelf = offset;
-    } else if (comp === COMPRESSION_SELF_0) {
-      comp = COMPRESSION_SELF;
-      offset = lastSelf;
-    } else if (comp === COMPRESSION_SELF_1) {
-      comp = COMPRESSION_SELF;
-      lastSelf += 1n;
-      offset = lastSelf;
-    } else {
-      throw new Error(`RUNTIME_CHD_MAP_UNSUPPORTED:${comp}:${parentBits}`);
-    }
-    rawEntry[0] = comp;
-    rawEntry[1] = (length >>> 16) & 0xff;
-    rawEntry[2] = (length >>> 8) & 0xff;
-    rawEntry[3] = length & 0xff;
-    writeUInt48BE(rawEntry, 4, offset);
-    rawEntry[10] = (crc >>> 8) & 0xff;
-    rawEntry[11] = crc & 0xff;
+    const entry = stepChdV5MapHunk(
+      prepared.rawComp[h], reader, hunkBytes,
+      prepared.lengthBits, prepared.selfBits, prepared.parentBits, state,
+    );
+    rawEntry[0] = entry.compression;
+    rawEntry[1] = (entry.length >>> 16) & 0xff;
+    rawEntry[2] = (entry.length >>> 8) & 0xff;
+    rawEntry[3] = entry.length & 0xff;
+    writeUInt48BE(rawEntry, 4, entry.offset);
+    rawEntry[10] = (entry.crc >>> 8) & 0xff;
+    rawEntry[11] = entry.crc & 0xff;
     mapCrc = crc16Update(mapCrc, rawEntry);
-    entries[h] = {compression: comp, length, offset, crc};
+    entries[h] = entry;
   }
-  if (mapCrc !== expectedCrc) {throw new Error("RUNTIME_CHD_MAP_CRC_MISMATCH");}
-  return {firstOffset, mapCrc, lengthBits, selfBits, entries};
+  if (mapCrc !== prepared.expectedCrc) {throw new Error("RUNTIME_CHD_MAP_CRC_MISMATCH");}
+  return {
+    firstOffset: prepared.firstOffset,
+    mapCrc,
+    lengthBits: prepared.lengthBits,
+    selfBits: prepared.selfBits,
+    entries,
+  };
 }
 
 export function buildChdV5Header({

@@ -23,6 +23,23 @@ export function encodeChdV5Map(input: {
   crcs: Uint16Array;
 }): {bytes: Buffer; mapCrc: number; lengthBits: number; selfBits: number; endOffset: bigint};
 
+export type ChdV5PreparedMap = {
+  firstOffset: bigint;
+  expectedCrc: number;
+  lengthBits: number;
+  selfBits: number;
+  parentBits: number;
+  rawComp: Uint8Array;
+};
+
+export function prepareChdV5CompressedMap(mapBytes: Buffer, hunkCount: number): ChdV5PreparedMap;
+
+export function lookupChdV5MapEntries(
+  prepared: ChdV5PreparedMap,
+  hunkBytes: number,
+  targetHunks: ReadonlySet<number>,
+): Map<number, {compression: number; length: number; offset: bigint; crc: number}>;
+
 export function decodeChdV5Map(mapBytes: Buffer, hunkCount: number, hunkBytes: number): {
   firstOffset: bigint;
   mapCrc: number;
@@ -30,6 +47,31 @@ export function decodeChdV5Map(mapBytes: Buffer, hunkCount: number, hunkBytes: n
   selfBits: number;
   entries: Array<{compression: number; length: number; offset: bigint; crc: number}>;
 };
+
+export class ChdV5StreamWriter {
+  constructor(handle: import("node:fs/promises").FileHandle, options?: {
+    hunkBytes?: number;
+    unitBytes?: number;
+    zstdLevel?: number;
+    maxOutputBytes?: number;
+    signal?: AbortSignal;
+  });
+  writeHunk(hunkBuffer: Buffer): Promise<void>;
+  finalize(input: {
+    logicalBytes: bigint;
+    rawSha1: Buffer;
+    metadataTag: number;
+    metadataPayload: Buffer;
+  }): Promise<{
+    fileSize: number;
+    hunkCount: number;
+    dedupCount: number;
+    mapOffset: bigint;
+    metaOffset: bigint;
+    rawSha1: string;
+    overallSha1: string;
+  }>;
+}
 
 export function inspectChdV5File(path: string): Promise<{
   fileSize: number;

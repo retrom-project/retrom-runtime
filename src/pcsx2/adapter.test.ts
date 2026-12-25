@@ -117,6 +117,82 @@ describe("PCSX2 adapter", () => {
       .rejects.toThrow("PCSX2_BIOS_MISSING");
   });
 
+  it("materializes Mainland China BIOS companion rom1/rom2 files alongside primary .bin regardless of order", async () => {
+    const rom1Bytes = new Uint8Array(32).fill(0x11);
+    const rom2Bytes = new Uint8Array(48).fill(0x22);
+    const rom1Sha = createHash("sha256").update(rom1Bytes).digest("hex");
+    const rom2Sha = createHash("sha256").update(rom2Bytes).digest("hex");
+    const byUrl: Record<string, {bytes: Uint8Array<ArrayBuffer>; sha: string}> = {
+      "http://localhost/scph50009.bin": {bytes: biosBytes, sha: biosSha256},
+      "http://localhost/scph50009.rom1": {bytes: rom1Bytes, sha: rom1Sha},
+      "http://localhost/scph50009.rom2": {bytes: rom2Bytes, sha: rom2Sha},
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
+      const key = String(url);
+      const item = byUrl[key];
+      const response = new Response(item.bytes, {
+        status: 200,
+        headers: {"content-length": String(item.bytes.byteLength), etag: `"sha256-${item.sha}"`},
+      });
+      Object.defineProperty(response, "url", {value: key});
+      return response;
+    }));
+    const create = vi.fn(async (_options: unknown) => ({
+      canvas: document.createElement("canvas"),
+      checkpoint: vi.fn(async () => new Uint8Array([1])),
+      frameCount: () => 1,
+      pause: vi.fn(),
+      resume: vi.fn(),
+      screenshot: vi.fn(async () => new Blob([new Uint8Array([1])], {type: "image/png"})),
+      setVolume: vi.fn(),
+      setVideoMode: vi.fn(),
+      stop: vi.fn(),
+    }));
+    const loader = async () => ({
+      module: {
+        RETROM_PCSX2_ABI: "pcsx2-host-v1",
+        contentAbi,
+        contractSha256,
+        RETROM_PCSX2_CHECKPOINT_MAX_BYTES: 268435456,
+        createRetromPcsx2: create,
+      },
+      assets: {},
+      close: vi.fn(),
+    });
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "pcsx2-ps2");
+    owners.push(owner);
+    const cnConfig = {
+      ...config,
+      // Deliberately place .rom2 before .bin to verify extension classification does not depend on array order.
+      bios: [
+        {logicalName: "scph50009.rom2", virtualPath: "bios/scph50009.rom2",
+          url: "http://localhost/scph50009.rom2", sizeBytes: rom2Bytes.byteLength, sha256: rom2Sha},
+        {logicalName: "scph50009.bin", virtualPath: "bios/scph50009.bin",
+          url: "http://localhost/scph50009.bin", sizeBytes: biosBytes.byteLength, sha256: biosSha256},
+        {logicalName: "scph50009.rom1", virtualPath: "bios/scph50009.rom1",
+          url: "http://localhost/scph50009.rom1", sizeBytes: rom1Bytes.byteLength, sha256: rom1Sha},
+      ],
+    };
+    const adapter = await mountPcsx2(cnConfig, document.createElement("div"), window, null, vi.fn(), undefined, loader, {
+      contentSession: owner.session,
+      assetIndex: {},
+    });
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      bios: {name: "scph50009.bin", bytes: biosBytes, rom1: rom1Bytes, rom2: rom2Bytes},
+    });
+    await adapter.exit();
+
+    // Missing primary .bin (only .rom2) and duplicate/unknown BIOS entries fail closed.
+    await expect(mountPcsx2({...config, bios: [cnConfig.bios[0]]}, document.createElement("div"), window, null, vi.fn(), undefined,
+      loader, {contentSession: owner.session, assetIndex: {}})).rejects.toThrow("PCSX2_BIOS_MISSING");
+    await expect(mountPcsx2({...config, bios: [cnConfig.bios[1], cnConfig.bios[0], cnConfig.bios[0]]},
+      document.createElement("div"), window, null, vi.fn(), undefined, loader, {contentSession: owner.session, assetIndex: {}}))
+      .rejects.toThrow("PCSX2_RUNTIME_CONFIG_INVALID");
+    await expect(mountPcsx2({...config, bios: [cnConfig.bios[1], {...cnConfig.bios[0], virtualPath: "bios/scph50009.erom"}]},
+      document.createElement("div"), window, null, vi.fn(), undefined, loader, {contentSession: owner.session, assetIndex: {}}))
+      .rejects.toThrow("PCSX2_RUNTIME_CONFIG_INVALID");
+  });
+
   it("keeps 4:3 frame-surface layout across aspect-ratio viewport shrinks and restores", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
       const response = new Response(biosBytes, {

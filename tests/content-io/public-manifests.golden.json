@@ -11674,6 +11674,14 @@
               "type": "integer",
               "minimum": -3,
               "maximum": 0
+            },
+            "biosRegion": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "cn",
+                "us"
+              ]
             }
           },
           "required": []

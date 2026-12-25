@@ -1,7 +1,7 @@
 import {mountCheckpointCore} from "../provider/checkpoint-core.js";
 import {abi, contractSha256} from "../content-io/identity.js";
 import {fileContentSource, materializeFileBytes, type AdapterContentOptions} from "../provider/content-inputs.js";
-import type {Pcsx2Core, Pcsx2Module} from "./core.js";
+import type {Pcsx2BiosFile, Pcsx2BiosPayload, Pcsx2Core, Pcsx2Module} from "./core.js";
 import type {MountedRuntimeAdapter} from "../internal-adapter.js";
 import {loadPcsx2, validPcsx2Core, validPcsx2Module, type Pcsx2Loader, type Pcsx2Parameters} from "./core.js";
 
@@ -46,6 +46,35 @@ export async function mountPcsx2(
   };
 }
 
+type Pcsx2BiosCompanionKey = "rom1" | "rom2" | "nvm" | "mec";
+
+function classifyBiosFiles(files: readonly Pcsx2BiosFile[]): {
+  primary: Pcsx2BiosFile;
+  companions: Array<{key: Pcsx2BiosCompanionKey; file: Pcsx2BiosFile}>;
+} {
+  let primary: Pcsx2BiosFile | null = null;
+  const seen = new Set<Pcsx2BiosCompanionKey>();
+  const companions: Array<{key: Pcsx2BiosCompanionKey; file: Pcsx2BiosFile}> = [];
+  for (const file of files) {
+    const name = (file.virtualPath || file.logicalName).toLowerCase();
+    if (name.endsWith(".bin")) {
+      if (primary) {throw new Error("PCSX2_RUNTIME_CONFIG_INVALID");}
+      primary = file;
+      continue;
+    }
+    const ext = name.slice(name.lastIndexOf(".") + 1) as Pcsx2BiosCompanionKey;
+    if (ext === "rom1" || ext === "rom2" || ext === "nvm" || ext === "mec") {
+      if (seen.has(ext)) {throw new Error("PCSX2_RUNTIME_CONFIG_INVALID");}
+      seen.add(ext);
+      companions.push({key: ext, file});
+      continue;
+    }
+    throw new Error("PCSX2_RUNTIME_CONFIG_INVALID");
+  }
+  if (!primary) {throw new Error("PCSX2_BIOS_MISSING");}
+  return {primary, companions};
+}
+
 async function startPcsx2(
   module: Pcsx2Module,
   assets: Readonly<Record<string, string>>,
@@ -57,17 +86,21 @@ async function startPcsx2(
   content?: AdapterContentOptions,
 ) {
   if (!content) {throw new Error("CONTENT_IO_ABI_MISMATCH");}
-  const biosFile = config.bios[0];
-  if (!biosFile) {throw new Error("PCSX2_BIOS_MISSING");}
+  const {primary, companions} = classifyBiosFiles(config.bios);
   const externalPolicy = content.contentSession.inputPolicy("external");
-  const biosBytes = await materializeFileBytes(content.contentSession, biosFile, externalPolicy, "FIRMWARE", signal);
+  const biosBytes = await materializeFileBytes(content.contentSession, primary, externalPolicy, "FIRMWARE", signal);
+  const bios: Pcsx2BiosPayload = {name: primary.logicalName, bytes: biosBytes};
+  for (const companion of companions) {
+    signal?.throwIfAborted();
+    bios[companion.key] = await materializeFileBytes(content.contentSession, companion.file, externalPolicy, "FIRMWARE", signal);
+  }
   signal?.throwIfAborted();
   const gamePolicy = content.contentSession.inputPolicy("game");
   const reader = await content.contentSession.open(fileContentSource(config.disc, gamePolicy), gamePolicy, signal);
   try {
     const core = await module.createRetromPcsx2({
       disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes},
-      bios: {name: biosFile.logicalName, bytes: biosBytes},
+      bios,
       content: {abi, contractSha256, disc: reader},
       options: config.options,
       assets,

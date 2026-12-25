@@ -27,6 +27,9 @@ export function pcsx2(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): Pcs
   if (raw.eeCycleRate === -3 || raw.eeCycleRate === -2 || raw.eeCycleRate === -1 || raw.eeCycleRate === 0) {
     options.eeCycleRate = raw.eeCycleRate;
   } else if (raw.eeCycleRate !== undefined) {invalidRequest();}
+  if (raw.biosRegion !== undefined && raw.biosRegion !== "auto" && raw.biosRegion !== "us" && raw.biosRegion !== "cn") {
+    invalidRequest();
+  }
   return {disc: seekableSource(game), bios: bios.files, options, runtimeBaseUrl: assetBase(envelope, "pcsx2"), assetIndex};
 }
 

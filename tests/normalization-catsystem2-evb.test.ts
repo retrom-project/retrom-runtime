@@ -205,3 +205,58 @@ it("remaps sibling KIF slots past existing base updateNN.int in order and ignore
   expect(resDefault.files.map(f => f.logicalKey)).not.toContain(".retrom/patches/game_std.exe/update04.int");
   expect(resDefault.files.map(f => f.logicalKey)).not.toContain(".retrom/patches/game_std.exe/update05.int");
 });
+
+it("coalesces byte-identical CatSystem2 EVB patch copies in a backup subfolder into the project-root launcher", async () => {
+  const gbkLineA = Buffer.from([0xd4, 0xda, 0xd2, 0xbb, 0xcc, 0xf5, 0xc6, 0xbd, 0xc6, 0xbd, 0xce, 0xde, 0xc6, 0xe6, 0xb5, 0xc4, 0xba, 0xfa, 0xcd, 0xac, 0xc0, 0xef, 0xa1, 0xa3]);
+  const gbkLineB = Buffer.from([0xb7, 0xa2, 0xc9, 0xfa, 0xc1, 0xcb, 0xd2, 0xbb, 0xc6, 0xf0, 0xb3, 0xb5, 0xc1, 0xbe, 0xcf, 0xe0, 0xd7, 0xb2, 0xb5, 0xc4, 0xca, 0xc2, 0xb9, 0xca, 0xa3, 0xac, 0xb4, 0xf3, 0xbc, 0xd2, 0xb6, 0xbc, 0xcf, 0xc5, 0xc1, 0xcb, 0xd2, 0xbb, 0xcc, 0xf8, 0xa3, 0xa1]);
+  const stringChunks: Buffer[] = [];
+  const offsets: number[] = [];
+  let cursor = 0;
+  for (const raw of [gbkLineA, gbkLineB]) {
+    offsets.push(cursor);
+    const entry = Buffer.concat([Buffer.from([0x01, 0x20]), raw, Buffer.from([0x00])]);
+    stringChunks.push(entry);
+    cursor += entry.length;
+  }
+  const blockTable = Buffer.alloc(8);
+  blockTable.writeUInt32LE(2, 0);
+  const offsetTable = Buffer.alloc(offsets.length * 4);
+  offsets.forEach((off, idx) => offsetTable.writeUInt32LE(off, idx * 4));
+  const inner = Buffer.concat([blockTable, offsetTable, Buffer.concat(stringChunks)]);
+  const bodyHead = Buffer.alloc(16);
+  bodyHead.writeUInt32LE(inner.length, 0);
+  bodyHead.writeUInt32LE(1, 4);
+  bodyHead.writeUInt32LE(blockTable.length, 8);
+  bodyHead.writeUInt32LE(blockTable.length + offsetTable.length, 12);
+  const body = Buffer.concat([bodyHead, inner]);
+  const payload = deflateSync(body);
+  const header = Buffer.alloc(16);
+  header.write("CatScene", 0, "latin1");
+  header.writeUInt32LE(payload.length, 8);
+  header.writeUInt32LE(body.length, 12);
+  const gbkCst = Buffer.concat([header, payload]);
+
+  const cpk = virtualBoxPackage([{path: "scene/01.cst", data: gbkCst}]);
+  const exe = virtualBoxExecutable(["patch_cn.cpk"], virtualBoxPackage([])).bytes;
+  const request = await createInput({
+    "game/game.exe": Buffer.from("MZ-base"),
+    "game/startup.xml": Buffer.from("<startup/>"),
+    "game/patch_cn.exe": exe,
+    "game/patch_cn.cpk": cpk,
+    "game/backup_patch/patch_cn.exe": Buffer.from(exe),
+    "game/backup_patch/patch_cn.cpk": Buffer.from(cpk),
+  });
+  const result = await runNormalization(request, normalizers);
+  const launches = result.files.filter(f => f.logicalKey.includes(".retrom/launches/"));
+  expect(launches.map(f => f.logicalKey)).toEqual(["game/.retrom/launches/patch_cn.exe.json"]);
+  const manifest = JSON.parse(await readFile(join(request.outputRoot, "game/.retrom/launches/patch_cn.exe.json"), "utf8"));
+  expect(manifest).toMatchObject({
+    kind: "CATSYSTEM2_RESOURCE_PATCH",
+    overlayRoot: "game/.retrom/patches/patch_cn.exe",
+    textEncoding: "gbk",
+  });
+  expect(manifest.sourceFiles.map((s: {logicalKey: string}) => s.logicalKey)).toEqual([
+    "game/patch_cn.cpk",
+    "game/patch_cn.exe",
+  ]);
+});

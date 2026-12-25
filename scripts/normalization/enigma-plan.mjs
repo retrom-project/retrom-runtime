@@ -59,7 +59,7 @@ async function readVirtualRowBytes(context, row, sources, resource) {
   } finally {await handle.close();}
 }
 
-async function candidateNamespaceKey(context, candidate, resource) {
+async function candidateNamespaceKey(context, candidate, resource, namespaceRoot = candidate.prefix) {
   const sourceByKey = new Map(candidate.sources.map(item => [item.logicalKey, item]));
   const bySource = new Map();
   for (const row of candidate.rows) {
@@ -94,7 +94,7 @@ async function candidateNamespaceKey(context, candidate, resource) {
     } finally {await handle.close();}
   }
   digests.sort(compare);
-  return `${candidate.prefix.toUpperCase()}\0${digests.join("\n")}`;
+  return `${namespaceRoot.toUpperCase()}\0${digests.join("\n")}`;
 }
 
 function hasSiblingKirikiriGame(context, prefix, launcherKeys) {
@@ -155,26 +155,31 @@ export async function finalizeEnigmaPlans(context, candidates, format, resource)
     filtered.push(candidate);
   }
   if (!filtered.length) {return [];}
+  const spec = overlayPlatformSpec(context.platformId);
   const unique = new Map();
   if (filtered.length === 1) {
     unique.set("single", filtered[0]);
   } else {
     for (const candidate of filtered) {
-      const key = await candidateNamespaceKey(context, candidate, resource);
+      const namespaceRoot = spec?.alwaysIsolate ? spec.resolveRoot(context.files, candidate.prefix) : candidate.prefix;
+      const key = await candidateNamespaceKey(context, candidate, resource, namespaceRoot);
       const existing = unique.get(key);
       if (!existing) {
         unique.set(key, candidate);
-      } else if (compare(candidate.file.logicalKey, existing.file.logicalKey) < 0) {
-        const aliases = [...(existing.evidence.coalescedLaunchers ?? []), existing.file.logicalKey];
-        candidate.evidence.coalescedLaunchers = aliases;
-        unique.set(key, candidate);
       } else {
-        existing.evidence.coalescedLaunchers = [...(existing.evidence.coalescedLaunchers ?? []), candidate.file.logicalKey];
+        const candAtRoot = candidate.prefix === namespaceRoot ? 0 : 1;
+        const existAtRoot = existing.prefix === namespaceRoot ? 0 : 1;
+        if (candAtRoot < existAtRoot || (candAtRoot === existAtRoot && compare(candidate.file.logicalKey, existing.file.logicalKey) < 0)) {
+          const aliases = [...(existing.evidence.coalescedLaunchers ?? []), existing.file.logicalKey];
+          candidate.evidence.coalescedLaunchers = aliases;
+          unique.set(key, candidate);
+        } else {
+          existing.evidence.coalescedLaunchers = [...(existing.evidence.coalescedLaunchers ?? []), candidate.file.logicalKey];
+        }
       }
     }
   }
   const distinct = [...unique.values()].sort((a, b) => compare(a.file.logicalKey, b.file.logicalKey));
-  const spec = overlayPlatformSpec(context.platformId);
   if (!spec) {return distinct;}
   if (!spec.alwaysIsolate) {
     const prefixes = new Set(distinct.map(item => item.prefix));

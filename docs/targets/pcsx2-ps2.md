@@ -12,8 +12,9 @@ cache through PCSX2's shared-memory `WebDisc` request block. On-demand streaming
 Range windows and survives transient network outages; explicit `PRELOAD` materializes the full
 disc and BIOS into persistent storage before boot.
 
-The public `pcsx2-state-v1` checkpoint binds an uncompressed native `.p2s` save state and active
-8 MiB `.ps2` memory cards to the disc SHA-256 (compressed once by the Provider storage layer),
-within the 256 MiB payload limit. Standard gamepads support two DualShock 2 ports with independent
-keyboard controls; pause, blur, and exit release all inputs. Optional target options expose
-`renderer` (`auto` / `webgpu` / `software`), `upscale` (`1` / `2`), and `eeCycleRate` (`-3`..`0`).
+The public `pcsx2-state-v1-storage-v1` checkpoint binds an uncompressed native `.p2s` save state
+and active 8 MiB `.ps2` memory cards to the disc SHA-256 (compressed once by the Provider storage
+layer), within the 256 MiB payload limit. Standard gamepads support two DualShock 2 ports with
+independent keyboard controls; pause, blur, and exit release all inputs. Optional target options
+expose `renderer` (`auto` / `webgpu` / `software`), `upscale` (`1` / `2`), and `eeCycleRate`
+(`-3`..`0`).

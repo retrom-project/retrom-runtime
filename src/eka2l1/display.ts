@@ -86,6 +86,26 @@ export function computeEka2l1RenderSurfaceSize(input: Eka2l1SurfaceSizeInput): {
   return {width: Math.max(lw, Math.round(lw * scale)), height: Math.max(lh, Math.round(lh * scale))};
 }
 
+export function computeFittedCanvasCssSize(
+  logicalWidth: number,
+  logicalHeight: number,
+  containerWidth: number,
+  containerHeight: number,
+): {width: number; height: number} | null {
+  if (![logicalWidth, logicalHeight, containerWidth, containerHeight]
+    .every(v => Number.isFinite(v) && v > 0)) {
+    return null;
+  }
+  const contentRatio = logicalWidth / logicalHeight;
+  const containerRatio = containerWidth / containerHeight;
+  const width = contentRatio >= containerRatio ? containerWidth : containerHeight * contentRatio;
+  const height = contentRatio >= containerRatio ? containerWidth / contentRatio : containerHeight;
+  return {
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+  };
+}
+
 export type Eka2l1DisplayControllerOptions = {
   frameWindow: Window;
   container: HTMLElement;
@@ -94,18 +114,25 @@ export type Eka2l1DisplayControllerOptions = {
   initialLogicalHeight: number;
   initialVideoMode?: RuntimeVideoModeV1;
   initialRenderResolution?: RuntimeRenderResolutionV1;
+  fitToContainer?: boolean;
   onVideoMode: (modeCode: number) => void;
   onSurfaceSize: (width: number, height: number) => void;
 };
 
 export function installEka2l1DisplayController(options: Eka2l1DisplayControllerOptions) {
-  const {frameWindow, container, canvas, onVideoMode, onSurfaceSize} = options;
+  const {frameWindow, container, canvas, onVideoMode, onSurfaceSize, fitToContainer = false} = options;
   let logicalWidth = Math.max(1, Math.round(options.initialLogicalWidth));
   let logicalHeight = Math.max(1, Math.round(options.initialLogicalHeight));
   let resolution: RuntimeRenderResolutionV1 = options.initialRenderResolution ?? "auto";
   let lastSentWidth = 0;
   let lastSentHeight = 0;
   let disposed = false;
+
+  if (fitToContainer) {
+    container.style.display = "flex";
+    container.style.alignItems = "center";
+    container.style.justifyContent = "center";
+  }
 
   const readContainerSize = () => ({
     width: container.clientWidth || frameWindow.innerWidth || 1280,
@@ -114,6 +141,19 @@ export function installEka2l1DisplayController(options: Eka2l1DisplayControllerO
       ? frameWindow.devicePixelRatio
       : 1,
   });
+
+  const syncCanvasFit = () => {
+    if (disposed || !fitToContainer) {return;}
+    const fitted = computeFittedCanvasCssSize(
+      logicalWidth,
+      logicalHeight,
+      container.clientWidth || frameWindow.innerWidth,
+      container.clientHeight || frameWindow.innerHeight,
+    );
+    if (!fitted) {return;}
+    canvas.style.setProperty("width", `${fitted.width}px`, "important");
+    canvas.style.setProperty("height", `${fitted.height}px`, "important");
+  };
 
   const syncSurfaceSize = (force = false) => {
     if (disposed) {return;}
@@ -133,26 +173,31 @@ export function installEka2l1DisplayController(options: Eka2l1DisplayControllerO
   };
 
   const applyVideoMode = (mode: RuntimeVideoModeV1) => {
+    if (disposed) {return;}
     if (!isEka2l1VideoMode(mode)) {throw new Error("EKA2L1_VIDEO_MODE_UNSUPPORTED");}
     canvas.style.setProperty("image-rendering", eka2l1VideoImageRendering(mode), "important");
     onVideoMode(eka2l1VideoModeCodes[mode]);
   };
 
   const applyRenderResolution = (mode: RuntimeRenderResolutionV1) => {
+    if (disposed) {return;}
     if (!isRenderResolution(mode)) {throw new Error("EKA2L1_RENDER_RESOLUTION_UNSUPPORTED");}
     resolution = mode;
     syncSurfaceSize(false);
   };
 
   const setLogicalScreenSize = (width: number, height: number) => {
+    if (disposed) {return;}
     if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {return;}
     logicalWidth = Math.round(width);
     logicalHeight = Math.round(height);
     canvas.dataset.retromDisplaySize = `${logicalWidth}x${logicalHeight}`;
+    syncCanvasFit();
     syncSurfaceSize(false);
   };
 
   const onViewportChange = () => {
+    syncCanvasFit();
     if (resolution === "auto") {syncSurfaceSize(false);}
   };
 
@@ -174,6 +219,7 @@ export function installEka2l1DisplayController(options: Eka2l1DisplayControllerO
   watchDensity();
 
   canvas.dataset.retromDisplaySize = `${logicalWidth}x${logicalHeight}`;
+  syncCanvasFit();
   applyVideoMode(options.initialVideoMode ?? "pixel");
   syncSurfaceSize(true);
 

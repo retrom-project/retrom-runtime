@@ -324,22 +324,6 @@ export async function mountEka2l1(
     const saves = eka2l1NativeSaves(core.FS, config.game.sha256, restorePayload, {firmwareCode, writeSeq});
     saves.importBeforeStart();
 
-    if (config.rotation !== 0) {
-      core._eka2l1_web_set_rotation(config.rotation);
-    }
-
-    const initialDims = readLogicalDims(core, screenWidth, screenHeight);
-    display = installEka2l1DisplayController({
-      frameWindow,
-      container: hostContainer,
-      canvas,
-      initialLogicalWidth: initialDims.width,
-      initialLogicalHeight: initialDims.height,
-      initialRenderResolution: content?.renderResolution,
-      onVideoMode: modeCode => core._eka2l1_web_set_video_mode(modeCode),
-      onSurfaceSize: (width, height) => core._eka2l1_web_set_render_surface_size(width, height),
-    });
-
     unsubEvents = onEvent(event => {
       if (stopped) {return;}
       if (event.type === "screen-mode") {
@@ -360,6 +344,23 @@ export async function mountEka2l1(
         const msg = typeof event.payload.message === "string" ? event.payload.message : "EKA2L1_RUNTIME_ERROR";
         reportFailure(new Error(msg));
       }
+    });
+
+    if (config.rotation !== 0) {
+      core._eka2l1_web_set_rotation(config.rotation);
+    }
+
+    const initialDims = readLogicalDims(core, screenWidth, screenHeight);
+    display = installEka2l1DisplayController({
+      frameWindow,
+      container: hostContainer,
+      canvas,
+      initialLogicalWidth: initialDims.width,
+      initialLogicalHeight: initialDims.height,
+      initialRenderResolution: content?.renderResolution,
+      fitToContainer: Boolean(phoneTouch),
+      onVideoMode: modeCode => core._eka2l1_web_set_video_mode(modeCode),
+      onSurfaceSize: (width, height) => core._eka2l1_web_set_render_surface_size(width, height),
     });
 
     inputState = createEka2l1InputState((code, pressed) => {

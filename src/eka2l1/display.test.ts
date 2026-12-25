@@ -5,6 +5,7 @@ import {mountEka2l1} from "./adapter.js";
 import type {Eka2l1Core, Eka2l1CoreEvent, Eka2l1ModuleLoader} from "./core.js";
 import {
   computeEka2l1RenderSurfaceSize,
+  computeFittedCanvasCssSize,
   eka2l1VideoImageRendering,
   eka2l1VideoModeCodes,
   installEka2l1DisplayController,
@@ -94,6 +95,66 @@ describe("eka2l1 display sizing and video modes", () => {
 
     ctrl.setLogicalScreenSize(320, 240);
     expect(canvas.dataset.retromDisplaySize).toBe("320x240");
+    ctrl.dispose();
+
+    // Post-dispose calls are safe no-ops and do not invoke core callbacks.
+    const modesAfterDispose = modes.length;
+    const sizesAfterDispose = sizes.length;
+    ctrl.setVideoMode("smooth");
+    ctrl.setRenderResolution("1080p");
+    ctrl.setLogicalScreenSize(240, 320);
+    expect(modes.length).toBe(modesAfterDispose);
+    expect(sizes.length).toBe(sizesAfterDispose);
+  });
+
+  it("fits canvas CSS dimensions inside touch-control slot when fitToContainer is enabled", () => {
+    expect(computeFittedCanvasCssSize(240, 320, 484, 358)).toEqual({width: 269, height: 358});
+    expect(computeFittedCanvasCssSize(320, 240, 484, 358)).toEqual({width: 477, height: 358});
+    expect(computeFittedCanvasCssSize(240, 320, 0, 358)).toBeNull();
+
+    const container = document.createElement("div");
+    let containerW = 484;
+    let containerH = 358;
+    Object.defineProperty(container, "clientWidth", {configurable: true, get: () => containerW});
+    Object.defineProperty(container, "clientHeight", {configurable: true, get: () => containerH});
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1440;
+    container.append(canvas);
+    document.body.append(container);
+
+    const sizes: [number, number][] = [];
+    const ctrl = installEka2l1DisplayController({
+      frameWindow: window,
+      container,
+      canvas,
+      initialLogicalWidth: 240,
+      initialLogicalHeight: 320,
+      initialRenderResolution: "1080p",
+      fitToContainer: true,
+      onVideoMode: () => undefined,
+      onSurfaceSize: (w, h) => sizes.push([w, h]),
+    });
+
+    // High-res WebGL2 surface is 1080x1440, while CSS box fits strictly inside 484x358 slot.
+    expect(sizes).toEqual([[1080, 1440]]);
+    expect(container.style.display).toBe("flex");
+    expect(canvas.style.getPropertyValue("width")).toBe("269px");
+    expect(canvas.style.getPropertyValue("height")).toBe("358px");
+
+    // Switching to landscape logical mode refits inside the slot and updates surface to 1440x1080.
+    ctrl.setLogicalScreenSize(320, 240);
+    expect(canvas.style.getPropertyValue("width")).toBe("477px");
+    expect(canvas.style.getPropertyValue("height")).toBe("358px");
+    expect(sizes.at(-1)).toEqual([1440, 1080]);
+
+    // Container resize (e.g. mobile portrait) refits CSS even under fixed 1080p preset.
+    containerW = 374;
+    containerH = 520;
+    window.dispatchEvent(new Event("resize"));
+    expect(canvas.style.getPropertyValue("width")).toBe("374px");
+    expect(canvas.style.getPropertyValue("height")).toBe("281px");
+
     ctrl.dispose();
   });
 
@@ -244,5 +305,130 @@ describe("eka2l1 display sizing and video modes", () => {
 
     await adapter.exit();
     target.remove();
+  });
+
+  it("fits S60v3 canvas inside phone touch-control slot under coarse-pointer mobile layout", async () => {
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes("any-pointer: coarse"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }) as unknown as MediaQueryList);
+
+    const gameBytes = Uint8Array.of(1, 2, 3, 4);
+    const romBytes = Uint8Array.of(5, 6, 7);
+    const mjsBytes = new TextEncoder().encode("export default () => {};");
+    const wasmBytes = Uint8Array.of(0, 97, 115, 109);
+    const dataBytes = Uint8Array.of(42);
+    const byUrl = new Map<string, Uint8Array>([
+      ["https://game.test/td.sisx", gameBytes],
+      ["https://bios.test/symbian_s60v3.rom", romBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.mjs", mjsBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.wasm", wasmBytes],
+      ["https://rt.test/assets/eka2l1/eka2l1.data", dataBytes],
+    ]);
+    const files = new Map<string, Uint8Array>();
+    const dirs = new Set<string>(["/", "/data", "/data/drives", "/data/drives/c", "/data/drives/e", "/inbox"]);
+    const fs = {
+      mkdirTree: (p: string) => {dirs.add(p);},
+      writeFile: (p: string, b: Uint8Array) => {files.set(p, Uint8Array.from(b));},
+      readFile: (p: string) => files.get(p) ?? new Uint8Array(0),
+      readdir: () => [".", ".."],
+      stat: (p: string) => files.has(p) ? {size: files.get(p)!.byteLength, mode: 0o100644} : {size: 0, mode: 0o040755},
+      isDir: (m: number) => (m & 0o170000) === 0o040000,
+      isFile: (m: number) => (m & 0o170000) === 0o100000,
+    };
+
+    let emitEvent: ((e: Eka2l1CoreEvent) => void) | undefined;
+    let emitResult: ((id: number, ok: boolean, p: Record<string, unknown>) => void) | undefined;
+    let nextId = 1;
+    let logicalW = 0;
+    let logicalH = 0;
+    const surfaceSizes: [number, number][] = [];
+
+    const fakeCore: Eka2l1Core = {
+      HEAPU8: new Uint8Array(4096),
+      HEAPF32: new Float32Array(1024),
+      FS: fs,
+      ccall: () => {const id = nextId++; queueMicrotask(() => emitResult?.(id, true, {})); return id;},
+      _malloc: () => 64,
+      _free: () => undefined,
+      _eka2l1_web_abi_version: () => 1,
+      _eka2l1_web_init: () => {queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0})); return 1;},
+      _eka2l1_web_shutdown: () => {queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));},
+      _eka2l1_web_key: () => undefined,
+      _eka2l1_web_touch: () => undefined,
+      _eka2l1_web_set_paused: () => undefined,
+      _eka2l1_web_set_rotation: deg => {
+        if (deg % 180 !== 0) {
+          logicalW = 320;
+          logicalH = 240;
+          emitEvent?.({type: "screen-mode", payload: {width: 320, height: 240, rotation: deg}, at: 2});
+        }
+      },
+      _eka2l1_web_set_video_mode: () => undefined,
+      _eka2l1_web_set_render_surface_size: (w, h) => {surfaceSizes.push([w, h]);},
+      _eka2l1_web_audio_read: () => 0,
+      _eka2l1_web_set_master_volume: () => undefined,
+      _eka2l1_web_frame_count: () => 5,
+      _eka2l1_web_screen_width: () => logicalW,
+      _eka2l1_web_screen_height: () => logicalH,
+    };
+
+    const loader: Eka2l1ModuleLoader = async () => ({
+      default: async (opts: Record<string, unknown>) => {
+        emitEvent = opts.onCoreEvent as typeof emitEvent;
+        emitResult = opts.onCommandResult as typeof emitResult;
+        return fakeCore;
+      },
+    });
+    const opened = new Map<number, Uint8Array>();
+    let nextReaderId = 1;
+    const contentSession = {
+      inputPolicy: () => ({mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}),
+      open: async (source: {url: string}) => {
+        const bytes = byUrl.get(source.url)!;
+        const id = nextReaderId++;
+        opened.set(id, bytes);
+        return {id, sizeBytes: bytes.byteLength, close: async () => {opened.delete(id);}};
+      },
+      materialize: async (id: number) => ({kind: "BYTES", bytes: opened.get(id)!}),
+      closeFile: async (id: number) => {opened.delete(id);},
+    } as unknown as AdapterContentSession;
+    const assetIndex = {
+      "assets/eka2l1/eka2l1.mjs": {sha256: sha(mjsBytes), sizeBytes: mjsBytes.byteLength},
+      "assets/eka2l1/eka2l1.wasm": {sha256: sha(wasmBytes), sizeBytes: wasmBytes.byteLength},
+      "assets/eka2l1/eka2l1.data": {sha256: sha(dataBytes), sizeBytes: dataBytes.byteLength},
+    };
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    try {
+      const adapter = await mountEka2l1(
+        {
+          game: {url: "https://game.test/td.sisx", sha256: sha(gameBytes), sizeBytes: gameBytes.byteLength},
+          bios: [{logicalName: "symbian_s60v3.rom", url: "https://bios.test/symbian_s60v3.rom", sha256: sha(romBytes), sizeBytes: romBytes.byteLength}],
+          runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
+          assetIndex,
+          deviceProfile: "s60v3",
+          rotation: 90,
+        },
+        target, window, null, () => undefined, () => undefined, () => undefined, undefined, loader,
+        {contentSession, assetIndex, renderResolution: "1080p"},
+      );
+      expect(adapter.canvasLayout).toBe("CORE");
+      const slot = target.querySelector(".j2me-touch-screen") as HTMLElement;
+      const canvas = adapter.getCanvas()!;
+      expect(slot).not.toBeNull();
+      expect(slot.style.display).toBe("flex");
+      expect(surfaceSizes).toEqual([[1440, 1080]]);
+      expect(Number.parseInt(canvas.style.getPropertyValue("width"), 10)).toBeGreaterThan(0);
+      expect(Number.parseInt(canvas.style.getPropertyValue("height"), 10)).toBeGreaterThan(0);
+      await adapter.exit();
+    } finally {
+      target.remove();
+      window.matchMedia = origMatchMedia;
+    }
   });
 });

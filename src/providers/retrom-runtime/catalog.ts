@@ -16,6 +16,7 @@ import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {openshiinaAdapter, shiinaTarget} from "./openshiina-declaration.js";
+import {pcsx2Adapter, pcsx2Target} from "./pcsx2-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
 import {systemnnnAdapter, systemnnnTarget} from "./systemnnn-declaration.js";
@@ -109,6 +110,7 @@ const adapters = [
   defineAdapter({id: "samcoupe-web", kind: "SAMCOUPE_WEB", abi: "samcoupe-web-v1",
     capabilities: capabilities(true, false, false),
     checkpoint: {writeFormat: "samcoupe-disk-save-v1", readFormats: ["samcoupe-disk-save-v1"], semantics: "GAME_SAVE"}}),
+  pcsx2Adapter,
   playAdapter,
   pspAdapter,
   defineAdapter({id: "ruffle-web", kind: "RUFFLE_WEB", abi: "ruffle-host-v1",
@@ -225,6 +227,7 @@ const targets = [
       16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
     fetchPolicy: discRangeFetchPolicy,
   }),
+  pcsx2Target,
   playTarget,
   pspTarget,
   px68kTarget,

@@ -11,15 +11,15 @@ Catalog membership describes an integration, not compatibility with every game. 
 | Item | Count |
 | --- | --- |
 | Platforms (`platformId`) | 117 |
-| Bound cores (`coreId`) | 123 |
-| Product bindings | 132 |
-| Bound Provider Targets | 132 |
-| Declared Provider Targets | 133 |
+| Bound cores (`coreId`) | 124 |
+| Product bindings | 133 |
+| Bound Provider Targets | 133 |
+| Declared Provider Targets | 134 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 56 | 56 |
+| `retrom-runtime` | 57 | 57 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -106,7 +106,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | PICO-8 (`pico8`) | FAKE-08 (`fake08`) |
 | Commodore Plus/4 (`plus4`) | VICE Plus/4 (`vice_xplus4`) |
 | Nintendo Pokémon Mini (`pokemini`) | GBE+ (Pokémon Mini) (`gbe_plus`) |
-| PlayStation 2 (`ps2`) | Play! (`play`) |
+| PlayStation 2 (`ps2`) | PCSX2 (TabStationToo) (`pcsx2`); Play! (`play`) |
 | PlayStation Portable (`psp`) | PPSSPP (`ppsspp`) |
 | PlayStation (`psx`) | Beetle PSX HW (`mednafen_psx_hw`); PCSX-ReARMed (`pcsx_rearmed`) |
 | Casio PV-1000 (`pv1000`) | MAME Casio PV-1000 (`mame_pv1000`) |
@@ -267,6 +267,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | NXEngine (`nxengine`) | Cave Story (NXEngine) (`nxengine`) | `cavestory` | `NXENGINE_PROJECT` | `GAME_SAVE` |
 | ONScripter Yuri (`onscripter_yuri`) | ONScripter Yuri (`onscripter-yuri`) | `ons` | `ONS_PROJECT` | `GAME_SAVE` |
 | OpenBOR (`openbor`) | OpenBOR (`openbor`) | `openbor` | `SINGLE_FILE` | `GAME_SAVE` |
+| PCSX2 (TabStationToo) (`pcsx2`) | PCSX2 (PlayStation 2) (`pcsx2-ps2`) | `ps2` | `SINGLE_FILE` | `INSTANT` |
 | Play! (`play`) | Play! (PlayStation 2) (`play-ps2`) | `ps2` | `SINGLE_FILE` | `INSTANT` |
 | PPSSPP (`ppsspp`) | PPSSPP (PSP) (`ppsspp`) | `psp` | `SINGLE_FILE` | `GAME_SAVE` |
 | PX68K (`px68k`) | Sharp X68000 (PX68K) (`px68k`) | `x68000` | `SINGLE_FILE` | `INSTANT` |

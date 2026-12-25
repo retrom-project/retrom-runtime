@@ -56,6 +56,7 @@ it("derives pfbCoreInputOverrides from core wasm and report files", () => {
     {path: "assets/4.2.3/data/cores/azahar-thread-wasm.data", sha256: threadSha, sizeBytes: 4_035_286},
     {path: "assets/4.2.3/data/cores/reports/azahar.json", sha256: threadReport, sizeBytes: 120},
     {path: "assets/4.2.3/data/cores/fbneo-arcade.dat", sha256: "5".repeat(64), sizeBytes: 100},
+    {path: "assets/pcsx2/pcsx2-wasm.data", sha256: "6".repeat(64), sizeBytes: 4_000_000},
   ])).toEqual({
     fbneo: {sha256: coreSha, sizeBytes: 9_196_292, artifactSetSha256: reportSha},
     azahar: {sha256: threadSha, sizeBytes: 4_035_286, artifactSetSha256: threadReport},

@@ -107,7 +107,7 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
   const target = projectProviderManifest(retromRuntimeProviderDefinition).targets.find((entry) => entry.id === targetId);
   if (!target) {throw new Error(`target fixture missing: ${targetId}`);}
   let resource: LaunchEnvelopeV1["resources"][number];
-  if (["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace", "play-ps2", "ppsspp", "mame-arcade", "openbor", "np2kai-pc98"].includes(targetId)) {
+  if (["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace", "pcsx2-ps2", "play-ps2", "ppsspp", "mame-arcade", "openbor", "np2kai-pc98"].includes(targetId)) {
     resource = {
       kind: "SEEKABLE_BLOB", ordinal: 0, rangeRequired: true, role: "game",
       sha256: digest, sizeBytes: 4096, url: `/runtime/content/project/${digest}/game.mkxpz`,
@@ -142,45 +142,9 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
     };
   }
   const targetOptions = fixtureTargetOptions(targetId);
+  const external = externalBiosFiles(targetId);
   return {
-    resources: ["mame-apple2", "mame-apple2e", "mame-atom", "mame-coleco"].includes(targetId) ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: targetId === "mame-atom" ? [
-        {logicalName: "abasic.ic20", virtualPath: "content/atom/abasic.ic20", sha256: digest, sizeBytes: 8192, url: "/runtime/content/bios/abasic.ic20"},
-        {logicalName: "afloat.ic21", virtualPath: "content/atom/afloat.ic21", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/afloat.ic21"},
-      ] : targetId === "mame-coleco" ? [
-        {logicalName: "313_10031-4005_73108a.u2", virtualPath: "content/coleco/313_10031-4005_73108a.u2",
-          sha256: digest, sizeBytes: 8192, url: "/runtime/content/bios/313_10031-4005_73108a.u2"},
-      ] : targetId === "mame-apple2e" ? [
-        {logicalName: "342-0133-a.chr", virtualPath: "content/apple2e/342-0133-a.chr",
-          sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/342-0133-a.chr"},
-      ] : [{logicalName: "341-0011.d0", virtualPath: "content/apple2p/341-0011.d0", sha256: digest, sizeBytes: 2048, url: "/runtime/content/bios/341-0011.d0"}],
-    }] : targetId === "apple2-apple2js" ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: [
-        {logicalName: "AppleIIe.rom", virtualPath: "roms/AppleIIe.rom", sizeBytes: 16384},
-        {logicalName: "apple2e-character.rom", virtualPath: "roms/apple2e-character.rom", sizeBytes: 4096},
-        {logicalName: "AppleIIe_DiskII.rom", virtualPath: "roms/AppleIIe_DiskII.rom", sizeBytes: 256},
-      ].map(file => ({...file, sha256: digest, url: `/runtime/content/bios/${file.logicalName}`}))
-        .sort((left, right) => left.virtualPath < right.virtualPath ? -1 : 1),
-    }] : targetId === "samcoupe" ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: [{logicalName: "samcoupe.rom", virtualPath: "Resource/samcoupe.rom",
-        sha256: digest, sizeBytes: 32768, url: "/runtime/content/bios/samcoupe.rom"}],
-    }] : targetId === "bbc-jsbeeb" ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: ["BASIC.ROM", "DFS-1.2.rom", "os.rom"].map(logicalName => ({logicalName,
-        virtualPath: `roms/${logicalName === "DFS-1.2.rom" ? "b/" : ""}${logicalName}`,
-        sha256: digest, sizeBytes: 16384, url: `/runtime/content/bios/${logicalName}`})),
-    }] : targetId === "px68k" ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: ["cgrom.dat", "iplrom.dat"].map(logicalName => ({logicalName, virtualPath: `game/keropi/${logicalName}`, sha256: digest, sizeBytes: 128,
-        url: `/runtime/content/bios/${logicalName}`})),
-    }] : targetId === "gbe-pokemini" ? [resource, {
-      kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0,
-      files: [{logicalName: "bios.min", virtualPath: "bios.min", sha256: digest, sizeBytes: 4096,
-        url: "/runtime/content/bios/bios.min"}],
-    }] : [resource],
+    resources: external ? [resource, {kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0, files: external}] : [resource],
     restore: null,
     runtime: {
       coreId: "fixture-core", coreFingerprint: digest, romHash: digest,
@@ -228,6 +192,44 @@ const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["tar
   scummvm: {engineId: "sky", gameId: "sky", root: "", language: "en", platform: "pc", extra: "", guiOptions: "", filename: null},
   "mame-arcade": {machine: "mspacman"},
 };
+
+function externalBiosFiles(targetId: string) {
+  const byTarget: Readonly<Record<string, {logicalName: string; virtualPath: string; sha256: string; sizeBytes: number; url: string}[]>> = {
+    "mame-atom": [
+      {logicalName: "abasic.ic20", virtualPath: "content/atom/abasic.ic20", sha256: digest, sizeBytes: 8192, url: "/runtime/content/bios/abasic.ic20"},
+      {logicalName: "afloat.ic21", virtualPath: "content/atom/afloat.ic21", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/afloat.ic21"},
+    ],
+    "mame-coleco": [
+      {logicalName: "313_10031-4005_73108a.u2", virtualPath: "content/coleco/313_10031-4005_73108a.u2",
+        sha256: digest, sizeBytes: 8192, url: "/runtime/content/bios/313_10031-4005_73108a.u2"},
+    ],
+    "mame-apple2e": [
+      {logicalName: "342-0133-a.chr", virtualPath: "content/apple2e/342-0133-a.chr",
+        sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/342-0133-a.chr"},
+    ],
+    "mame-apple2": [
+      {logicalName: "341-0011.d0", virtualPath: "content/apple2p/341-0011.d0", sha256: digest, sizeBytes: 2048, url: "/runtime/content/bios/341-0011.d0"},
+    ],
+    "apple2-apple2js": [
+      {logicalName: "AppleIIe.rom", virtualPath: "roms/AppleIIe.rom", sizeBytes: 16384},
+      {logicalName: "apple2e-character.rom", virtualPath: "roms/apple2e-character.rom", sizeBytes: 4096},
+      {logicalName: "AppleIIe_DiskII.rom", virtualPath: "roms/AppleIIe_DiskII.rom", sizeBytes: 256},
+    ].map(file => ({...file, sha256: digest, url: `/runtime/content/bios/${file.logicalName}`}))
+      .sort((left, right) => left.virtualPath < right.virtualPath ? -1 : 1),
+    samcoupe: [{logicalName: "samcoupe.rom", virtualPath: "Resource/samcoupe.rom",
+      sha256: digest, sizeBytes: 32768, url: "/runtime/content/bios/samcoupe.rom"}],
+    "bbc-jsbeeb": ["BASIC.ROM", "DFS-1.2.rom", "os.rom"].map(logicalName => ({logicalName,
+      virtualPath: `roms/${logicalName === "DFS-1.2.rom" ? "b/" : ""}${logicalName}`,
+      sha256: digest, sizeBytes: 16384, url: `/runtime/content/bios/${logicalName}`})),
+    px68k: ["cgrom.dat", "iplrom.dat"].map(logicalName => ({logicalName, virtualPath: `game/keropi/${logicalName}`,
+      sha256: digest, sizeBytes: 128, url: `/runtime/content/bios/${logicalName}`})),
+    "pcsx2-ps2": [{logicalName: "scph39001.bin", virtualPath: "bios/scph39001.bin", sha256: digest, sizeBytes: 4194304,
+      url: "/runtime/content/bios/scph39001.bin"}],
+    "gbe-pokemini": [{logicalName: "bios.min", virtualPath: "bios.min", sha256: digest, sizeBytes: 4096,
+      url: "/runtime/content/bios/bios.min"}],
+  };
+  return byTarget[targetId] ?? null;
+}
 
 function fixtureTargetOptions(targetId: string): LaunchEnvelopeV1["targetOptions"] {
   return {...(defaultFixtureTargetOptions[targetId] ?? {})};

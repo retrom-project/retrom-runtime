@@ -659,6 +659,18 @@
       "source": "pcsx_rearmed_libretro.info",
       "sourceSha256": "83e98e7b7068b99330db52741a369f217ebadcdbd1eb182a5a435c76ab6ae704"
     },
+    "pcsx2": {
+      "extensions": [
+        "bin",
+        "chd",
+        "cso",
+        "gz",
+        "img",
+        "iso",
+        "zso"
+      ],
+      "source": "runtime-owned adapter input formats"
+    },
     "picodrive": {
       "extensions": [
         "32x",

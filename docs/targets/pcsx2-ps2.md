@@ -1,0 +1,19 @@
+# PCSX2 PS2 (TabStationToo)
+
+`retrom-runtime/pcsx2-ps2` consumes a single PlayStation 2 disc image (`.iso`, `.bin`, `.img`,
+`.chd`, `.cso`, `.zso`, or `.gz`) as `SEEKABLE_BLOB` together with a required 4 MiB PS2 BIOS ROM
+(`scph39001.bin`, delivered as `EXTERNAL_FILE_SET`) through the fork-owned `pcsx2-host-v1` module.
+The core runs in a same-origin blank frame with WebAssembly threads (`SharedArrayBuffer`),
+cross-origin isolation, WebGPU hardware rendering (with automatic 2D software renderer fallback),
+and Web Audio Worklet SPU2 sound output.
+
+Disc access uses the shared [Content I/O](../content-io.md) Range reader and bounded persistent
+cache through PCSX2's shared-memory `WebDisc` request block. On-demand streaming keeps bounded
+Range windows and survives transient network outages; explicit `PRELOAD` materializes the full
+disc and BIOS into persistent storage before boot.
+
+The public `pcsx2-state-v1` checkpoint binds an uncompressed native `.p2s` save state and active
+8 MiB `.ps2` memory cards to the disc SHA-256 (compressed once by the Provider storage layer),
+within the 256 MiB payload limit. Standard gamepads support two DualShock 2 ports with independent
+keyboard controls; pause, blur, and exit release all inputs. Optional target options expose
+`renderer` (`auto` / `webgpu` / `software`), `upscale` (`1` / `2`), and `eeCycleRate` (`-3`..`0`).

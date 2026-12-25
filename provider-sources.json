@@ -4638,7 +4638,41 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "pcsx2",
+      "repository": "https://github.com/retrom-project/TabStationToo",
+      "upstreamCommit": "d76ba9ff3e94093e6982408f08329b40cb553141",
+      "adapterAbi": "pcsx2-host-v1",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/pcsx2/LICENSE",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "pcsx2-retrom.mjs",
+          "output": "runtime/pcsx2/pcsx2-retrom.mjs",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "pcsx2-wasm.data",
+          "output": "runtime/pcsx2/pcsx2-wasm.data",
+          "maxSizeBytes": 33554432
+        },
+        {
+          "filename": "pcsx2-wasm.js",
+          "output": "runtime/pcsx2/pcsx2-wasm.js",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "pcsx2-wasm.wasm",
+          "output": "runtime/pcsx2/pcsx2-wasm.wasm",
+          "maxSizeBytes": 67108864
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

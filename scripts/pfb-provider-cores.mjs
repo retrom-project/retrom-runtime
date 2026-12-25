@@ -99,7 +99,7 @@ export function requireBaseContentPairs(targets, files) {
 }
 
 export function pfbCoreInputOverrides(files) {
-  return Object.fromEntries(files.filter((file) => file.path.endsWith("-wasm.data"))
+  return Object.fromEntries(files.filter((file) => file.path.includes("/data/cores/") && file.path.endsWith("-wasm.data"))
     .map((file) => {
       const id = file.path.split("/").at(-1).replace(/(?:-thread)?-wasm\.data$/u, "");
       const report = files.find((entry) => entry.path === `${dirname(file.path)}/reports/${id}.json`);

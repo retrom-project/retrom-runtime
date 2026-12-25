@@ -64,6 +64,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [PC-98](np2kai-pc98.md) | `np2kai-pc98` |
 | [Sharp X68000](px68k.md) | `px68k` |
 | [PSP / PPSSPP](ppsspp.md) | `ppsspp` |
+| [PCSX2 PS2 (TabStationToo)](pcsx2-ps2.md) | `pcsx2-ps2` |
 | [Play! PS2](play-ps2.md) | `play-ps2` |
 | [ScummVM](scummvm.md) | `scummvm` |
 | [Flash](flash-ruffle.md) | `flash-ruffle` |

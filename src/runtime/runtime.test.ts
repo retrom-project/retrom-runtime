@@ -14,14 +14,38 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 56]);
-    expect(runtimeBindings).toHaveLength(132);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 57]);
+    expect(runtimeBindings).toHaveLength(133);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
     expect(catalog.cores.find(core => core.id === "softpal")?.displayName).toBe("SoftPAL (sena-rs)");
     expect(catalog.cores.find(core => core.id === "vmrp")?.displayName).toBe("VMRP");
     expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
+    expect(catalog.cores.find(core => core.id === "pcsx2")?.displayName).toBe("PCSX2 (TabStationToo)");
+  });
+  it("configures and prepares a single-file PS2 disc for PCSX2 with required BIOS and target options", () => {
+    const ps2Dir = {platformId: "ps2", defaultCoreId: "pcsx2", allowedCoreIds: ["pcsx2", "play"]};
+    const files = [file("game.chd")];
+    const config = configureRuntime({platformId: ps2Dir.platformId, coreIds: ps2Dir.allowedCoreIds, files});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.chd"}});
+    const prepared = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {renderer: "webgpu", upscale: 2, eeCycleRate: -1}}}},
+      files,
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint, "retrom-runtime/play-ps2": fingerprint},
+    });
+    expect(prepared.providerId).toBe("retrom-runtime");
+    expect(prepared.targetId).toBe("pcsx2-ps2");
+    expect(prepared.targetOptions).toEqual({renderer: "webgpu", upscale: 2, eeCycleRate: -1});
+    expect(prepared.biosRequirements).toEqual([expect.objectContaining({
+      requirementKey: "firmware/scph39001.bin",
+      coreId: "pcsx2",
+      logicalName: "scph39001.bin",
+      required: true,
+      delivery: "EXTERNAL_FILE",
+      virtualPath: "bios/scph39001.bin",
+    })]);
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};

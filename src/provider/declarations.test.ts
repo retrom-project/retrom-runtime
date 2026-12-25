@@ -19,7 +19,7 @@ const targetIds = [
   "j2me",
   "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
-  "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
+  "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k",
   "reallive",
   "renpy",
   "rpgmaker-2000",
@@ -61,7 +61,7 @@ const sameOriginFrameTargetIds = [
   "j2me",
   "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco",
   "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine",
-  "onscripter-yuri", "openbor", "play-ps2", "ppsspp", "px68k",
+  "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k",
   "reallive",
   "renpy",
   "rpgmaker-2000",
@@ -88,7 +88,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(46);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(47);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

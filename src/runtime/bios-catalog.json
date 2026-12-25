@@ -772,6 +772,19 @@
     "virtualPath": null
   },
   {
+    "coreId": "pcsx2",
+    "logicalName": "scph39001.bin",
+    "mode": "REQUIRED",
+    "condition": "",
+    "sizeBytes": 4194304,
+    "md5": "d5ce2c7d119f563ce04bc04dbc3a323e",
+    "sha256": "f4c948e61a291d4b3f92a141e550cf8357204287a31ff784caccbedaef910c9d",
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/bios/scph39001.bin",
+    "requirementKey": "firmware/scph39001.bin"
+  },
+  {
     "coreId": "pcsx_rearmed",
     "logicalName": "scph5500.bin",
     "mode": "REQUIRED",

@@ -280,6 +280,10 @@
     "displayName": "ParaLLEl N64"
   },
   {
+    "id": "pcsx2",
+    "displayName": "PCSX2 (TabStationToo)"
+  },
+  {
     "id": "pcsx_rearmed",
     "displayName": "PCSX-ReARMed"
   },

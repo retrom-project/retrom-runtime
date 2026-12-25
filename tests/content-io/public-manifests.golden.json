@@ -11598,6 +11598,90 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/pcsx2/pcsx2-retrom.mjs",
+          "assets/pcsx2/pcsx2-wasm.data",
+          "assets/pcsx2/pcsx2-wasm.js",
+          "assets/pcsx2/pcsx2-wasm.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 268435456,
+          "readFormats": [
+            "pcsx2-state-v1-storage-v1"
+          ],
+          "writeFormat": "pcsx2-state-v1-storage-v1",
+          "semantics": "INSTANT"
+        },
+        "displayName": "PCSX2 (PlayStation 2)",
+        "id": "pcsx2-ps2",
+        "inputs": [
+          {
+            "role": "game",
+            "kind": "SEEKABLE_BLOB",
+            "cardinality": "ONE",
+            "optional": false,
+            "maxFileBytes": 9007199254740991
+          },
+          {
+            "role": "external",
+            "kind": "EXTERNAL_FILE_SET",
+            "cardinality": "ONE",
+            "optional": false,
+            "maxFileBytes": 67108864
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "renderer": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "software",
+                "webgpu"
+              ]
+            },
+            "upscale": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "eeCycleRate": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 0
+            }
+          },
+          "required": []
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/worker.mjs",
           "assets/play/Play.js",
           "assets/play/Play.wasm",
           "assets/play/checkpoint.mjs",

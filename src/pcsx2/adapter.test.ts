@@ -1,0 +1,99 @@
+import {createHash} from "node:crypto";
+import {contentSessionFixture} from "../../tests/content-session-fixture.js";
+import {abi as contentAbi, contractSha256} from "../content-io/identity.js";
+// @vitest-environment jsdom
+import {afterEach, describe, expect, it, vi} from "vitest";
+import {mountPcsx2} from "./adapter.js";
+
+const biosBytes = new Uint8Array(64).fill(0x42);
+const biosSha256 = createHash("sha256").update(biosBytes).digest("hex");
+const config = {
+  disc: {kind: "SEEKABLE_BLOB" as const, rangeRequired: true as const,
+    url: "http://localhost/disc", sizeBytes: 4_000_000_000, sha256: "a".repeat(64)},
+  bios: [{logicalName: "scph39001.bin", virtualPath: "bios/scph39001.bin",
+    url: "http://localhost/bios.bin", sizeBytes: biosBytes.byteLength, sha256: biosSha256}],
+  options: {renderer: "auto" as const, upscale: 1 as const, eeCycleRate: 0 as const},
+  runtimeBaseUrl: "http://localhost/core/",
+};
+
+const owners: ReturnType<typeof contentSessionFixture>[] = [];
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await Promise.all(owners.splice(0).map(owner => owner.close()));
+});
+
+describe("PCSX2 adapter", () => {
+  it("materializes BIOS, opens seekable disc without downloading full game, and manages lifecycle", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
+      const response = new Response(biosBytes, {
+        status: 200,
+        headers: {"content-length": String(biosBytes.byteLength), etag: `"sha256-${biosSha256}"`},
+      });
+      Object.defineProperty(response, "url", {value: String(url)});
+      return response;
+    }));
+    const target = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    const core = {
+      canvas,
+      checkpoint: vi.fn(async () => new Uint8Array([1, 2, 3])),
+      frameCount: () => 42,
+      pause: vi.fn(),
+      resume: vi.fn(),
+      screenshot: vi.fn(async () => new Blob([new Uint8Array([9])], {type: "image/png"})),
+      setVolume: vi.fn(),
+      setVideoMode: vi.fn(),
+      stop: vi.fn(),
+    };
+    const create = vi.fn(async (_options: unknown) => core);
+    const release = vi.fn();
+    const loader = async () => ({
+      module: {
+        RETROM_PCSX2_ABI: "pcsx2-host-v1",
+        contentAbi,
+        contractSha256,
+        RETROM_PCSX2_CHECKPOINT_MAX_BYTES: 268435456,
+        createRetromPcsx2: create,
+      },
+      assets: {},
+      close: release,
+    });
+    const restore = new Uint8Array([7, 8]);
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "pcsx2-ps2");
+    owners.push(owner);
+    const adapter = await mountPcsx2(config, target, window, restore, vi.fn(), undefined, loader, {
+      contentSession: owner.session,
+      assetIndex: {},
+    });
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes},
+      bios: {name: "scph39001.bin", bytes: biosBytes},
+      content: {abi: contentAbi, contractSha256},
+      options: config.options,
+      restorePayload: restore,
+    });
+    expect(create.mock.calls[0]?.[0]).not.toHaveProperty("disc.url");
+    adapter.setVolume?.(0.5);
+    expect(core.setVolume).toHaveBeenCalledWith(0.5);
+    await adapter.setVideoMode?.("pixel");
+    expect(core.setVideoMode).toHaveBeenCalledWith("pixel");
+    await adapter.pause();
+    await adapter.resume();
+    expect(core.pause).toHaveBeenCalledOnce();
+    expect(core.resume).toHaveBeenCalledOnce();
+    expect(await adapter.checkpoint()).toEqual({format: "pcsx2-state-v1", bytes: new Uint8Array([1, 2, 3])});
+    await adapter.exit();
+    await adapter.exit();
+    expect(core.stop).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledOnce();
+    expect(owner.files.size).toBe(0);
+    expect(adapter.getCheckpointAvailability().available).toBe(false);
+    await expect(adapter.checkpoint()).rejects.toThrow("PCSX2_RUNTIME_EXITED");
+  });
+
+  it("rejects an incompatible core ABI before starting", async () => {
+    await expect(mountPcsx2(config, document.createElement("div"), window, null, vi.fn(), undefined,
+      async () => ({module: {RETROM_PCSX2_ABI: "unknown"}, assets: {}, close() {}})))
+      .rejects.toThrow("PCSX2_CORE_ABI_MISMATCH");
+  });
+});

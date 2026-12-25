@@ -9,8 +9,26 @@ import type {WebMSXParameters} from "../../webmsx/adapter.js";
 import scummvmLayout from "../../scummvm/core-layout.json" with {type: "json"};
 import {officialRtp} from "../../runtime/rpg-rtp.js";
 import type {ScummvmParameters} from "../../scummvm/parameters.js";
+import type {Pcsx2Parameters, Pcsx2TargetOptions} from "../../pcsx2/core.js";
 import type {PlayParameters} from "../../play/core.js";
 import {catSystem2SaveIdentity, catSystem2TextEncodings, type CatSystem2TextEncoding} from "../../catsystem2/options.js";
+
+export function pcsx2(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): Pcsx2Parameters {
+  const game = resource(envelope, "game", "SEEKABLE_BLOB");
+  const bios = resource(envelope, "external", "EXTERNAL_FILE_SET");
+  const raw = envelope.targetOptions;
+  const options: Pcsx2TargetOptions = {};
+  if (raw.renderer === "auto" || raw.renderer === "webgpu" || raw.renderer === "software") {
+    options.renderer = raw.renderer;
+  } else if (raw.renderer !== undefined) {invalidRequest();}
+  if (raw.upscale === 1 || raw.upscale === 2) {
+    options.upscale = raw.upscale;
+  } else if (raw.upscale !== undefined) {invalidRequest();}
+  if (raw.eeCycleRate === -3 || raw.eeCycleRate === -2 || raw.eeCycleRate === -1 || raw.eeCycleRate === 0) {
+    options.eeCycleRate = raw.eeCycleRate;
+  } else if (raw.eeCycleRate !== undefined) {invalidRequest();}
+  return {disc: seekableSource(game), bios: bios.files, options, runtimeBaseUrl: assetBase(envelope, "pcsx2"), assetIndex};
+}
 
 export function play(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): PlayParameters {
   const game = resource(envelope, "game", "SEEKABLE_BLOB");

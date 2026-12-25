@@ -7,12 +7,13 @@ import {retromRuntimeProviderDefinition} from "../providers/retrom-runtime/catal
 import {projectProviderManifest} from "../provider/manifest.js";
 import type {ProviderDefinition, TargetDeclaration} from "../provider/declarations.js";
 import type {RuntimeContent} from "./types.js";
+import {bindingControlGuide, type ControlGuide} from "./control-guides.js";
 import {configurationFailure} from "./validation.js";
 
 export const runtimeProviders: readonly ProviderDefinition[] = [emulatorJsProviderDefinition, retromRuntimeProviderDefinition];
 export type RuntimeBinding = {coreId: string; providerId: string; targetId: string; platformIds: string[];
   contentKinds: string[]; engine?: string; archiveExtensions?: string[]; romSetSelection?: {datSHA256: string};
-  dependencyFiles?: {extensions: string[]}};
+  dependencyFiles?: {extensions: string[]}; controlGuide?: ControlGuide};
 export const runtimeBindings: readonly RuntimeBinding[] = bindings;
 export const runtimePlatforms: readonly {id: string; displayName: string}[] = platforms;
 
@@ -20,16 +21,21 @@ export function runtimeCatalog(providerVersion?: string) {
   const cores = coreNames.map(core => ({...core, platformIds: [...new Set(runtimeBindings.filter(binding => binding.coreId === core.id)
     .flatMap(binding => binding.platformIds))].sort()}));
   return {providers: runtimeProviders.map(provider => projectProviderManifest(providerVersion ? {...provider, providerVersion} : provider)),
-    bindings: runtimeBindings.map(binding => ({...binding,
-	  storageLayout: bindingStorageLayout(binding),
-      ...nativeArchives(binding),
-      ...(binding.contentKinds.includes("ARCADE") ? {dependencyFiles: {extensions: binding.coreId === "mame_arcade" ? ["zip", "chd"] : ["zip"]}} : {}),
-      ...(() => {const selection = runtimeProviders.find(provider => provider.providerId === binding.providerId)?.targets
-        .find(target => target.id === binding.targetId)?.romSetSelection;
-      return selection ? {romSetSelection: {datSHA256: selection.datSHA256}} : {};})(),
-      ...(runtimeProviders.find(provider => provider.providerId === binding.providerId)?.targets
-        .find(target => target.id === binding.targetId)?.contentRequirements?.kind === "FLYCAST_CARTRIDGE"
-        ? {archiveExtensions: ["zip"], dependencyFiles: {extensions: ["zip", "chd"]}} : {})})), platforms: runtimePlatforms, cores};
+    bindings: runtimeBindings.map(binding => {
+      const target = runtimeProviders.find(provider => provider.providerId === binding.providerId)?.targets
+        .find(item => item.id === binding.targetId);
+      const selection = target?.romSetSelection;
+      return {
+        ...binding,
+        storageLayout: bindingStorageLayout(binding),
+        controlGuide: bindingControlGuide(binding, target),
+        ...nativeArchives(binding),
+        ...(binding.contentKinds.includes("ARCADE") ? {dependencyFiles: {extensions: binding.coreId === "mame_arcade" ? ["zip", "chd"] : ["zip"]}} : {}),
+        ...(selection ? {romSetSelection: {datSHA256: selection.datSHA256}} : {}),
+        ...(target?.contentRequirements?.kind === "FLYCAST_CARTRIDGE"
+          ? {archiveExtensions: ["zip"], dependencyFiles: {extensions: ["zip", "chd"]}} : {}),
+      };
+    }), platforms: runtimePlatforms, cores};
 }
 
 export function bindingStorageLayout(binding: RuntimeBinding): "ZIP_STORE" | "FILES" {

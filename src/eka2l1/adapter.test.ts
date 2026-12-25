@@ -328,7 +328,7 @@ describe("mountEka2l1 adapter", () => {
     target.remove();
   });
 
-  it("mounts SEEKABLE_BLOB ROM and ROFS over content-read-v1 with empty external bios and excludes both from startup totalBytes", async () => {
+  function createSeekableHarness(extraUrls: [string, Uint8Array][] = [], onCcall?: (name: string) => Record<string, unknown> | undefined) {
     const gameBytes = Uint8Array.of(10, 20, 30);
     const romBytes = new Uint8Array(8192);
     romBytes.set(new TextEncoder().encode("EKA2ROM1"), 0);
@@ -345,17 +345,16 @@ describe("mountEka2l1 adapter", () => {
       ["https://rt.test/assets/eka2l1/eka2l1.mjs", mjsBytes],
       ["https://rt.test/assets/eka2l1/eka2l1.wasm", wasmBytes],
       ["https://rt.test/assets/eka2l1/eka2l1.data", dataBytes],
+      ...extraUrls,
     ]);
-
     const mem = createFakeMemFS();
     const sab = new SharedArrayBuffer(64 + 256 * 1024 + 64);
     const control = new Int32Array(sab, 0, 16);
     const payload = new Uint8Array(sab, 64, 256 * 1024);
     const calls: string[] = [];
     let emitEvent: ((e: Eka2l1CoreEvent) => void) | undefined;
-    let emitResult: ((id: number, ok: boolean, payload: Record<string, unknown>) => void) | undefined;
+    let emitResult: ((id: number, ok: boolean, p: Record<string, unknown>) => void) | undefined;
     let nextId = 1;
-
     const fakeCore: Eka2l1Core = {
       HEAPU8: new Uint8Array(sab),
       HEAPF32: new Float32Array(1024),
@@ -364,25 +363,16 @@ describe("mountEka2l1 adapter", () => {
         calls.push(`${name}:${JSON.stringify(args)}`);
         if (name === "eka2l1_web_register_content_file") {return 0;}
         const id = nextId++;
-        queueMicrotask(() => emitResult?.(id, true, {}));
+        const res = onCcall?.(name) ?? {};
+        queueMicrotask(() => emitResult?.(id, true, res));
         return id;
       },
       _malloc: () => 64,
       _free: () => undefined,
       _eka2l1_web_abi_version: () => 1,
-      _eka2l1_web_get_content_read_slot: () => {
-        Atomics.store(control, 1, 1);
-        return 0;
-      },
-      _eka2l1_web_init: () => {
-        calls.push("init");
-        queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0}));
-        return 1;
-      },
-      _eka2l1_web_shutdown: () => {
-        calls.push("shutdown");
-        queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));
-      },
+      _eka2l1_web_get_content_read_slot: () => {Atomics.store(control, 1, 1); return 0;},
+      _eka2l1_web_init: () => {calls.push("init"); queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0})); return 1;},
+      _eka2l1_web_shutdown: () => {calls.push("shutdown"); queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));},
       _eka2l1_web_key: () => undefined,
       _eka2l1_web_touch: () => undefined,
       _eka2l1_web_set_paused: () => undefined,
@@ -393,7 +383,6 @@ describe("mountEka2l1 adapter", () => {
       _eka2l1_web_screen_width: () => 240,
       _eka2l1_web_screen_height: () => 320,
     };
-
     const loader: Eka2l1ModuleLoader = async () => ({
       default: async (opts: Record<string, unknown>) => {
         emitEvent = opts.onCoreEvent as typeof emitEvent;
@@ -401,13 +390,9 @@ describe("mountEka2l1 adapter", () => {
         return fakeCore;
       },
     });
-
     const opened = new Map<number, Uint8Array>();
     let nextReaderId = 1;
-    let romOpened = 0;
-    let romClosed = 0;
-    let rofsOpened = 0;
-    let rofsClosed = 0;
+    const stats = {romOpened: 0, romClosed: 0, rofsOpened: 0, rofsClosed: 0, externalReleased: 0};
     const contentSession = {
       inputPolicy: (role: string) => role === "rom" || role === "rofs"
         ? {mode: "RANGE", bridge: "WASMFS", result: "READER", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}
@@ -416,86 +401,35 @@ describe("mountEka2l1 adapter", () => {
         const bytes = byUrl.get(source.url)!;
         const id = nextReaderId++;
         opened.set(id, bytes);
-        if (source.url.endsWith(".rom")) {romOpened++;}
-        if (source.url.endsWith("_rofs.zip")) {rofsOpened++;}
+        if (source.url.endsWith(".rom")) {stats.romOpened++;}
+        if (source.url.endsWith("_rofs.zip")) {stats.rofsOpened++;}
         return {
           id,
           sizeBytes: bytes.byteLength,
-          readInto: async (offset: number, dest: Uint8Array) => {
-            dest.set(bytes.subarray(offset, offset + dest.byteLength));
-            return dest.byteLength;
-          },
+          readInto: async (offset: number, dest: Uint8Array) => {dest.set(bytes.subarray(offset, offset + dest.byteLength)); return dest.byteLength;},
           tryReadInto: () => null,
           close: async () => {
             opened.delete(id);
-            if (source.url.endsWith(".rom")) {romClosed++;}
-            if (source.url.endsWith("_rofs.zip")) {rofsClosed++;}
+            if (source.url.endsWith(".rom")) {stats.romClosed++;}
+            if (source.url.endsWith("_rofs.zip")) {stats.rofsClosed++;}
           },
         };
       },
-      materialize: async (id: number) => ({kind: "BYTES", bytes: opened.get(id)!}),
+      materialize: async (id: number, req: {kind: string}) => {
+        const bytes = opened.get(id)!;
+        if (req.kind === "BLOB") {
+          return {kind: "BLOB", blob: new Blob([bytes as Uint8Array<ArrayBuffer>]), release: async () => {stats.externalReleased++;}};
+        }
+        return {kind: "BYTES", bytes};
+      },
       closeFile: async (id: number) => {opened.delete(id);},
     } as unknown as AdapterContentSession;
-
-    const progressTotals: number[] = [];
     const assetIndex = {
       "assets/eka2l1/eka2l1.mjs": {sha256: sha(mjsBytes), sizeBytes: mjsBytes.byteLength},
       "assets/eka2l1/eka2l1.wasm": {sha256: sha(wasmBytes), sizeBytes: wasmBytes.byteLength},
       "assets/eka2l1/eka2l1.data": {sha256: sha(dataBytes), sizeBytes: dataBytes.byteLength},
     };
-    const target = document.createElement("div");
-    document.body.append(target);
-
-    const adapter = await mountEka2l1(
-      {
-        game: {url: "https://game.test/demo.sisx", sha256: sha(gameBytes), sizeBytes: gameBytes.byteLength},
-        bios: [],
-        rom: {
-          kind: "SEEKABLE_BLOB",
-          rangeRequired: true,
-          url: "https://bios.test/symbian_s60v3.rom",
-          sha256: sha(romBytes),
-          sizeBytes: romBytes.byteLength,
-        },
-        rofs: {
-          kind: "SEEKABLE_BLOB",
-          rangeRequired: true,
-          url: "https://bios.test/symbian_s60v3_rofs.zip",
-          sha256: sha(rofsBytes),
-          sizeBytes: rofsBytes.byteLength,
-        },
-        runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
-        assetIndex,
-        rotation: 0,
-      },
-      target,
-      window,
-      null,
-      event => {if (event.phase === "PROJECT_CONTENT" && typeof event.totalBytes === "number") {progressTotals.push(event.totalBytes);}},
-      () => undefined,
-      () => undefined,
-      undefined,
-      loader,
-      {contentSession, assetIndex},
-    );
-
-    // Registration happens BEFORE init; ROM & ROFS are never copied into WasmFS MemoryBackend.
-    expect(calls.slice(0, 4)).toEqual([
-      `eka2l1_web_register_content_file:["/rom/symbian.rom",0,${romBytes.byteLength}]`,
-      `eka2l1_web_register_content_file:["/rofs/symbian.zip",1,${rofsBytes.byteLength}]`,
-      "init",
-      "eka2l1_web_install_rom:[\"/rom/symbian.rom\",\"/rofs/symbian.zip\"]",
-    ]);
-    expect(mem.files.has("/inbox/symbian.rom")).toBe(false);
-    expect(mem.files.has("/inbox/symbian.rpkg")).toBe(false);
-    // Startup PROJECT_CONTENT totalBytes excludes BOTH on-demand ROM and ROFS sizeBytes.
-    const expectedStartupTotal = mjsBytes.byteLength + wasmBytes.byteLength + dataBytes.byteLength + gameBytes.byteLength;
-    expect(progressTotals.every(total => total === expectedStartupTotal)).toBe(true);
-    // LazyContentReaders do zero I/O until the core reads from /rom/symbian.rom or /rofs/symbian.zip.
-    expect(romOpened).toBe(0);
-    expect(rofsOpened).toBe(0);
-
-    // Exercise content-read-v1 bridge for ID 0 (ROM Range reader) and ID 1 (ROFS Range reader).
+    const baseTotal = mjsBytes.byteLength + wasmBytes.byteLength + dataBytes.byteLength + gameBytes.byteLength;
     let seq = 0;
     const bridgeRead = async (id: number, offset: number, len: number) => {
       const next = ++seq;
@@ -513,18 +447,114 @@ describe("mountEka2l1 adapter", () => {
       Atomics.notify(control, 0);
       return out;
     };
-    expect(new TextDecoder().decode(await bridgeRead(0, 0, 8))).toBe("EKA2ROM1");
-    expect(Array.from(await bridgeRead(1, 0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
-    expect(Array.from(await bridgeRead(1, 4074, 4))).toEqual([0x50, 0x4b, 0x05, 0x06]);
-    expect(romOpened).toBe(1);
-    expect(rofsOpened).toBe(1);
+    return {gameBytes, romBytes, rofsBytes, mem, control, calls, loader, contentSession, assetIndex, stats, baseTotal, bridgeRead};
+  }
 
-    // Clean exit disconnects content-read-v1 and closes both romReader and rofsReader.
+  it("mounts SEEKABLE_BLOB ROM and ROFS over content-read-v1 with empty external bios and excludes both from startup totalBytes", async () => {
+    const h = createSeekableHarness();
+    const progressTotals: number[] = [];
+    const target = document.createElement("div");
+    document.body.append(target);
+
+    const adapter = await mountEka2l1(
+      {
+        game: {url: "https://game.test/demo.sisx", sha256: sha(h.gameBytes), sizeBytes: h.gameBytes.byteLength},
+        bios: [],
+        rom: {kind: "SEEKABLE_BLOB", rangeRequired: true, url: "https://bios.test/symbian_s60v3.rom", sha256: sha(h.romBytes), sizeBytes: h.romBytes.byteLength},
+        rofs: {kind: "SEEKABLE_BLOB", rangeRequired: true, url: "https://bios.test/symbian_s60v3_rofs.zip", sha256: sha(h.rofsBytes), sizeBytes: h.rofsBytes.byteLength},
+        runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
+        assetIndex: h.assetIndex,
+        rotation: 0,
+      },
+      target,
+      window,
+      null,
+      event => {if (event.phase === "PROJECT_CONTENT" && typeof event.totalBytes === "number") {progressTotals.push(event.totalBytes);}},
+      () => undefined,
+      () => undefined,
+      undefined,
+      h.loader,
+      {contentSession: h.contentSession, assetIndex: h.assetIndex},
+    );
+
+    expect(h.calls.slice(0, 4)).toEqual([
+      `eka2l1_web_register_content_file:["/rom/symbian.rom",0,${h.romBytes.byteLength}]`,
+      `eka2l1_web_register_content_file:["/rofs/symbian.zip",1,${h.rofsBytes.byteLength}]`,
+      "init",
+      "eka2l1_web_install_rom:[\"/rom/symbian.rom\",\"/rofs/symbian.zip\"]",
+    ]);
+    expect(h.mem.files.has("/inbox/symbian.rom")).toBe(false);
+    expect(h.mem.files.has("/inbox/symbian.rpkg")).toBe(false);
+    expect(progressTotals.every(total => total === h.baseTotal)).toBe(true);
+    expect(h.stats.romOpened).toBe(0);
+    expect(h.stats.rofsOpened).toBe(0);
+
+    expect(new TextDecoder().decode(await h.bridgeRead(0, 0, 8))).toBe("EKA2ROM1");
+    expect(Array.from(await h.bridgeRead(1, 0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    expect(Array.from(await h.bridgeRead(1, 4074, 4))).toEqual([0x50, 0x4b, 0x05, 0x06]);
+    expect(h.stats.romOpened).toBe(1);
+    expect(h.stats.rofsOpened).toBe(1);
+
     await adapter.exit();
-    expect(Atomics.load(control, 6)).toBe(1);
-    expect(Atomics.load(control, 0)).toBe(4);
-    expect(romClosed).toBe(1);
-    expect(rofsClosed).toBe(1);
+    expect(Atomics.load(h.control, 6)).toBe(1);
+    expect(Atomics.load(h.control, 0)).toBe(4);
+    expect(h.stats.romClosed).toBe(1);
+    expect(h.stats.rofsClosed).toBe(1);
+    target.remove();
+  });
+
+  it("combines SEEKABLE_BLOB rom + rofs with optional external runtime packs (OpenC) and accounts startup totalBytes accurately", async () => {
+    const openCSisBytes = Uint8Array.of(1, 2, 3, 4, 5, 6);
+    let packInstalled = false;
+    const h = createSeekableHarness(
+      [["https://bios.test/symbian_openc.sis", openCSisBytes]],
+      name => {
+        if (name === "eka2l1_web_list_apps") {return {apps: []};}
+        if (name === "eka2l1_web_install_package") {
+          if (!packInstalled) {packInstalled = true; return {apps: [{uid: 0x20001111, drive: "C", hidden: false}]};}
+          return {apps: [{uid: 0x20001111, drive: "C", hidden: false}, {uid: 0x20009999, drive: "E", hidden: false}]};
+        }
+        return undefined;
+      },
+    );
+    const progressTotals: number[] = [];
+    const target = document.createElement("div");
+    document.body.append(target);
+
+    const adapter = await mountEka2l1(
+      {
+        game: {url: "https://game.test/demo.sisx", sha256: sha(h.gameBytes), sizeBytes: h.gameBytes.byteLength},
+        bios: [{logicalName: "symbian_openc.sis", url: "https://bios.test/symbian_openc.sis", sha256: sha(openCSisBytes), sizeBytes: openCSisBytes.byteLength}],
+        rom: {kind: "SEEKABLE_BLOB", rangeRequired: true, url: "https://bios.test/symbian_s60v3.rom", sha256: sha(h.romBytes), sizeBytes: h.romBytes.byteLength},
+        rofs: {kind: "SEEKABLE_BLOB", rangeRequired: true, url: "https://bios.test/symbian_s60v3_rofs.zip", sha256: sha(h.rofsBytes), sizeBytes: h.rofsBytes.byteLength},
+        runtimeBaseUrl: "https://rt.test/assets/eka2l1/",
+        assetIndex: h.assetIndex,
+        rotation: 0,
+      },
+      target,
+      window,
+      null,
+      event => {if (event.phase === "PROJECT_CONTENT" && typeof event.totalBytes === "number") {progressTotals.push(event.totalBytes);}},
+      () => undefined,
+      () => undefined,
+      undefined,
+      h.loader,
+      {contentSession: h.contentSession, assetIndex: h.assetIndex},
+    );
+
+    expect(progressTotals.every(total => total === h.baseTotal + openCSisBytes.byteLength)).toBe(true);
+    expect(h.calls.filter(c => c.startsWith("eka2l1_web_install_package:") || c.startsWith("eka2l1_web_launch_app:"))).toEqual([
+      "eka2l1_web_install_package:[\"/inbox/runtime_0.sis\",0]",
+      "eka2l1_web_install_package:[\"/inbox/game.sisx\",1]",
+      `eka2l1_web_launch_app:[${0x20009999}]`,
+    ]);
+    expect(new TextDecoder().decode(await h.bridgeRead(0, 0, 8))).toBe("EKA2ROM1");
+    expect(Array.from(await h.bridgeRead(1, 0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
+
+    await adapter.exit();
+    expect(h.stats.romClosed).toBe(1);
+    expect(h.stats.rofsClosed).toBe(1);
+    expect(h.stats.externalReleased).toBe(1);
     target.remove();
   });
 });

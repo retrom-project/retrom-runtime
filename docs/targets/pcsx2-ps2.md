@@ -3,6 +3,9 @@
 `retrom-runtime/pcsx2-ps2` consumes a single PlayStation 2 disc image (`.iso`, `.bin`, `.img`,
 `.chd`, `.cso`, `.zso`, or `.gz`) as `SEEKABLE_BLOB` together with a required 4 MiB PS2 BIOS ROM
 (`scph39001.bin`, delivered as `EXTERNAL_FILE_SET`) through the fork-owned `pcsx2-host-v1` module.
+During host import (`normalize-content`), single-file PS2 `.gz` disc images are automatically
+stream-converted into seekable CHD v5 (`zstd`) `.chd` images so both `pcsx2-ps2` and `play-ps2`
+can stream them over HTTP Range without scanning or indexing the entire gzip stream at boot.
 The core runs in a same-origin blank frame with WebAssembly threads (`SharedArrayBuffer`),
 cross-origin isolation, WebGPU hardware rendering (with automatic 2D software renderer fallback),
 and Web Audio Worklet SPU2 sound output.

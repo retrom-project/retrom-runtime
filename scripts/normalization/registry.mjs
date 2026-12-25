@@ -17,7 +17,8 @@ import {xpckResourcePatch} from "./xpck.mjs";
 import {renpyCustomRpa} from "./renpy-rpa.mjs";
 import {uifPatch} from "./uif-patch.mjs";
 import {shiinaWarPatch} from "./shiina-war-patch.mjs";
+import {ps2GzipChd} from "./ps2-gzip.mjs";
 
 // Explicit, reviewed host-only registrations. No discovery, game-name dispatch or
 // browser imports: adding a format requires only a plugin and this registration.
-export const normalizers = Object.freeze([molebox4, molebox2, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, xpckResourcePatch, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool, livemakerCpkNormalizer, livemakerMedia, renpyCustomRpa, uifPatch, shiinaWarPatch]);
+export const normalizers = Object.freeze([molebox4, molebox2, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, xpckResourcePatch, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool, livemakerCpkNormalizer, livemakerMedia, renpyCustomRpa, uifPatch, shiinaWarPatch, ps2GzipChd]);

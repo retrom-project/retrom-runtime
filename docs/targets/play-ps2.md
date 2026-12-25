@@ -1,7 +1,9 @@
 # Play! PS2
 
 `retrom-runtime/play-ps2` consumes a single ISO or CHD as `SEEKABLE_BLOB` through the
-fork-owned `play-host-v1` module. The core runs in a same-origin blank frame with WebGL2,
+fork-owned `play-host-v1` module. Single-file PS2 `.gz` disc images are automatically
+normalized into seekable CHD v5 (`zstd`) `.chd` images at import time so they also launch
+directly on `play-ps2`. The core runs in a same-origin blank frame with WebGL2,
 WebAssembly threads and cross-origin isolation. No BIOS upload is required. Multi-disc,
 ELF boot, native settings, volume controls are not declared.
 

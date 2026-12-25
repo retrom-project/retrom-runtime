@@ -328,9 +328,10 @@ describe("mountEka2l1 adapter", () => {
     target.remove();
   });
 
-  it("mounts gzip ROM and SEEKABLE_BLOB ROFS over content-read-v1 without MemoryBackend copies or startup totalBytes inflation", async () => {
+  it("mounts SEEKABLE_BLOB ROM and ROFS over content-read-v1 with empty external bios and excludes both from startup totalBytes", async () => {
     const gameBytes = Uint8Array.of(10, 20, 30);
-    const romBytes = Uint8Array.of(0x1f, 0x8b, 0x08, 0x00, 1, 2, 3, 4, 5);
+    const romBytes = new Uint8Array(8192);
+    romBytes.set(new TextEncoder().encode("EKA2ROM1"), 0);
     const rofsBytes = new Uint8Array(4096);
     rofsBytes.set([0x50, 0x4b, 0x03, 0x04], 0);
     rofsBytes.set([0x50, 0x4b, 0x05, 0x06], 4074);
@@ -403,17 +404,19 @@ describe("mountEka2l1 adapter", () => {
 
     const opened = new Map<number, Uint8Array>();
     let nextReaderId = 1;
-    let romReleased = 0;
+    let romOpened = 0;
+    let romClosed = 0;
     let rofsOpened = 0;
     let rofsClosed = 0;
     const contentSession = {
-      inputPolicy: (role: string) => role === "rofs"
+      inputPolicy: (role: string) => role === "rom" || role === "rofs"
         ? {mode: "RANGE", bridge: "WASMFS", result: "READER", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}
         : {mode: "EAGER", bridge: "NONE", result: role === "external" ? "BLOB" : "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"},
       open: async (source: {url: string}) => {
         const bytes = byUrl.get(source.url)!;
         const id = nextReaderId++;
         opened.set(id, bytes);
+        if (source.url.endsWith(".rom")) {romOpened++;}
         if (source.url.endsWith("_rofs.zip")) {rofsOpened++;}
         return {
           id,
@@ -425,21 +428,12 @@ describe("mountEka2l1 adapter", () => {
           tryReadInto: () => null,
           close: async () => {
             opened.delete(id);
+            if (source.url.endsWith(".rom")) {romClosed++;}
             if (source.url.endsWith("_rofs.zip")) {rofsClosed++;}
           },
         };
       },
-      materialize: async (id: number, req: {kind: string}) => {
-        const bytes = opened.get(id)!;
-        if (req.kind === "BLOB") {
-          return {
-            kind: "BLOB",
-            blob: new Blob([bytes as Uint8Array<ArrayBuffer>]),
-            release: async () => {romReleased++;},
-          };
-        }
-        return {kind: "BYTES", bytes};
-      },
+      materialize: async (id: number) => ({kind: "BYTES", bytes: opened.get(id)!}),
       closeFile: async (id: number) => {opened.delete(id);},
     } as unknown as AdapterContentSession;
 
@@ -455,9 +449,14 @@ describe("mountEka2l1 adapter", () => {
     const adapter = await mountEka2l1(
       {
         game: {url: "https://game.test/demo.sisx", sha256: sha(gameBytes), sizeBytes: gameBytes.byteLength},
-        bios: [
-          {logicalName: "symbian_s60v3.rom", url: "https://bios.test/symbian_s60v3.rom", sha256: sha(romBytes), sizeBytes: romBytes.byteLength},
-        ],
+        bios: [],
+        rom: {
+          kind: "SEEKABLE_BLOB",
+          rangeRequired: true,
+          url: "https://bios.test/symbian_s60v3.rom",
+          sha256: sha(romBytes),
+          sizeBytes: romBytes.byteLength,
+        },
         rofs: {
           kind: "SEEKABLE_BLOB",
           rangeRequired: true,
@@ -489,15 +488,14 @@ describe("mountEka2l1 adapter", () => {
     ]);
     expect(mem.files.has("/inbox/symbian.rom")).toBe(false);
     expect(mem.files.has("/inbox/symbian.rpkg")).toBe(false);
-    // Startup PROJECT_CONTENT totalBytes excludes on-demand ROFS sizeBytes.
-    const expectedStartupTotal = mjsBytes.byteLength + wasmBytes.byteLength + dataBytes.byteLength + gameBytes.byteLength + romBytes.byteLength;
+    // Startup PROJECT_CONTENT totalBytes excludes BOTH on-demand ROM and ROFS sizeBytes.
+    const expectedStartupTotal = mjsBytes.byteLength + wasmBytes.byteLength + dataBytes.byteLength + gameBytes.byteLength;
     expect(progressTotals.every(total => total === expectedStartupTotal)).toBe(true);
-    // ROM lease remains live until exit() so stop_app/launch_app reboots can re-read /rom/symbian.rom.
-    expect(romReleased).toBe(0);
-    // LazyContentReader does zero I/O until the core reads from /rofs/symbian.zip.
+    // LazyContentReaders do zero I/O until the core reads from /rom/symbian.rom or /rofs/symbian.zip.
+    expect(romOpened).toBe(0);
     expect(rofsOpened).toBe(0);
 
-    // Exercise content-read-v1 bridge for ID 0 (ROM Blob) and ID 1 (ROFS Range reader).
+    // Exercise content-read-v1 bridge for ID 0 (ROM Range reader) and ID 1 (ROFS Range reader).
     let seq = 0;
     const bridgeRead = async (id: number, offset: number, len: number) => {
       const next = ++seq;
@@ -515,16 +513,17 @@ describe("mountEka2l1 adapter", () => {
       Atomics.notify(control, 0);
       return out;
     };
-    expect(Array.from(await bridgeRead(0, 0, romBytes.byteLength))).toEqual(Array.from(romBytes));
+    expect(new TextDecoder().decode(await bridgeRead(0, 0, 8))).toBe("EKA2ROM1");
     expect(Array.from(await bridgeRead(1, 0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
     expect(Array.from(await bridgeRead(1, 4074, 4))).toEqual([0x50, 0x4b, 0x05, 0x06]);
+    expect(romOpened).toBe(1);
     expect(rofsOpened).toBe(1);
 
-    // Clean exit disconnects content-read-v1, closes rofsReader, and releases ROM Blob lease.
+    // Clean exit disconnects content-read-v1 and closes both romReader and rofsReader.
     await adapter.exit();
     expect(Atomics.load(control, 6)).toBe(1);
     expect(Atomics.load(control, 0)).toBe(4);
-    expect(romReleased).toBe(1);
+    expect(romClosed).toBe(1);
     expect(rofsClosed).toBe(1);
     target.remove();
   });

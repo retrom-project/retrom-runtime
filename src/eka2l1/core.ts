@@ -28,6 +28,7 @@ export type Eka2l1DeviceProfile = "s60v3" | "s60v5";
 export type Eka2l1Parameters = {
   game: Eka2l1FileSource;
   bios: Eka2l1BiosFile[];
+  rom?: SeekableBlobSource;
   rofs?: SeekableBlobSource;
   runtimeBaseUrl: string;
   assetIndex: AssetIndexV1;
@@ -75,7 +76,8 @@ export type LoadedEka2l1 = {
   core: Eka2l1Core;
   gameBytes: Uint8Array;
   gameExtension: "sis" | "sisx" | "ngage";
-  romBytes: Eka2l1BinaryPayload;
+  romBytes: Eka2l1BinaryPayload | null;
+  romReader: ContentReaderV1 | null;
   rpkgBytes: Eka2l1BinaryPayload | null;
   rofsReader: ContentReaderV1 | null;
   runtimePacks: {logicalName: string; bytes: Uint8Array}[];
@@ -185,16 +187,85 @@ function validEka2l1Core(value: unknown): value is Eka2l1Core {
     && core._eka2l1_web_abi_version?.() === 1;
 }
 
-function openRofsReader(
-  rofs: SeekableBlobSource | undefined,
+function openSeekableFirmwareReader(
+  source: SeekableBlobSource | undefined,
+  role: "rom" | "rofs",
   session: AdapterContentSession | undefined,
   signal?: AbortSignal,
 ): ContentReaderV1 | null {
-  if (!rofs) {return null;}
-  validateSource(rofs, contentLimits.symbianFirmware);
+  if (!source) {return null;}
+  validateSource(source, contentLimits.symbianFirmware);
   if (!session) {throw new ContentIOError("ABI_MISMATCH");}
-  const policy = session.inputPolicy("rofs");
-  return new LazyContentReader(session, fileContentSource(rofs, policy, "FIRMWARE"), policy, signal);
+  const policy = session.inputPolicy(role);
+  return new LazyContentReader(session, fileContentSource(source, policy, "FIRMWARE"), policy, signal);
+}
+
+function closeReaders(readers: (ContentReaderV1 | null)[]): Promise<PromiseSettledResult<void>[]> {
+  return Promise.allSettled(readers.filter((reader): reader is ContentReaderV1 => reader !== null).map(reader => reader.close()));
+}
+
+function releasePayloads(items: (FirmwareMaterialized | null | undefined)[]): Promise<PromiseSettledResult<void>[]> {
+  return Promise.allSettled(items.filter((item): item is FirmwareMaterialized => item != null).map(item => item.release()));
+}
+
+function resolveEka2l1Inputs(
+  config: Eka2l1Parameters,
+  base: URL,
+  session?: AdapterContentSession,
+  signal?: AbortSignal,
+) {
+  const selected = selectEka2l1ExternalFiles(config.bios, {requireRom: !config.rom});
+  const rom = config.rom ? null : selected.rom;
+  const rpkg = config.rofs ? null : selected.rpkg;
+  if (!config.rom && !rom) {throw new Error("EKA2L1_BIOS_MISSING");}
+  const assets = eka2l1CoreAssetFiles.map(name => {
+    const info = config.assetIndex[`assets/eka2l1/${name}`];
+    if (!info) {throw new Error("EKA2L1_ASSET_MISSING");}
+    return {name, url: new URL(name, base).href, sha256: info.sha256, sizeBytes: info.sizeBytes};
+  });
+  return {
+    assets,
+    rom,
+    rpkg,
+    packSources: selected.runtimePacks,
+    romReader: openSeekableFirmwareReader(config.rom, "rom", session, signal),
+    rofsReader: openSeekableFirmwareReader(config.rofs, "rofs", session, signal),
+  };
+}
+
+function createCommandSender(
+  frameWindow: Window,
+  pending: Map<number, {resolve: (payload: Record<string, unknown>) => void; reject: (err: Error) => void; timer: number; label: string}>,
+) {
+  return (
+    invoke: () => number,
+    label: string,
+    timeoutMs = 120000,
+    cmdSignal?: AbortSignal,
+  ): Promise<Record<string, unknown>> => new Promise((resolve, reject) => {
+    if (cmdSignal?.aborted) {reject(new Error("EKA2L1_ABORTED")); return;}
+    const id = invoke() >>> 0;
+    if (!id) {reject(new Error(`EKA2L1_COMMAND_REJECTED:${label}`)); return;}
+    const onAbort = () => {
+      const entry = pending.get(id);
+      if (!entry) {return;}
+      pending.delete(id);
+      frameWindow.clearTimeout(entry.timer);
+      reject(new Error("EKA2L1_ABORTED"));
+    };
+    cmdSignal?.addEventListener("abort", onAbort, {once: true});
+    const timer = frameWindow.setTimeout(() => {
+      pending.delete(id);
+      cmdSignal?.removeEventListener("abort", onAbort);
+      reject(new Error(`EKA2L1_COMMAND_TIMEOUT:${label}`));
+    }, timeoutMs);
+    pending.set(id, {
+      label,
+      timer,
+      resolve: payload => {cmdSignal?.removeEventListener("abort", onAbort); resolve(payload);},
+      reject: err => {cmdSignal?.removeEventListener("abort", onAbort); reject(err);},
+    });
+  });
 }
 
 export async function loadEka2l1Core(
@@ -208,22 +279,14 @@ export async function loadEka2l1Core(
 ): Promise<LoadedEka2l1> {
   const base = new URL(config.runtimeBaseUrl, frameWindow.document.baseURI);
   const gameExtension = parseGameExtension(config.game.url, base);
-  const selected = selectEka2l1ExternalFiles(config.bios);
-  const {rom, runtimePacks: packSources} = selected;
-  const rpkg = config.rofs ? null : selected.rpkg;
-  const rofsReader = openRofsReader(config.rofs, session, signal);
-  const assets = eka2l1CoreAssetFiles.map(name => {
-    const path = `assets/eka2l1/${name}`;
-    const info = config.assetIndex[path];
-    if (!info) {throw new Error("EKA2L1_ASSET_MISSING");}
-    return {name, url: new URL(name, base).href, sha256: info.sha256, sizeBytes: info.sizeBytes};
-  });
+  const {assets, rom, rpkg, packSources, romReader, rofsReader} = resolveEka2l1Inputs(config, base, session, signal);
+  const firmwareReaders = [romReader, rofsReader];
 
-  // On-demand Range ROFS is never included in startup PROJECT_CONTENT totalBytes.
+  // On-demand Range ROM and ROFS are never included in startup PROJECT_CONTENT totalBytes.
   const allSources: Eka2l1FileSource[] = [
     ...assets,
     config.game,
-    rom,
+    ...(rom ? [rom] : []),
     ...(rpkg ? [rpkg] : []),
     ...packSources,
   ];
@@ -294,79 +357,45 @@ export async function loadEka2l1Core(
 
   let pIdx = assets.length;
   const gameIdx = pIdx++;
-  const romIdx = pIdx++;
+  const romIdx = rom ? pIdx++ : -1;
   const rpkgIdx = rpkg ? pIdx++ : -1;
   const packIdxs = packSources.map(() => pIdx++);
 
   const contentPromise = Promise.all([
     fetchSource(config.game, "GAME", contentLimits.symbianPackage, n => bumpProgress(gameIdx, n), signal, session),
-    fetchFirmwarePayload(rom, contentLimits.symbianFirmware, n => bumpProgress(romIdx, n), signal, session),
+    rom ? fetchFirmwarePayload(rom, contentLimits.symbianFirmware, n => bumpProgress(romIdx, n), signal, session) : Promise.resolve(null),
     rpkg ? fetchFirmwarePayload(rpkg, contentLimits.symbianFirmware, n => bumpProgress(rpkgIdx, n), signal, session) : Promise.resolve(null),
     ...packSources.map((p, i) => fetchFirmwareBytes(p, contentLimits.symbianFirmware, n => bumpProgress(packIdxs[i], n), signal, session)),
   ]);
 
   let coreInit: {core: Eka2l1Core; mjsBlobUrl: string} | null = null;
-  let content: [Uint8Array, FirmwareMaterialized, FirmwareMaterialized | null, ...Uint8Array[]];
+  let content: [Uint8Array, FirmwareMaterialized | null, FirmwareMaterialized | null, ...Uint8Array[]];
   try {
     [coreInit, content] = await Promise.all([coreInitPromise, contentPromise]);
   } catch (err) {
-    // Ensure blob URL, on-demand ROFS reader and any materialized firmware leases are cleaned up on failure.
-    void rofsReader?.close().catch(() => undefined);
+    // Ensure blob URL, on-demand ROM/ROFS readers and any materialized firmware leases are cleaned up on failure.
+    void closeReaders(firmwareReaders);
     coreInitPromise.then(res => URL.revokeObjectURL(res.mjsBlobUrl), () => undefined);
-    contentPromise.then(
-      ([, romRes, rpkgRes]) => Promise.allSettled([romRes.release(), rpkgRes?.release() ?? Promise.resolve()]),
-      () => undefined,
-    );
+    contentPromise.then(([, romRes, rpkgRes]) => releasePayloads([romRes, rpkgRes]), () => undefined);
     throw err;
   }
 
   const {core, mjsBlobUrl} = coreInit;
   const [gameBytes, romRes, rpkgRes, ...packBytesList] = content;
-  const romBytes = romRes.payload;
-  const rpkgBytes = rpkgRes?.payload ?? null;
   let firmwareReleased = false;
   const releaseFirmware = async () => {
     if (firmwareReleased) {return;}
     firmwareReleased = true;
-    await Promise.allSettled([romRes.release(), rpkgRes?.release() ?? Promise.resolve()]);
+    await releasePayloads([romRes, rpkgRes]);
   };
 
   if (signal?.aborted) {
     URL.revokeObjectURL(mjsBlobUrl);
-    await Promise.allSettled([rofsReader?.close() ?? Promise.resolve(), releaseFirmware()]);
+    await Promise.allSettled([closeReaders(firmwareReaders), releaseFirmware()]);
     signal.throwIfAborted();
   }
   const runtimePacks = packSources.map((p, i) => ({logicalName: p.logicalName, bytes: packBytesList[i]}));
-
-  const sendCommand = (
-    invoke: () => number,
-    label: string,
-    timeoutMs = 120000,
-    cmdSignal?: AbortSignal,
-  ): Promise<Record<string, unknown>> => new Promise((resolve, reject) => {
-    if (cmdSignal?.aborted) {reject(new Error("EKA2L1_ABORTED")); return;}
-    const id = invoke() >>> 0;
-    if (!id) {reject(new Error(`EKA2L1_COMMAND_REJECTED:${label}`)); return;}
-    const onAbort = () => {
-      const entry = pending.get(id);
-      if (!entry) {return;}
-      pending.delete(id);
-      frameWindow.clearTimeout(entry.timer);
-      reject(new Error("EKA2L1_ABORTED"));
-    };
-    cmdSignal?.addEventListener("abort", onAbort, {once: true});
-    const timer = frameWindow.setTimeout(() => {
-      pending.delete(id);
-      cmdSignal?.removeEventListener("abort", onAbort);
-      reject(new Error(`EKA2L1_COMMAND_TIMEOUT:${label}`));
-    }, timeoutMs);
-    pending.set(id, {
-      label,
-      timer,
-      resolve: payload => {cmdSignal?.removeEventListener("abort", onAbort); resolve(payload);},
-      reject: err => {cmdSignal?.removeEventListener("abort", onAbort); reject(err);},
-    });
-  });
+  const sendCommand = createCommandSender(frameWindow, pending);
 
   const dispose = async () => {
     for (const [id, entry] of pending) {
@@ -376,15 +405,16 @@ export async function loadEka2l1Core(
     }
     listeners.clear();
     URL.revokeObjectURL(mjsBlobUrl);
-    await Promise.allSettled([rofsReader?.close() ?? Promise.resolve(), releaseFirmware()]);
+    await Promise.allSettled([closeReaders(firmwareReaders), releaseFirmware()]);
   };
 
   return {
     core,
     gameBytes,
     gameExtension,
-    romBytes,
-    rpkgBytes,
+    romBytes: romRes?.payload ?? null,
+    romReader,
+    rpkgBytes: rpkgRes?.payload ?? null,
     rofsReader,
     runtimePacks,
     releaseFirmware,

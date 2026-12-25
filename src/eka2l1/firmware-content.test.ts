@@ -31,13 +31,13 @@ function createFakeFS(): Eka2l1FS {
 
 function createFixtureSession(
   byUrl: Map<string, Uint8Array>,
-  rofsReadInto: () => Promise<number>,
+  rangeReadInto: () => Promise<number>,
 ): {session: AdapterContentSession; getRomReleased: () => number} {
   const opened = new Map<number, Uint8Array>();
   let nextReaderId = 1;
   let romReleased = 0;
   const session = {
-    inputPolicy: (role: string) => role === "rofs"
+    inputPolicy: (role: string) => role === "rom" || role === "rofs"
       ? {mode: "RANGE", bridge: "WASMFS", result: "READER", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}
       : {mode: "EAGER", bridge: "NONE", result: role === "external" ? "BLOB" : "BYTES", maxFileBytes: 256 * 1024 * 1024, workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"},
     open: async (source: {url: string}) => {
@@ -47,7 +47,7 @@ function createFixtureSession(
       return {
         id,
         sizeBytes: bytes.byteLength,
-        readInto: rofsReadInto,
+        readInto: rangeReadInto,
         tryReadInto: () => null,
         close: async () => {opened.delete(id);},
       };
@@ -197,6 +197,79 @@ describe("eka2l1 firmware content-read-v1 error & lifecycle edges", () => {
     expect(performance.now() - t0).toBeLessThan(1000);
     expect(shutdownCalls).toBe(0);
     expect(getRomReleased()).toBe(1);
+    target.remove();
+  });
+
+  it("reports fatal mid-read SEEKABLE_BLOB ROM failures (ID 0) and wakes blocked threads via closedState (4)", async () => {
+    const sab = new SharedArrayBuffer(64 + 256 * 1024 + 64);
+    const control = new Int32Array(sab, 0, 16);
+    let emitEvent: ((e: Eka2l1CoreEvent) => void) | undefined;
+    let emitResult: ((id: number, ok: boolean, payload: Record<string, unknown>) => void) | undefined;
+    let nextId = 1;
+
+    const fakeCore: Eka2l1Core = {
+      HEAPU8: new Uint8Array(sab),
+      HEAPF32: new Float32Array(1024),
+      FS: createFakeFS(),
+      ccall: name => {
+        if (name === "eka2l1_web_register_content_file") {return 0;}
+        const id = nextId++;
+        queueMicrotask(() => emitResult?.(id, true, {}));
+        return id;
+      },
+      _malloc: () => 64,
+      _free: () => undefined,
+      _eka2l1_web_abi_version: () => 1,
+      _eka2l1_web_get_content_read_slot: () => {Atomics.store(control, 1, 1); return 0;},
+      _eka2l1_web_init: () => {queueMicrotask(() => emitEvent?.({type: "ready", payload: {}, at: 0})); return 1;},
+      _eka2l1_web_shutdown: () => {queueMicrotask(() => emitEvent?.({type: "shutdown", payload: {}, at: 1}));},
+      _eka2l1_web_key: () => undefined,
+      _eka2l1_web_touch: () => undefined,
+      _eka2l1_web_set_paused: () => undefined,
+      _eka2l1_web_set_rotation: () => undefined,
+      _eka2l1_web_audio_read: () => 0,
+      _eka2l1_web_set_master_volume: () => undefined,
+      _eka2l1_web_frame_count: () => 1,
+      _eka2l1_web_screen_width: () => 240,
+      _eka2l1_web_screen_height: () => 320,
+    };
+    const loader: Eka2l1ModuleLoader = async () => ({
+      default: async (opts: Record<string, unknown>) => {
+        emitEvent = opts.onCoreEvent as typeof emitEvent;
+        emitResult = opts.onCommandResult as typeof emitResult;
+        return fakeCore;
+      },
+    });
+    const {session} = createFixtureSession(byUrl, async () => {throw new Error("HTTP 503 simulated ROM Range drop");});
+    const failures: Error[] = [];
+    const target = document.createElement("div");
+    document.body.append(target);
+
+    const adapter = await mountEka2l1(
+      {
+        ...baseConfig,
+        bios: [],
+        rom: {kind: "SEEKABLE_BLOB", rangeRequired: true, url: "https://bios.test/symbian_s60v3.rom", sha256: sha(romBytes), sizeBytes: romBytes.byteLength},
+      },
+      target, window, null, () => undefined, () => undefined, err => failures.push(err),
+      undefined, loader, {contentSession: session, assetIndex},
+    );
+
+    // Worker issues ROM Range read (ID 0) -> simulated HTTP 503 -> slot closes (4) & onFailure fires.
+    Atomics.store(control, 2, 1);
+    Atomics.store(control, 4, 0);
+    Atomics.store(control, 7, 8);
+    Atomics.store(control, 9, 0);
+    Atomics.store(control, 10, 0);
+    Atomics.store(control, 11, 0);
+    Atomics.store(control, 0, 1);
+    Atomics.notify(control, 0);
+
+    await vi.waitFor(() => expect(Atomics.load(control, 0)).toBe(4), {timeout: 3000});
+    expect(Atomics.load(control, 6)).toBe(1);
+    expect(failures.length).toBe(1);
+
+    await adapter.exit();
     target.remove();
   });
 });

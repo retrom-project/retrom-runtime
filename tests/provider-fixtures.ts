@@ -148,10 +148,16 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
     resources.push({kind: "EXTERNAL_FILE_SET", role: "external", ordinal: 0, files: external});
   }
   if (targetId === "eka2l1") {
-    resources.push({
-      kind: "SEEKABLE_BLOB", role: "rofs", ordinal: 0, rangeRequired: true,
-      sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rpkg",
-    });
+    resources.push(
+      {
+        kind: "SEEKABLE_BLOB", role: "rom", ordinal: 0, rangeRequired: true,
+        sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rom",
+      },
+      {
+        kind: "SEEKABLE_BLOB", role: "rofs", ordinal: 0, rangeRequired: true,
+        sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rpkg",
+      },
+    );
   }
   return {
     resources,
@@ -218,9 +224,6 @@ const fixtureExternalFileSets: Readonly<Record<string, {logicalName: string; vir
   })),
   "gbe-pokemini": [
     {logicalName: "bios.min", virtualPath: "bios.min", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/bios.min"},
-  ],
-  eka2l1: [
-    {logicalName: "symbian_s60v3.rom", virtualPath: "firmware/symbian_s60v3.rom", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/symbian_s60v3.rom"},
   ],
 };
 

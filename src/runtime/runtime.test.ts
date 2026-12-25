@@ -34,7 +34,7 @@ describe("unified runtime facts", () => {
     expect(prepared.providerId).toBe("retrom-runtime");
     expect(prepared.targetOptions).toEqual({deviceProfile: "s60v3", rotation: "0"});
     expect(prepared.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
-      ["symbian_s60v3.rom", true, "EXTERNAL_FILE", null],
+      ["symbian_s60v3.rom", true, "SEEKABLE_BLOB", "rom"],
       ["symbian_s60v3.rpkg", false, "SEEKABLE_BLOB", "rofs"],
     ]);
 
@@ -45,7 +45,7 @@ describe("unified runtime facts", () => {
       fingerprints: {"retrom-runtime/eka2l1": fingerprint},
     });
     expect(v5Qt.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
-      ["symbian_s60v5.rom", true, "EXTERNAL_FILE", null],
+      ["symbian_s60v5.rom", true, "SEEKABLE_BLOB", "rom"],
       ["symbian_s60v5.rpkg", false, "SEEKABLE_BLOB", "rofs"],
       ["symbian_openc.zip", false, "EXTERNAL_FILE", null],
       ["symbian_qt.zip", false, "EXTERNAL_FILE", null],

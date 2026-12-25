@@ -75,14 +75,15 @@ export type MountedFirmwareContent = {
 
 export function mountFirmwareContentFiles(input: {
   core: Eka2l1Core;
-  romBytes: Eka2l1BinaryPayload;
+  romBytes: Eka2l1BinaryPayload | null;
+  romReader: ContentReaderV1 | null;
   rpkgBytes: Eka2l1BinaryPayload | null;
   rofsReader: ContentReaderV1 | null;
   onFailure: (error: Error) => void;
 }): MountedFirmwareContent | null {
-  const {core, romBytes, rpkgBytes, rofsReader, onFailure} = input;
+  const {core, romBytes, romReader, rpkgBytes, rofsReader, onFailure} = input;
   if (typeof core._eka2l1_web_get_content_read_slot !== "function") {
-    if (rofsReader) {throw new ContentIOError("ABI_MISMATCH");}
+    if (romReader || rofsReader) {throw new ContentIOError("ABI_MISMATCH");}
     return null;
   }
   const slotOffset = core._eka2l1_web_get_content_read_slot() >>> 0;
@@ -95,7 +96,13 @@ export function mountFirmwareContentFiles(input: {
   };
 
   const romPath = "/rom/symbian.rom";
-  register(romPath, new PayloadContentReader(romBytes));
+  if (romReader) {
+    register(romPath, romReader);
+  } else if (romBytes) {
+    register(romPath, new PayloadContentReader(romBytes));
+  } else {
+    throw new ContentIOError("ABI_MISMATCH");
+  }
 
   let rpkgPath = "";
   if (rofsReader) {

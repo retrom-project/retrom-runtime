@@ -10230,6 +10230,13 @@
             "role": "external",
             "kind": "EXTERNAL_FILE_SET",
             "cardinality": "ONE",
+            "optional": true,
+            "maxFileBytes": 268435456
+          },
+          {
+            "role": "rom",
+            "kind": "SEEKABLE_BLOB",
+            "cardinality": "ONE",
             "optional": false,
             "maxFileBytes": 268435456
           },

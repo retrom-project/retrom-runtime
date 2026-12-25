@@ -1218,8 +1218,9 @@
     "md5": null,
     "sha256": null,
     "activationOptions": {},
-    "delivery": "EXTERNAL_FILE",
-    "virtualPath": "/firmware/symbian_s60v3.rom"
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rom"
   },
   {
     "coreId": "eka2l1",
@@ -1243,8 +1244,9 @@
     "md5": null,
     "sha256": null,
     "activationOptions": {},
-    "delivery": "EXTERNAL_FILE",
-    "virtualPath": "/firmware/symbian_s60v5.rom"
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rom"
   },
   {
     "coreId": "eka2l1",

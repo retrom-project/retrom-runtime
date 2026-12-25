@@ -42,13 +42,16 @@ function isRofsArchiveName(name: string): boolean {
   return base.includes("rofs") || /(?:^|[_-])s60v[0-9]/u.test(base);
 }
 
-export function selectEka2l1ExternalFiles(bios: readonly Eka2l1BiosFile[]): {
-  rom: Eka2l1BiosFile;
+export function selectEka2l1ExternalFiles(
+  bios: readonly Eka2l1BiosFile[],
+  options: {requireRom?: boolean} = {},
+): {
+  rom: Eka2l1BiosFile | null;
   rpkg: Eka2l1BiosFile | null;
   runtimePacks: Eka2l1BiosFile[];
 } {
-  const rom = bios.find(f => f.logicalName.toLowerCase().endsWith(".rom"));
-  if (!rom) {throw new Error("EKA2L1_BIOS_MISSING");}
+  const rom = bios.find(f => f.logicalName.toLowerCase().endsWith(".rom")) ?? null;
+  if (options.requireRom !== false && !rom) {throw new Error("EKA2L1_BIOS_MISSING");}
   const rpkg = bios.find(f => isRofsArchiveName(f.logicalName)) ?? null;
   const runtimePacks = bios
     .filter(f => f !== rom && f !== rpkg && !isRofsArchiveName(f.logicalName) && /\.(?:zip|sis|sisx)$/iu.test(f.logicalName))

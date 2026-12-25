@@ -38,12 +38,14 @@ export const eka2l1Target = defineTarget({
   contentIO: {
     game: runtimeGamePolicy("eka2l1"),
     external: eagerPolicy(limits.symbianFirmware, {result: "BLOB"}),
+    rom: rangePolicy("WASMFS", limits.symbianFirmware),
     rofs: rangePolicy("WASMFS", limits.symbianFirmware),
   },
   fetchPolicy: archiveFetchPolicy,
   inputs: [
     {role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},
-    {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false},
+    {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: true},
+    {role: "rom", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: false},
     {role: "rofs", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: true},
   ],
   implementation: {},

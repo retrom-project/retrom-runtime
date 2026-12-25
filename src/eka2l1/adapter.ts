@@ -3,7 +3,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {Eka2l1Audio} from "./audio.js";
-import {loadEka2l1Core, type Eka2l1BinaryPayload, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters} from "./core.js";
+import {loadEka2l1Core, type Eka2l1BinaryPayload, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters, type LoadedEka2l1} from "./core.js";
 import {mountFirmwareContentFiles, type MountedFirmwareContent} from "./firmware-content.js";
 import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
 import {eka2l1NativeSaves, type Eka2l1FS} from "./native-saves.js";
@@ -160,6 +160,22 @@ async function installGamePackage(
     : sendCommand(() => Number(core.ccall("eka2l1_web_install_package", "number", ["string", "number"], [gamePath, 1])), "install_package", 120000, signal);
 }
 
+async function stageLegacyFirmwarePaths(
+  loaded: LoadedEka2l1,
+  signal?: AbortSignal,
+): Promise<{romPath: string; rpkgPath: string}> {
+  if (!loaded.romBytes) {throw new Error("EKA2L1_BIOS_MISSING");}
+  const romPath = "/inbox/symbian.rom";
+  const rpkgPath = loaded.rpkgBytes ? "/inbox/symbian.rpkg" : "";
+  try {
+    await writePayloadToFS(loaded.core.FS, romPath, loaded.romBytes, signal);
+    if (loaded.rpkgBytes) {await writePayloadToFS(loaded.core.FS, rpkgPath, loaded.rpkgBytes, signal);}
+  } finally {
+    await loaded.releaseFirmware();
+  }
+  return {romPath, rpkgPath};
+}
+
 export async function mountEka2l1(
   config: Eka2l1Parameters,
   target: HTMLElement,
@@ -259,13 +275,14 @@ export async function mountEka2l1(
 
   try {
     loaded = await loadEka2l1Core(config, frameWindow, canvas, reportProgress, signal, loader, content?.contentSession);
-    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, rpkgBytes, rofsReader, runtimePacks} = loaded;
+    const {core, sendCommand, onEvent, gameBytes, gameExtension, romBytes, romReader, rpkgBytes, rofsReader, runtimePacks} = loaded;
 
-    // Register WasmFS ContentFile mounts BEFORE spawning worker threads so SYM.ROM and
-    // on-demand ROFS ZIP never duplicate into WasmFS MemoryBackend and remain valid across reboots.
+    // Register WasmFS ContentFile mounts BEFORE spawning worker threads so on-demand SYM.ROM and
+    // ROFS ZIP never duplicate into WasmFS MemoryBackend and remain valid across reboots.
     firmwareContent = mountFirmwareContentFiles({
       core,
       romBytes,
+      romReader,
       rpkgBytes,
       rofsReader,
       onFailure: err => {if (!stopped) {reportFailure(err);}},
@@ -278,21 +295,9 @@ export async function mountEka2l1(
     signal?.throwIfAborted();
 
     core.FS.mkdirTree("/inbox");
-    let romPath: string;
-    let rpkgPath: string;
-    if (firmwareContent) {
-      romPath = firmwareContent.romPath;
-      rpkgPath = firmwareContent.rpkgPath;
-    } else {
-      romPath = "/inbox/symbian.rom";
-      rpkgPath = rpkgBytes ? "/inbox/symbian.rpkg" : "";
-      try {
-        await writePayloadToFS(core.FS, romPath, romBytes, signal);
-        if (rpkgBytes) {await writePayloadToFS(core.FS, rpkgPath, rpkgBytes, signal);}
-      } finally {
-        await loaded.releaseFirmware();
-      }
-    }
+    const {romPath, rpkgPath} = firmwareContent
+      ? firmwareContent
+      : await stageLegacyFirmwarePaths(loaded, signal);
     await sendCommand(() => Number(core.ccall("eka2l1_web_install_rom", "number", ["string", "string"], [romPath, rpkgPath])), "install_rom", 120000, signal);
     const bootResult = await sendCommand(() => Number(core.ccall("eka2l1_web_boot_device", "number", ["number", "string"], [0, "ekalynx"])), "boot_device", 60000, signal);
     const firmwareCode = typeof bootResult.firmwareCode === "string" ? bootResult.firmwareCode : undefined;

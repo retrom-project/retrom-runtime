@@ -13,7 +13,7 @@ describe("eka2l1 runtime packs", () => {
       file("symbian_openc.zip"),
       file("symbian_s60v5.rom"),
     ]);
-    expect(selected.rom.logicalName).toBe("symbian_s60v5.rom");
+    expect(selected.rom?.logicalName).toBe("symbian_s60v5.rom");
     expect(selected.rpkg?.logicalName).toBe("symbian_s60v5.rpkg");
     expect(selected.runtimePacks.map(p => p.logicalName)).toEqual([
       "symbian_openc.zip",
@@ -28,9 +28,17 @@ describe("eka2l1 runtime packs", () => {
       file("symbian_s60v5_qt.zip"),
       file("symbian_s60v3.rom"),
     ]);
-    expect(selected.rom.logicalName).toBe("symbian_s60v3.rom");
+    expect(selected.rom?.logicalName).toBe("symbian_s60v3.rom");
     expect(selected.rpkg?.logicalName).toBe("symbian_s60v3_rofs.zip");
     expect(selected.runtimePacks.map(p => p.logicalName)).toEqual(["symbian_openc.zip", "symbian_s60v5_qt.zip"]);
+  });
+
+  it("allows empty external files when SYM.ROM is delivered via SEEKABLE_BLOB", () => {
+    const selected = selectEka2l1ExternalFiles([file("symbian_openc.zip")], {requireRom: false});
+    expect(selected.rom).toBeNull();
+    expect(selected.rpkg).toBeNull();
+    expect(selected.runtimePacks.map(p => p.logicalName)).toEqual(["symbian_openc.zip"]);
+    expect(selectEka2l1ExternalFiles([], {requireRom: false})).toEqual({rom: null, rpkg: null, runtimePacks: []});
   });
 
   it("extracts and orders OpenC++ and Qt SIS files from zip archives", () => {

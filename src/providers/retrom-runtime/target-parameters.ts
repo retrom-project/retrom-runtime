@@ -319,7 +319,8 @@ export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): impo
 
 export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../eka2l1/core.js").Eka2l1Parameters {
   const game = resource(envelope, "game", "ROM_BLOB");
-  const bios = resource(envelope, "external", "EXTERNAL_FILE_SET");
+  const bios = optionalResource(envelope, "external", "EXTERNAL_FILE_SET");
+  const rom = resource(envelope, "rom", "SEEKABLE_BLOB");
   const rofs = optionalResource(envelope, "rofs", "SEEKABLE_BLOB");
   const profileRaw = envelope.targetOptions.deviceProfile ?? "s60v3";
   if (profileRaw !== "s60v3" && profileRaw !== "s60v5") {invalidRequest();}
@@ -331,7 +332,8 @@ export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): im
   if (rotRaw !== "0" && rotRaw !== "90" && rotRaw !== "180" && rotRaw !== "270") {invalidRequest();}
   return {
     game,
-    bios: bios.files,
+    bios: bios?.files ?? [],
+    rom: seekableSource(rom),
     ...(rofs ? {rofs: seekableSource(rofs)} : {}),
     runtimeBaseUrl: assetBase(envelope, "eka2l1"),
     assetIndex,

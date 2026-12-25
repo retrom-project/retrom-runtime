@@ -109,7 +109,7 @@ describe("independent package boundary", () => {
     const eka2l1 = sources.upstreamReleases.find((release: {id: string}) => release.id === "eka2l1");
     expect(eka2l1).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/EKA2L1",
-      tag: "retrom-core-g847a4d6b309b-r1",
+      tag: "retrom-core-g847a4d6b309b-r2",
       adapterAbi: "eka2l1-host-v1",
     }));
     const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");

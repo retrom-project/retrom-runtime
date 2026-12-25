@@ -163,8 +163,9 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
     return mountWolf(parameters.wolf(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "TYRANOSCRIPT_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
-      () => mountTyranoScript(parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,
-        {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode}),
+      (_loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(
+        parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,
+        {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
       context.signal, reportFailure);
   case "J2ME_MINIJVM_WEB":
     return mountJ2me(parameters.j2me(envelope), target, frameWindow, restorePayload, reportProgress,

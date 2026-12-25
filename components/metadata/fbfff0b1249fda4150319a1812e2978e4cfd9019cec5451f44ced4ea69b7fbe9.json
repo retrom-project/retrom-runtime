@@ -6,22 +6,22 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "b9a18b8cd45c743834fe95f4d3da264ab9339ed0",
+  "commit": "1c0d69e94d91c2cbca988db56bbd64e7f5decf2e",
   "files": [
     {
       "filename": "cmvs.mjs",
-      "sha256": "482376e516b996dbc0bef697eab881edc1a6bfac996984fb270f146085b45cd1",
-      "sizeBytes": 9942
+      "sha256": "97b0c115e678ec3f194d05bb17da1e5bbce4f308e6b5b22756308d6aed11a00d",
+      "sizeBytes": 10358
     },
     {
       "filename": "cmvs-worker.mjs",
-      "sha256": "da48cdd90d845fbc56aa61c7a1ffde53cb6970355b49f6e10cde63b044aa34e6",
-      "sizeBytes": 82397
+      "sha256": "3aa5e30b711d41974dc6deaf3fc7f3d79aed6743399b23e0e308b129071190d3",
+      "sizeBytes": 82534
     },
     {
       "filename": "cmvs_bg.wasm",
-      "sha256": "cfa0af14f3e73218231457b7983d9a2e8fe7ab3846dbb6f5b03d2681bd2181ea",
-      "sizeBytes": 7320852
+      "sha256": "ba6aa4d134e5dda0fd60beef20ebfd33fe77c4ef540b7c7c5400da583716a4ca",
+      "sizeBytes": 7365243
     },
     {
       "filename": "audio-worklet.mjs",
@@ -58,12 +58,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "cmvs-source.tar.gz",
-    "sha256": "472b210bd1f6e90240adff3068d3624208e4b75bc24df868f59f5b6b321aa550",
-    "sizeBytes": 2474463
+    "sha256": "74bc5b37f963b0d2d8d67e01c37d038d58385a1b0db9843c8fbfddec1b2c5270",
+    "sizeBytes": 2494862
   },
   "sourceCommits": {
     "engine": "dae2df5a453807eb7127d5af149ab5ede7190159"
   },
-  "sourceTreeSha256": "14917790c0d50c2c9d04315ddd004a687e2e69ff0f2fb3ad7a167dd458118d8b",
-  "tag": "retrom-core-gdae2df5a4538-r2"
+  "sourceTreeSha256": "ae9138402175b912c550419da812d9daf1a6ec56adc29c0eb6b857fc3fdafa72",
+  "tag": "retrom-core-gdae2df5a4538-r3"
 }

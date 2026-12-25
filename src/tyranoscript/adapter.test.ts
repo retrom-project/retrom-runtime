@@ -157,10 +157,12 @@ describe("TyranoScript isolated Web adapter", () => {
     const ready = () => dispatchRuntimeMessage(runtimeWindow, {
       protocolVersion: 1, type: "GAME_RUNTIME_TYRANOSCRIPT_BRIDGE_READY",
     });
-    const mounting = mountTyranoScript(runtimeConfig(), frame, Uint8Array.of(1));
+    const textHook = {version: 1 as const, fontPriority: true, speakers: {あかね: "茜"}, byId: {}, byText: {こんにちは: "你好"}};
+    const mounting = mountTyranoScript(runtimeConfig(), frame, Uint8Array.of(1), undefined, {textHook});
     ready();
     const adapter = await mounting;
     try {
+      expect(connections[0].requests).toContainEqual(expect.objectContaining({type: "SET_TEXT_HOOK", body: {textHook}}));
       await adapter.setHostShortcutPolicy!({menu: "KeyM", pause: false}, vi.fn());
       await adapter.setInputFilter!(null);
       await adapter.getTouchGamepad?.()?.setEnabled(false);
@@ -176,6 +178,7 @@ describe("TyranoScript isolated Web adapter", () => {
       expect(connections[0].port.peer?.closed).toBe(true);
       expect(connections[1].identity.nonce).not.toBe(connections[0].identity.nonce);
       await vi.waitFor(() => expect(connections[1].requests).toEqual(expect.arrayContaining([
+        expect.objectContaining({type: "SET_TEXT_HOOK", body: {textHook}}),
         expect.objectContaining({type: "SET_HOST_SHORTCUT_POLICY", body: {policy: {menu: "KeyM", pause: false}}}),
         expect.objectContaining({type: "SET_INPUT_FILTER", body: {policy: null}}),
         expect.objectContaining({type: "SET_TOUCH_GAMEPAD", body: {enabled: false, stickMode: "FLOATING"}}),
@@ -282,6 +285,7 @@ function commandResult(request: RequestEnvelope) {
   };
   const types: Record<string, string> = {
     SET_INPUT_FILTER: "SET_INPUT_FILTER_RESULT",
+    SET_TEXT_HOOK: "SET_TEXT_HOOK_RESULT",
     SET_TOUCH_GAMEPAD: "SET_TOUCH_GAMEPAD_RESULT",
     SET_HOST_SHORTCUT_POLICY: "SET_HOST_SHORTCUT_POLICY_RESULT",
     CHECKPOINT: "CHECKPOINT_RESULT", CLEANUP: "CLEANUP_RESULT", PAUSE: "PAUSE_RESULT",

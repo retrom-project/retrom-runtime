@@ -388,6 +388,7 @@
     "src/native/task.mjs",
     "src/native/text-config.mjs",
     "src/native/text-core.mjs",
+    "src/native/text-hook.mjs",
     "src/native/text-layout.mjs",
     "src/native/text-legacy.mjs",
     "src/native/text-log.mjs",

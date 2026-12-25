@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeCmvsSave, encodeCmvsSave, cmvsSaveFormat} from "./checkpoint.js";
 
 export const cmvsTextEncodings = ["auto", "gbk", "shift-jis", "utf-8"] as const;
@@ -42,9 +43,10 @@ export type CmvsParameters = {
   runtimeBaseURL: string;
   textEncoding: CmvsTextEncoding;
   engineProfile: CmvsEngineProfile;
+  translation?: TranslationBlobSource | null;
 };
 
-export function mountCmvs(
+export async function mountCmvs(
   parameters: CmvsParameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -52,6 +54,7 @@ export function mountCmvs(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -77,6 +80,7 @@ export function mountCmvs(
     coreOptions: {
       textEncoding: parameters.textEncoding,
       engineProfile: parameters.engineProfile,
+      ...(textHook ? {textHook} : {}),
     },
     codec: {format: cmvsSaveFormat, encode: encodeCmvsSave, decode: decodeCmvsSave},
   });

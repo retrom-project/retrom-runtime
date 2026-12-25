@@ -2,15 +2,17 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {artemisSaveFormat, decodeArtemisSave, encodeArtemisSave} from "./checkpoint.js";
 
 export type ArtemisParameters = {
   projectIndexURL: string;
   contentDigest: string;
   runtimeBaseURL: string;
+  translation?: TranslationBlobSource | null;
 };
 
-export function mountArtemis(
+export async function mountArtemis(
   parameters: ArtemisParameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -18,6 +20,7 @@ export function mountArtemis(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -35,7 +38,7 @@ export function mountArtemis(
     registration: "retromArtemis",
     assets: ["artemis.mjs", "artemis.wasm", "font.ttf"],
     assetArguments: {wasmURL: "artemis.wasm", fontURL: "font.ttf"},
-    coreOptions: {},
+    coreOptions: textHook ? {textHook} : {},
     codec: {format: artemisSaveFormat, encode: encodeArtemisSave, decode: decodeArtemisSave},
   });
 }

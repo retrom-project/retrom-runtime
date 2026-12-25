@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {ai5SaveFormat, decodeAi5Save, encodeAi5Save} from "./checkpoint.js";
 
 export const ai5TextEncodings = ["auto", "gbk", "sjis"] as const;
@@ -15,9 +16,10 @@ export type Ai5Parameters = {
   overlayRoot?: string | null;
   overlayFontPath?: string | null;
   textCodepagePath?: string | null;
+  translation?: TranslationBlobSource | null;
 };
 
-export function mountAi5(
+export async function mountAi5(
   parameters: Ai5Parameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -29,6 +31,7 @@ export function mountAi5(
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const textCodepagePath = parameters.textCodepagePath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
+  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -55,6 +58,7 @@ export function mountAi5(
       overlayRoots,
       overlayFontPath,
       textCodepagePath,
+      ...(textHook ? {textHook} : {}),
     },
     gamepadProtocol: "mouse",
     codec: {format: ai5SaveFormat, encode: encodeAi5Save, decode: decodeAi5Save},

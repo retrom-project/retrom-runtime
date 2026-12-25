@@ -6,22 +6,22 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "589169f38d194d1bebd2bc0bb5dcc76445a1900c",
+  "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
   "files": [
     {
       "filename": "rfvp.mjs",
-      "sha256": "32de54fc7ca387255a99b54488ebc28c3f1107e574538f5da114c6c83ead898c",
-      "sizeBytes": 7445
+      "sha256": "1652c3cdd4154ab35e1dc6739dab548e55d86521426caf220e8d93a6630f21a6",
+      "sizeBytes": 7897
     },
     {
       "filename": "rfvp-worker.mjs",
-      "sha256": "35a1e3da31265d02d3b1fd0aa835ba89be028e9134b33cddf63594ee911dc4ca",
-      "sizeBytes": 59782
+      "sha256": "5c1cb048d06a21dcc762e8b99fa316087e4dcd8833cf16faac42bd22a62b4e96",
+      "sizeBytes": 59917
     },
     {
       "filename": "rfvp_bg.wasm",
-      "sha256": "804fffd256bc4f082a50317b68932afc5d55f0875c82009f108200451154c6a6",
-      "sizeBytes": 5820894
+      "sha256": "c5f1d0a65949056a37085abedf747903f708ba46ea563261506204ec991c73d2",
+      "sizeBytes": 5899784
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "rfvp-source.tar.gz",
-    "sha256": "af18d0d5b2ec9bb8d714aee16ea981ad81099a88151fd035f3b2a41895b528af",
-    "sizeBytes": 1643214
+    "sha256": "ea7e74dacccebe8f5634afb69efabd054e8b5cb07910164e15a232c4b5aed9ce",
+    "sizeBytes": 1666465
   },
   "sourceCommits": {
     "engine": "1f0c2795f26e3a7d705980f7de2a8891a513281c"
   },
-  "sourceTreeSha256": "947bf3f891d27dcb84002a2adab8d220053d2a46a0546032bdae7f1a967da917",
-  "tag": "retrom-core-g1f0c2795f26e-r2"
+  "sourceTreeSha256": "05d3bb205c440ee25331db973171ba7f196311543b697fcaf3b4fa56e8f67a6d",
+  "tag": "retrom-core-g1f0c2795f26e-r3"
 }

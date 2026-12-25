@@ -17,5 +17,6 @@ export const contentLimits = Object.freeze({
   symbianPackage: 128 * 1024 * 1024,
   symbianFirmware: 256 * 1024 * 1024,
   pspAsset: 128 * 1024 * 1024,
+  translationFile: 64 * 1024 * 1024,
   indexedFile: Number.MAX_SAFE_INTEGER,
 });

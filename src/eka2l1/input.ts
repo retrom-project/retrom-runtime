@@ -1,4 +1,4 @@
-import {createActionInputState, installGamepadPoller} from "../provider/phone-input.js";
+import {createActionInputState, installGamepadPoller, readDirectionalGamepadActions} from "../provider/phone-input.js";
 
 /** Symbian TStdScanCode values expected by eka2l1_web_key(). */
 export const eka2l1KeyCodes = {
@@ -100,18 +100,7 @@ export function keyboardAction(code: string): Eka2l1InputAction | null {
 }
 
 export function gamepadActions(pad: Gamepad | undefined): Set<Eka2l1InputAction> {
-  const desired = new Set<Eka2l1InputAction>();
-  if (!pad) {return desired;}
-  gamepadButtons.forEach((action, index) => {
-    if (action && (pad.buttons[index]?.pressed || (pad.buttons[index]?.value ?? 0) >= 0.5)) {
-      desired.add(action);
-    }
-  });
-  if ((pad.axes[0] ?? 0) <= -0.55) {desired.add("LEFT");}
-  if ((pad.axes[0] ?? 0) >= 0.55) {desired.add("RIGHT");}
-  if ((pad.axes[1] ?? 0) <= -0.55) {desired.add("UP");}
-  if ((pad.axes[1] ?? 0) >= 0.55) {desired.add("DOWN");}
-  return desired;
+  return readDirectionalGamepadActions(pad, gamepadButtons, {up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT"});
 }
 
 export function createEka2l1InputState(sendKey: (code: number, pressed: boolean) => void) {

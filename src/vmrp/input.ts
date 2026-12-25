@@ -1,4 +1,4 @@
-import {createActionInputState, installGamepadPoller} from "../provider/phone-input.js";
+import {createActionInputState, installWindowGamepad, readDirectionalGamepadActions} from "../provider/phone-input.js";
 
 export const MR_KEY_PRESS = 0;
 export const MR_KEY_RELEASE = 1;
@@ -103,18 +103,7 @@ export function keyboardAction(code: string): VmrpInputAction | null {
 }
 
 export function gamepadActions(pad: Gamepad | undefined): Set<VmrpInputAction> {
-  const desired = new Set<VmrpInputAction>();
-  if (!pad) {return desired;}
-  gamepadButtons.forEach((action, index) => {
-    if (action && (pad.buttons[index]?.pressed || (pad.buttons[index]?.value ?? 0) >= 0.5)) {
-      desired.add(action);
-    }
-  });
-  if ((pad.axes[0] ?? 0) <= -0.55) {desired.add("LEFT");}
-  if ((pad.axes[0] ?? 0) >= 0.55) {desired.add("RIGHT");}
-  if ((pad.axes[1] ?? 0) <= -0.55) {desired.add("UP");}
-  if ((pad.axes[1] ?? 0) >= 0.55) {desired.add("DOWN");}
-  return desired;
+  return readDirectionalGamepadActions(pad, gamepadButtons, {up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT"});
 }
 
 /** Each input source owns its held actions; releasing one source preserves others. */
@@ -127,7 +116,5 @@ export function installVmrpGamepad(
   replace: (actions: Iterable<VmrpInputAction>) => void,
   active: () => boolean,
 ) {
-  const nav = realm.navigator;
-  const source = typeof nav.getGamepads === "function" ? nav.getGamepads.bind(nav) : () => [];
-  return installGamepadPoller(realm, source, pad => replace(gamepadActions(pad)), active);
+  return installWindowGamepad(realm, gamepadActions, replace, active);
 }

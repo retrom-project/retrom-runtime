@@ -70,7 +70,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (engine) {await engine.dispose();}
       else {await context?.close();}
     } catch (error) {
-      if (!contentAborted || !isContentAbortedOnly(error)) {disposeError = error;}
+      if (!isAbortOnly(error, contentAborted)) {disposeError = error;}
     } finally {frameCapture.dispose(); surface.remove();}
     const projectResult = await Promise.allSettled([closeProject()]);
     if (disposeError) {throw disposeError;}
@@ -162,9 +162,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     canvasLayout: "CORE",
     touchGamepad: touchGamepadProfiles.twoButton,
     checkpoint: request => {
-      const capture = operation.then(() => {
+      const capture = operation.then(async () => {
         if (stopped || nativeClosed || !engine || request?.intent === "CAPTURE") {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
-        return saves.export(engine);
+        const initial = saves.availability(engine);
+        if (!initial.available && initial.blocker !== "BUSY") {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
+        await frames.stop();
+        if (stopped || nativeClosed || !engine) {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
+        try {return await saves.export(engine);}
+        finally {if (!stopped && !nativeClosed && !paused) {frames.start();}}
       });
       operation = capture.then(() => {}, () => {});
       return capture;
@@ -288,13 +293,16 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
   };
 }
 
-function isContentAbortedOnly(error: unknown): boolean {
-  if (error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
-  if (error && typeof error === "object" && (error as {name?: unknown}).name === "AggregateError") {
-    const errors = (error as {errors?: unknown}).errors;
-    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isContentAbortedOnly(entry));
+function isAbortOnly(error: unknown, contentAborted: boolean, seen = new Set<unknown>()): boolean {
+  if (!error || typeof error !== "object" || seen.has(error)) {return false;}
+  seen.add(error);
+  if (contentAborted && error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
+  const {name, errors, cause} = error as {name?: unknown; errors?: unknown; cause?: unknown};
+  if (name === "AbortError") {return true;}
+  if (name === "AggregateError") {
+    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isAbortOnly(entry, contentAborted, seen));
   }
-  return false;
+  return cause !== undefined && isAbortOnly(cause, contentAborted, seen);
 }
 
 function createSurface(document: Document) {

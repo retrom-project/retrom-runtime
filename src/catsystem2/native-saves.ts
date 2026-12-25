@@ -7,6 +7,16 @@ import {catsystem2GameSaveFormat, decodeCatSystem2GameSave, encodeCatSystem2Game
 const save = {dataKind: "PROGRESS", capture: "IN_GAME", restore: "IN_GAME", captureAvailable: false} as const;
 const unavailable = () => new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");
 
+async function exportRaw(engine: CatSystem2Engine, signal: AbortSignal) {
+  try {
+    return await engine.exportGameSave({signal});
+  } catch (error) {
+    signal.throwIfAborted();
+    if (engine.gameSaveStatus().busy) {throw unavailable();}
+    throw error;
+  }
+}
+
 function slotSignature(files: readonly CatSystem2SaveFile[]) {
   const hash = sha256.create(), encoder = new TextEncoder();
   const slots = files.filter(file => isProgressPath(file.path)).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -59,7 +69,7 @@ export function catSystem2NativeSaves(identity: string, restore: Uint8Array | nu
     async export(engine: CatSystem2Engine): Promise<RuntimeCheckpoint> {
       signal.throwIfAborted();
       if (!availability(engine).available) {throw unavailable();}
-      const captured = await engine.exportGameSave({signal});
+      const captured = await exportRaw(engine, signal);
       signal.throwIfAborted();
       if (!captured || captured.revision === acknowledged) {throw unavailable();}
       const slots = slotSignature(captured.files);

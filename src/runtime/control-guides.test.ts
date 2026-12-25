@@ -89,5 +89,10 @@ describe("runtimeCatalog controlGuide declarations", () => {
 
     const jsbeeb = catalog.bindings.find((item) => item.coreId === "jsbeeb")!;
     expect(jsbeeb.controlGuide!.hostShortcuts).toEqual([{action: "打开游戏菜单", keys: ["Esc"]}]);
+
+    const eka2l1 = catalog.bindings.find((item) => item.coreId === "eka2l1")!;
+    const ekaPad = eka2l1.controlGuide!.schemes.find((item) => item.device === "gamepad")!.groups.flatMap((g) => g.bindings);
+    expect(ekaPad.find((item) => item.action.includes("5 / 1 / 3"))?.keys).toEqual(["Y / △（上）", "LB / L1", "RB / R1"]);
+    expect(ekaPad.find((item) => item.action.includes("* / #"))?.keys).toEqual(["Select", "Start"]);
   });
 });

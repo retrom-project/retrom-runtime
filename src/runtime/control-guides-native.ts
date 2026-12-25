@@ -179,6 +179,56 @@ const nativeSpecs: Readonly<Record<string, NativeGuideSpec>> = {
   "rpgmaker:RPGMZ": rpgMakerSpec("RPG Maker MZ", true),
   j2me: phoneSpec("Java ME（J2ME）", "支持方向键、确认、左右软键与数字键，适配经典手机游戏。", false),
   vmrp: phoneSpec("冒泡（MRP / VMRP）", "支持方向键或 WASD、Enter/空格确认、Q/E 左右软键与 0–9 / - / = 数字键盘。", true),
+  eka2l1: {
+    summary: "Symbian S60（EKA2L1）支持功能机方向键、确认、左右软键、九宫格数字键、手柄映射，以及 S60v5 触屏点击。",
+    schemes: [
+      keyboardScheme("支持方向键 / WASD、Enter / 空格确认、Q / E 左右软键、0–9 / - / = 数字键；S60v5 触屏游戏支持鼠标左键直接点击。", [
+        {
+          title: "导航与软键",
+          bindings: [
+            {action: "方向键", keys: ["↑", "↓", "←", "→", "W", "A", "S", "D"]},
+            {action: "确认 / OK", keys: ["Enter", "Space"]},
+            {action: "左软键", keys: ["Q", "["]},
+            {action: "右软键", keys: ["E", "]"]},
+            {action: "清除 / 退格", keys: ["Backspace"]},
+          ],
+        },
+        {
+          title: "数字与扩展键",
+          bindings: [
+            {action: "数字 0–9", keys: ["0–9", "小键盘 0–9"]},
+            {action: "星号键（*）", keys: ["-", "小键盘 *"]},
+            {action: "井号键（#）", keys: ["=", "小键盘 /"]},
+            {action: "拨号键 / 左 Ctrl", keys: ["Tab", "Ctrl"], note: "部分 SDL 移植游戏使用左 Ctrl 作为加速/技能键"},
+            {action: "触屏点击（S60v5）", keys: ["鼠标左键"]},
+          ],
+        },
+      ]),
+      gamepadScheme("标准手柄按 1 对 1 映射方向键、OK、左右软键、常用数字键与 * / #。", [
+        {
+          title: "导航与软键",
+          bindings: [
+            {action: "方向移动", keys: ["十字键", "左摇杆"]},
+            {action: "确认 / OK", keys: ["A / ×（下）"]},
+            {action: "右软键", keys: ["B / ○（右）"]},
+            {action: "左软键", keys: ["X / □（左）"]},
+          ],
+        },
+        {
+          title: "数字与符号键",
+          bindings: [
+            {action: "数字 5 / 1 / 3", keys: ["Y / △（上）", "LB / L1", "RB / R1"]},
+            {action: "数字 7 / 9", keys: ["LT / L2", "RT / R2"]},
+            {action: "* / # 键", keys: ["Select", "Start"]},
+          ],
+        },
+      ]),
+      touchScheme("移动端内置 S60 虚拟功能机键盘，S60v5 触屏游戏亦可直接点触画面。", [
+        {action: "功能机虚拟键盘", keys: ["触屏方向键", "左右软键", "0–9 / * / #"]},
+        {action: "触屏交互（S60v5）", keys: ["直接点触画面"]},
+      ]),
+    ],
+  },
 };
 
 export function nativeControlGuide(

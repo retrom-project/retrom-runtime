@@ -1,6 +1,7 @@
 export * from "./types.js";
 export * from "./arcade-media.js";
 export * from "./catalog.js";
+export * from "./control-guides.js";
 export * from "./cue.js";
 export {kirikiriEntry, kirikiriEntryCandidates, kirikiriArchiveProbeBytes} from "./kirikiri-entry.js";
 export * from "./kirikiri-patches.js";

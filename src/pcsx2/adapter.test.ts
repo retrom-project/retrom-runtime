@@ -89,11 +89,29 @@ describe("PCSX2 adapter", () => {
     expect(owner.files.size).toBe(0);
     expect(adapter.getCheckpointAvailability().available).toBe(false);
     await expect(adapter.checkpoint()).rejects.toThrow("PCSX2_RUNTIME_EXITED");
+    await expect(adapter.setVideoMode?.("pixel")).rejects.toThrow("PCSX2_RUNTIME_EXITED");
   });
 
-  it("rejects an incompatible core ABI before starting", async () => {
+  it("rejects an incompatible core ABI, missing BIOS, and invalid restore payload sizes", async () => {
+    await expect(mountPcsx2(config, document.createElement("div"), window, new Uint8Array(0), vi.fn()))
+      .rejects.toThrow("PCSX2_RUNTIME_CONFIG_INVALID");
     await expect(mountPcsx2(config, document.createElement("div"), window, null, vi.fn(), undefined,
       async () => ({module: {RETROM_PCSX2_ABI: "unknown"}, assets: {}, close() {}})))
       .rejects.toThrow("PCSX2_CORE_ABI_MISMATCH");
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "pcsx2-ps2");
+    owners.push(owner);
+    await expect(mountPcsx2({...config, bios: []}, document.createElement("div"), window, null, vi.fn(), undefined,
+      async () => ({
+        module: {
+          RETROM_PCSX2_ABI: "pcsx2-host-v1",
+          contentAbi,
+          contractSha256,
+          RETROM_PCSX2_CHECKPOINT_MAX_BYTES: 268435456,
+          createRetromPcsx2: vi.fn(),
+        },
+        assets: {},
+        close() {},
+      }), {contentSession: owner.session, assetIndex: {}}))
+      .rejects.toThrow("PCSX2_BIOS_MISSING");
   });
 });

@@ -340,6 +340,10 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       const canvas = adapter.getCanvas();
       if (canvas) {
         canvas.style.setProperty("image-rendering", mode === "pixel" ? "pixelated" : "auto", "important");
+        if (adapter.setVideoMode) {
+          await adapter.setVideoMode(mode);
+          this.assertActive();
+        }
       } else {
         if (!adapter.setVideoMode) {throw capabilityError();}
         await adapter.setVideoMode(mode);

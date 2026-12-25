@@ -283,6 +283,29 @@ describe("retrom-runtime Provider Module V1", () => {
     await player.exit();
     expect(runtimeWindow.navigator.getGamepads).toBe(nativeGetGamepads);
   });
+
+  it("propagates setVideoMode to canvas-backed adapters alongside canvas image-rendering", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const canvas = runtimeWindow.document.createElement("canvas");
+    const setVideoMode = vi.fn(async () => undefined);
+    const adapter = adapterFixture({getCanvas: () => canvas, setVideoMode});
+    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
+    const envelope = rpgMvEnvelope();
+    envelope.runtime.capabilities = {...envelope.runtime.capabilities, frameMode: "SAME_ORIGIN_BLANK", videoModes: ["original", "pixel", "smooth"]};
+    const player = createRetromRuntimePlayer(envelope, hostFixture({mountFrame: async () => ({
+      contentWindow: runtimeWindow, element: frame, origin: "https://runtime.test",
+    })}), {});
+    await player.mount(document.createElement("div"));
+    await player.setVideoMode("pixel");
+    expect(canvas.style.getPropertyValue("image-rendering")).toBe("pixelated");
+    expect(setVideoMode).toHaveBeenNthCalledWith(1, "pixel");
+    await player.setVideoMode("smooth");
+    expect(canvas.style.getPropertyValue("image-rendering")).toBe("auto");
+    expect(setVideoMode).toHaveBeenNthCalledWith(2, "smooth");
+    await player.exit();
+  });
   it("delivers isolated input policy through the adapter without reading cross-origin window properties", async () => {
     const accessed = vi.fn();
     const isolated = new Proxy({} as Window, {get(_target, key) {

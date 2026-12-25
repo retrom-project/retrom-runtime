@@ -31,6 +31,8 @@ Requires cross-origin isolation (`SharedArrayBuffer` / WebAssembly pthreads) and
 - `opencRuntime` / `qtRuntime`: boolean toggles to pre-install optional Open C/C++ or Qt runtime packs onto `C:` before installing and launching the game UID.
 - `rotation`: `"0"` (default), `"90"`, `"180"`, or `"270"` degrees for landscape Symbian games.
 - Dynamic screen mode & aspect ratio synced from the Symbian window server (`240x320`, `320x240`, `360x640`, `640x360`).
+- Video Modes (`videoModes`): All 5 standard Retrom WebGL2 presentation modes — `sharp-bilinear`, `pixel`, `adaptive-sharpen`, `smooth` (`5xBR-lv2` upscale shader), and `original`.
+- Render Resolution (`renderResolutions`): Standard presets (`auto`, `720p`, `1080p`, `1440p`, `native` up to 4K) controlling high-resolution WebGL2 output surface sizing and EKA2L1 internal resolution scaling (`display_scale_factor`) for 3D OpenGL ES / OpenVG and Symbian vector UI/FreeType fonts, while preserving 1× pixel-exact Direct Screen Access (DSA) buffers for shader upscaling and logical-coordinate touch mapping.
 - Keyboard: Arrow keys / WASD (D-pad), Enter / Space (OK), `Q` / `[` (Left Softkey), `E` / `]` (Right Softkey), `Backspace` (Clear), `0`–`9` (digits), `-` (`*`), `=` (`#`), `Tab` (Send).
 - Standard Gamepad: D-pad / Left stick (directions), A (OK), B (Right Softkey), X (Left Softkey), Y (`5`), LB (`1`), RB (`3`), LT (`7`), RT (`9`), Select (`*`), Start (`#`).
 - Pointer / Touch: Direct clicks/taps on the canvas forward Symbian pointer events (`eka2l1_web_touch`). Coarse-pointer devices show the shared on-screen phone stick and keypad for `s60v3` keypad profiles and use direct canvas touch for `s60v5`.

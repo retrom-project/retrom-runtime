@@ -1,9 +1,11 @@
 import {canvasScreenshot} from "../provider/canvas-screenshot.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {RuntimeRenderResolutionV1, RuntimeVideoModeV1} from "../provider/module-api.js";
 import {installPhoneTouchControls} from "../provider/phone-touch-controls.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {Eka2l1Audio} from "./audio.js";
 import {loadEka2l1Core, type Eka2l1BinaryPayload, type Eka2l1CoreEvent, type Eka2l1ModuleLoader, type Eka2l1Parameters, type LoadedEka2l1} from "./core.js";
+import {installEka2l1DisplayController} from "./display.js";
 import {mountFirmwareContentFiles, type MountedFirmwareContent} from "./firmware-content.js";
 import {createEka2l1InputState, gamepadActions, installGamepadPoller, keyboardAction} from "./input.js";
 import {eka2l1NativeSaves, type Eka2l1FS} from "./native-saves.js";
@@ -146,6 +148,13 @@ function initialScreenSize(profile: Eka2l1Parameters["deviceProfile"], rotation:
   return rotation % 180 === 0 ? [baseW, baseH] : [baseH, baseW];
 }
 
+function readLogicalDims(core: LoadedEka2l1["core"], fallbackW: number, fallbackH: number) {
+  return {
+    width: core._eka2l1_web_screen_width() || fallbackW,
+    height: core._eka2l1_web_screen_height() || fallbackH,
+  };
+}
+
 async function installGamePackage(
   core: Awaited<ReturnType<typeof loadEka2l1Core>>["core"],
   sendCommand: Awaited<ReturnType<typeof loadEka2l1Core>>["sendCommand"],
@@ -186,7 +195,7 @@ export async function mountEka2l1(
   reportFailure: (error: Error) => void,
   signal?: AbortSignal,
   loader?: Eka2l1ModuleLoader,
-  content?: AdapterContentOptions,
+  content?: AdapterContentOptions & {renderResolution?: RuntimeRenderResolutionV1},
 ): Promise<MountedRuntimeAdapter> {
   if (target.ownerDocument !== frameWindow.document) {throw new Error("EKA2L1_RUNTIME_CONFIG_INVALID");}
   signal?.throwIfAborted();
@@ -218,6 +227,7 @@ export async function mountEka2l1(
   let coreInitialized = false;
   let firmwareContent: MountedFirmwareContent | null = null;
   let audio: Eka2l1Audio | null = null;
+  let display: ReturnType<typeof installEka2l1DisplayController> | null = null;
   let gamepad: ReturnType<typeof installGamepadPoller> | null = null;
   let unsubEvents: (() => void) | null = null;
   let unsubPointer: (() => void) | null = null;
@@ -245,6 +255,8 @@ export async function mountEka2l1(
     if (stopped) {return;}
     inputState?.releaseAll();
     stopped = true;
+    display?.dispose();
+    display = null;
     gamepad?.dispose();
     phoneTouch?.dispose();
     unsubPointer?.();
@@ -316,6 +328,18 @@ export async function mountEka2l1(
       core._eka2l1_web_set_rotation(config.rotation);
     }
 
+    const initialDims = readLogicalDims(core, screenWidth, screenHeight);
+    display = installEka2l1DisplayController({
+      frameWindow,
+      container: hostContainer,
+      canvas,
+      initialLogicalWidth: initialDims.width,
+      initialLogicalHeight: initialDims.height,
+      initialRenderResolution: content?.renderResolution,
+      onVideoMode: modeCode => core._eka2l1_web_set_video_mode(modeCode),
+      onSurfaceSize: (width, height) => core._eka2l1_web_set_render_surface_size(width, height),
+    });
+
     unsubEvents = onEvent(event => {
       if (stopped) {return;}
       if (event.type === "screen-mode") {
@@ -323,6 +347,7 @@ export async function mountEka2l1(
         if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
           screenWidth = w;
           screenHeight = h;
+          display?.setLogicalScreenSize(w, h);
         }
       } else if (event.type === "app-exited" && !exitReported) {
         const exitType = Number(event.payload.exitType ?? -1);
@@ -352,10 +377,7 @@ export async function mountEka2l1(
     frameWindow.addEventListener("blur", onBlur);
     unsubPointer = attachCanvasPointer(
       canvas,
-      () => ({
-        width: core._eka2l1_web_screen_width() || screenWidth,
-        height: core._eka2l1_web_screen_height() || screenHeight,
-      }),
+      () => readLogicalDims(core, screenWidth, screenHeight),
       () => !stopped && !paused,
       (id, x, y, action) => core._eka2l1_web_touch(id, x, y, action),
       unlockAudio,
@@ -414,6 +436,14 @@ export async function mountEka2l1(
         phoneTouch?.setEnabled(true);
       },
       screenshot: () => canvasScreenshot(canvas, requireActive),
+      setVideoMode: async (mode: RuntimeVideoModeV1) => {
+        requireActive();
+        display?.setVideoMode(mode);
+      },
+      setRenderResolution: async (mode: RuntimeRenderResolutionV1) => {
+        requireActive();
+        display?.setRenderResolution(mode);
+      },
       setVolume: value => audio?.setVolume(value),
     };
   } catch (err) {

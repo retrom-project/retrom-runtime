@@ -10198,12 +10198,21 @@
           "inputFilter": true,
           "nativeSettings": false,
           "pause": true,
+          "renderResolutions": [
+            "1080p",
+            "1440p",
+            "720p",
+            "auto",
+            "native"
+          ],
           "requiresThreads": true,
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true

@@ -130,7 +130,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   case "VMRP_WEB":
     return mountVmrp(parameters.vmrp(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
   case "EKA2L1_WEB":
-    return mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
+    return mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), renderResolution: context.renderResolution});
   case "OPENBOR_WEB":
     return mountOpenBOR(parameters.openbor(envelope), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, contentOptions(context));
   case "RUFFLE_WEB":

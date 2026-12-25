@@ -58,6 +58,8 @@ export type Eka2l1Core = {
   _eka2l1_web_touch(pointerId: number, x: number, y: number, action: number): void;
   _eka2l1_web_set_paused(paused: number): void;
   _eka2l1_web_set_rotation(degrees: number): void;
+  _eka2l1_web_set_video_mode(mode: number): void;
+  _eka2l1_web_set_render_surface_size(maxWidth: number, maxHeight: number): void;
   _eka2l1_web_audio_read(outPtr: number, maxFrames: number): number;
   _eka2l1_web_set_master_volume(volume: number): void;
   _eka2l1_web_frame_count(): number;
@@ -177,6 +179,7 @@ function validEka2l1Core(value: unknown): value is Eka2l1Core {
   const fns: (keyof Eka2l1Core)[] = [
     "ccall", "_malloc", "_free", "_eka2l1_web_abi_version", "_eka2l1_web_init", "_eka2l1_web_shutdown",
     "_eka2l1_web_key", "_eka2l1_web_touch", "_eka2l1_web_set_paused", "_eka2l1_web_set_rotation",
+    "_eka2l1_web_set_video_mode", "_eka2l1_web_set_render_surface_size",
     "_eka2l1_web_audio_read", "_eka2l1_web_set_master_volume", "_eka2l1_web_frame_count",
     "_eka2l1_web_screen_width", "_eka2l1_web_screen_height",
   ];

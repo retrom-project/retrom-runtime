@@ -2,7 +2,9 @@ import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {archiveFetchPolicy, eagerPolicy, rangePolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {eka2l1CoreAssetFiles} from "../../eka2l1/core.js";
+import {eka2l1VideoModes} from "../../eka2l1/display.js";
 import {maximumSaveBytes, saveFormat} from "../../eka2l1/save.js";
+import {standardRenderResolutions} from "../../provider/render-resolution.js";
 
 const assets = eka2l1CoreAssetFiles.map(name => `assets/eka2l1/${name}`);
 
@@ -51,7 +53,8 @@ export const eka2l1Target = defineTarget({
   implementation: {},
   nativeSettings: false,
   requiresThreads: true,
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: eka2l1VideoModes,
+  renderResolutions: standardRenderResolutions,
   targetOptionsSchema: {
     type: "object",
     additionalProperties: false,

@@ -471,7 +471,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     });
     expect(withOverlay.resources.find(r => r.role === "translation")).toBeUndefined();
 
-    // Verify all onboarded Tier-1 + Tier-2 VN targets accept optional translation ROM_BLOB
+    // Verify all onboarded Tier-1 + Tier-2 + Tier-3 VN targets accept optional translation ROM_BLOB
     const tierCases = [
       {platformId: "bgi", coreId: "ethornell", targetId: "bgi", kind: "BGI_PROJECT", files: ["system.arc"], entry: true, options: {textEncoding: "auto"}},
       {platformId: "artemis", coreId: "artemis", targetId: "artemis", kind: "ARTEMIS_PROJECT", files: ["root.pfs"], entry: false, options: {}},
@@ -484,6 +484,13 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       {platformId: "cmvs", coreId: "cmvs", targetId: "cmvs", kind: "CMVS_PROJECT", files: ["data/pack/start.ps3", "data/pack/script.cpz"], entry: false, options: {textEncoding: "auto", engineProfile: "auto"}},
       {platformId: "fvp", coreId: "rfvp", targetId: "fvp", kind: "FVP_PROJECT", files: ["game.hcb"], entry: false, options: {textEncoding: "auto"}},
       {platformId: "ons", coreId: "onscripter_yuri", targetId: "onscripter-yuri", kind: "ONS_PROJECT", files: ["0.txt", "default.ttf"], entry: true, options: {scriptEncoding: "sjis"}},
+      {platformId: "livemaker", coreId: "livenyan", targetId: "livemaker", kind: "LIVEMAKER_PROJECT", files: ["live.dll", "game.exe"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "shiina", coreId: "openshiina", targetId: "shiina", kind: "SHIINA_PROJECT", files: ["RIO.INI", "start.war"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "systemnnn", coreId: "systemnnn", targetId: "systemnnn", kind: "SYSTEMNNN_PROJECT", files: ["spt/sys.spt", "init/game.xtx"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "xsystem4", coreId: "xsystem4", targetId: "xsystem4", kind: "XSYSTEM4_PROJECT", files: ["System40.ini", "game.ain"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "xsystem35", coreId: "xsystem35", targetId: "xsystem35", kind: "XSYSTEM35_PROJECT", files: ["System36.exe", "gameSA.ALD"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "system3", coreId: "system3", targetId: "system3", kind: "SYSTEM3_PROJECT", files: ["ADISK.DAT"], entry: false, options: {}},
+      {platformId: "ai5win", coreId: "ai5", targetId: "ai5", kind: "AI5WIN_PROJECT", files: ["AI5WIN.INI", "MES.ARC"], entry: false, options: {textEncoding: "auto"}},
     ] as const;
     for (const tc of tierCases) {
       const files = tc.files.map(f => ({logicalKey: f, name: f, sizeBytes: 64, sha256: "4".repeat(64)}));

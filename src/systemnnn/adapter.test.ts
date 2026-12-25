@@ -2,8 +2,11 @@ import {afterEach, expect, it, vi} from "vitest";
 import {mountSystemNnn} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
+import {rangePolicy} from "../provider/content-policies.js";
+import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
+import {decodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {encodeSystemNnnSave, systemnnnSaveFormat, type SystemNnnSnapshot} from "./checkpoint.js";
-import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {AdapterContentOptions, AdapterContentSession} from "../provider/content-inputs.js";
 
 vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
 vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
@@ -127,4 +130,37 @@ it("cancels Content I/O before awaiting a core suspended inside a read", async (
   finally {resume(); await exit;}
   expect(f.game.close).toHaveBeenCalledOnce();
   expect(f.closeModule).toHaveBeenCalledOnce();
+});
+
+it("compiles optional translation blob to RTXTTHK1 textHook and passes it into core.create", async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify(createVnTranslationDocument({
+    engine: "systemnnn",
+    sourceDigest: parameters.contentDigest,
+    extractedAt: "2026-12-25T00:00:00Z",
+    speakers: {主人公: "主角"},
+    files: [{path: "spt/01.spt", entries: [
+      {id: "1", kind: "dialogue", original: "おはよう", translation: "【Retrom实测】鲷鱼烧·邋遢·骤", origHash: shortOriginalHash("おはよう")},
+    ]}],
+  })));
+  const session = {
+    inputPolicy: () => rangePolicy("ASYNC", 256),
+    open: vi.fn(async () => ({id: "tr-1", close: vi.fn(async () => {})})),
+    materialize: vi.fn(async () => ({kind: "BYTES" as const, bytes})),
+    closeFile: vi.fn(async () => {}),
+  };
+  const content = {assetIndex: {}, contentSession: session as unknown as AdapterContentSession, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions;
+  const f = fixture();
+  const adapter = await mountSystemNnn(
+    {...parameters, translation: {url: "/tr/zh.json", sha256: "e".repeat(64), sizeBytes: bytes.byteLength}},
+    document.body, window, null, content, vi.fn(),
+  );
+  try {
+    const hook = (f.create.mock.calls[0]?.[0] as {textHook?: Uint8Array})?.textHook;
+    expect(hook).toBeInstanceOf(Uint8Array);
+    expect(decodeRetromTextHookBinary(hook!)).toMatchObject({
+      fontPriority: true,
+      speakers: {主人公: "主角"},
+      byText: {おはよう: "【Retrom实测】鲷鱼烧·邋遢·骤"},
+    });
+  } finally {await adapter.exit();}
 });

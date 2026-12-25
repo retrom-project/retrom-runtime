@@ -11,5 +11,6 @@ export const {adapter: xsystem35Adapter, target: xsystem35Target} = defineTextEn
   assetPrefix: "xsystem35",
   files: ["xsystem35-bridge.mjs", "xsystem35.js", "xsystem35.wasm", "font.ttf", "soundfont.sf2"],
   textEncodings: xsystem35TextEncodings,
+  translation: true,
   videoModes: ["original", "smooth"],
 });

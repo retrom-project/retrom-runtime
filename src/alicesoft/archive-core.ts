@@ -3,6 +3,7 @@ import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {fileSaveCodec, type FileSaveSnapshot} from "../provider/file-save-codec.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 
 export const aliceSoftTextEncodings = ["auto", "gbk", "sjis"] as const;
 export type AliceSoftTextEncoding = (typeof aliceSoftTextEncodings)[number];
@@ -11,6 +12,7 @@ export type ArchiveProjectParameters = {
   projectIndexURL: string;
   contentDigest: string;
   runtimeBaseURL: string;
+  translation?: TranslationBlobSource | null;
 };
 
 export type AliceSoftCodecSpec<Format extends string> = {
@@ -54,7 +56,7 @@ export type AliceSoftMountSpec<Format extends string> = {
   };
 };
 
-export function mountAliceSoftCore<Format extends string>(
+export async function mountAliceSoftCore<Format extends string>(
   spec: AliceSoftMountSpec<Format>,
   parameters: ArchiveProjectParameters,
   target: HTMLElement,
@@ -64,6 +66,7 @@ export function mountAliceSoftCore<Format extends string>(
   reportExit: RuntimeExitReporter,
   coreOptions: Readonly<Record<string, unknown>> = {},
 ) {
+  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -81,7 +84,7 @@ export function mountAliceSoftCore<Format extends string>(
     registration: spec.registration,
     assets: [...spec.assets],
     assetArguments: spec.assetArguments,
-    coreOptions,
+    coreOptions: {...coreOptions, ...(textHook ? {textHook} : {})},
     gamepadProtocol: "mouse",
     codec: {format: spec.saveFormat, encode: spec.codec.encode, decode: spec.codec.decode},
   });

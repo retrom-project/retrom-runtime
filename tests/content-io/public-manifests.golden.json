@@ -8999,6 +8999,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -10801,6 +10808,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13081,6 +13095,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13336,6 +13357,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13395,6 +13423,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13794,6 +13829,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13863,6 +13905,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {

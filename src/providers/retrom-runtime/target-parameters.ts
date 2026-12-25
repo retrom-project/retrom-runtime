@@ -483,7 +483,8 @@ export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (typeof textEncoding !== "string" || !(systemnnnTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding};
+    runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding,
+    ...optionalTranslationParameter(envelope)};
 }
 
 export function fvp(envelope: LaunchEnvelopeV1): FvpParameters {
@@ -533,15 +534,15 @@ export function love(envelope: LaunchEnvelopeV1): LoveParameters {
 }
 
 export function system3(envelope: LaunchEnvelopeV1): import("../../system3/adapter.js").System3Parameters {
-  return archiveProjectParameters(envelope, "system3");
+  return {...archiveProjectParameters(envelope, "system3"), ...optionalTranslationParameter(envelope)};
 }
 
 export function xsystem35(envelope: LaunchEnvelopeV1): import("../../xsystem35/adapter.js").Xsystem35Parameters {
-  return textEncodedArchiveParameters(envelope, "xsystem35", xsystem4TextEncodings);
+  return {...textEncodedArchiveParameters(envelope, "xsystem35", xsystem4TextEncodings), ...optionalTranslationParameter(envelope)};
 }
 
 export function xsystem4(envelope: LaunchEnvelopeV1): Xsystem4Parameters {
-  return textEncodedArchiveParameters(envelope, "xsystem4", xsystem4TextEncodings);
+  return {...textEncodedArchiveParameters(envelope, "xsystem4", xsystem4TextEncodings), ...optionalTranslationParameter(envelope)};
 }
 
 function textEncodedArchiveParameters<T extends string>(
@@ -571,6 +572,7 @@ export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
     textEncoding: textEncoding as Ai5TextEncoding,
     ...optionalOverlayParameters(envelope),
     ...(textCodepagePath !== null ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -589,6 +591,7 @@ export function openshiina(envelope: LaunchEnvelopeV1): OpenShiinaParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings),
     ...optionalOverlayParameters(envelope),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -606,5 +609,6 @@ export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
     ...textEncodedArchiveParameters(envelope, "livenyan", livenyanTextEncodings),
     ...optionalOverlayParameters(envelope),
     ...(textCodepagePath !== null ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
   };
 }

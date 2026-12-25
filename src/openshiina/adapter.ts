@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeOpenShiinaSave, encodeOpenShiinaSave, openshiinaSaveFormat} from "./checkpoint.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "./encodings.js";
 
@@ -14,6 +15,7 @@ export type OpenShiinaParameters = {
   textEncoding: OpenShiinaTextEncoding;
   overlayRoot?: string | null;
   overlayFontPath?: string | null;
+  translation?: TranslationBlobSource | null;
 };
 
 export const openshiinaBrowserAssets = [
@@ -24,7 +26,7 @@ export const openshiinaBrowserAssets = [
   "font.ttf",
 ] as const;
 
-export function mountOpenShiina(
+export async function mountOpenShiina(
   parameters: OpenShiinaParameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -35,6 +37,7 @@ export function mountOpenShiina(
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
+  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -61,6 +64,7 @@ export function mountOpenShiina(
       textEncoding: parameters.textEncoding,
       overlayRoots,
       overlayFontPath,
+      ...(textHook ? {textHook} : {}),
     },
     gamepadProtocol: "pointer",
     codec: {format: openshiinaSaveFormat, encode: encodeOpenShiinaSave, decode: decodeOpenShiinaSave},

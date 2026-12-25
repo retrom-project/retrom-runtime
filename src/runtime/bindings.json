@@ -1470,5 +1470,16 @@
     "contentKinds": [
       "LIVEMAKER_PROJECT"
     ]
+  },
+  {
+    "coreId": "eka2l1",
+    "providerId": "retrom-runtime",
+    "targetId": "eka2l1",
+    "platformIds": [
+      "symbian"
+    ],
+    "contentKinds": [
+      "SINGLE_FILE"
+    ]
   }
 ]

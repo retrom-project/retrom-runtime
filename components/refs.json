@@ -1298,6 +1298,22 @@
       }
     },
     {
+      "id": "native-eka2l1",
+      "version": "retrom-core-g847a4d6b309b-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/EKA2L1",
+          "tag": "retrom-core-g847a4d6b309b-r1",
+          "commit": "6dae5403273be20e58ff19df947c7ce68d902ebe",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1239,
+        "sha256": "cf8989c9907dfbbe44f3f2b148069985e8073034ad9f67b89ef8e9475adbe9f3"
+      }
+    },
+    {
       "id": "native-ethornell",
       "version": "retrom-core-gf789215aec81-r7",
       "descriptor": {

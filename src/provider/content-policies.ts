@@ -58,6 +58,7 @@ const upstream = (boundaryId: keyof typeof contentBoundaries): ContentInputPolic
 const mkxp = rangePolicy("WASMFS", limits.indexedFile, {writes: "SESSION_OVERLAY"});
 const gamePolicies: Readonly<Record<string, ContentInputPolicyV1>> = {
   "butterscotch-gamemaker": rangePolicy("WASMFS", limits.indexedFile, {writes: "SESSION_OVERLAY"}),
+  eka2l1: eagerPolicy(limits.symbianPackage),
   fake08: eagerPolicy(limits.fantasyFile),
   "flash-ruffle": eagerPolicy(limits.ruffleSwf),
   j2me: upstream("j2me-loader"),

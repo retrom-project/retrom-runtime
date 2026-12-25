@@ -337,14 +337,14 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     return this.enqueue(async () => {
       if (!this.envelope.runtime.capabilities.videoModes.includes(mode)) {throw capabilityError();}
       const adapter = this.requireAdapter();
-      const canvas = adapter.getCanvas();
-      if (canvas) {
-        canvas.style.setProperty("image-rendering", mode === "pixel" ? "pixelated" : "auto", "important");
-      } else {
-        if (!adapter.setVideoMode) {throw capabilityError();}
+      if (adapter.setVideoMode) {
         await adapter.setVideoMode(mode);
         this.assertActive();
+        return;
       }
+      const canvas = adapter.getCanvas();
+      if (!canvas) {throw capabilityError();}
+      canvas.style.setProperty("image-rendering", mode === "pixel" ? "pixelated" : "auto", "important");
     });
   }
 

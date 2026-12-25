@@ -1208,5 +1208,81 @@
       "Game.ini",
       "Data/"
     ]
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v3.rom",
+    "mode": "REQUIRED",
+    "condition": "EKA2L1_S60V3",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rom"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v3.rpkg",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_S60V3",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rofs"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v5.rom",
+    "mode": "REQUIRED",
+    "condition": "EKA2L1_S60V5",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rom"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_s60v5.rpkg",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_S60V5",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "SEEKABLE_BLOB",
+    "virtualPath": null,
+    "resourceRole": "rofs"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_openc.zip",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_OPENC",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_openc.zip"
+  },
+  {
+    "coreId": "eka2l1",
+    "logicalName": "symbian_qt.zip",
+    "mode": "OPTIONAL",
+    "condition": "EKA2L1_QT",
+    "sizeBytes": null,
+    "md5": null,
+    "sha256": null,
+    "activationOptions": {},
+    "delivery": "EXTERNAL_FILE",
+    "virtualPath": "/firmware/symbian_qt.zip"
   }
 ]

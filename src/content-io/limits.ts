@@ -14,6 +14,8 @@ export const contentLimits = Object.freeze({
   wasm4Cart: 65536,
   nxengineFile: 32 * 1024 * 1024,
   vmrpFile: 32 * 1024 * 1024,
+  symbianPackage: 128 * 1024 * 1024,
+  symbianFirmware: 256 * 1024 * 1024,
   pspAsset: 128 * 1024 * 1024,
   indexedFile: Number.MAX_SAFE_INTEGER,
 });

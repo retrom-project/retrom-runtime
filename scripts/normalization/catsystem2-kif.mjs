@@ -430,7 +430,7 @@ export function readCatSystem2VCode2FromBytes(bytes) {
   return code.length ? Uint8Array.from(code) : null;
 }
 
-async function readCatSystem2VCode2FromLocator(locator, signal) {
+export async function readCatSystem2VCode2FromLocator(locator, signal) {
   signal?.throwIfAborted();
   if (locator.sizeBytes < 64) {return null;}
   const headerProbe = await readLocatorRange(locator, 0, Math.min(4096, locator.sizeBytes));

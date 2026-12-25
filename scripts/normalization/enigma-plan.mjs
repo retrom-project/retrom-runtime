@@ -277,7 +277,7 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
     }
     const fontPath = detectOverlayFontPath(launchWritten, launch.projectRoot, spec.fontExtensions);
     if (!textEncoding) {
-      textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath);
+      textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath, context.signal);
     }
     const manifestBytes = buildOverlayManifestBytes({
       spec,

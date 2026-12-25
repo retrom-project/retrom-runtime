@@ -38,6 +38,7 @@ export async function mountPcsx2(
   });
   return {
     ...session,
+    getDisplayAspectRatio: () => 4 / 3,
     setVideoMode: async (mode) => {
       if (!session.getCanvas() || !activeCore) {throw new Error("PCSX2_RUNTIME_EXITED");}
       activeCore.setVideoMode(mode);

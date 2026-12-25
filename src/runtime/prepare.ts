@@ -5,6 +5,7 @@ import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {supportsOverlayFontPath} from "./kirikiri-patches.js";
 import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
+import {catSystem2DerivedMediaDir} from "../catsystem2/media.js";
 import {livenyanTextCodepageBytes} from "../livenyan/encodings.js";
 import {livenyanDerivedMediaDir} from "../livenyan/media.js";
 import {projectProviderManifest} from "../provider/manifest.js";
@@ -411,9 +412,14 @@ function includeProjectFile(
     if (activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length))) {
       return true;
     }
-    return content.kind === "LIVEMAKER_PROJECT" &&
+    if (content.kind === "LIVEMAKER_PROJECT" &&
       rel.startsWith(livenyanDerivedMediaDir) &&
-      !isRuntimeOverlayPath(rel.slice(livenyanDerivedMediaDir.length));
+      !isRuntimeOverlayPath(rel.slice(livenyanDerivedMediaDir.length))) {
+      return true;
+    }
+    return content.kind === "CATSYSTEM2_PROJECT" &&
+      rel.startsWith(catSystem2DerivedMediaDir) &&
+      !isRuntimeOverlayPath(rel.slice(catSystem2DerivedMediaDir.length));
   }
   return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
     rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;

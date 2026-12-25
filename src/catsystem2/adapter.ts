@@ -8,7 +8,7 @@ import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
 import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSystem2SceneWorkers} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
-import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
+import {catSystem2DerivedMediaDir, mountedMovieSource, preparedMovies} from "./media.js";
 import {catSystem2NativeSaves} from "./native-saves.js";
 import {catSystem2SaveIdentity, type CatSystem2TextEncoding} from "./options.js";
 
@@ -119,7 +119,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     }
     const prepared = await preparedMovies(files, content.signal);
     const originals = new WeakMap<CatSystem2File, MountedCatSystem2File>();
-    const mounted = new Map([...files].filter(([path]) => !path.startsWith(sidecarDirectory))
+    const mounted = new Map([...files].filter(([path]) => !path.startsWith(catSystem2DerivedMediaDir))
       .map(([path, file]) => {
         const range = new core.RangeFile(file.size, file.read);
         originals.set(range, file);

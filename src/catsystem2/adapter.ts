@@ -280,8 +280,7 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
     },
     captureNonBlank: async (): Promise<Blob | null> => {
       const peak = maxChannel();
-      if (peak === null) {return null;}
-      if (peak > 4) {return canvasToPng(canvas);}
+      if (peak !== null && peak > 4) {return canvasToPng(canvas);}
       if (hasLastVisible && lastVisibleCanvas) {return canvasToPng(lastVisibleCanvas);}
       return null;
     },
@@ -309,7 +308,7 @@ function createSurface(document: Document) {
   const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");
   surface.id = "stage";
   surface.style.cssText = "position:absolute;inset:0;margin:auto";
-  canvas.style.cssText = "width:100%;height:100%";
+  canvas.style.cssText = "display:block;width:100%;height:100%;outline:none";
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "CatSystem2");
   video.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain";

@@ -53,7 +53,7 @@ describe("[RTP-01] mkxp RTP requirements come from the game's Game.ini", () => {
     expect(prepare("RPG2000", "RPG_RT.ldb")).toEqual([]);
   });
   it("declares one installable RTP per mkxp Target without a fixed digest", () => {
-    const rtps = biosCatalog().filter(item => item.delivery === "SEEKABLE_BLOB");
+    const rtps = biosCatalog().filter(item => item.delivery === "SEEKABLE_BLOB" && item.resourceRole === "rtp");
     expect(rtps.map(item => [item.targetId, item.logicalName])).toEqual([
       ["rpgmaker-xp", "Standard.zip"], ["rpgmaker-vx", "RPGVX.zip"], ["rpgmaker-vx-ace", "RPGVXAce.zip"]]);
     expect(rtps.every(item => item.sha256 === null && item.md5 === null && item.sizeBytes === null && item.virtualPath === null)).toBe(true);

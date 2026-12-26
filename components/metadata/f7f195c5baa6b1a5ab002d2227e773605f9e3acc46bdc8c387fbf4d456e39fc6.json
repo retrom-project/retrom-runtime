@@ -1,0 +1,54 @@
+{
+  "adapterAbi": "artemis-host-v1",
+  "build": {
+    "emscripten": "6.0.9",
+    "esbuild": "0.25.1",
+    "node": "24.15.0",
+    "rust": "1.100.0"
+  },
+  "commit": "2cf4f72657ac2233e5e7afef0d2d38c587d583c5",
+  "files": [
+    {
+      "filename": "artemis.mjs",
+      "sha256": "2a314e63d942d44ce2a380f135ccd564fd3d76d1cab1859338368ec6f255816f",
+      "sizeBytes": 116556
+    },
+    {
+      "filename": "artemis.wasm",
+      "sha256": "db5de13b6a0799eb11f7079abcae9c9d7232534fbddbfa7c29badeeb1f1fdeea",
+      "sizeBytes": 4320952
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE-MPL-2.0",
+      "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "cf46bc67f3ebaa1b68729319a605b540404a8b8d034940f465362bbf73a5f407",
+      "sizeBytes": 194617
+    }
+  ],
+  "repository": "https://github.com/retrom-project/art3m1s-core",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "artemis-source.tar.gz",
+    "sha256": "849084537717f1ff8eb91e2e314360fd99db2d0e92252ea6dd3740c47f92b299",
+    "sizeBytes": 8425411
+  },
+  "sourceCommits": {
+    "engine": "9c5670d45e993f4633a33132adb633cc5e1e4d3e"
+  },
+  "sourceTreeSha256": "a1635077360ef4b60f231bfe21bd80adddcba6774920f5152136a99b6c309af8",
+  "tag": "retrom-core-g9c5670d45e99-r5"
+}

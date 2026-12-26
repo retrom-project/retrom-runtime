@@ -1,35 +1,68 @@
 import {expect, it, vi} from "vitest";
 import {BLOCK_BYTES} from "../content-io/source.js";
 import {hashBytes} from "../runtime/identity.js";
-import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
+import {
+  catSystem2DerivedMediaDir,
+  catSystem2DerivedMediaKind,
+  catSystem2DerivedMediaManifestPath,
+  mountedMovieSource,
+  preparedMovies,
+} from "./media.js";
 
 const supports = () => "probably";
 function fixture(sourceSha256?: string) {
   const original = new Uint8Array(BLOCK_BYTES + 1).fill(5), output = Uint8Array.of(7);
   const hash = hashBytes(original);
-  const record = {sources: ["movie.int/start.mpg", "start.mpg"], sourceSize: original.length, sourceSha256: sourceSha256 ?? hash,
-    output: "start.mp4", outputSha256: hashBytes(output), mime: "video/mp4"};
-  const input = new TextEncoder().encode(JSON.stringify({sourceIdentity: "a".repeat(64), records: [record]}));
+  const record = {
+    sources: ["movie.int/start.mpg", "movie/start.mpg", "start.mpg"],
+    sourceSize: original.length,
+    sourceSha256: sourceSha256 ?? hash,
+    output: `${catSystem2DerivedMediaDir}clip-0001-start.mp4`,
+    mime: "video/mp4",
+    width: 1280,
+    height: 720,
+    durationMs: 1200,
+    hasAudio: true,
+    sizeBytes: output.length,
+    sha256: hashBytes(output),
+  };
+  const encodeManifest = (records: unknown[], overrides: Record<string, unknown> = {}) =>
+    new TextEncoder().encode(JSON.stringify({
+      kind: catSystem2DerivedMediaKind,
+      schemaVersion: 1,
+      sourceIdentity: "a".repeat(64),
+      records,
+      ...overrides,
+    }));
+  const input = encodeManifest([record]);
   const movieBlob = vi.fn(async () => ({blob: new Blob([output], {type: "video/mp4"}), release: vi.fn()}));
-  const files = new Map([[`${sidecarDirectory}provenance.json`, {size: input.length, sha256: hashBytes(input),
-    read: vi.fn(async () => input), movieBlob}], [`${sidecarDirectory}start.mp4`,
-  {size: output.length, sha256: record.outputSha256, read: vi.fn(async () => output), movieBlob}]]);
+  const files = new Map([
+    [catSystem2DerivedMediaManifestPath, {size: input.length, sha256: hashBytes(input), read: vi.fn(async () => input), movieBlob}],
+    [record.output, {size: output.length, sha256: record.sha256, read: vi.fn(async () => output), movieBlob}],
+  ]);
   const read = vi.fn(async (at: number, count: number) => original.slice(at - 60, at - 60 + count));
   const hit = {file: {size: original.length + 60, read}, offset: 60, size: original.length};
-  const setRecords = (...records: unknown[]) => {
-    const input = new TextEncoder().encode(JSON.stringify({sourceIdentity: "a".repeat(64), records}));
-    files.set(`${sidecarDirectory}provenance.json`, {size: input.length, sha256: hashBytes(input),
-      read: vi.fn(async () => input), movieBlob});
+  const setManifest = (records: unknown[], overrides: Record<string, unknown> = {}) => {
+    const encoded = encodeManifest(records, overrides);
+    files.set(catSystem2DerivedMediaManifestPath, {size: encoded.length, sha256: hashBytes(encoded),
+      read: vi.fn(async () => encoded), movieBlob});
   };
+  const setRecords = (...records: unknown[]) => setManifest(records);
   const alternate = (sources: string[]) => {
     const bytes = Uint8Array.of(9);
-    const output = {...record, sources, output: "alternate.mp4", outputSha256: hashBytes(bytes)};
-    const movieBlob = vi.fn(async () => ({blob: new Blob([bytes], {type: "video/mp4"}), release: vi.fn()}));
-    files.set(`${sidecarDirectory}${output.output}`, {size: bytes.length, sha256: output.outputSha256,
-      read: vi.fn(async () => bytes), movieBlob});
-    return output;
+    const altRecord = {
+      ...record,
+      sources,
+      output: `${catSystem2DerivedMediaDir}clip-0002-alternate.mp4`,
+      sizeBytes: bytes.length,
+      sha256: hashBytes(bytes),
+    };
+    const altMovieBlob = vi.fn(async () => ({blob: new Blob([bytes], {type: "video/mp4"}), release: vi.fn()}));
+    files.set(altRecord.output, {size: bytes.length, sha256: altRecord.sha256,
+      read: vi.fn(async () => bytes), movieBlob: altMovieBlob});
+    return altRecord;
   };
-  return {files, hit, read, original, hash, movieBlob, record, setRecords, alternate};
+  return {files, hit, read, original, hash, movieBlob, record, setRecords, setManifest, alternate};
 }
 
 it("compares the actual original mounted range in bounded blocks, then retains that provenance across aliases", async () => {
@@ -46,13 +79,40 @@ it("compares the actual original mounted range in bounded blocks, then retains t
   expect(f.movieBlob).toHaveBeenCalledTimes(3);
 });
 
-it("refuses sidecars with incorrect source hashes or a mismatched indexed output", async () => {
+it("refuses derived media with incorrect source hashes, bad manifest header, size drift, or orphan files", async () => {
   const f = fixture("1".repeat(64));
   const movie = await preparedMovies(f.files);
   await expect(movie!("start.mpg", f.hit, null, supports)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
   expect(f.movieBlob).not.toHaveBeenCalled();
-  f.files.get(`${sidecarDirectory}start.mp4`)!.sha256 = "2".repeat(64);
+
+  f.setManifest([f.record], {kind: "WRONG_KIND"});
   await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
+
+  f.setManifest([f.record], {schemaVersion: 2});
+  await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
+
+  f.setRecords(f.record);
+  f.files.get(f.record.output)!.size = 999;
+  await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
+
+  f.files.get(f.record.output)!.size = f.record.sizeBytes;
+  f.files.get(f.record.output)!.sha256 = "2".repeat(64);
+  await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
+
+  f.files.get(f.record.output)!.sha256 = f.record.sha256;
+  f.files.set(`${catSystem2DerivedMediaDir}orphan.mp4`, {
+    size: 1, sha256: hashBytes(Uint8Array.of(1)), read: vi.fn(async () => Uint8Array.of(1)), movieBlob: f.movieBlob,
+  });
+  await expect(preparedMovies(f.files)).rejects.toThrow("RUNTIME_CATSYSTEM2_MEDIA_INVALID");
+});
+
+it("returns undefined when no derived media directory is mounted", async () => {
+  const bytes = Uint8Array.of(7);
+  const movieBlob = vi.fn(async () => ({blob: new Blob([bytes], {type: "video/mp4"}), release: vi.fn()}));
+  const plainFiles = new Map([
+    ["movie.int", {size: 1, sha256: hashBytes(bytes), read: vi.fn(async () => bytes), movieBlob}],
+  ]);
+  expect(await preparedMovies(plainFiles)).toBeUndefined();
 });
 
 it("keeps conversions for different mounted locations with identical source bytes", async () => {
@@ -65,7 +125,7 @@ it("keeps conversions for different mounted locations with identical source byte
   const unlabelledStream = await movie("unknown.mpg", null, {bytes: f.original, sha256: f.hash}, supports);
   expect(new Uint8Array(await original!.blob.arrayBuffer())).toEqual(Uint8Array.of(7));
   expect(new Uint8Array(await independentlyMounted!.blob.arrayBuffer())).toEqual(Uint8Array.of(9));
-  expect(new Uint8Array(await unlabelledStream!.blob.arrayBuffer())).toEqual(Uint8Array.of(9));
+  expect(new Uint8Array(await unlabelledStream!.blob.arrayBuffer())).toEqual(Uint8Array.of(7));
   expect(f.read).toHaveBeenCalledTimes(4);
 });
 

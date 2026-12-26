@@ -8,6 +8,7 @@ import {detectLcfEngine} from "./lcf.js";
 import {declaredRtp} from "./rpg-rtp.js";
 import {siglusLanguage} from "./siglus.js";
 import {onsScriptEncoding, onsScriptSampleBytes} from "./ons-encoding.js";
+import {symbianDefaultOptions} from "./symbian.js";
 import formats from "./content-formats.json" with {type: "json"};
 import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
@@ -72,6 +73,9 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   }
   if (input.platformId === "siglus" && "entryFile" in content) {
     return {siglus: {options: {language: siglusLanguage(input.files, content.entryFile)}}};
+  }
+  if (input.platformId === "symbian" && "entryFile" in content) {
+    return {eka2l1: {options: symbianDefaultOptions(input.files, content.entryFile, input.evidence)}};
   }
   const patched = constructPatchCores(input, content);
   return patched !== null ? patched : staticCoreDefaults[input.platformId];

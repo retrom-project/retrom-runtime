@@ -5,15 +5,17 @@ import {ContentIOError} from "../content-io/errors.js";
 import {reclaimContentCache} from "../content-io/store/reclaim.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
 import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSystem2SceneWorkers} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
-import {mountedMovieSource, preparedMovies, sidecarDirectory} from "./media.js";
+import {catSystem2DerivedMediaDir, mountedMovieSource, preparedMovies} from "./media.js";
 import {catSystem2NativeSaves} from "./native-saves.js";
 import {catSystem2SaveIdentity, type CatSystem2TextEncoding} from "./options.js";
 
 export type CatSystem2Parameters = {indexURL: string; indexDigest: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string;
-  overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string; textEncoding?: CatSystem2TextEncoding};
+  overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string; textEncoding?: CatSystem2TextEncoding;
+  translation?: TranslationBlobSource | null};
 type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
 const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => new (win as Window & {AudioContext: typeof AudioContext}).AudioContext()};
 
@@ -70,7 +72,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
       if (engine) {await engine.dispose();}
       else {await context?.close();}
     } catch (error) {
-      if (!contentAborted || !isContentAbortedOnly(error)) {disposeError = error;}
+      if (!isAbortOnly(error, contentAborted)) {disposeError = error;}
     } finally {frameCapture.dispose(); surface.remove();}
     const projectResult = await Promise.allSettled([closeProject()]);
     if (disposeError) {throw disposeError;}
@@ -106,7 +108,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     return result;
   };
   try {
-    const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.indexDigest)]);
+    const [modules, files, compiledHook] = await Promise.all([
+      dependencies.load(parameters.runtimeBaseURL),
+      project.load(parameters.indexURL, parameters.indexDigest),
+      loadOptionalTextHook(content, parameters.translation, parameters.overlayRoot ?? null, content.signal),
+    ]);
     core = modules;
     if (content.contentSession.preloaded) {
       const prepare = core.prepareBrowserModules;
@@ -119,7 +125,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     }
     const prepared = await preparedMovies(files, content.signal);
     const originals = new WeakMap<CatSystem2File, MountedCatSystem2File>();
-    const mounted = new Map([...files].filter(([path]) => !path.startsWith(sidecarDirectory))
+    const mounted = new Map([...files].filter(([path]) => !path.startsWith(catSystem2DerivedMediaDir))
       .map(([path, file]) => {
         const range = new core.RangeFile(file.size, file.read);
         originals.set(range, file);
@@ -138,15 +144,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
       textEncoding: parameters.textEncoding,
+      ...(compiledHook ? {textHook: compiledHook.binary} : {}),
       frameSource: {now: () => frameWindow.performance.now()},
       reclaimStorage: ({targetBytes}) => reclaimContentCache({targetBytes, signal: saveSignal}),
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
-    if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
-        typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
-        typeof engine.beginFrameWait !== "function" || typeof engine.frameWaitTime !== "function" ||
-        typeof engine.suspendFramePacing !== "function") {
-      throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
-    }
+    assertCatSystem2EngineAbi(engine, parameters.storageNamespace);
     startupWorkers = undefined;
     await engine.initialize({gameSave: saves.gameSave, signal: saveSignal});
     saveSignal.throwIfAborted();
@@ -162,9 +164,14 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     canvasLayout: "CORE",
     touchGamepad: touchGamepadProfiles.twoButton,
     checkpoint: request => {
-      const capture = operation.then(() => {
+      const capture = operation.then(async () => {
         if (stopped || nativeClosed || !engine || request?.intent === "CAPTURE") {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
-        return saves.export(engine);
+        const initial = saves.availability(engine);
+        if (!initial.available && initial.blocker !== "BUSY") {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
+        await frames.stop();
+        if (stopped || nativeClosed || !engine) {throw new Error("RUNTIME_CATSYSTEM2_SAVE_UNAVAILABLE");}
+        try {return await saves.export(engine);}
+        finally {if (!stopped && !nativeClosed && !paused) {frames.start();}}
       });
       operation = capture.then(() => {}, () => {});
       return capture;
@@ -182,6 +189,15 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     resume: async () => {if (stopped) {return;} paused = false; if (context?.state === "suspended") {void context.resume?.().catch(() => {});} frames.start();},
     setVolume: null,
   };
+}
+
+function assertCatSystem2EngineAbi(engine: CatSystem2Engine, storageNamespace: string) {
+  if (engine.storageNamespace !== storageNamespace || typeof engine.cancelHostModal !== "function" ||
+      typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
+      typeof engine.beginFrameWait !== "function" || typeof engine.frameWaitTime !== "function" ||
+      typeof engine.suspendFramePacing !== "function") {
+    throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
+  }
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}
@@ -275,8 +291,7 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
     },
     captureNonBlank: async (): Promise<Blob | null> => {
       const peak = maxChannel();
-      if (peak === null) {return null;}
-      if (peak > 4) {return canvasToPng(canvas);}
+      if (peak !== null && peak > 4) {return canvasToPng(canvas);}
       if (hasLastVisible && lastVisibleCanvas) {return canvasToPng(lastVisibleCanvas);}
       return null;
     },
@@ -288,20 +303,23 @@ function createFrameCapture(document: Document, canvas: HTMLCanvasElement, now: 
   };
 }
 
-function isContentAbortedOnly(error: unknown): boolean {
-  if (error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
-  if (error && typeof error === "object" && (error as {name?: unknown}).name === "AggregateError") {
-    const errors = (error as {errors?: unknown}).errors;
-    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isContentAbortedOnly(entry));
+function isAbortOnly(error: unknown, contentAborted: boolean, seen = new Set<unknown>()): boolean {
+  if (!error || typeof error !== "object" || seen.has(error)) {return false;}
+  seen.add(error);
+  if (contentAborted && error instanceof ContentIOError && error.code === "CONTENT_IO_ABORTED") {return true;}
+  const {name, errors, cause} = error as {name?: unknown; errors?: unknown; cause?: unknown};
+  if (name === "AbortError") {return true;}
+  if (name === "AggregateError") {
+    return Array.isArray(errors) && errors.length > 0 && errors.every(entry => isAbortOnly(entry, contentAborted, seen));
   }
-  return false;
+  return cause !== undefined && isAbortOnly(cause, contentAborted, seen);
 }
 
 function createSurface(document: Document) {
   const surface = document.createElement("div"), canvas = document.createElement("canvas"), video = document.createElement("video");
   surface.id = "stage";
   surface.style.cssText = "position:absolute;inset:0;margin:auto";
-  canvas.style.cssText = "width:100%;height:100%";
+  canvas.style.cssText = "display:block;width:100%;height:100%;outline:none";
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "CatSystem2");
   video.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain";

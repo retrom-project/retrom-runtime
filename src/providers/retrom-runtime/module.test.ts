@@ -284,28 +284,6 @@ describe("retrom-runtime Provider Module V1", () => {
     expect(runtimeWindow.navigator.getGamepads).toBe(nativeGetGamepads);
   });
 
-  it("propagates setVideoMode to canvas-backed adapters alongside canvas image-rendering", async () => {
-    const frame = document.createElement("iframe");
-    document.body.append(frame);
-    const runtimeWindow = frame.contentWindow!;
-    const canvas = runtimeWindow.document.createElement("canvas");
-    const setVideoMode = vi.fn(async () => undefined);
-    const adapter = adapterFixture({getCanvas: () => canvas, setVideoMode});
-    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
-    const envelope = rpgMvEnvelope();
-    envelope.runtime.capabilities = {...envelope.runtime.capabilities, frameMode: "SAME_ORIGIN_BLANK", videoModes: ["original", "pixel", "smooth"]};
-    const player = createRetromRuntimePlayer(envelope, hostFixture({mountFrame: async () => ({
-      contentWindow: runtimeWindow, element: frame, origin: "https://runtime.test",
-    })}), {});
-    await player.mount(document.createElement("div"));
-    await player.setVideoMode("pixel");
-    expect(canvas.style.getPropertyValue("image-rendering")).toBe("pixelated");
-    expect(setVideoMode).toHaveBeenNthCalledWith(1, "pixel");
-    await player.setVideoMode("smooth");
-    expect(canvas.style.getPropertyValue("image-rendering")).toBe("auto");
-    expect(setVideoMode).toHaveBeenNthCalledWith(2, "smooth");
-    await player.exit();
-  });
   it("preserves stable PCSX2 error codes while collapsing unrecognized mount errors to RUNTIME_FAILED", async () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
@@ -377,5 +355,46 @@ describe("retrom-runtime Provider Module V1", () => {
     await player.setInputFilter(null);
     expect(setInputFilter.mock.calls).toEqual([[policy], [null]]);
     await player.exit();
+  });
+
+  it("prefers adapter.setVideoMode over CSS fallback even when a canvas is exposed, and preserves CSS fallback otherwise", async () => {
+    const frame = document.createElement("iframe"); document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const canvas = runtimeWindow.document.createElement("canvas");
+    const setVideoMode = vi.fn(async () => undefined);
+    const customAdapter = adapterFixture({getCanvas: () => canvas, setVideoMode});
+    vi.mocked(mountTargetAdapter).mockResolvedValueOnce(customAdapter);
+    const envelope = wasmEnvelope();
+    envelope.runtime.capabilities = {
+      ...envelope.runtime.capabilities,
+      videoModes: ["adaptive-sharpen", "original", "pixel", "sharp-bilinear", "smooth"],
+    };
+    const host = hostFixture({mountFrame: async () => ({contentWindow: runtimeWindow, element: frame, origin: location.origin})});
+    const player = createRetromRuntimePlayer(envelope, host, {});
+    await player.mount(document.createElement("div"));
+    await player.setVideoMode("sharp-bilinear");
+    await player.setVideoMode("adaptive-sharpen");
+    await player.setVideoMode("smooth");
+    expect(setVideoMode.mock.calls).toEqual([["sharp-bilinear"], ["adaptive-sharpen"], ["smooth"]]);
+    await player.exit();
+
+    const fallbackCanvas = runtimeWindow.document.createElement("canvas");
+    const fallbackAdapter = adapterFixture({getCanvas: () => fallbackCanvas});
+    vi.mocked(mountTargetAdapter).mockResolvedValueOnce(fallbackAdapter);
+    const fallbackPlayer = createRetromRuntimePlayer(wasmEnvelope(), host, {});
+    await fallbackPlayer.mount(document.createElement("div"));
+    await fallbackPlayer.setVideoMode("pixel");
+    expect(fallbackCanvas.style.getPropertyValue("image-rendering")).toBe("pixelated");
+    await fallbackPlayer.setVideoMode("smooth");
+    expect(fallbackCanvas.style.getPropertyValue("image-rendering")).toBe("auto");
+    await fallbackPlayer.exit();
+    frame.remove();
+  });
+
+  it("declares all 5 videoModes and standard renderResolutions on eka2l1", () => {
+    const eka2l1: import("../../provider/declarations.js").TargetDeclaration | undefined =
+      retromRuntimeProviderDefinition.targets.find((entry) => entry.id === "eka2l1");
+    expect(eka2l1?.videoModes).toEqual(["adaptive-sharpen", "original", "pixel", "sharp-bilinear", "smooth"]);
+    expect(eka2l1?.renderResolutions).toEqual(["auto", "720p", "1080p", "1440p", "native"]);
   });
 });

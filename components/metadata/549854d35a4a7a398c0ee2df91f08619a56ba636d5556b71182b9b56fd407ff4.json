@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "ethornell-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.100.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "765e3f33a6342cc03752b55f80b40c97b6dead23",
+  "files": [
+    {
+      "filename": "ethornell.mjs",
+      "sha256": "20e90987bee92e410331ab45651112972e63fc76adfbfe27b58fb7bdf0b64c68",
+      "sizeBytes": 9910
+    },
+    {
+      "filename": "ethornell-worker.mjs",
+      "sha256": "2bcbe340591d06adbdb872e9893ddb3d35e7ea8da8a2c304016a346fa5dfc86f",
+      "sizeBytes": 47904
+    },
+    {
+      "filename": "ethornell_bg.wasm",
+      "sha256": "5bfa19184895ffa77846f7241cfcf268423692eb62410ccc4ce0d541607ff4c3",
+      "sizeBytes": 15762187
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "fbddeac9b96851a4ab64c47e7e6aaa2a8da843b15fec6897065e125ed708e57c",
+      "sizeBytes": 1545
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "sizeBytes": 16437364
+    },
+    {
+      "filename": "LICENSE-MPL-2.0",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "sizeBytes": 4301
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "eb83e042f5525659fe9bf5e0a5f6c0cefa255acf73bf3769702c038f76c804b6",
+      "sizeBytes": 433162
+    }
+  ],
+  "repository": "https://github.com/retrom-project/ethornell-rs",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "ethornell-source.tar.gz",
+    "sha256": "a032abb6a84fda26354aaeb7db731a42b0c22fcb5214d9a23b507af181d3b5be",
+    "sizeBytes": 20373743
+  },
+  "sourceCommits": {
+    "engine": "f789215aec8197168f885632f5134f39ca501834"
+  },
+  "sourceTreeSha256": "396934d93672ebd49aa030164a6269dd244c9f6317d120704a9bc938d73c6379",
+  "tag": "retrom-core-gf789215aec81-r9"
+}

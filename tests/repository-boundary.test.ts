@@ -23,7 +23,7 @@ describe("independent package boundary", () => {
     const sources = JSON.parse(await readFile(join(root, "provider-sources.json"), "utf8"));
     expect(retromRuntimeProviderDefinition.providerId).toBe("retrom-runtime");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual([
-      "ai5", "apple2-apple2js", "artemis", "avg32", "bbc-jsbeeb", "bgi", "butterscotch-gamemaker", "catsystem2", "cmvs", "fake08", "flash-ruffle", "fvp", "gbe-pokemini", "j2me", "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k", "reallive", "renpy", "rpgmaker-2000", "rpgmaker-2003",
+      "ai5", "apple2-apple2js", "artemis", "avg32", "bbc-jsbeeb", "bgi", "butterscotch-gamemaker", "catsystem2", "cmvs", "eka2l1", "fake08", "flash-ruffle", "fvp", "gbe-pokemini", "j2me", "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k", "reallive", "renpy", "rpgmaker-2000", "rpgmaker-2003",
       "rpgmaker-mv", "rpgmaker-mz", "rpgmaker-vx", "rpgmaker-vx-ace", "rpgmaker-xp", "samcoupe", "scummvm", "shiina", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "wolf", "xsystem35", "xsystem4", "yuris",
     ]);
     expect(sources.localAssets.map((asset: { output: string }) => asset.output).sort()).toEqual([
@@ -36,11 +36,11 @@ describe("independent package boundary", () => {
 
   it("contains one clean Provider-private adapter role without migration-era aliases", async () => {
     expect(retromRuntimeProviderDefinition.adapters.map((adapter) => adapter.id).sort()).toEqual([
-      "ai5-web", "apple2js-web", "artemis-web", "avg32-web", "butterscotch-web", "catsystem2-web", "cmvs-web", "easyrpg-web", "ethornell-web", "fake08-web", "gbe-pokemini-web", "j2me-minijvm-web", "jsbeeb-web", "kirikiri2-web", "livenyan-web", "love-web", "mame-dylink", "mkxp-libretro-web", "native-web", "np2kai-web", "nxengine-web", "ons-yuri-web", "openbor-web", "openshiina-web",
+      "ai5-web", "apple2js-web", "artemis-web", "avg32-web", "butterscotch-web", "catsystem2-web", "cmvs-web", "easyrpg-web", "eka2l1-web", "ethornell-web", "fake08-web", "gbe-pokemini-web", "j2me-minijvm-web", "jsbeeb-web", "kirikiri2-web", "livenyan-web", "love-web", "mame-dylink", "mkxp-libretro-web", "native-web", "np2kai-web", "nxengine-web", "ons-yuri-web", "openbor-web", "openshiina-web",
       "pcsx2-web", "play-web", "ppsspp-web", "px68k-web", "reallive-web", "renpy-web", "rfvp-web", "ruffle-web", "samcoupe-web", "scummvm-web", "siglus-web", "softpal-web", "system3-web", "systemnnn-web", "tic80-web", "tyranoscript-web", "vmrp-web", "wasm4-web", "webmsx-web", "wolf-web", "xsystem35-web", "xsystem4-web", "yuris-web",
     ]);
     expect(retromRuntimeProviderDefinition.adapters.map((adapter) => adapter.abi).sort()).toEqual([
-      "ai5-host-v1", "apple2js-web-v1", "artemis-host-v1", "butterscotch-native-save-v1", "catsystem2-web-standalone", "cmvs-host-v1", "easyrpg-save", "ethornell-host-v1", "fake08-state-v1", "gbe-pokemini-host-v1", "j2me-rms", "jsbeeb-web-v1", "kirikiri-content-io-v1", "livenyan-host-v1", "love-host-v1", "mkxp-content-io-v1",
+      "ai5-host-v1", "apple2js-web-v1", "artemis-host-v1", "butterscotch-native-save-v1", "catsystem2-web-standalone", "cmvs-host-v1", "easyrpg-save", "eka2l1-host-v1", "ethornell-host-v1", "fake08-state-v1", "gbe-pokemini-host-v1", "j2me-rms", "jsbeeb-web-v1", "kirikiri-content-io-v1", "livenyan-host-v1", "love-host-v1", "mkxp-content-io-v1",
       "native-save", "np2kai-host-v1", "nxengine-host-v1", "ons-content-io-v1", "openbor-host-v1", "openshiina-host-v1", "pcsx2-host-v1", "play-host-v3", "ppsspp-host-v4", "px68k-host-v1", "renpy-web-v1", "retrom-mame-dylink-v1", "rfvp-host-v1", "ruffle-host-v1", "samcoupe-web-v1", "scummvm-host-v1", "siglus-host-v1", "siglus-host-v1", "siglus-host-v1", "softpal-host-v1", "system3-host-v1", "systemnnn-host-v1", "tic80-pmem-v1", "tyranoscript-snapshot-v1", "vmrp-host-v1", "wasm4-state-v1", "webmsx-host-v1", "wolf-host-v1", "xsystem35-host-v1", "xsystem4-host-v1", "yuris-host-v1",
     ]);
     expect((await readdir(join(root, "assets/runtime"))).sort()).toEqual(["butterscotch", "native", "tyranoscript"]);
@@ -100,22 +100,28 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
     expect(sources.developmentInputs.map((entry: {id: string}) => entry.id)).toEqual(["pcsx2"]);
     expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
     expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
+    const eka2l1 = sources.upstreamReleases.find((release: {id: string}) => release.id === "eka2l1");
+    expect(eka2l1).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/EKA2L1",
+      tag: "retrom-core-g847a4d6b309b-r2",
+      adapterAbi: "eka2l1-host-v1",
+    }));
     const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");
     expect(livenyan).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/livenyan",
-      tag: "retrom-core-g7b898829e69c-r1",
-      commit: "7800201545e9f500ccc08c4cb7f8fec0731e5a63",
+      tag: "retrom-core-g7b898829e69c-r2",
+      commit: "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
       adapterAbi: "livenyan-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "livenyan_bg.wasm",
-        sha256: "96fe6b6876d51de20bcc298ac109c99724ac90d7605573dd27c791758cd506a4",
+        sha256: "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
       })]),
     }));
     const unpublished = {id: "unreleased_fixture", repository: "https://github.com/retrom-project/test-core",
@@ -129,55 +135,55 @@ describe("independent package boundary", () => {
     const cmvs = sources.upstreamReleases.find((release: {id: string}) => release.id === "cmvs");
     expect(cmvs).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/cmvs-rs",
-      tag: "retrom-core-gdae2df5a4538-r2",
-      commit: "b9a18b8cd45c743834fe95f4d3da264ab9339ed0",
+      tag: "retrom-core-gdae2df5a4538-r3",
+      commit: "1c0d69e94d91c2cbca988db56bbd64e7f5decf2e",
       adapterAbi: "cmvs-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "cmvs_bg.wasm",
-        sha256: "cfa0af14f3e73218231457b7983d9a2e8fe7ab3846dbb6f5b03d2681bd2181ea",
+        sha256: "ba6aa4d134e5dda0fd60beef20ebfd33fe77c4ef540b7c7c5400da583716a4ca",
       })]),
     }));
     const systemnnn = sources.upstreamReleases.find((release: {id: string}) => release.id === "systemnnn");
     expect(systemnnn).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/SystemNNN-Emberfall",
-      tag: "retrom-core-0.8.1-r2",
-      commit: "b2292f18b80f68fa629ab928b63b2a2f2b5690f6",
+      tag: "retrom-core-0.8.1-r3",
+      commit: "6b8d73d46dba6f7a013d9c6edb1222c65b428207",
       adapterAbi: "systemnnn-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "systemnnn.wasm",
-        sha256: "e162c5c97f489469c5c8ce9e3579074caddc58fe2b60f154a95f58a31b87d054",
+        sha256: "29ec9f0406abf7ead916b96c4e86969fe7f7cb3f7ae5ef6295ee4c99f9bb0a93",
       })]),
     }));
     for (const expected of [
       {
         id: "xsystem4", repository: "https://github.com/retrom-project/xsystem4",
-        tag: "retrom-core-g4caecfd7a524-r2", commit: "09da1e2064cd0cec863198eb681ab6d7ddd67ece",
+        tag: "retrom-core-g4caecfd7a524-r3", commit: "7e2f22fac02df297c3b45c12b17f2bf3b4633899",
         adapterAbi: "xsystem4-host-v1", wasm: "xsystem4.wasm",
-        wasmSha: "cbb2935c37f715a2f1d88a3e5cdbd0b1698607f3776d8fdd0d64d23ee406442d",
+        wasmSha: "a11cbef2902ca4eeb26b58f41443290ff2b227c499dd2cdbaf137fe081aced3e",
       },
       {
         id: "xsystem35", repository: "https://github.com/retrom-project/xsystem35-sdl2",
-        tag: "retrom-core-g4cabebfdfe97-r2", commit: "e0e1cca19e7434ae624dc28aa955cef5a02c35dd",
+        tag: "retrom-core-g4cabebfdfe97-r3", commit: "8a6431f5decc1d8877e4c62764ee97f90723dbac",
         adapterAbi: "xsystem35-host-v1", wasm: "xsystem35.wasm",
-        wasmSha: "9f1413defb2f554a1337085a9b53fe5e2aa2148deabbab51daf26770d6b1cea8",
+        wasmSha: "615afbbf9d5d923dcb3343b56a7645021138b401ee7689ea6352e321a1d58fa9",
       },
       {
         id: "system3", repository: "https://github.com/retrom-project/system3-sdl2",
-        tag: "retrom-core-gf29b13658a2b-r1", commit: "23c243a78d129ed18414a1f812775a1f2967ee49",
+        tag: "retrom-core-gf29b13658a2b-r2", commit: "0a7f2f6cb121aa39d8db5a57f7510d8a21e0fccb",
         adapterAbi: "system3-host-v1", wasm: "system3.wasm",
-        wasmSha: "62cca6c9b98d7d51a5412d1d5de737255330b80084c080c05fb1a9ab89dddff6",
+        wasmSha: "965756387cd9636f748c8dcfa7eaf5c8eba8ab5c24c7de28d80be74ffe62c323",
       },
       {
         id: "rfvp", repository: "https://github.com/retrom-project/rfvp",
-        tag: "retrom-core-g1f0c2795f26e-r2", commit: "589169f38d194d1bebd2bc0bb5dcc76445a1900c",
+        tag: "retrom-core-g1f0c2795f26e-r3", commit: "6b6f249c69f800f374c157702b75e4c797c79db8",
         adapterAbi: "rfvp-host-v1", wasm: "rfvp_bg.wasm",
-        wasmSha: "804fffd256bc4f082a50317b68932afc5d55f0875c82009f108200451154c6a6",
+        wasmSha: "c5f1d0a65949056a37085abedf747903f708ba46ea563261506204ec991c73d2",
       },
       {
         id: "ai5", repository: "https://github.com/retrom-project/ai5-sdl2",
-        tag: "retrom-core-gad7a703f1c9f-r3", commit: "2bf36fbd3d6441ac7614e8de67d72f54789a55bd",
+        tag: "retrom-core-gad7a703f1c9f-r4", commit: "d893f354b2f937330116be248fb3daf4b72c9882",
         adapterAbi: "ai5-host-v1", wasm: "ai5.wasm",
-        wasmSha: "913a1ed7420adc9ee50ed7982e575ece8b19ab2e0c246d05e2e220377e1bc1a8",
+        wasmSha: "4fb3d929bd7eb0206f9422ea8555c543c745e3f65260133731c4c6ba09aa9f40",
       },
       {
         id: "love", repository: "https://github.com/retrom-project/love",
@@ -193,9 +199,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "openshiina", repository: "https://github.com/retrom-project/OpenShiina",
-        tag: "retrom-core-0.9.1.1-r3", commit: "105b3ab02eadb462c99a9ac53c5533f9039212d5",
+        tag: "retrom-core-0.9.1.1-r4", commit: "f1953ee7975e3e37f995ac0135370e50097d8108",
         adapterAbi: "openshiina-host-v1", wasm: "openshiina.wasm",
-        wasmSha: "2390f70d33ed29a9ee9c8034a0af7eb3ff3be374495be6f6b12e2a8eea9203ae",
+        wasmSha: "4c7e7fc6957f46e355a177137caffa77a869673a2d6d0389d99476468fa19ecb",
       },
     ]) {
       const release = sources.upstreamReleases.find((entry: {id: string}) => entry.id === expected.id);
@@ -214,56 +220,56 @@ describe("independent package boundary", () => {
     expect(renpyWeb).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/renpy-web",
-      tag: "v0.2.0",
-      commit: "a7557466f18058b8b3926514ed1e24f96fc315c5",
+      tag: "v0.3.0",
+      commit: "74ec3cea74c3b9ddb71711944b23a1ae6bdc7d22",
       adapterAbi: "renpy-web-v1",
       metadataFilename: "renpy-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "renpy-web.tar.gz",
-        sha256: "2d0406781c13d7674f0aa4f20c4f533cc4e9a349816cdb1db6af68d95ba2a668",
+        sha256: "a1882d3c388717fe869796b044963c1a24acd8d177079794f553bbcacd0f8283",
       })]),
     }));
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
     expect(yuris).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/yuris-kernel",
-      tag: "retrom-core-v0.5.9-r3",
-      commit: "0097e47527982b0342a3875d6d19a08225a00bae",
+      tag: "retrom-core-v0.5.9-r4",
+      commit: "bdeb39b8008b579d38eb83f674d591db71cb1dab",
       adapterAbi: "yuris-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "yuris_bg.wasm",
-        sha256: "8b5585c77321f60c0031f9a9f391d9f705aea237b015adaa3fb7e694c7bc0af8",
+        sha256: "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6",
       })]),
     }));
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");
     expect(artemis).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/art3m1s-core",
-      tag: "retrom-core-g9c5670d45e99-r4",
-      commit: "ada69f431690b4c80e7ce82dbcdf6f94e8d1314d",
+      tag: "retrom-core-g9c5670d45e99-r5",
+      commit: "2cf4f72657ac2233e5e7afef0d2d38c587d583c5",
       adapterAbi: "artemis-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "artemis.wasm",
-        sha256: "7bc1ed9cca0de5fa45eb9a9feb6ab911982e169d23bcb1f1cc3228f9d7fe4697",
+        sha256: "db5de13b6a0799eb11f7079abcae9c9d7232534fbddbfa7c29badeeb1f1fdeea",
       })]),
     }));
     const catsystem2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "catsystem2_web");
     expect(catsystem2).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/catsystem2-web",
-      tag: "v0.12.1",
-      commit: "7683c8858ca81e523a87169622fae3aefc49d02f",
+      tag: "v0.14.0",
+      commit: "2b60def433b81dff4bbcf73fc4a60d8117e98fac",
       adapterAbi: "catsystem2-web-standalone",
       metadataFilename: "catsystem2-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "catsystem2-web.tar.gz",
-        sha256: "38500a6414fbb405807d0f9e73d5de2b3bc67177e8d67a2c013171f29a71071c",
+        sha256: "8a76cee8318bb37014abfbcd95358674478aa73a36857fb5f83406275f9a0587",
       })]),
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r7",
-      commit: "5f40825e53d8129c1ee78781cbfb4c49b2f10da0", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r9",
+      commit: "765e3f33a6342cc03752b55f80b40c97b6dead23", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
-        sha256: "42d8b82dd56de2b183eb3ea1388dc475cfc225910ebc90521094a04d7f7a7c13"})]),
+        sha256: "5bfa19184895ffa77846f7241cfcf268423692eb62410ccc4ce0d541607ff4c3"})]),
     }));
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",
@@ -272,16 +278,16 @@ describe("independent package boundary", () => {
     }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r4",
-      commit: "8e07e26d3dc313828df0e7c5b434b75320bcf173", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r5",
+      commit: "aeaad344e61506e298c50a234a270255a2d87535", adapterAbi: "siglus-host-v1",
       assets: expect.arrayContaining([
         expect.objectContaining({
           filename: "siglus.mjs",
-          sha256: "732df9824a63621a381d22cef7372b6f408ea1005aabab705cac1fd3cca1f148",
+          sha256: "786cd1ab5ce3c94f4c5ccf82d02489a73039b1e9e1785b8cdf3250137161838e",
         }),
         expect.objectContaining({
           filename: "siglus_bg.wasm",
-          sha256: "7de715e1f2531c30f81cfb404bc3e52b60caa5f7628005ee39a095dc188e704a",
+          sha256: "ad25816e6dcb2c8ba352c18320a7c99b43f4063b9990c37dd615fd0d8feaa48b",
         }),
       ]),
     }));
@@ -293,10 +299,15 @@ describe("independent package boundary", () => {
     expect(() => assertScummvmCandidateMode([candidate], true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "onsyuri", adapterAbi: "ons-content-io-v1", repository: "https://github.com/retrom-project/OnscripterYuri",
-      tag: "retrom-core-0.7.7beta-r11", commit: "b790b6964d3c7731399d91412a71a106c6ce633d",
-      assets: expect.arrayContaining([expect.objectContaining({
-        filename: "onsyuri.wasm", sha256: "13987e242dab06b35bf6049dce5e331fc756e16464ed538e3ba3b1cf28856852",
-      })]),
+      tag: "retrom-core-0.7.7beta-r12", commit: "c84d8208ca640405b8429a220afe7fc988333b89",
+      assets: expect.arrayContaining([
+        expect.objectContaining({
+          filename: "onsyuri.wasm", sha256: "be8ffbd1a200d88428f697f94cdba0c7b03e95fd76dd17cb7e0b4d2f929f602d",
+        }),
+        expect.objectContaining({
+          filename: "cjk-font.otf", sha256: "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
+        }),
+      ]),
     }));
     expect(await readdir(join(root, "scripts"))).not.toEqual(expect.arrayContaining([
       "build-kirikiri-core.sh", "build-ons-core.sh",

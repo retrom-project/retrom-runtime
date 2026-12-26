@@ -72,43 +72,71 @@ export function virtualBoxPackage(files: VirtualFile[], options: {timestamp?: nu
   return layout === 1 ? Buffer.concat([header, metadata]) : Buffer.concat([header, u32(metadata.length), metadata, body]);
 }
 
+function buildPe32ConfigAndInit(masks: string[], internal: Buffer, options: {
+  prefix?: string; fullMasks?: boolean; fullMaskReg?: number; fullMaskSizeOffset?: 0x6c | 0x70; evb11?: boolean;
+}) {
+  const prefix = options.prefix ?? "%DEFAULT FOLDER%\\";
+  if (options.fullMasks) {
+    const config = Buffer.alloc(160);
+    config.writeUInt32LE(masks.length, 152);
+    const names = Buffer.concat(masks.map(mask => {
+      const full = prefix + mask; return Buffer.concat([u16(full.length), Buffer.from(full, "utf16le")]);
+    }));
+    const fullSizeOffset = options.fullMaskSizeOffset ?? 0x70;
+    config.writeUInt32LE(config.length + names.length, 156);
+    config.writeUInt32LE(internal.length, fullSizeOffset);
+    const listAdd = options.fullMaskReg === undefined ? [5, 0xa0, 0, 0, 0] : [0x81, 0xc0 | options.fullMaskReg, 0xa0, 0, 0, 0];
+    const init = Buffer.from([
+      0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
+      0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0x9c, 0, 0, 0,
+      0x8b, 0x40, fullSizeOffset, 0x8b, 0x80, 0x98, 0, 0, 0, 0x50, ...listAdd, 0xc3,
+    ]);
+    return {configSection: Buffer.concat([config, names, internal]), init};
+  }
+  const layout = options.evb11
+    ? {len: 0x120, prefOff: 0x10c, cntOff: 0x114, intOff: 0x118, sizeOff: 0x74,
+      init: [
+        0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
+        0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0x18, 0x01, 0, 0,
+        0x8b, 0x40, 0x74, 0x8b, 0x80, 0x0c, 0x01, 0, 0, 0x8b, 0x16, 0x89, 0x82, 0xf0, 0, 0, 0,
+        5, 0x20, 0x01, 0, 0, 0x8b, 0x80, 0x14, 0x01, 0, 0, 0x50, 0xc3,
+      ]}
+    : {len: 176, prefOff: 156, cntOff: 164, intOff: 168, sizeOff: 112,
+      init: [
+        0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
+        0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0xa8, 0, 0, 0,
+        0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70, 5, 0xb0, 0, 0, 0, 0x8b, 0x80, 0xa4, 0, 0, 0, 0x50, 0xc3,
+      ]};
+  const config = Buffer.alloc(layout.len);
+  config.writeUInt32LE(prefix.length, layout.prefOff);
+  config.writeUInt32LE(masks.length, layout.cntOff);
+  const names = Buffer.concat([Buffer.from(prefix, "utf16le"),
+    ...masks.map(mask => Buffer.concat([u16(mask.length), Buffer.from(mask, "utf16le")]))]);
+  config.writeUInt32LE(config.length + names.length, layout.intOff);
+  config.writeUInt32LE(internal.length, layout.sizeOff);
+  return {configSection: Buffer.concat([config, names, internal]), init: Buffer.from(layout.init)};
+}
+
 /** PE32 with a TLS callback connected to a loader that reads section[n-2] config. */
 export function virtualBoxExecutable(masks: string[], internal: Buffer, options: {
   disconnect?: boolean; prefix?: string; fullMasks?: boolean; fullMaskReg?: number; fullMaskSizeOffset?: 0x6c | 0x70;
+  evb11?: boolean; rdata?: Buffer;
 } = {}) {
   const imageBase = 0x400000, align = 0x200, sectionRva = (i: number) => 0x1000 * (i + 1);
-  // Section 0: headers' TLS directory and callback table; 1: config; 2: loader code.
-  const prefix = options.prefix ?? "%DEFAULT FOLDER%\\";
-  const config = Buffer.alloc(options.fullMasks ? 160 : 176);
-  if (options.fullMasks) {config.writeUInt32LE(masks.length, 152);}
-  else {config.writeUInt32LE(prefix.length, 156); config.writeUInt32LE(masks.length, 164);}
-  const names = Buffer.concat(options.fullMasks ? masks.map(mask => {
-    const full = prefix + mask; return Buffer.concat([u16(full.length), Buffer.from(full, "utf16le")]);
-  }) : [Buffer.from(prefix, "utf16le"), ...masks.map(mask => Buffer.concat([u16(mask.length), Buffer.from(mask, "utf16le")]))]);
-  const internalOffset = config.length + names.length;
-  const fullSizeOffset = options.fullMaskSizeOffset ?? 0x70;
-  config.writeUInt32LE(internalOffset, options.fullMasks ? 156 : 168);
-  config.writeUInt32LE(internal.length, options.fullMasks ? fullSizeOffset : 112);
-  const configSection = Buffer.concat([config, names, internal]);
-  const initRva = sectionRva(2) + 0x100, callbackRva = sectionRva(2);
+  // Section 0: headers' TLS directory and callback table; optional rdata; n-2: config; n-1: loader code.
+  const {configSection, init} = buildPe32ConfigAndInit(masks, internal, options);
+  const loaderSectionIndex = options.rdata ? 3 : 2;
+  const initRva = sectionRva(loaderSectionIndex) + 0x100, callbackRva = sectionRva(loaderSectionIndex);
   const loader = Buffer.alloc(0x1200);
   const callback = Buffer.from([0x55, 0x8b, 0xec, 0x33, 0xd2, 0x33, 0xc0, 0xe8, 0, 0, 0, 0, 0xc3]);
   callback.writeInt32LE(initRva - (callbackRva + 12), 8); callback.copy(loader, 0);
-  const listAdd = options.fullMaskReg === undefined ? [5, 0xa0, 0, 0, 0] : [0x81, 0xc0 | options.fullMaskReg, 0xa0, 0, 0, 0];
-  const init = Buffer.from(options.fullMasks ? [
-    0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
-    0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0x9c, 0, 0, 0,
-    0x8b, 0x40, fullSizeOffset, 0x8b, 0x80, 0x98, 0, 0, 0, 0x50, ...listAdd, 0xc3,
-  ] : [
-    0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, 0xf4, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0,
-    0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, 0xf0, 3, 0x82, 0xa8, 0, 0, 0,
-    0x8b, 0x80, 0x9c, 0, 0, 0, 0x8b, 0x16, 0x89, 0x42, 0x70, 5, 0xb0, 0, 0, 0, 0x8b, 0x80, 0xa4, 0, 0, 0, 0x50, 0xc3]);
   if (options.disconnect) {init[13] = 0xb8;}
   init.copy(loader, 0x100);
   const tls = Buffer.alloc(0x40);
   tls.writeUInt32LE(imageBase + sectionRva(0) + 0x30, 12); tls.writeUInt32LE(imageBase + callbackRva, 0x30);
-  const sections = [tls, configSection, loader].map(data => Buffer.concat([data, Buffer.alloc((align - data.length % align) % align)]));
-  const nt = 0x80, optional = 0xe0, headerSize = align;
+  const rawSections = options.rdata ? [tls, options.rdata, configSection, loader] : [tls, configSection, loader];
+  const sections = rawSections.map(data => Buffer.concat([data, Buffer.alloc((align - data.length % align) % align)]));
+  const nt = 0x80, optional = 0xe0, headerSize = options.rdata ? align * 2 : align;
   const head = Buffer.alloc(headerSize); head.write("MZ", 0, "latin1"); head.writeUInt32LE(nt, 60);
   head.writeUInt32LE(0x4550, nt); head.writeUInt16LE(0x14c, nt + 4); head.writeUInt16LE(sections.length, nt + 6); head.writeUInt16LE(optional, nt + 20);
   const opt = nt + 24; head.writeUInt16LE(0x10b, opt); head.writeUInt32LE(initRva, opt + 16); head.writeUInt32LE(imageBase, opt + 28);
@@ -117,9 +145,11 @@ export function virtualBoxExecutable(masks: string[], internal: Buffer, options:
   sections.forEach((data, i) => {
     const at = opt + optional + 40 * i; head.write(".s" + i, at, "latin1");
     head.writeUInt32LE(data.length, at + 8); head.writeUInt32LE(sectionRva(i), at + 12);
-    head.writeUInt32LE(data.length, at + 16); head.writeUInt32LE(raw, at + 20); raw += data.length;
+    head.writeUInt32LE(data.length, at + 16); head.writeUInt32LE(raw, at + 20);
+    head.writeUInt32LE(i === loaderSectionIndex ? 0x60000020 : 0x40000040, at + 36);
+    raw += data.length;
   });
-  return {bytes: Buffer.concat([head, ...sections]), configRaw: headerSize + sections[0].length};
+  return {bytes: Buffer.concat([head, ...sections]), configRaw: headerSize + sections.slice(0, loaderSectionIndex - 1).reduce((s, b) => s + b.length, 0)};
 }
 
 /** PE32+ (x86-64) with a TLS callback connected to a loader reading section[n-2] config. */

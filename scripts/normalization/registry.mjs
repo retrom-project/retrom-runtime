@@ -12,6 +12,8 @@ import {softpalPatchNormalizer} from "./softpal-patch.mjs";
 import {rpgMakerMtool} from "./rpgmaker-mtool.mjs";
 import {livemakerCpkNormalizer} from "./livemaker-cpk.mjs";
 import {livemakerMedia} from "./livemaker-media.mjs";
+import {catsystem2FontPatch} from "./catsystem2-font-patch.mjs";
+import {catsystem2Media} from "./catsystem2-media.mjs";
 import {kirikiriPatchDescriptors} from "./kirikiri-patch-descriptors.mjs";
 import {xpckResourcePatch} from "./xpck.mjs";
 import {renpyCustomRpa} from "./renpy-rpa.mjs";
@@ -21,4 +23,4 @@ import {ps2GzipChd} from "./ps2-gzip.mjs";
 
 // Explicit, reviewed host-only registrations. No discovery, game-name dispatch or
 // browser imports: adding a format requires only a plugin and this registration.
-export const normalizers = Object.freeze([molebox4, molebox2, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, xpckResourcePatch, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool, livemakerCpkNormalizer, livemakerMedia, renpyCustomRpa, uifPatch, shiinaWarPatch, ps2GzipChd]);
+export const normalizers = Object.freeze([molebox4, molebox2, enigmaProtector, enigmaVirtualBox, xmoeResourcePatch, cxFilterFS, hxv4, xpckResourcePatch, kirikiriPatchDescriptors, electronAsar, nwEmbeddedZip, tyranoScriptTpatch, artemisMedia, softpalPatchNormalizer, rpgMakerMtool, livemakerCpkNormalizer, livemakerMedia, catsystem2FontPatch, catsystem2Media, renpyCustomRpa, uifPatch, shiinaWarPatch, ps2GzipChd]);

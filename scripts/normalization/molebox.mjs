@@ -163,7 +163,7 @@ async function convertIsolated(context, plan) {
     }
     await verifySource(source, launch.file.sha256, context.signal);
     const fontPath = detectOverlayFontPath(written, launch.projectRoot, spec.fontExtensions);
-    const textEncoding = await detectOverlayTextEncoding(spec, written, fontPath);
+    const textEncoding = await detectOverlayTextEncoding(spec, written, fontPath, context.signal);
     const manifestBytes = buildOverlayManifestBytes({
       spec,
       projectRoot: launch.projectRoot,

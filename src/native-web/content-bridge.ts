@@ -1,15 +1,24 @@
 import type {RpgPluginFile} from "./plugin-files.js";
 import type {MountedRuntimeAdapter} from "../internal-adapter.js";
-import type {AdapterContentSession} from "../provider/content-inputs.js";
+import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {LaunchEnvelopeV1} from "../provider/module-api.js";
 import {integer, record} from "../content-io/source.js";
+import {parseVnTranslationBytes} from "../translation/schema.js";
+import {compileRetromTextHook, type RetromTextHookJson} from "../translation/text-hook.js";
 import {NativeContentFiles} from "./content-files.js";
 import {NativeContentActivity} from "./startup-timeout.js";
 import {NativeReadQueue} from "./read-queue.js";
 
 /** The frame receives only reads from the current immutable game, never the cache or its transport credentials. */
 export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: HTMLIFrameElement,
-  session: AdapterContentSession, mount: (loading: NativeContentActivity, pluginFiles: RpgPluginFile[], translationOverlay: ArrayBuffer | null) => Promise<MountedRuntimeAdapter>, signal?: AbortSignal,
+  session: AdapterContentSession,
+  mount: (
+    loading: NativeContentActivity,
+    pluginFiles: RpgPluginFile[],
+    translationOverlay: ArrayBuffer | null,
+    textHook: RetromTextHookJson | null,
+  ) => Promise<MountedRuntimeAdapter>,
+  signal?: AbortSignal,
   reportFailure: (error: Error) => void = () => {}) {
   const resource = envelope.resources.find(item => item.role === "game" && (item.kind === "NATIVE_WEB" || item.kind === "ISOLATED_WEB"));
   if (!resource || !("origin" in resource)) {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
@@ -65,15 +74,32 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
       : envelope.runtime.targetId === "rpgmaker-mz" ? "RPGMZ" : false;
     await files.load(resource, encryptedImageMode, overlayRoot);
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
+    const textHook = await loadTyranoTranslation(envelope, overlayRoot, session, files, signal);
     const isRpgNative = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId);
     const pluginFiles = isRpgNative ? await files.prepareRpgPluginFiles() : [];
     const translationOverlay = isRpgNative ? await files.prepareRpgTranslationOverlay() : null;
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
     window.addEventListener("message", receive);
     signal?.addEventListener("abort", abort, {once: true});
-    const adapter = await mount(loading, pluginFiles, translationOverlay);
+    const adapter = await mount(loading, pluginFiles, translationOverlay, textHook);
     return {...adapter, exit: async () => {try {await adapter.exit();} finally {await close();}}};
   } catch (error) {await close(); throw error;}
+}
+
+async function loadTyranoTranslation(
+  envelope: LaunchEnvelopeV1,
+  overlayRoot: string | null,
+  session: AdapterContentSession,
+  files: NativeContentFiles,
+  signal?: AbortSignal,
+): Promise<RetromTextHookJson | null> {
+  if (envelope.runtime.targetId !== "tyranoscript" || overlayRoot) {return null;}
+  const translationResource = envelope.resources.find(item => item.role === "translation" && item.kind === "ROM_BLOB");
+  if (!translationResource || !("url" in translationResource)) {return null;}
+  const bytes = await materializeFileBytes(session, translationResource, session.inputPolicy("translation"), "CORE_ASSET", signal);
+  const doc = parseVnTranslationBytes(bytes);
+  files.setTyranoTranslation(doc);
+  return compileRetromTextHook(doc)?.json ?? null;
 }
 
 async function contentRequest(files: NativeContentFiles, reads: NativeReadQueue, port: MessagePort,

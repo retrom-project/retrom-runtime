@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "livenyan-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.100.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+  "files": [
+    {
+      "filename": "livenyan.mjs",
+      "sha256": "cf2252f894c01a27c5030e95ded6f9ef5ea7e53fb67bf6edbbd0844b0e3d5307",
+      "sizeBytes": 18144
+    },
+    {
+      "filename": "livenyan-worker.mjs",
+      "sha256": "34ba22bfc87f3cc237e79dd50a0b21826c3af77bf6b3ee8a812e0905ef7af62c",
+      "sizeBytes": 22118
+    },
+    {
+      "filename": "livenyan_bg.wasm",
+      "sha256": "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
+      "sizeBytes": 3195568
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "3a4e1b5083b6b9cf9da434a12a5a52bf9ce13e7b06798d39109e73b775d93813",
+      "sizeBytes": 1421
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "sizeBytes": 16437364
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sizeBytes": 35149
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "sizeBytes": 4301
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "9ed91c302e6701f079b3b6102b78f6d7d125947acd31a410588e79264b28e9f5",
+      "sizeBytes": 232326
+    }
+  ],
+  "repository": "https://github.com/retrom-project/livenyan",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "livenyan-source.tar.gz",
+    "sha256": "0696e0ab1a7cfc6a1593710bb088450772d040c3121e2033614c2020efe0baf6",
+    "sizeBytes": 6370298
+  },
+  "sourceCommits": {
+    "engine": "7b898829e69c9ab5e03df41d65057b57085738d5"
+  },
+  "sourceTreeSha256": "ab7b5c8844dcfe14c83cf11db27d908768396dfcf6f1dd34c5004e7b30736e35",
+  "tag": "retrom-core-g7b898829e69c-r2"
+}

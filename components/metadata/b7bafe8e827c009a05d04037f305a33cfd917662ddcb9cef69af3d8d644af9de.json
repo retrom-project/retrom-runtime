@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "yuris-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.15.0",
+    "rust": "1.91.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+  "files": [
+    {
+      "filename": "yuris.mjs",
+      "sha256": "34821c4999b8002d341927080d441bd85018559b9bd047ef323cb28a62ca9049",
+      "sizeBytes": 8778
+    },
+    {
+      "filename": "yuris-worker.mjs",
+      "sha256": "95160c1ca921ff6f35d393d09817b427a38cad81f231de82670ebed4b3b2ad8b",
+      "sizeBytes": 45594
+    },
+    {
+      "filename": "yuris_bg.wasm",
+      "sha256": "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6",
+      "sizeBytes": 11211334
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "19c58b1713f9739774709cc9b6ce0088c417c38cba786c4f6d5cc3abefcfffee",
+      "sizeBytes": 1299
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sizeBytes": 35149
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "39516057c500e36ac4956df0f2b43893e2e2eebbbf763ef82df2b141167b7e56",
+      "sizeBytes": 58475
+    }
+  ],
+  "repository": "https://github.com/retrom-project/yuris-kernel",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "yuris-source.tar.gz",
+    "sha256": "dbae8e0185c5359a5c9d8daa4f1f799cf63029b3754bbf1ec4bb234399efee82",
+    "sizeBytes": 3282529
+  },
+  "sourceCommits": {
+    "engine": "da50d4837839de0980cebd4ec13c6c35f5756b21"
+  },
+  "sourceTreeSha256": "0b77381932f082299b62b847dcbd334f0b41b9f80230d868bf78af2467549d6c",
+  "tag": "retrom-core-v0.5.9-r4"
+}

@@ -948,6 +948,43 @@
       "tests": [
         "runtime:src/provider/project-index-cache.test.ts"
       ]
+    },
+    {
+      "id": "B-099",
+      "repository": "runtime",
+      "path": "src/eka2l1/adapter.ts",
+      "symbol": "writePayloadToFS",
+      "classification": "CORE_BRIDGE",
+      "reason": "Streams bounded chunks from a Content-IO-materialized firmware Blob into WasmFS when a core instance does not expose content-read-v1, without private network transport.",
+      "ownerStage": "S11",
+      "tests": [
+        "runtime:src/eka2l1/adapter.test.ts"
+      ]
+    },
+    {
+      "id": "B-100",
+      "repository": "runtime",
+      "path": "src/eka2l1/core.ts",
+      "symbol": "fetchFirmwareBytes",
+      "classification": "CORE_BRIDGE",
+      "reason": "Reads optional small Symbian runtime-pack bytes materialized by the shared Content IO session, without private network transport.",
+      "ownerStage": "S11",
+      "tests": [
+        "runtime:src/eka2l1/adapter.test.ts"
+      ]
+    },
+    {
+      "id": "B-101",
+      "repository": "runtime",
+      "path": "src/eka2l1/firmware-content.ts",
+      "symbol": "PayloadContentReader.readInto",
+      "classification": "CORE_BRIDGE",
+      "reason": "Serves bounded 256 KiB slices from a Content-IO-materialized OPFS firmware Blob over content-read-v1 without duplicating firmware bytes into WasmFS MemoryBackend.",
+      "ownerStage": "S11",
+      "tests": [
+        "runtime:src/eka2l1/adapter.test.ts",
+        "runtime:src/eka2l1/rofs-content.test.ts"
+      ]
     }
   ]
 }

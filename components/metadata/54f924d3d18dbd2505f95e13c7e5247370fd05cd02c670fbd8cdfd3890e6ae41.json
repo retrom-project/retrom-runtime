@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "RETROM_CORE_RELEASE_V1",
+  "tag": "v0.14.0",
+  "version": "0.14.0",
+  "prerelease": false,
+  "repository": "https://github.com/retrom-project/catsystem2-web",
+  "coreId": "catsystem2_web",
+  "commit": "2b60def433b81dff4bbcf73fc4a60d8117e98fac",
+  "sourceTreeSha256": "c638937fab702c32c955fa3aea54539e69fc5ab2e833712ad44bb8d59d115384",
+  "adapterAbi": "catsystem2-web-standalone",
+  "license": "MPL-2.0",
+  "sourceUrl": "https://github.com/retrom-project/catsystem2-web/tree/2b60def433b81dff4bbcf73fc4a60d8117e98fac",
+  "files": [
+    {
+      "filename": "catsystem2-web-LICENSE.txt",
+      "sizeBytes": 16726,
+      "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    {
+      "filename": "catsystem2-web.tar.gz",
+      "sizeBytes": 13917641,
+      "sha256": "8a76cee8318bb37014abfbcd95358674478aa73a36857fb5f83406275f9a0587"
+    }
+  ],
+  "reproducibility": {
+    "completeBuilds": 2,
+    "wholeArchiveAndLicenseIdentical": true,
+    "tarListingSha256": "693d5930276909abed1069de15469592dae02044759316b7736e3f394ca49b08"
+  }
+}

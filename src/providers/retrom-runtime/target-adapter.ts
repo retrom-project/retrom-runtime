@@ -10,6 +10,7 @@ import {requireContentSession} from "../../provider/content-inputs.js";
 import {mountGBE} from "../../gbe-pokemini/adapter.js";
 import {mountNXEngine} from "../../nxengine/adapter.js";
 import {mountVmrp} from "../../vmrp/adapter.js";
+import {mountEka2l1} from "../../eka2l1/adapter.js";
 import {mountNP2} from "../../np2kai/adapter.js";
 import {mountOpenBOR} from "../../openbor/adapter.js";
 import {mountPx68k} from "../../px68k/adapter.js";
@@ -129,6 +130,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
     return mountNXEngine(parameters.nxengine(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
   case "VMRP_WEB":
     return mountVmrp(parameters.vmrp(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
+  case "EKA2L1_WEB":
+    return mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), renderResolution: context.renderResolution});
   case "OPENBOR_WEB":
     return mountOpenBOR(parameters.openbor(envelope), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, contentOptions(context));
   case "RUFFLE_WEB":
@@ -161,8 +164,9 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
     return mountWolf(parameters.wolf(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
   case "TYRANOSCRIPT_WEB":
     return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
-      () => mountTyranoScript(parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,
-        {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode}),
+      (_loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(
+        parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,
+        {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
       context.signal, reportFailure);
   case "J2ME_MINIJVM_WEB":
     return mountJ2me(parameters.j2me(envelope), target, frameWindow, restorePayload, reportProgress,

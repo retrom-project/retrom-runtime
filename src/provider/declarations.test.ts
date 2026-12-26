@@ -12,6 +12,7 @@ const targetIds = [
   "butterscotch-gamemaker",
   "catsystem2",
   "cmvs",
+  "eka2l1",
   "fake08",
   "flash-ruffle",
   "fvp",
@@ -54,6 +55,7 @@ const sameOriginFrameTargetIds = [
   "butterscotch-gamemaker",
   "catsystem2",
   "cmvs",
+  "eka2l1",
   "fake08",
   "flash-ruffle",
   "fvp",
@@ -88,7 +90,7 @@ describe("retrom-runtime provider declarations", () => {
   it("declares the complete target closure in one source", () => {
     expect(retromRuntimeProviderDefinition.providerVersion).toBe("0.0.0-dev");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual(targetIds);
-    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(47);
+    expect(retromRuntimeProviderDefinition.adapters).toHaveLength(48);
   });
 
   it("projects a public manifest without internal adapter identities", () => {

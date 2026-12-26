@@ -154,6 +154,7 @@ export function ons(envelope: LaunchEnvelopeV1): OnsParameters {
     projectIndexUrl: game.indexUrl,
     runtimeBaseUrl: assetBase(envelope, "ons"),
     scriptEncoding: encoding,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -183,6 +184,7 @@ export function kirikiri(envelope: LaunchEnvelopeV1): KirikiriParameters {
     overlayArchives,
     engineArguments,
     steamService,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -338,6 +340,31 @@ export function vmrp(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): impo
   return {game, runtimeBaseUrl: assetBase(envelope, "vmrp"), assetIndex, ...(profile ? {memoryProfile: profile} : {})};
 }
 
+export function eka2l1(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): import("../../eka2l1/core.js").Eka2l1Parameters {
+  const game = resource(envelope, "game", "ROM_BLOB");
+  const bios = optionalResource(envelope, "external", "EXTERNAL_FILE_SET");
+  const rom = resource(envelope, "rom", "SEEKABLE_BLOB");
+  const rofs = optionalResource(envelope, "rofs", "SEEKABLE_BLOB");
+  const profileRaw = envelope.targetOptions.deviceProfile ?? "s60v3";
+  if (profileRaw !== "s60v3" && profileRaw !== "s60v5") {invalidRequest();}
+  const opencRaw = envelope.targetOptions.opencRuntime;
+  if (opencRaw !== undefined && typeof opencRaw !== "boolean") {invalidRequest();}
+  const qtRaw = envelope.targetOptions.qtRuntime;
+  if (qtRaw !== undefined && typeof qtRaw !== "boolean") {invalidRequest();}
+  const rotRaw = envelope.targetOptions.rotation ?? "0";
+  if (rotRaw !== "0" && rotRaw !== "90" && rotRaw !== "180" && rotRaw !== "270") {invalidRequest();}
+  return {
+    game,
+    bios: bios?.files ?? [],
+    rom: seekableSource(rom),
+    ...(rofs ? {rofs: seekableSource(rofs)} : {}),
+    runtimeBaseUrl: assetBase(envelope, "eka2l1"),
+    assetIndex,
+    deviceProfile: profileRaw,
+    rotation: Number(rotRaw) as 0 | 90 | 180 | 270,
+  };
+}
+
 export function mame(envelope: LaunchEnvelopeV1): import("../../mame/core.js").MameParameters {
   const target = envelope.runtime.targetId;
   if (target === "mame-arcade") {
@@ -359,14 +386,15 @@ export function siglus(envelope: LaunchEnvelopeV1): import("../../siglus/adapter
   const game = resource(envelope, "game", "FILE_TREE"), language = envelope.targetOptions.language;
   if (language !== "original" && language !== "chs") {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "siglus"), language};
+    runtimeBaseURL: assetBase(envelope, "siglus"), language, ...optionalTranslationParameter(envelope)};
 }
 
 export function reallive(envelope: LaunchEnvelopeV1): RealLiveParameters {
   const game = resource(envelope, "game", "FILE_TREE"), nls = envelope.targetOptions.nls;
   if (typeof nls !== "string" || !(realliveNlsOptions as readonly string[]).includes(nls)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls, ...optionalOverlayParameters(envelope)};
+    runtimeBaseURL: assetBase(envelope, "siglus"), nls: nls as RealLiveNls,
+    ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)};
 }
 
 export function avg32(envelope: LaunchEnvelopeV1): Avg32Parameters {
@@ -390,6 +418,7 @@ export function catsystem2(envelope: LaunchEnvelopeV1, storageOwner?: string): i
     indexDigest: game.indexDigest, ...overlay, textEncoding: textEncoding as CatSystem2TextEncoding,
     ...(enginePath !== undefined ? {enginePath} : {}),
     ...(textCodepagePath !== undefined ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
     storageNamespace: `${storageOwner}:${envelope.session.purpose}:${catSystem2SaveIdentity(game.contentDigest, overlay.overlayRoot)}`};
 }
 
@@ -430,6 +459,7 @@ export function bgi(envelope: LaunchEnvelopeV1): BgiParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "ethornell", bgiTextEncodings),
     ...optionalOverlayParameters(envelope),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -445,6 +475,7 @@ export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
     runtimeBaseURL: assetBase(envelope, "cmvs"),
     textEncoding: textEncoding as CmvsTextEncoding,
     engineProfile: engineProfile as CmvsEngineProfile,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -458,7 +489,7 @@ export function nativeVn(envelope: LaunchEnvelopeV1): import("../../native-vn/ad
   if (textEncoding !== "sjis" && textEncoding !== "gbk" && textEncoding !== "utf8") {invalidRequest();}
   if (language !== "jp" && language !== "cn" && language !== "tc") {invalidRequest();}
   if (soundApi !== "auto" && soundApi !== "combined" && soundApi !== "preloaded") {invalidRequest();}
-  return {...base, textEncoding, language, soundApi, ...overlays};
+  return {...base, textEncoding, language, soundApi, ...overlays, ...optionalTranslationParameter(envelope)};
 }
 
 export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
@@ -466,21 +497,23 @@ export function yuris(envelope: LaunchEnvelopeV1): YurisParameters {
   if (typeof textEncoding !== "string" || !(yurisTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "yuris"), textEncoding: textEncoding as YurisTextEncoding,
-    ...optionalOverlayParameters(envelope)};
+    ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)};
 }
 
 export function systemnnn(envelope: LaunchEnvelopeV1): SystemNnnParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (typeof textEncoding !== "string" || !(systemnnnTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding};
+    runtimeBaseURL: assetBase(envelope, "systemnnn"), textEncoding: textEncoding as SystemNnnTextEncoding,
+    ...optionalTranslationParameter(envelope)};
 }
 
 export function fvp(envelope: LaunchEnvelopeV1): FvpParameters {
   const game = resource(envelope, "game", "FILE_TREE"), textEncoding = envelope.targetOptions.textEncoding;
   if (typeof textEncoding !== "string" || !(fvpTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   return {projectIndexURL: game.indexUrl, contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "rfvp"), textEncoding: textEncoding as FvpTextEncoding};
+    runtimeBaseURL: assetBase(envelope, "rfvp"), textEncoding: textEncoding as FvpTextEncoding,
+    ...optionalTranslationParameter(envelope)};
 }
 
 export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
@@ -492,11 +525,19 @@ export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
     contentDigest: game.contentDigest,
     runtimeBaseURL: assetBase(envelope, "renpy_web"),
     engineVersion: engineVersion as RenpyEngineOption,
+    ...optionalTranslationParameter(envelope),
   };
 }
 
 export function artemis(envelope: LaunchEnvelopeV1): import("../../artemis/adapter.js").ArtemisParameters {
-  return archiveProjectParameters(envelope, "artemis");
+  return {...archiveProjectParameters(envelope, "artemis"), ...optionalTranslationParameter(envelope)};
+}
+
+function optionalTranslationParameter(
+  envelope: LaunchEnvelopeV1,
+): {translation?: import("../../provider/translation-hook.js").TranslationBlobSource} {
+  const translation = optionalResource(envelope, "translation", "ROM_BLOB");
+  return translation ? {translation: {url: translation.url, sha256: translation.sha256, sizeBytes: translation.sizeBytes}} : {};
 }
 
 export function love(envelope: LaunchEnvelopeV1): LoveParameters {
@@ -514,15 +555,15 @@ export function love(envelope: LaunchEnvelopeV1): LoveParameters {
 }
 
 export function system3(envelope: LaunchEnvelopeV1): import("../../system3/adapter.js").System3Parameters {
-  return archiveProjectParameters(envelope, "system3");
+  return {...archiveProjectParameters(envelope, "system3"), ...optionalTranslationParameter(envelope)};
 }
 
 export function xsystem35(envelope: LaunchEnvelopeV1): import("../../xsystem35/adapter.js").Xsystem35Parameters {
-  return textEncodedArchiveParameters(envelope, "xsystem35", xsystem4TextEncodings);
+  return {...textEncodedArchiveParameters(envelope, "xsystem35", xsystem4TextEncodings), ...optionalTranslationParameter(envelope)};
 }
 
 export function xsystem4(envelope: LaunchEnvelopeV1): Xsystem4Parameters {
-  return textEncodedArchiveParameters(envelope, "xsystem4", xsystem4TextEncodings);
+  return {...textEncodedArchiveParameters(envelope, "xsystem4", xsystem4TextEncodings), ...optionalTranslationParameter(envelope)};
 }
 
 function textEncodedArchiveParameters<T extends string>(
@@ -552,6 +593,7 @@ export function ai5(envelope: LaunchEnvelopeV1): Ai5Parameters {
     textEncoding: textEncoding as Ai5TextEncoding,
     ...optionalOverlayParameters(envelope),
     ...(textCodepagePath !== null ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -570,6 +612,7 @@ export function openshiina(envelope: LaunchEnvelopeV1): OpenShiinaParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "openshiina", openshiinaTextEncodings),
     ...optionalOverlayParameters(envelope),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -587,5 +630,6 @@ export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
     ...textEncodedArchiveParameters(envelope, "livenyan", livenyanTextEncodings),
     ...optionalOverlayParameters(envelope),
     ...(textCodepagePath !== null ? {textCodepagePath} : {}),
+    ...optionalTranslationParameter(envelope),
   };
 }

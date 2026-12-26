@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {livenyanBrowserAssets, livenyanTextEncodings} from "../../livenyan/adapter.js";
 import {livenyanSaveFormat, livenyanSaveMaximum} from "../../livenyan/checkpoint.js";
 
@@ -39,8 +40,8 @@ export const livemakerTarget = defineTarget({
   hostKeyboardShortcuts: ["PAUSE", "MENU"],
   nativeSettings: false,
   requiresThreads: true,
-  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
-  contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile), ...optionalTranslationContentIO()},
   fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {
     type: "object",

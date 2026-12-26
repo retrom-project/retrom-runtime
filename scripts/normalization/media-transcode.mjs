@@ -1,24 +1,152 @@
 import {spawn, spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {createReadStream} from "node:fs";
-import {mkdir, open, stat} from "node:fs/promises";
+import {createReadStream, createWriteStream} from "node:fs";
+import {mkdir, open, rm, stat} from "node:fs/promises";
+import {availableParallelism} from "node:os";
 import {dirname, join} from "node:path";
 import {clearTimeout, setTimeout} from "node:timers";
+import {readContent} from "../runtime-host-content.mjs";
+import {requireLocator} from "../runtime-archive-input.mjs";
+import {readLocatorRange} from "./artemis-pfs.mjs";
+import {normalizationDestination} from "./output.mjs";
 
-export const HEADER_PROBE_BYTES = 256;
+const {AbortController} = globalThis;
+
+export const HEADER_PROBE_BYTES = 512;
+export const EXTRACT_CHUNK_BYTES = 4 * 1024 * 1024;
+export const MAX_MEDIA_MANIFEST_BYTES = 1024 * 1024;
+export const SHA256_RE = /^[a-f0-9]{64}$/u;
+
+const utf8Strict = new TextDecoder("utf-8", {fatal: true});
+
+export const utf8Compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
+export const sha256Hex = bytes => createHash("sha256").update(bytes).digest("hex");
+export const isPositiveInt = value => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+export const isNonNegativeInt = value => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+export function derivedClipOutputRelPath(mediaDir, index, seed) {
+  const digest = createHash("sha256").update(seed).digest("hex").slice(0, 12);
+  const seq = String(index + 1).padStart(4, "0");
+  return `${mediaDir}clip-${seq}-${digest}.mp4`;
+}
+
+export function resolveMediaConcurrency(clipCount) {
+  const env = Number.parseInt(process.env.RETROM_MEDIA_CONCURRENCY ?? "", 10);
+  const defaultWorkers = Math.max(2, Math.min(4, availableParallelism()));
+  const limit = Number.isSafeInteger(env) && env >= 1 ? Math.min(6, env) : defaultWorkers;
+  return Math.max(1, Math.min(limit, clipCount));
+}
+
+export async function runConcurrentMediaTasks(count, workerFn, signal) {
+  const concurrency = resolveMediaConcurrency(count);
+  const threads = concurrency > 1 ? 2 : undefined;
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort(signal.reason);
+  if (signal?.aborted) {controller.abort(signal.reason);}
+  else {signal?.addEventListener("abort", onParentAbort, {once: true});}
+
+  const results = new Array(count);
+  let nextIndex = 0;
+  let firstError = null;
+
+  const runWorker = async () => {
+    while (true) {
+      if (firstError || controller.signal.aborted) {return;}
+      const index = nextIndex++;
+      if (index >= count) {return;}
+      try {
+        results[index] = await workerFn(index, {threads, signal: controller.signal});
+      } catch (err) {
+        if (!firstError) {
+          firstError = err;
+          controller.abort(err);
+        }
+        return;
+      }
+    }
+  };
+
+  try {
+    await Promise.all(Array.from({length: concurrency}, () => runWorker()));
+    if (firstError) {throw firstError;}
+    signal?.throwIfAborted();
+    return results;
+  } finally {
+    signal?.removeEventListener("abort", onParentAbort);
+  }
+}
+
+export async function extractLocatorRangeToFile(locator, offset, size, destPath, signal, options = {}) {
+  const {hash = false} = options;
+  await mkdir(dirname(destPath), {recursive: true});
+  const writer = createWriteStream(destPath, {flags: "wx", mode: 0o600});
+  const hasher = hash ? createHash("sha256") : null;
+  try {
+    let pos = 0;
+    while (pos < size) {
+      signal?.throwIfAborted();
+      const take = Math.min(EXTRACT_CHUNK_BYTES, size - pos);
+      const chunk = await readLocatorRange(locator, offset + pos, take);
+      if (!chunk.length) {break;}
+      hasher?.update(chunk);
+      if (!writer.write(chunk)) {
+        await new Promise((resolve, reject) => {
+          writer.once("drain", resolve);
+          writer.once("error", reject);
+        });
+      }
+      pos += chunk.length;
+    }
+    await new Promise((resolve, reject) => writer.end(err => err ? reject(err) : resolve()));
+    return {sizeBytes: pos, sha256: hasher ? hasher.digest("hex") : null};
+  } catch (err) {
+    writer.destroy();
+    await rm(destPath, {force: true});
+    throw err;
+  }
+}
+
+export async function readDerivedMediaManifest(context, manifestFile, expectedKind, maxRecords) {
+  const failConflict = () => {throw new Error("RUNTIME_NORMALIZATION_CONFLICT");};
+  if (!manifestFile || manifestFile.sizeBytes <= 0 || manifestFile.sizeBytes > MAX_MEDIA_MANIFEST_BYTES) {
+    failConflict();
+  }
+  const raw = await readContent(requireLocator(context, manifestFile));
+  if (sha256Hex(raw) !== manifestFile.sha256) {
+    throw new Error("RUNTIME_CONTENT_CHANGED");
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(utf8Strict.decode(raw));
+  } catch {
+    failConflict();
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+      parsed.kind !== expectedKind ||
+      parsed.schemaVersion !== 1 ||
+      typeof parsed.sourceIdentity !== "string" || !SHA256_RE.test(parsed.sourceIdentity) ||
+      !Array.isArray(parsed.records) || parsed.records.length === 0 || parsed.records.length > maxRecords) {
+    failConflict();
+  }
+  return parsed;
+}
 
 export function hasLegacyVideoHeader(header) {
   if (header.length < 12) {return false;}
   // ASF / WMV: 30 26 B2 75 8E 66 CF 11
   if (header[0] === 0x30 && header[1] === 0x26 && header[2] === 0xb2 && header[3] === 0x75 &&
       header[4] === 0x8e && header[5] === 0x66 && header[6] === 0xcf && header[7] === 0x11) {return true;}
-  // Ogg container with Theora video header (avoids matching Ogg Vorbis/Opus audio)
+  // Ogg container with Theora video header (avoids matching Ogg Vorbis/Opus audio; 512-byte probe covers Ogg Skeleton & audio-first BOS pages)
   if (header[0] === 0x4f && header[1] === 0x67 && header[2] === 0x67 && header[3] === 0x53) {
     return header.includes(Buffer.from("theora"));
   }
-  // MPEG-1/2 program stream or elementary stream
-  if (header[0] === 0x00 && header[1] === 0x00 && header[2] === 0x01 &&
-      (header[3] === 0xba || header[3] === 0xb3 || header[3] === 0x00)) {return true;}
+  // MPEG-1/2 program stream or elementary stream (allowing leading zero padding)
+  let mpegAt = 0;
+  while (mpegAt + 4 <= header.length && header[mpegAt] === 0x00 && header[mpegAt + 1] === 0x00 && header[mpegAt + 2] === 0x00) {
+    mpegAt++;
+  }
+  if (mpegAt + 4 <= header.length && header[mpegAt] === 0x00 && header[mpegAt + 1] === 0x00 && header[mpegAt + 2] === 0x01 &&
+      (header[mpegAt + 3] === 0xba || header[mpegAt + 3] === 0xb3 || header[mpegAt + 3] === 0xbb || header[mpegAt + 3] === 0x00)) {return true;}
   // MPEG-TS (188-byte packet sync)
   if (header.length >= 189 && header[0] === 0x47 && header[188] === 0x47) {return true;}
   // RIFF AVI
@@ -164,4 +292,75 @@ export async function hashAndSizeFile(filePath, signal) {
     hash.update(chunk);
   }
   return {sizeBytes: info.size, sha256: hash.digest("hex")};
+}
+
+export async function transcodeAndVerifyMp4({
+  ffmpeg,
+  ffprobe,
+  inputPath,
+  outputPath,
+  signal,
+  probePrefix,
+  transcodePrefix,
+  noVideoPrefix,
+  outputInvalidPrefix,
+  label,
+  threads,
+}) {
+  const inputProbe = await probeMediaFile(ffprobe, inputPath, signal, probePrefix);
+  if (!inputProbe.hasVideo) {
+    throw new Error(`${noVideoPrefix}:${label}`);
+  }
+  await runFfmpegTranscode(ffmpeg, inputPath, outputPath, signal, {
+    errorPrefix: transcodePrefix,
+    hasAudio: inputProbe.hasAudio,
+    threads,
+  });
+  await fsyncFile(outputPath);
+  const outProbe = await probeMediaFile(ffprobe, outputPath, signal, probePrefix);
+  if (!outProbe.hasVideo || outProbe.width <= 0 || outProbe.height <= 0) {
+    throw new Error(`${outputInvalidPrefix}:${label}`);
+  }
+  const {sizeBytes, sha256} = await hashAndSizeFile(outputPath, signal);
+  return {
+    width: outProbe.width,
+    height: outProbe.height,
+    durationMs: outProbe.durationMs,
+    hasAudio: outProbe.hasAudio,
+    sizeBytes,
+    sha256,
+  };
+}
+
+export async function runDerivedMediaConversion(context, plan, {tempDirName, kind, convertClip}) {
+  const ffmpeg = resolveFfmpegBinary();
+  const ffprobe = resolveFfprobeBinary(ffmpeg);
+  const tempRoot = join(dirname(context.outputRoot), tempDirName);
+  await mkdir(tempRoot, {recursive: true, mode: 0o700});
+  try {
+    const results = await runConcurrentMediaTasks(
+      plan.clips.length,
+      (index, {threads, signal}) => convertClip(plan.clips[index], index, {
+        ffmpeg, ffprobe, tempRoot, threads, signal,
+      }),
+      context.signal,
+    );
+    const files = results.map(item => item.file);
+    const records = results.map(item => item.record);
+    const manifestJson = `${JSON.stringify({
+      kind,
+      schemaVersion: 1,
+      sourceIdentity: context.sourceContentHash,
+      records,
+    }, null, 2)}\n`;
+    const manifestBytes = Buffer.from(manifestJson, "utf8");
+    if (manifestBytes.length > MAX_MEDIA_MANIFEST_BYTES) {
+      throw new Error("RUNTIME_NORMALIZATION_OUTPUT_INVALID");
+    }
+    const manifestFile = await normalizationDestination(context, plan.manifestKey, [manifestBytes]);
+    files.push(manifestFile);
+    return {files, summary: {archiveCount: 1, verifiedEntries: records.length}};
+  } finally {
+    await rm(tempRoot, {recursive: true, force: true});
+  }
 }

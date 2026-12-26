@@ -1,6 +1,7 @@
 import {open} from "node:fs/promises";
 import {catSystem2ProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
 import {safePath} from "../runtime-archive-input.mjs";
+import {detectCatSystem2OverlayTextEncoding} from "./catsystem2-encoding.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, sha256: file.sha256});
@@ -157,8 +158,12 @@ async function readScriptSample(file) {
  * can mistake dense rare Kanji for GBK, so pin "cp932" when all sampled non-ASCII
  * scripts are valid CP932 with CP932 punctuation and no UTF-8 or GBK markers.
  */
-export async function detectOverlayTextEncoding(spec, writtenFiles, resolvedFontPath) {
-  if (!spec.hasEncoding || !resolvedFontPath || !spec.cp932FontRemapScriptExts?.length) {return undefined;}
+export async function detectOverlayTextEncoding(spec, writtenFiles, resolvedFontPath, signal) {
+  if (!spec.hasEncoding) {return undefined;}
+  if (spec.kind === "CATSYSTEM2_RESOURCE_PATCH") {
+    return detectCatSystem2OverlayTextEncoding(writtenFiles, resolvedFontPath, signal);
+  }
+  if (!resolvedFontPath || !spec.cp932FontRemapScriptExts?.length) {return undefined;}
   const candidates = writtenFiles
     .filter(file => file.path && file.sizeBytes > 0 &&
       spec.cp932FontRemapScriptExts.some(ext => file.logicalKey.toLowerCase().endsWith(ext)))

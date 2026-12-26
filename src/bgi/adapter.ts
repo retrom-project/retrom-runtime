@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeBgiSave, encodeBgiSave, bgiSaveFormat} from "./checkpoint.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "./encodings.js";
 export {bgiTextEncodings, type BgiTextEncoding};
@@ -12,11 +13,13 @@ export type BgiParameters = {
   textEncoding: BgiTextEncoding;
   overlayRoot?: string | null;
   overlayFontPath?: string | null;
+  translation?: TranslationBlobSource | null;
 };
-export function mountBgi(parameters: BgiParameters, target: HTMLElement, frameWindow: Window,
+export async function mountBgi(parameters: BgiParameters, target: HTMLElement, frameWindow: Window,
   restore: Uint8Array | null, content: AdapterContentOptions, reportExit: RuntimeExitReporter) {
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayFontPath = parameters.overlayFontPath ?? null;
+  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
   return mountFileSaveCore({parameters, target, frameWindow, restore, content, reportExit,
     identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
     project: new IndexedProjectContent(content, "BGI_PROJECT_INDEX_INVALID", {overlayRoots: overlayRoot ? [overlayRoot] : []}),
@@ -28,6 +31,7 @@ export function mountBgi(parameters: BgiParameters, target: HTMLElement, frameWi
       textEncoding: parameters.textEncoding,
       overlayRoots: overlayRoot ? [overlayRoot] : [],
       overlayFontPath,
+      ...(textHook ? {textHook} : {}),
     },
     codec: {format: bgiSaveFormat, encode: encodeBgiSave, decode: decodeBgiSave}});
 }

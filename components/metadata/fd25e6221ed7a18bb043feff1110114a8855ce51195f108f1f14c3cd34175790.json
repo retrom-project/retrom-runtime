@@ -1,0 +1,31 @@
+{
+  "adapterAbi": "wolf-host-v1",
+  "commit": "1939741cc32572c25693d77d008bcc278e3f112a",
+  "coreId": "wolf_web",
+  "files": [
+    {
+      "filename": "wolf-web-LICENSE.txt",
+      "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "wolf-web.tar.gz",
+      "sha256": "21b953672d1358db4280d022410119c7b984efa76003b74d20c5a822ff78c1ed",
+      "sizeBytes": 21310849
+    }
+  ],
+  "kind": "RETROM_CORE_RELEASE_V1",
+  "license": "MPL-2.0",
+  "prerelease": false,
+  "repository": "https://github.com/retrom-project/wolf-web",
+  "reproducibility": {
+    "completeBuilds": 2,
+    "tarListingSha256": "ba27f49e421195e9aa502a49d32aa32e0c175ed36dbcf9fffa91f04f4df7a097",
+    "wholeArchiveAndLicenseIdentical": true
+  },
+  "schemaVersion": 1,
+  "sourceTreeSha256": "e38eaf8074cb4c69d1b362cac592c7b56335d3fa89b76533f2ed8ab3e81c8135",
+  "sourceUrl": "https://github.com/retrom-project/wolf-web/tree/1939741cc32572c25693d77d008bcc278e3f112a",
+  "tag": "v0.6.0",
+  "version": "0.6.0"
+}

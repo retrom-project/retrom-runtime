@@ -30,7 +30,9 @@ export function biosCatalog(): BIOSRequirement[] {
       delivery: item.delivery as BIOSRequirement["delivery"], virtualPath: publicFirmwarePath(item.virtualPath),
       activationOptions: item.activationOptions as Readonly<Record<string, string>>,
       ...("members" in item ? {members: item.members} : {}),
-      ...("resourceRole" in item ? {resourceRole: item.resourceRole, archiveEntries: item.archiveEntries, archiveExcludes: item.archiveExcludes} : {}),
+      ...("resourceRole" in item ? {resourceRole: item.resourceRole} : {}),
+      ...("archiveEntries" in item ? {archiveEntries: item.archiveEntries} : {}),
+      ...("archiveExcludes" in item ? {archiveExcludes: item.archiveExcludes} : {}),
     })));
 }
 
@@ -77,6 +79,16 @@ function pcsx2BiosProfile(config: RuntimeConfiguration, ps2Region?: import("./ps
   if (override === "us") {return "US";}
   return ps2Region === "CN" ? "CN" : "US";
 }
+function eka2l1ConditionApplies(condition: string, config: RuntimeConfiguration): boolean | null {
+  const opts = config.cores?.eka2l1?.options;
+  const profile = opts?.deviceProfile === "s60v5" ? "s60v5" : "s60v3";
+  if (condition === "EKA2L1_S60V3") {return profile === "s60v3";}
+  if (condition === "EKA2L1_S60V5") {return profile === "s60v5";}
+  if (condition === "EKA2L1_OPENC") {return opts?.opencRuntime === true || opts?.qtRuntime === true;}
+  if (condition === "EKA2L1_QT") {return opts?.qtRuntime === true;}
+  return null;
+}
+
 function conditionApplies(
   condition: string,
   extension: string,
@@ -90,6 +102,8 @@ function conditionApplies(
   if (extensions) {return extensions.includes(extension);}
   if (condition === "GAME_GENIE_ADDON_MODE") {return config.cores?.fceumm?.options?.gameGenie === true;}
   if (condition === "MGBA_SGB_MODEL") {return config.cores?.mgba?.options?.model === "SGB";}
+  const eka2l1Match = eka2l1ConditionApplies(condition, config);
+  if (eka2l1Match !== null) {return eka2l1Match;}
   if (["PSX_REGION_JP", "PSX_REGION_US", "PSX_REGION_EU"].includes(condition)) {return !psxRegion || condition === `PSX_REGION_${psxRegion}`;}
   if (condition === "PS2_BIOS_US") {return pcsx2BiosProfile(config, ps2Region) === "US";}
   if (condition === "PS2_BIOS_CN") {return pcsx2BiosProfile(config, ps2Region) === "CN";}

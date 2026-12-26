@@ -54,8 +54,8 @@ export function decodeMolebox(bytes, key, table, cbc = true) {
   }
   return output;
 }
-export function makeMoleboxBlowfish(pBytes, sBytes, keyBytes) {
-  requireMolebox(pBytes.length === 72 && sBytes.length === 4096 && keyBytes.length > 0 && keyBytes.length <= 56);
+export function makeMoleboxBlowfish(pBytes, sBytes, keyBytes, maxKeyLength = 56) {
+  requireMolebox(pBytes.length === 72 && sBytes.length === 4096 && keyBytes.length > 0 && keyBytes.length <= maxKeyLength);
   const P = new Uint32Array(18), S = Array.from({length: 4}, () => new Uint32Array(256));
   for (let i = 0; i < 18; i++) {P[i] = pBytes.readUInt32LE(i * 4);}
   for (let b = 0; b < 4; b++) {for (let i = 0; i < 256; i++) {S[b][i] = sBytes.readUInt32LE((b * 256 + i) * 4);}}

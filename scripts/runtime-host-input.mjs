@@ -12,7 +12,7 @@ import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, contentEntryExtensions, cueContentReferences,
+  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, contentEntryExtensions, cueContentReferences,
   patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
@@ -47,6 +47,12 @@ export async function configureHostInput(input, signal) {
       input.locators?.[file.logicalKey]) {
       if (++onsSamples > 64) {throw new Error("RUNTIME_EVIDENCE_TOO_LARGE");}
       const chunks = [], length = Math.min(file.sizeBytes, onsScriptSampleBytes);
+      for await (const chunk of contentStream(requireLocator(input, file), {length})) {chunks.push(chunk);}
+      evidence[file.logicalKey] = {prefixBase64: Buffer.concat(chunks).toString("base64")};
+    }
+    if (input.platformId === "symbian" && /\.(?:sis|sisx)$/u.test(name) && !evidence[file.logicalKey] &&
+      input.locators?.[file.logicalKey]) {
+      const chunks = [], length = Math.min(file.sizeBytes, symbianSisSampleBytes);
       for await (const chunk of contentStream(requireLocator(input, file), {length})) {chunks.push(chunk);}
       evidence[file.logicalKey] = {prefixBase64: Buffer.concat(chunks).toString("base64")};
     }

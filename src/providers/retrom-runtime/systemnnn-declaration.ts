@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {systemnnnTextEncodings} from "../../systemnnn/adapter.js";
 
 const systemnnnAssetFiles = [
@@ -52,7 +53,7 @@ export const systemnnnTarget = defineTarget({
   requiresThreads: true,
   targetOptionsSchema: systemnnnOptionsSchema,
   videoModes: ["original", "smooth"],
-  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
-  contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile), ...optionalTranslationContentIO()},
   fetchPolicy: archiveFetchPolicy,
 });

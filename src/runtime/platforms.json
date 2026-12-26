@@ -466,5 +466,9 @@
   {
     "id": "livemaker",
     "displayName": "LiveMaker"
+  },
+  {
+    "id": "symbian",
+    "displayName": "Symbian S60"
   }
 ]

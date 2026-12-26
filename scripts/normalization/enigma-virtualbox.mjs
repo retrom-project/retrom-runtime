@@ -5,9 +5,19 @@ import {enigmaLimits, enigmaNumber, enigmaRange, readEnigma, requireEnigma} from
 import {enigmaConvertPlan, enigmaVirtualRows, finalizeEnigmaPlans} from "./enigma-plan.mjs";
 import {enigmaResource} from "./enigma-vfs.mjs";
 
+const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
+const u32le = value => [value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff];
 const match = (b, at, pattern) => at >= 0 && at + pattern.length <= b.length && pattern.every((v, i) => v === null || b[at + i] === v);
 const find = (b, pattern) => {for (let at = 0; at + pattern.length <= b.length; at++) {if (match(b, at, pattern)) {return at;}} return -1;};
 const defaultFolder = "%DEFAULT FOLDER%";
+const MAX_MASK_SECTION_BYTES = 16 * 1024 * 1024;
+const MAX_MASK_SCAN_BYTES = 32 * 1024 * 1024;
+const KIF_MAGIC = Buffer.from("KIF\0", "latin1");
+const ASCII_MASK_NEEDLE = Buffer.from("??.", "ascii");
+const UTF16_MASK_NEEDLE = Buffer.from("??.", "utf16le");
+const isAsciiAlpha = c => (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+const isAsciiIdent = c => isAsciiAlpha(c) || (c >= 0x30 && c <= 0x39) || c === 0x5f;
+const isMaskBoundary = c => c === 0 || c === 0x5c || c === 0x2f;
 // Loader reads: section[count - 2].VirtualAddress/PointerToRawData + config[packageOffsetOff],
 // then prefix length, prefix start and external package count across EVB 9.x/10.x/11.x layouts.
 const configSection = [0x0f, 0xb7, 0x40, 6, 0x8d, 4, 0x80, 0x8b, 0x55, null, 0x8b, 0x94, 0xc2, 0xb4, 0, 0, 0];
@@ -18,12 +28,14 @@ const prefixMaskLayouts = [
     prefixStore: [0x8b, 0x16, 0x89, 0x82, 0x9c, 0, 0, 0], checkSize: true},
   {prefixLengthOff: 0xd0, packageCountOff: 0xd8, packageOffsetOff: 0xdc, prefixStartOff: 0xe0, sizeOff: 0x74,
     prefixStore: [0x8b, 0x16, 0x89, 0x82, 0xac, 0, 0, 0], checkSize: true},
+  {prefixLengthOff: 0x10c, packageCountOff: 0x114, packageOffsetOff: 0x118, prefixStartOff: 0x120, sizeOff: 0x74,
+    prefixStore: [0x8b, 0x16, 0x89, 0x82, 0xf0, 0, 0, 0], checkSize: true},
 ];
 const matchPrefixMaskLayout = (init, select) => prefixMaskLayouts.find(layout =>
-  find(init.subarray(select), [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, layout.packageOffsetOff, 0, 0, 0]) >= 0 &&
-  find(init, [0x8b, 0x80, layout.prefixLengthOff, 0, 0, 0, ...layout.prefixStore]) >= 0 &&
-  find(init, [5, layout.prefixStartOff, 0, 0, 0]) >= 0 &&
-  find(init, [0x8b, 0x80, layout.packageCountOff, 0, 0, 0, 0x50]) >= 0 &&
+  find(init.subarray(select), [0x8b, 0x84, 0xc2, 0xbc, 0, 0, 0, 0x8b, 0x55, null, 3, 0x82, ...u32le(layout.packageOffsetOff)]) >= 0 &&
+  find(init, [0x8b, 0x80, ...u32le(layout.prefixLengthOff), ...layout.prefixStore]) >= 0 &&
+  find(init, [5, ...u32le(layout.prefixStartOff)]) >= 0 &&
+  find(init, [0x8b, 0x80, ...u32le(layout.packageCountOff), 0x50]) >= 0 &&
   (!layout.checkSize || find(init.subarray(select), [0x8b, 0x40, layout.sizeOff]) >= 0));
 // The full-mask PE32 loader reads internal offset +0x9c, external count +0x98,
 // and counted UTF-16LE full masks beginning at +0xa0. Its internal size is +0x70.
@@ -329,14 +341,138 @@ function maskFiles(context, prefix, masks) {
   }
   requireEnigma(files.size <= 64, "LIMIT"); return [...files.values()];
 }
+function extractUtf16UpdateMasks(buf, found) {
+  for (let at = buf.indexOf(UTF16_MASK_NEEDLE, 12); at >= 0; at = buf.indexOf(UTF16_MASK_NEEDLE, at + 2)) {
+    if (at + 12 > buf.length) {break;}
+    const extOk = buf[at + 7] === 0 && buf[at + 9] === 0 && buf[at + 11] === 0 &&
+      (buf[at + 6] | 0x20) === 0x69 && (buf[at + 8] | 0x20) === 0x6e && (buf[at + 10] | 0x20) === 0x74;
+    if (!extOk) {continue;}
+    if (at + 14 <= buf.length && (buf[at + 12] !== 0 || buf[at + 13] !== 0)) {continue;}
+    if (at >= 14 && (buf[at - 13] !== 0 || !isMaskBoundary(buf[at - 14]))) {continue;}
+    let text = "";
+    for (let k = 0; k < 6; k++) {
+      const lo = buf[at - 12 + k * 2], hi = buf[at - 12 + k * 2 + 1];
+      if (hi !== 0 || !(k === 0 ? isAsciiAlpha(lo) : isAsciiIdent(lo))) {text = ""; break;}
+      text += String.fromCharCode(lo);
+    }
+    const lower = text.toLowerCase();
+    if (lower.length === 6 && lower !== "update") {found.add(lower);}
+  }
+}
+
+function extractAsciiUpdateMasks(buf, found) {
+  for (let at = buf.indexOf(ASCII_MASK_NEEDLE, 6); at >= 0; at = buf.indexOf(ASCII_MASK_NEEDLE, at + 1)) {
+    if (at + 6 > buf.length) {break;}
+    const extOk = (buf[at + 3] | 0x20) === 0x69 && (buf[at + 4] | 0x20) === 0x6e && (buf[at + 5] | 0x20) === 0x74;
+    if (!extOk) {continue;}
+    if (at + 6 < buf.length && buf[at + 6] !== 0) {continue;}
+    if (at > 6 && !isMaskBoundary(buf[at - 7])) {continue;}
+    let text = "";
+    for (let k = 0; k < 6; k++) {
+      const c = buf[at - 6 + k];
+      if (!(k === 0 ? isAsciiAlpha(c) : isAsciiIdent(c))) {text = ""; break;}
+      text += String.fromCharCode(c);
+    }
+    const lower = text.toLowerCase();
+    if (lower.length === 6 && lower !== "update") {found.add(lower);}
+  }
+}
+
+async function detectCatSystem2UpdateMaskPrefixes(handle, size, signal) {
+  const pe = await enigmaLayout(handle, size, signal);
+  if (!pe || pe.sections.length < 3) {return [];}
+  const found = new Set();
+  let scanned = 0;
+  for (let i = 0; i < pe.sections.length - 2; i++) {
+    const sec = pe.sections[i];
+    if ((sec.flags & 0x20000000) !== 0 || sec.length < 12 || sec.length > MAX_MASK_SECTION_BYTES) {continue;}
+    if (scanned + sec.length > MAX_MASK_SCAN_BYTES) {continue;}
+    scanned += sec.length;
+    const bytes = await readEnigma(handle, size, sec.raw, sec.length, signal);
+    extractUtf16UpdateMasks(bytes, found);
+    extractAsciiUpdateMasks(bytes, found);
+  }
+  return [...found].sort(compare);
+}
+
+function assignUpdateSlots(matched, maxBaseUpdate, maxVirtualUpdate, usedVirtualUpper) {
+  const seenSlots = new Set();
+  const canKeepNatural = matched.every(item => {
+    const targetUpper = `UPDATE${String(item.slot).padStart(2, "0")}.INT`;
+    if (item.slot <= maxBaseUpdate || usedVirtualUpper.has(targetUpper) || seenSlots.has(item.slot)) {return false;}
+    seenSlots.add(item.slot);
+    return true;
+  });
+  if (canKeepNatural) {
+    return matched.map(item => `update${String(item.slot).padStart(2, "0")}.int`);
+  }
+  const names = [];
+  let nextSlot = Math.max(maxBaseUpdate, maxVirtualUpdate) + 1;
+  for (let i = 0; i < matched.length; i++) {
+    while (nextSlot <= 99 && usedVirtualUpper.has(`UPDATE${String(nextSlot).padStart(2, "0")}.INT`)) {nextSlot++;}
+    requireEnigma(nextSlot <= 99, "LIMIT");
+    const name = `update${String(nextSlot).padStart(2, "0")}.int`;
+    usedVirtualUpper.add(name.toUpperCase());
+    names.push(name);
+    nextSlot++;
+  }
+  return names;
+}
+
+async function collectPatchedUpdateKifs(context, prefix, maskPrefixes, existingSources, existingRows) {
+  if (!maskPrefixes?.length) {return {extraSources: [], extraRows: []};}
+  const maskSet = new Set(maskPrefixes);
+  const sourceKeysUpper = new Set(existingSources.map(item => item.logicalKey.toUpperCase()));
+  const usedVirtualUpper = new Set(existingRows.map(row => row.name.toUpperCase()));
+  let maxBaseUpdate = -1, maxVirtualUpdate = -1;
+  for (const row of existingRows) {
+    const m = /^update(\d{2})\.int$/iu.exec(row.name);
+    if (m) {maxVirtualUpdate = Math.max(maxVirtualUpdate, Number(m[1]));}
+  }
+  const matched = [];
+  for (const file of context.files) {
+    if (!file.logicalKey.startsWith(prefix) || file.logicalKey.split("/").includes(".retrom")) {continue;}
+    const rel = file.logicalKey.slice(prefix.length);
+    if (rel.includes("/")) {continue;}
+    const baseMatch = /^update(\d{2})\.int$/iu.exec(rel);
+    if (baseMatch) {maxBaseUpdate = Math.max(maxBaseUpdate, Number(baseMatch[1])); continue;}
+    if (sourceKeysUpper.has(file.logicalKey.toUpperCase()) || file.sizeBytes < 8 || file.sizeBytes > enigmaLimits.file) {continue;}
+    const maskMatch = /^([a-z][a-z0-9_]{5})(\d{2})\.int$/iu.exec(rel);
+    if (!maskMatch || !maskSet.has(maskMatch[1].toLowerCase())) {continue;}
+    const locator = requireLocator(context, file);
+    const handle = await openContent(locator);
+    let head;
+    try {head = await readEnigma(handle, locator.sizeBytes, 0, 4, context.signal);} finally {await handle.close();}
+    if (!head.equals(KIF_MAGIC)) {continue;}
+    matched.push({file, maskPrefix: maskMatch[1].toLowerCase(), slot: Number(maskMatch[2])});
+  }
+  if (!matched.length) {return {extraSources: [], extraRows: []};}
+  matched.sort((a, b) => a.slot - b.slot || compare(a.maskPrefix, b.maskPrefix) || compare(a.file.logicalKey, b.file.logicalKey));
+  const assignedNames = assignUpdateSlots(matched, maxBaseUpdate, maxVirtualUpdate, usedVirtualUpper);
+  const extraSources = matched.map(item => item.file);
+  const extraRows = matched.map((item, i) => ({
+    name: assignedNames[i],
+    offset: 0,
+    sizeBytes: item.file.sizeBytes,
+    stored: item.file.sizeBytes,
+    compressed: false,
+    sourceKey: item.file.logicalKey,
+    logicalKey: prefix + assignedNames[i],
+  }));
+  return {extraSources, extraRows};
+}
+
 /** Probe one executable for an Enigma Virtual Box loader and its mounted packages. */
 export async function probeVirtualBoxExecutable(context, file) {
-  const source = requireLocator(context, file), handle = await openContent(source); let loader, internal;
+  const source = requireLocator(context, file), handle = await openContent(source); let loader, internal, updateMaskPrefixes = [];
   try {
     loader = await virtualBoxPE(handle, source.sizeBytes, context.signal);
     if (loader) {
       internal = await virtualBoxTree(handle, source.sizeBytes, loader.internal.base, loader.internal.size, context.signal);
       requireEnigma(internal, "UNSUPPORTED");
+      if (context.platformId === "catsystem2") {
+        updateMaskPrefixes = await detectCatSystem2UpdateMaskPrefixes(handle, source.sizeBytes, context.signal);
+      }
     }
   } finally {await handle.close();}
   if (!loader) {return null;}
@@ -357,7 +493,7 @@ export async function probeVirtualBoxExecutable(context, file) {
   }
   const sources = [file, ...packages.filter(pack => pack.sourceKey !== file.logicalKey)
     .map(pack => context.files.find(item => item.logicalKey === pack.sourceKey))];
-  return {loader, prefix, packages, sources, candidateRows};
+  return {loader, prefix, packages, sources, candidateRows, updateMaskPrefixes};
 }
 
 async function probe(context) {
@@ -366,13 +502,21 @@ async function probe(context) {
     context.signal?.throwIfAborted();
     const found = await probeVirtualBoxExecutable(context, file);
     if (!found) {continue;}
-    const {loader, prefix, packages, sources, candidateRows} = found;
+    const {loader, prefix, packages, sources, candidateRows, updateMaskPrefixes} = found;
     // Native adjacent swaps order packages by descending timestamp and are stable for ties.
     const {rows, overrides} = enigmaVirtualRows(context, prefix, packages, sources);
-    if (!rows.length) {continue;}
-    plans.push({format: "enigma-virtualbox", claims: sources.map(item => item.logicalKey),
-      outputs: [...sources.map(item => item.logicalKey), ...rows.map(row => row.logicalKey)], overrides, launchDomain: file.logicalKey,
-      prefix, file, sources, rows, evidence: {...loader.evidence, externalPackages: sources.length - 1, shadowedVirtualFiles: candidateRows - rows.length}});
+    const siblingKifs = context.platformId === "catsystem2"
+      ? await collectPatchedUpdateKifs(context, prefix, updateMaskPrefixes, sources, rows)
+      : {extraSources: [], extraRows: []};
+    const allSources = [...sources, ...siblingKifs.extraSources];
+    const allRows = [...rows, ...siblingKifs.extraRows];
+    if (!allRows.length) {continue;}
+    plans.push({format: "enigma-virtualbox", claims: allSources.map(item => item.logicalKey),
+      outputs: [...allSources.map(item => item.logicalKey), ...allRows.map(row => row.logicalKey)], overrides, launchDomain: file.logicalKey,
+      prefix, file, sources: allSources, rows: allRows,
+      evidence: {...loader.evidence, externalPackages: sources.length - 1,
+        ...(siblingKifs.extraRows.length ? {patchedUpdateArchives: siblingKifs.extraRows.length} : {}),
+        shadowedVirtualFiles: candidateRows - rows.length}});
   }
   return finalizeEnigmaPlans(context, plans, "enigma-virtualbox", enigmaResource);
 }

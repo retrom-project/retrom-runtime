@@ -3,6 +3,7 @@ import {touchGamepadProfiles} from "../../../src/provider/touch-gamepad-layout.t
 import {createRuntimeAudioObserver} from "../../../src/provider/audio-diagnostics.ts";
 import {createResourceNetworkObserver} from "../../../src/provider/network-diagnostics.ts";
 import {createTyranoViewportController} from "../../../src/tyranoscript/viewport.ts";
+import {createTyranoTextHookController} from "../../../src/tyranoscript/text-hook.ts";
 
 export function installTyranoScriptBridge(global, inputFilter) {
     "use strict";
@@ -12,6 +13,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
     audioObserver.observeWindow(global);
     const networkObserver = createResourceNetworkObserver(global, {includeNavigation: true});
     const viewport = createTyranoViewportController(global);
+    const textHook = createTyranoTextHookController(global);
     let audioDiagnosticsEnabled = false;
     let networkDiagnosticsEnabled = false;
     const PROTOCOL_VERSION = 1;
@@ -175,6 +177,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
         installStopBgmovieFallback(kag);
         installEvalScriptTracker(kag);
         viewport.attach(kag);
+        textHook.attach(kag);
         return kag;
     }
 
@@ -1218,6 +1221,11 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     inputFilter.set(message.body.policy);
                     send(requestId, "SET_INPUT_FILTER_RESULT", {});
                     break;
+                case "SET_TEXT_HOOK":
+                    if (!ownKeys(message.body, ["textHook"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+                    textHook.set(message.body.textHook);
+                    send(requestId, "SET_TEXT_HOOK_RESULT", {});
+                    break;
                 case "SET_TOUCH_GAMEPAD":
                     if (!ownKeys(message.body, ["enabled", "stickMode"]) || typeof message.body.enabled !== "boolean" ||
                         !["FIXED", "FLOATING"].includes(message.body.stickMode)) {
@@ -1271,6 +1279,7 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     networkDiagnosticsEnabled = false;
                     networkObserver.dispose();
                     viewport.dispose();
+                    textHook.dispose();
                     inputFilter.stop();
                     releaseBrowserStorage();
                     exited = true;

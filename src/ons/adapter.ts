@@ -4,7 +4,9 @@ import { decodeOnsCheckpoint, encodeOnsCheckpoint, onsGameSaveFormat, type OnsCh
 import type {RuntimeCheckpoint} from "../contract.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter, RuntimeProgressReporter } from "../internal-adapter.js";
 import type {OnsParameters} from "./parameters.js";
-import { installOnsAnalogGamepad } from "./gamepad-input.js";
+import {installOnsAnalogGamepad} from "./gamepad-input.js";
+import {loadCoreAsset} from "../provider/core-assets.js";
+import {loadOptionalTextHook} from "../provider/translation-hook.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {waitForOnsEngine} from "./startup.js";
 import {
@@ -38,7 +40,9 @@ type OnsModule = {
   _onsyuri_host_is_ready(): number;
   _onsyuri_host_set_paused(paused: number): void;
   _onsyuri_host_flush_save_data?(): void;
+  _onsyuri_host_text_hook_abi?(): number;
   _onsyuri_host_stop(): void;
+  _textHookBytes?: Uint8Array;
 };
 
 type OnsFactory = (options: Partial<OnsModule>) => Promise<OnsModule>;
@@ -50,6 +54,9 @@ type OnsHostWindow = Window & Record<string, unknown> & {
 
 const gameRoot = "/game";
 const saveRoot = "/save";
+const cjkFontAssetPath = "assets/ons/cjk-font.otf";
+const cjkFontMountPath = "/retrom/cjk_font.otf";
+const cjkFontMaxBytes = 16 * 1024 * 1024;
 const maximumCheckpointBytes = 64 * 1024 * 1024;
 const maximumProjectFiles = 100_000;
 
@@ -106,9 +113,11 @@ export async function mountOnsYuri(
   const captures = new Map<string, number>();
   let videoCleanup: () => void = () => undefined;
   const base = new URL(normalizedBase(config.runtimeBaseUrl), document.baseURI).href;
+  const onsTranslation = await loadOptionalOnsTranslation(content, config, base);
   const moduleOptions: Partial<OnsModule> = {
     canvas,
     locateFile: (path) => new URL(path, base).href,
+    ...(onsTranslation ? {_textHookBytes: onsTranslation.textHookBytes} : {}),
     onExit: () => {
       if (exited || nativeExitRequested) {return;}
       nativeExitRequested = true;
@@ -123,7 +132,7 @@ export async function mountOnsYuri(
     preRun: () => {
       const current = host.g_onsyuri_module as OnsModule | undefined;
       if (!current?.FS) {throw new Error("ONS_RUNTIME_FILESYSTEM_UNAVAILABLE");}
-      prepareFileSystem(current.FS, index.files, restore);
+      prepareFileSystem(current.FS, index.files, restore, onsTranslation?.cjkFontBytes ?? null);
     },
     printErr: (message) => {if (message) {console.debug(`[ons-yuri] ${message}`);}},
   };
@@ -144,9 +153,10 @@ export async function mountOnsYuri(
     if (typeof module._onsyuri_host_is_ready !== "function" || typeof module._onsyuri_host_stop !== "function") {
       throw new Error("ONS_RUNTIME_ARTIFACT_INVALID");
     }
+    assertOnsTextHookSupport(onsTranslation !== null, module);
     host.g_onsyuri_module = module;
     videoCleanup = installVideo(host, module, video, canvas, fileMap, projectFiles.videoSource);
-    const started = module.callMain(runtimeArgs(config, index));
+    const started = module.callMain(runtimeArgs(config, index, onsTranslation?.cjkFontBytes ? cjkFontMountPath : null));
     void Promise.resolve(started).catch(error => {if (!exited) {ready.reject(error);}});
     const startingModule = module;
     await waitForOnsEngine(ready.promise, () => startingModule._onsyuri_host_is_ready() === 1,
@@ -229,10 +239,19 @@ async function loadProjectIndex(url: string, signal?: AbortSignal): Promise<Proj
   return index;
 }
 
-function prepareFileSystem(fs: OnsFileSystem, files: OnsProjectFile[], restore: OnsCheckpointBundle | null) {
+function prepareFileSystem(
+  fs: OnsFileSystem,
+  files: OnsProjectFile[],
+  restore: OnsCheckpointBundle | null,
+  cjkFontBytes: Uint8Array | null,
+) {
   fs.mkdirTree(gameRoot);
   fs.mkdirTree(saveRoot);
   for (const file of files) {fs.mkdirTree(parentPath(`${gameRoot}/${file.path}`));}
+  if (cjkFontBytes) {
+    fs.mkdirTree(parentPath(cjkFontMountPath));
+    fs.writeFile(cjkFontMountPath, cjkFontBytes);
+  }
   if (!restore) {return;}
   for (const entry of restore.entries) {
     const path = `${saveRoot}/${entry.path}`;
@@ -305,10 +324,31 @@ function installVideo(
   };
 }
 
-function runtimeArgs(config: OnsParameters, index: ProjectIndex) {
+async function loadOptionalOnsTranslation(
+  content: (AdapterContentOptions & {signal?: AbortSignal}) | undefined,
+  config: OnsParameters,
+  base: string,
+): Promise<{textHookBytes: Uint8Array; cjkFontBytes: Uint8Array} | null> {
+  if (!content || !config.translation) {return null;}
+  const compiled = await loadOptionalTextHook(content, config.translation, null, content.signal);
+  if (!compiled) {return null;}
+  const cjkFontBytes = await loadCoreAsset(
+    content, new URL("cjk-font.otf", base).href, cjkFontAssetPath, cjkFontMaxBytes, content.signal,
+  );
+  return {textHookBytes: compiled.binary, cjkFontBytes};
+}
+
+function assertOnsTextHookSupport(requested: boolean, module: OnsModule) {
+  if (requested && module._onsyuri_host_text_hook_abi?.() !== 1) {
+    throw new Error("ONS_TEXT_HOOK_UNSUPPORTED");
+  }
+}
+
+function runtimeArgs(config: OnsParameters, index: ProjectIndex, cjkFontPath: string | null) {
   return [
     "--root", gameRoot,
     "--font", `${gameRoot}/${fontPath(index)}`,
+    ...(cjkFontPath ? ["--cjk-font", cjkFontPath] : []),
     "--save-dir", saveRoot,
     `--enc:${config.scriptEncoding}`,
   ];

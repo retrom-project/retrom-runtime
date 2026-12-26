@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "9f77cefb3339e2fb2b2a5e0ed17d87d9c4d01d03e0af7bf59a2270e27cfd8e32",
+    "providerSourcesSha256": "be5e410b43b657e6fe58ec7bd51b79bbf4ff8546da18e5a4e792f96f6d7643f2",
     "emulatorJsSourceCatalogSha256": "6eeb8222a66dac3e9d911765f168f8b7cd029bfb02b347c01a6c06e29f653b81"
   },
   "artifacts": [
@@ -3178,30 +3178,30 @@
       "sha256": "445fd2b6c24b7174c35e6c5307f79ce9826e5cf0ebc707ae10d1478699c97ed1"
     },
     {
-      "id": "native-easyrpg-easyrpg-player-js-2e0e284524f3",
+      "id": "native-easyrpg-easyrpg-player-js-ead96a040e18",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Player",
-        "tag": "retrom-core-ge68fff4a13a3-r2",
-        "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+        "tag": "retrom-core-ge68fff4a13a3-r3",
+        "commit": "ad007067018a7ed17d220a9d5e9a5e77294b0847",
         "asset": "easyrpg-player.js"
       },
       "format": "raw",
       "sizeBytes": 243609,
-      "sha256": "3cc39d0ac1d4c72b8b32bd4a3447d441a0600406526752f60c30719932074591"
+      "sha256": "30062ef7a2ffed5c7e6777284fa74c581d7c1e3f353cfe3c8b22c67669dae6be"
     },
     {
-      "id": "native-easyrpg-easyrpg-player-wasm-7fa36613bec9",
+      "id": "native-easyrpg-easyrpg-player-wasm-f8b4731d918e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Player",
-        "tag": "retrom-core-ge68fff4a13a3-r2",
-        "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+        "tag": "retrom-core-ge68fff4a13a3-r3",
+        "commit": "ad007067018a7ed17d220a9d5e9a5e77294b0847",
         "asset": "easyrpg-player.wasm"
       },
       "format": "raw",
-      "sizeBytes": 8980409,
-      "sha256": "39e9f4b885026157ae45fa8dbbf0bd16b31bee9a9cbf1ddd5ec3defeeebad4c4"
+      "sizeBytes": 9062584,
+      "sha256": "aab8adb218ff1888c3f2e2dea01b2460c19c86689c85e3a90ff00f9726bf2371"
     },
     {
       "id": "native-eka2l1-eka2l1-data-def11c8c6171",
@@ -13229,17 +13229,17 @@
         {
           "path": "assets/easyrpg/easyrpg-player.js",
           "sizeBytes": 243609,
-          "sha256": "3cc39d0ac1d4c72b8b32bd4a3447d441a0600406526752f60c30719932074591",
+          "sha256": "30062ef7a2ffed5c7e6777284fa74c581d7c1e3f353cfe3c8b22c67669dae6be",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-easyrpg-easyrpg-player-js-2e0e284524f3",
+          "artifactId": "native-easyrpg-easyrpg-player-js-ead96a040e18",
           "member": null
         },
         {
           "path": "assets/easyrpg/easyrpg-player.wasm",
-          "sizeBytes": 8980409,
-          "sha256": "39e9f4b885026157ae45fa8dbbf0bd16b31bee9a9cbf1ddd5ec3defeeebad4c4",
+          "sizeBytes": 9062584,
+          "sha256": "aab8adb218ff1888c3f2e2dea01b2460c19c86689c85e3a90ff00f9726bf2371",
           "mediaType": "application/wasm",
-          "artifactId": "native-easyrpg-easyrpg-player-wasm-7fa36613bec9",
+          "artifactId": "native-easyrpg-easyrpg-player-wasm-f8b4731d918e",
           "member": null
         },
         {

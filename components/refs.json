@@ -1283,18 +1283,18 @@
     },
     {
       "id": "native-easyrpg",
-      "version": "retrom-core-ge68fff4a13a3-r2",
+      "version": "retrom-core-ge68fff4a13a3-r3",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/Player",
-          "tag": "retrom-core-ge68fff4a13a3-r2",
-          "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+          "tag": "retrom-core-ge68fff4a13a3-r3",
+          "commit": "ad007067018a7ed17d220a9d5e9a5e77294b0847",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 626,
-        "sha256": "ca45afc48a671406fc5a1792f6f048760ea97c7ed9015afd530f23ceef88a98e"
+        "sha256": "a5c2d418da69ff78353703d20ba8a6f9296f4f5f227866fe629199e7137952b9"
       }
     },
     {

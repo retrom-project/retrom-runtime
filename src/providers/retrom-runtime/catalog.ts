@@ -125,7 +125,7 @@ const adapters = [
     checkpoint: {writeFormat: "tic80-pmem-v1", readFormats: ["tic80-pmem-v1"], semantics: "GAME_SAVE"}}),
   adapter("fake08-web", "FAKE08_WEB", "fake08-state-v1", "fake08-state-v1", capabilities(true, true, true)),
   defineAdapter({id: "butterscotch-web", kind: "BUTTERSCOTCH_WEB", abi: "butterscotch-native-save-v1",
-    capabilities: standardCapabilities,
+    capabilities: capabilities(true, false, true),
     checkpoint: {writeFormat: "butterscotch-game-save-v1", readFormats: ["butterscotch-game-save-v1"], semantics: "GAME_SAVE"}}),
   rpgAdapter("easyrpg-web", "EASYRPG_WEB", "easyrpg-save", rpgCapabilities),
   defineAdapter({

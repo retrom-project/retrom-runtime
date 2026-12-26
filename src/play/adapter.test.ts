@@ -24,6 +24,7 @@ describe("Play! adapter", () => {
     const adapter = await mountPlay(config, target, window, restore, vi.fn(), undefined, loader, {contentSession: owner.session, assetIndex: {}});
     expect(create.mock.calls[0]?.[0]).toMatchObject({disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes}, content: {abi: contentAbi, contractSha256}, restorePayload: restore});
     expect(create.mock.calls[0]?.[0]).not.toHaveProperty("disc.url");
+    expect(adapter.touchGamepad).toEqual({layout: "PSP"});
     await adapter.pause(); await adapter.resume();
     expect(core.pause).toHaveBeenCalledOnce(); expect(core.resume).toHaveBeenCalledOnce();
     expect(await adapter.checkpoint()).toEqual({format: "play-state-v1", bytes: new Uint8Array([1, 2])});

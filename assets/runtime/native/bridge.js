@@ -2165,19 +2165,19 @@
     let prefixed = translatePrefixedText(text, ctx);
     if (prefixed !== null)
       return prefixed;
-    let escaped = translateWithEscapes(text, ctx);
-    if (escaped !== null)
-      return escaped;
-    if (!text.includes(`
-`))
-      return text;
-    let lines = text.split(`
+    if (text.includes(`
+`)) {
+      let lines = text.split(`
 `), changed = !1, translatedLines = lines.map((line) => {
-      let translated = translateTextInternal(line, ctx);
-      return translated !== line && (changed = !0), translated;
-    });
-    return changed ? translatedLines.join(`
-`) : text;
+        let translated = translateTextInternal(line, ctx);
+        return translated !== line && (changed = !0), translated;
+      });
+      if (changed)
+        return translatedLines.join(`
+`);
+    }
+    let escaped = translateWithEscapes(text, ctx);
+    return escaped !== null ? escaped : text;
   }
   function translateSpeakerInternal(text, ctx) {
     if (!text || !ctx.dict.size && !ctx.speakers.size)

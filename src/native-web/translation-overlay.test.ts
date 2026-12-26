@@ -278,6 +278,27 @@ describe("RPG Maker MTool translation overlay", () => {
     }
   });
 
+  it("translates per-line exact entries containing inline escape codes in multi-line dialogue before cross-line escape splitting", () => {
+    const dict = new Map([
+      ["今日は昇格試験の日だってのに", "今天可是晋升考试的日子啊"],
+      ["遅れたら、失格になるぞ！", "迟到了就会取消资格哦！"],
+      ["もう先に行こうぜ、\\c[1]\\n[2]\\c[0]！", "我们先走吧，\\c[1]\\n[2]\\c[0]！"],
+      ["うん、\\c[1]\\n[3]\\c[0]は先に行ってて。", "嗯，\\c[1]\\n[3]\\c[0]你先过去吧。"],
+      ["準備できたらすぐに行くから。", "我准备好就立刻过来。"],
+      ["ほら、道具袋も確認しないと。", "呐，道具袋也得确认一下。"],
+    ]);
+
+    expect(translateRpgText(
+      "今日は昇格試験の日だってのに\n遅れたら、失格になるぞ！\nもう先に行こうぜ、\\c[1]\\n[2]\\c[0]！",
+      dict,
+    )).toBe("今天可是晋升考试的日子啊\n迟到了就会取消资格哦！\n我们先走吧，\\c[1]\\n[2]\\c[0]！");
+
+    expect(translateRpgText(
+      "うん、\\c[1]\\n[3]\\c[0]は先に行ってて。\n準備できたらすぐに行くから。\nほら、道具袋も確認しないと。",
+      dict,
+    )).toBe("嗯，\\c[1]\\n[3]\\c[0]你先过去吧。\n我准备好就立刻过来。\n呐，道具袋也得确认一下。");
+  });
+
   it("translates only display fields without mutating note, event names, or scripts", () => {
     const dict = new Map([
       ["魔法学園", "魔法学园"],

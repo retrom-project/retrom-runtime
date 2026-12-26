@@ -272,17 +272,19 @@ function translateTextInternal(text: string, ctx: LookupContext): string {
   if (direct !== null) {return direct;}
   const prefixed = translatePrefixedText(text, ctx);
   if (prefixed !== null) {return prefixed;}
+  if (text.includes("\n")) {
+    const lines = text.split("\n");
+    let changed = false;
+    const translatedLines = lines.map(line => {
+      const translated = translateTextInternal(line, ctx);
+      if (translated !== line) {changed = true;}
+      return translated;
+    });
+    if (changed) {return translatedLines.join("\n");}
+  }
   const escaped = translateWithEscapes(text, ctx);
   if (escaped !== null) {return escaped;}
-  if (!text.includes("\n")) {return text;}
-  const lines = text.split("\n");
-  let changed = false;
-  const translatedLines = lines.map(line => {
-    const translated = translateTextInternal(line, ctx);
-    if (translated !== line) {changed = true;}
-    return translated;
-  });
-  return changed ? translatedLines.join("\n") : text;
+  return text;
 }
 
 function translateSpeakerInternal(text: string, ctx: LookupContext): string {

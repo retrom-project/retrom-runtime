@@ -61,8 +61,11 @@ async function buildMaterializedProvider(input, materializedRoot, prepare) {
     await addRuntimeFingerprints(input.definition, assetIndex, temporaryRoot, licenseSources);
     await addComponentProfiles(input, temporaryRoot, licenseSources);
     const clientPath = join(temporaryRoot, "client.mjs");
-    await buildProviderClient({providerVersion: input.manifest.providerVersion, assetIndex,
+    const built = await buildProviderClient({providerVersion: input.manifest.providerVersion, assetIndex,
       entryPoint: input.entryPoint, outfile: clientPath});
+    for (const chunkPath of built.chunkFiles ?? []) {
+      licenseSources.set(chunkPath, join(temporaryRoot, chunkPath));
+    }
     return await buildProviderBundle({assetSources,
       bundleRoot: join(input.outputRoot, `${input.manifest.providerId}-${input.manifest.providerVersion}`),
       clientModuleBytes: await readFile(clientPath), licenseSources,

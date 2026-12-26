@@ -4,6 +4,7 @@ import ts from "typescript";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildProviderClient } from "../scripts/provider-client-build.mjs";
@@ -15,7 +16,7 @@ afterEach(async () => {
 });
 
 describe("Provider client module build", () => {
-  it("emits one deterministic self-contained ESM module", async () => {
+  it("emits deterministic code-split self-contained ESM modules", async () => {
     const firstRoot = await temporaryRoot();
     const secondRoot = await temporaryRoot();
     const entryPoint = join(process.cwd(), "src/providers/retrom-runtime/module.ts");
@@ -29,12 +30,18 @@ describe("Provider client module build", () => {
       entryPoint,
       outfile: join(secondRoot, "client.mjs"),
     });
-    const firstBytes = await readFile(first.outfile);
-    const secondBytes = await readFile(second.outfile);
-    expect(firstBytes).toEqual(secondBytes);
-    expect(first.outputCount).toBe(1);
+    expect(first.outputFiles).toEqual(second.outputFiles);
+    expect(first.outputCount).toBeGreaterThan(1);
+    expect(first.chunkFiles.length).toBeGreaterThan(0);
     expect(first.externalImports).toEqual([]);
-    expect(firstBytes.toString("utf8")).toContain("providerApiVersion");
+    for (const relPath of first.outputFiles) {
+      const firstBytes = await readFile(join(firstRoot, relPath));
+      const secondBytes = await readFile(join(secondRoot, relPath));
+      expect(firstBytes).toEqual(secondBytes);
+    }
+    const entryText = await readFile(first.outfile, "utf8");
+    expect(entryText).toContain("providerApiVersion");
+    expect(entryText).not.toContain("nostalgist");
   });
 
   it.each([
@@ -48,14 +55,24 @@ describe("Provider client module build", () => {
       entryPoint: join(process.cwd(), entry),
       outfile: join(root, "client.mjs"),
     });
-    const bytes = await readFile(result.outfile);
-    const source = bytes.toString("utf8");
     // Hash implementations may have a process() method; reject Node globals, not method names.
-    const identifiers:string[]=[];
-    const scan=(node:ts.Node)=>{if(ts.isIdentifier(node) && ["Buffer","require","process"].includes(node.text) && !((ts.isPropertyAccessExpression(node.parent)||ts.isMethodDeclaration(node.parent))&&node.parent.name===node)){identifiers.push(node.text);}ts.forEachChild(node,scan);};
-    scan(ts.createSourceFile("client.mjs",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS));
+    const identifiers: string[] = [];
+    const scan = (node: ts.Node) => {
+      if (
+        ts.isIdentifier(node) &&
+        ["Buffer", "require", "process"].includes(node.text) &&
+        !((ts.isPropertyAccessExpression(node.parent) || ts.isMethodDeclaration(node.parent)) && node.parent.name === node)
+      ) {
+        identifiers.push(node.text);
+      }
+      ts.forEachChild(node, scan);
+    };
+    for (const relPath of result.outputFiles) {
+      const source = await readFile(join(root, relPath), "utf8");
+      scan(ts.createSourceFile(relPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
+    }
     expect(identifiers).toEqual([]);
-    const module = await import(`data:text/javascript;base64,${bytes.toString("base64")}`) as Record<string, unknown>;
+    const module = await import(pathToFileURL(result.outfile).href) as Record<string, unknown>;
     expect(Object.keys(module).sort()).toEqual([
       "clearContentCache", "createRuntime", "inspectContentCache", "providerApiVersion", "providerId", "providerVersion", "reclaimContentCache",
     ]);

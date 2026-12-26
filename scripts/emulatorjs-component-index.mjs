@@ -16,7 +16,7 @@ export async function buildEmulatorJsComponentInventory({repositoryRoot, inputRo
   const forkLicenses = await addForkLocations(catalog, inputRoot, locations);
   const artifacts = new Map(), files = [], ownPaths = [];
   for (const file of integrity.files) {
-    if (ownFiles.has(file.path)) {ownPaths.push(file.path); continue;}
+    if (ownFiles.has(file.path) || /^chunks\/[A-Za-z0-9._-]+\.mjs$/u.test(file.path)) {ownPaths.push(file.path); continue;}
     const location = locations.get(file.path);
     if (!location) {invalid("FILE_UNMAPPED", file.path);}
     const bytes = await regularBytes(join(inputRoot, location.inputPath));

@@ -117,12 +117,13 @@ for (const definition of runtimeProviders) {
   const temporary = join(outputRoot, `${definition.providerId}-input`);
   await mkdir(temporary);
   const client = join(temporary, "client.mjs");
-  await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex: index, pfbCoreInputs,
+  const built = await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex: index, pfbCoreInputs,
     entryPoint: join(root, "src/providers", definition.providerId, "module.ts"), outfile: client});
   const identityPath = join(temporary, "runtime-fingerprints.json");
   await writeFile(identityPath, JSON.stringify({schemaVersion: 1, providerId: definition.providerId, targets: fingerprints}));
   const licenses = new Map(integrity.files.filter(file => file.path.startsWith("licenses/")).map(file => [file.path, join(installation, file.path)]));
   licenses.set("runtime-fingerprints.json", identityPath);
+  for (const chunkPath of built.chunkFiles ?? []) {licenses.set(chunkPath, join(temporary, chunkPath));}
   for (const [path, source] of coreLicenses) {licenses.set(path, source);}
   const result = await buildProviderBundle({bundleRoot: join(outputRoot, "bundles", definition.providerId),
     manifest, assetSources: assets, licenseSources: licenses,

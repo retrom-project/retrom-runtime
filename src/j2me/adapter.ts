@@ -1,3 +1,6 @@
+import {contentLimits} from "../content-io/limits.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {materializeGameFile} from "../provider/game-file.js";
 import {RuntimeFailureError} from "../provider/failure.js";
 import type {RuntimeStartupInteractionV1} from "../provider/module-api.js";
 import type {CheckpointAvailability, RuntimeCheckpoint, RuntimeLoadProgress} from "../contract.js";
@@ -37,18 +40,30 @@ export async function mountJ2me(
   startup?: StartupTasks,
   requestStartupInteraction?: (interaction: RuntimeStartupInteractionV1) => Promise<string>,
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void,
+  content?: AdapterContentOptions,
 ): Promise<MountedRuntimeAdapter> {
-  if (target.ownerDocument !== frameWindow.document || restorePayload &&
-    (!restorePayload.byteLength || restorePayload.byteLength > maximum)) {
-    throw new Error("J2ME_RUNTIME_CONFIG_INVALID");
-  }
+  validateJ2meMountInput(config, target, frameWindow, restorePayload);
+  signal?.throwIfAborted();
+  const jarBytes = await materializeGameFile(
+    {url: config.jarUrl, sizeBytes: config.jarSizeBytes, sha256: config.contentDigest},
+    reportProgress, content?.contentSession, signal,
+  );
   signal?.throwIfAborted();
   const runtimeBaseUrl = new URL(config.runtimeBaseUrl, window.location.href).href;
   const module = await withStartupTask(startup, "CORE_ASSETS", () => loadModule(new URL("j2me-runtime.js", runtimeBaseUrl).href));
   if (!validModule(module)) {throw new Error("J2ME_CORE_ABI_MISMATCH");}
   signal?.throwIfAborted();
-  const runtime = module.createRuntime(coreConfiguration(config, runtimeBaseUrl, module.runtimeAdapter.automaticViewport),
-    {frameWindow, restorePayload, signal});
+  const jarBlob = createJarBlobHandle(jarBytes, frameWindow);
+  let runtime: J2meRuntime;
+  try {
+    runtime = module.createRuntime(
+      coreConfiguration(config, runtimeBaseUrl, jarBlob.url, module.runtimeAdapter.automaticViewport),
+      {frameWindow, restorePayload, signal},
+    );
+  } catch (error) {
+    jarBlob.revoke();
+    throw error;
+  }
   let exited = false;
   let exitReported = false;
   let input: ReturnType<typeof installJ2meGamepad> | undefined;
@@ -97,7 +112,9 @@ export async function mountJ2me(
     if (exited) {return;}
     exited = true;
     unsubscribe();
-    try {touch?.dispose(); input?.dispose();} finally {await runtime.exit();}
+    try {touch?.dispose(); input?.dispose();} finally {
+      try {await runtime.exit();} finally {jarBlob.revoke();}
+    }
   };
   registerStartupSession?.({exit});
   try {
@@ -142,11 +159,41 @@ export async function mountJ2me(
   };
 }
 
-function coreConfiguration(config: J2meParameters, runtimeBaseUrl: string, automaticViewport = false) {
+function validateJ2meMountInput(
+  config: J2meParameters,
+  target: HTMLElement,
+  frameWindow: Window,
+  restorePayload: Uint8Array | null,
+) {
+  if (target.ownerDocument !== frameWindow.document ||
+    !Number.isSafeInteger(config.jarSizeBytes) || config.jarSizeBytes < 4 || config.jarSizeBytes > contentLimits.j2meJar ||
+    !/^[a-f0-9]{64}$/iu.test(config.contentDigest) ||
+    restorePayload && (!restorePayload.byteLength || restorePayload.byteLength > maximum)) {
+    throw new Error("J2ME_RUNTIME_CONFIG_INVALID");
+  }
+}
+
+function createJarBlobHandle(jarBytes: Uint8Array, frameWindow: Window) {
+  const frameUrl = (frameWindow as Window & {URL?: typeof URL}).URL;
+  const urlApi = typeof frameUrl?.createObjectURL === "function" ? frameUrl : URL;
+  const url = urlApi.createObjectURL(new Blob([Uint8Array.from(jarBytes)], {type: "application/java-archive"}));
+  let active: string | null = url;
+  return {
+    url,
+    revoke() {
+      if (!active) {return;}
+      const current = active;
+      active = null;
+      try {urlApi.revokeObjectURL(current);} catch { /* Cleanup never fails runtime exit. */ }
+    },
+  };
+}
+
+function coreConfiguration(config: J2meParameters, runtimeBaseUrl: string, jarUrl: string, automaticViewport = false) {
   return {
     sessionId: config.sessionId,
     contentDigest: config.contentDigest,
-    source: {kind: "J2ME_JAR_V1", name: "game.jar", url: new URL(config.jarUrl, window.location.href).href,
+    source: {kind: "J2ME_JAR_V1", name: "game.jar", url: jarUrl,
       sizeBytes: config.jarSizeBytes, sha256: config.contentDigest},
     adapter: {adapterKind: "J2ME_MINIJVM_WEB", adapterId: "j2me-minijvm-web",
       runtimeBaseUrl, storage: "HOST", ...(automaticViewport ? {} : {viewport: {width: 240, height: 320}})},

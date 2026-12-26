@@ -9438,7 +9438,7 @@
             "pixel",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 16777216,
@@ -10584,6 +10584,7 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/worker.mjs",
           "assets/j2me/audio-transcoder.wasm",
           "assets/j2me/audio-transcoder.worker.js",
           "assets/j2me/j2me-runtime.js",
@@ -10594,6 +10595,7 @@
           "assets/j2me/runtime.worker.js"
         ],
         "capabilities": {
+          "contentLoading": "PRELOAD_ONLY",
           "multiplayer": {
             "maxPorts": 1,
             "mediaStream": true,
@@ -10632,7 +10634,7 @@
             "kind": "ROM_BLOB",
             "optional": false,
             "role": "game",
-            "maxFileBytes": null
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {

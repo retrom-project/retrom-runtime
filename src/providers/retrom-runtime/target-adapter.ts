@@ -135,7 +135,7 @@ async function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, inp
   }
   case "J2ME_MINIJVM_WEB":
     return (await import("../../j2me/adapter.js")).mountJ2me(parameters.j2me(envelope), target, frameWindow, restorePayload, reportProgress,
-      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession);
+      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession, contentOptions(context));
   case "SCUMMVM_WEB":
     return (await import("../../scummvm/adapter.js")).mountScummvm(parameters.scummvm(envelope), target, frameWindow, restorePayload, reportProgress,
       reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));

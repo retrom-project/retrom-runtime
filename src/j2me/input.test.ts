@@ -1,4 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
+import {eagerPolicy} from "../provider/content-policies.js";
 import {mountJ2me} from "./adapter.js";
 import {RuntimeGamepadFilter} from "../provider/gamepad-filter.js";
 
@@ -6,6 +7,22 @@ const disposals: (() => Promise<void>)[] = [];
 afterEach(async () => {await Promise.all(disposals.splice(0).map(dispose => dispose())); document.body.replaceChildren();});
 const config = {sessionId: "input", contentDigest: "a".repeat(64), jarSizeBytes: 10,
   jarUrl: "http://localhost/game.jar", runtimeBaseUrl: "http://localhost/runtime/"};
+const testContent = {
+  assetIndex: {},
+  contentSession: {
+    open: async () => ({id: "1", close: async () => undefined} as never),
+    materialize: async () => ({
+      kind: "BYTES" as const,
+      bytes: new Uint8Array(10),
+      receipt: {
+        objectKey: config.contentDigest, storageGeneration: "gen-1", sizeBytes: 10,
+        localSha256: config.contentDigest, assurance: "EXPECTED_SHA256" as const, pinnedEtag: null,
+      },
+    }),
+    closeFile: async () => undefined,
+    inputPolicy: () => eagerPolicy(64 * 1024 * 1024),
+  },
+};
 function pad(index = 0) {
   return {index, connected: true, mapping: "standard", axes: [0, 0],
     buttons: Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0}))};
@@ -35,7 +52,7 @@ async function fixture(mountError?: Error, filter?: RuntimeGamepadFilter, touch 
   };
   const mounting = mountJ2me(config, target, realm, null, vi.fn(), vi.fn(), vi.fn(), undefined,
     async () => ({runtimeAdapter: {adapterAbi: "j2me-rms", checkpointFormat: "j2me-rms-bundle-v1", automaticViewport: true},
-      createRuntime: () => core}));
+      createRuntime: () => core}), undefined, undefined, undefined, testContent);
   if (mountError) {await expect(mounting).rejects.toThrow(mountError.message);}
   const adapter = mountError ? null : await mounting;
   if (adapter) {disposals.push(adapter.exit);}

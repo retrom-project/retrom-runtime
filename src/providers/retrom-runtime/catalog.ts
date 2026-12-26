@@ -6,6 +6,8 @@ import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameCol
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
+import {contentLimits} from "../../content-io/limits.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {archiveFetchPolicy, discRangeFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
@@ -31,6 +33,7 @@ import {xsystem35Adapter, xsystem35Target} from "./xsystem35-declaration.js";
 import {xsystem4Adapter, xsystem4Target} from "./xsystem4-declaration.js";
 import {wolfAdapter, wolfTarget} from "./wolf-declaration.js";
 import {vmrpAdapter, vmrpTarget} from "./vmrp-declaration.js";
+import {eka2l1Adapter, eka2l1Target} from "./eka2l1-declaration.js";
 import {
   defineAdapter,
   defineProvider,
@@ -147,6 +150,7 @@ const adapters = [
   xsystem4Adapter,
   openshiinaAdapter,
   vmrpAdapter,
+  eka2l1Adapter,
   wolfAdapter,
 ] as const;
 
@@ -186,6 +190,7 @@ const targets = [
   ), coreAssetPaths: ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm"]}),
   catsystem2Target,
   cmvsTarget,
+  eka2l1Target,
   target("fake08", "PICO-8 (FAKE-08)", "fake08-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     4194380, ["assets/fake08/fake08-retrom.mjs", "assets/fake08/fake08-retrom.wasm"]),
   target("flash-ruffle", "Flash (Ruffle)", "ruffle-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
@@ -204,7 +209,9 @@ const targets = [
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
     ["assets/kirikiri/assets.zip", "assets/kirikiri/index.js", "assets/kirikiri/index.wasm",
       "assets/kirikiri/vlfs.js"],
-  ), fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
+  ), inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: runtimeGamePolicy("kirikiri2-kag"), ...optionalTranslationContentIO()},
+  fetchPolicy: archiveFetchPolicy, renderResolutions: standardRenderResolutions,
   videoModes: ["original", "smooth"]}),
   livemakerTarget,
   loveTarget,
@@ -218,8 +225,10 @@ const targets = [
   defineTarget({...target(
     "onscripter-yuri", "ONScripter Yuri", "ons-yuri-web", onsOptionsSchema,
     false, "SAME_ORIGIN_BLANK", "FILE_TREE", 64 * 1024 * 1024,
-    ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm"],
-  ), fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
+    ["assets/ons/onsyuri.js", "assets/ons/onsyuri.wasm", "assets/ons/cjk-font.otf"],
+  ), inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: runtimeGamePolicy("onscripter-yuri"), ...optionalTranslationContentIO()},
+  fetchPolicy: archiveFetchPolicy, videoModes: ["original", "smooth"]}),
   defineTarget({
     ...target("openbor", "OpenBOR", "openbor-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "SEEKABLE_BLOB",
       16 * 1024 * 1024, ["assets/openbor/openbor.mjs", "assets/openbor/openbor.wasm"]),
@@ -268,7 +277,16 @@ const targets = [
     }, false,
     "ISOLATED_ORIGIN_RESOURCE", "ISOLATED_WEB", 32 * 1024 * 1024,
     ["assets/tyranoscript/bridge.js"],
-  ), coreAssetPaths: [], videoModes: ["original", "smooth"]}),
+  ),
+  inputs: [
+    {cardinality: "ONE", kind: "ISOLATED_WEB", optional: false, role: "game"},
+    {cardinality: "ONE", kind: "ROM_BLOB", optional: true, role: "translation"},
+  ],
+  contentIO: {
+    game: runtimeGamePolicy("tyranoscript"),
+    translation: eagerPolicy(contentLimits.translationFile),
+  },
+  coreAssetPaths: [], videoModes: ["original", "smooth"]}),
   vmrpTarget,
   target(
     "wasm4", "WASM-4", "wasm4-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "WASM4_CART",

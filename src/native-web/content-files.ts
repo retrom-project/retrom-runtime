@@ -1,5 +1,7 @@
 import {rpgPluginTextPath} from "../runtime/rpg-plugin-paths.js";
 import {isRuntimeOverlayPath} from "../runtime/validation.js";
+import type {VnTranslationDocument} from "../translation/schema.js";
+import {applyTyranoScriptTranslation} from "../translation/tyranoscript.js";
 import {decodeMvImage, mvImageKey, validateMvImage} from "./mv-images.js";
 import type {ContentSourceV1, ManagedInputPolicyV1} from "../../contracts/content-io/v1/content-io.js";
 import type {ProgressContentReader} from "../content-io/range-reader.js";
@@ -17,6 +19,8 @@ export class NativeContentFiles {
   private readonly folded = new Map<string, string | null>();
   private readonly overlayFiles = new Map<string, File>();
   private readonly overlayFolded = new Map<string, string | null>();
+  private tyranoTranslation: {speakers: Readonly<Record<string, string>>; files: Map<string, ReadonlyMap<string, string>>} | null = null;
+  private readonly translatedCache = new Map<string, Promise<Uint8Array>>();
   private nativeAudio = false;
   private entryFile = "";
   private closed = false;
@@ -58,18 +62,76 @@ export class NativeContentFiles {
     const folded = foldPath(path);
     this.folded.set(folded, this.folded.has(folded) ? null : path);
   }
+  setTyranoTranslation(doc: VnTranslationDocument) {
+    if (doc.engine !== "tyranoscript") {throw new Error("VN_TRANSLATION_ENGINE_MISMATCH");}
+    const root = this.entryFile.slice(0, this.entryFile.lastIndexOf("/") + 1);
+    const hasSpeakers = Object.values(doc.speakers).some(value => value.length > 0);
+    const files = new Map<string, ReadonlyMap<string, string>>();
+    for (const file of doc.files) {
+      const byId = new Map<string, string>();
+      for (const entry of file.entries) {
+        if (entry.translation.length > 0) {byId.set(entry.id, entry.translation);}
+      }
+      if (byId.size > 0 || hasSpeakers) {
+        files.set(foldPath(root + file.path), byId);
+      }
+    }
+    this.tyranoTranslation = files.size > 0 ? {speakers: doc.speakers, files} : null;
+    this.translatedCache.clear();
+  }
   async request(value: unknown, progress?: ReadProgress): Promise<Record<string, unknown>> {
     if (this.closed || this.signal?.aborted) {throw new ContentIOError("ABORTED");}
     if (!record(value) || typeof value.path !== "string" || !canonicalPath(value.path)) {throw invalid();}
     const resolved = this.resolve(value.path);
     if (!resolved) {return {status: 404};}
     const {name, file} = resolved;
+    const translated = this.tyranoTranslation?.files.get(foldPath(name));
+    if (translated) {
+      return this.respondTranslatedTyrano(value, name, file, translated, this.tyranoTranslation!.speakers, progress);
+    }
     const sizeBytes = file.source.sizeBytes - (file.imageKey ? 16 : 0);
     if (value.type === "STAT") {return {status: 200, path: name, sizeBytes, mediaType: file.mediaType};}
     if (value.type !== "READ" || !integer(value.offset) || !integer(value.length, 0, 262144) ||
       value.offset > sizeBytes || value.length > sizeBytes - value.offset) {throw invalid();}
     const bytes = await this.readContent(file, value.offset, value.length, progress);
     return {status: 200, bytes};
+  }
+  private async respondTranslatedTyrano(
+    value: Record<string, unknown>,
+    name: string,
+    file: File,
+    entriesById: ReadonlyMap<string, string>,
+    speakers: Readonly<Record<string, string>>,
+    progress?: ReadProgress,
+  ): Promise<Record<string, unknown>> {
+    const rewritten = await this.readTranslatedTyrano(name, file, entriesById, speakers, progress);
+    if (value.type === "STAT") {return {status: 200, path: name, sizeBytes: rewritten.byteLength, mediaType: file.mediaType};}
+    if (value.type !== "READ" || !integer(value.offset) || !integer(value.length, 0, 262144) ||
+      value.offset > rewritten.byteLength || value.length > rewritten.byteLength - value.offset) {throw invalid();}
+    return {status: 200, bytes: rewritten.slice(value.offset, value.offset + value.length)};
+  }
+  private readTranslatedTyrano(
+    name: string,
+    file: File,
+    entriesById: ReadonlyMap<string, string>,
+    speakers: Readonly<Record<string, string>>,
+    progress?: ReadProgress,
+  ): Promise<Uint8Array> {
+    const key = foldPath(name);
+    let pending = this.translatedCache.get(key);
+    if (!pending) {
+      pending = (async () => {
+        if (file.source.sizeBytes > 16 * 1024 * 1024) {throw invalid();}
+        const raw = new Uint8Array(file.source.sizeBytes);
+        for (let offset = 0; offset < raw.length; offset += 262144) {
+          raw.set(await this.read(file, offset, Math.min(262144, raw.length - offset), progress), offset);
+        }
+        const text = new TextDecoder("utf-8", {ignoreBOM: false}).decode(raw);
+        return new TextEncoder().encode(applyTyranoScriptTranslation(text, entriesById, speakers));
+      })().catch(error => {this.translatedCache.delete(key); throw error;});
+      this.translatedCache.set(key, pending);
+    }
+    return pending;
   }
   private async readContent(file: File, offset: number, length: number, progress?: ReadProgress) {
     const key = file.imageKey;
@@ -148,6 +210,8 @@ export class NativeContentFiles {
   }
   async close(): Promise<void> {
     this.closed = true;
+    this.translatedCache.clear();
+    this.tyranoTranslation = null;
     await Promise.allSettled([...this.files.values(), ...this.overlayFiles.values()].map(async file => (await file.reader)?.close()));
     this.files.clear(); this.folded.clear(); this.overlayFiles.clear(); this.overlayFolded.clear();
   }

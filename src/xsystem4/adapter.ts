@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeXsystem4Save, encodeXsystem4Save, xsystem4SaveFormat} from "./checkpoint.js";
 
 export const xsystem4TextEncodings = ["auto", "gbk", "sjis"] as const;
@@ -12,9 +13,10 @@ export type Xsystem4Parameters = {
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: Xsystem4TextEncoding;
+  translation?: TranslationBlobSource | null;
 };
 
-export function mountXsystem4(
+export async function mountXsystem4(
   parameters: Xsystem4Parameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -22,6 +24,7 @@ export function mountXsystem4(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -43,7 +46,10 @@ export function mountXsystem4(
       wasmURL: "xsystem4.wasm",
       fontURL: "font.ttf",
     },
-    coreOptions: {textEncoding: parameters.textEncoding},
+    coreOptions: {
+      textEncoding: parameters.textEncoding,
+      ...(textHook ? {textHook} : {}),
+    },
     gamepadProtocol: "mouse",
     codec: {format: xsystem4SaveFormat, encode: encodeXsystem4Save, decode: decodeXsystem4Save},
   });

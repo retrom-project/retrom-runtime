@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeLivenyanSave, encodeLivenyanSave, livenyanSaveFormat} from "./checkpoint.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "./encodings.js";
 import {livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./media.js";
@@ -16,6 +17,7 @@ export type LivenyanParameters = {
   overlayRoot?: string | null;
   overlayFontPath?: string | null;
   textCodepagePath?: string | null;
+  translation?: TranslationBlobSource | null;
 };
 
 export const livenyanBrowserAssets = [
@@ -26,7 +28,7 @@ export const livenyanBrowserAssets = [
   "font.ttf",
 ] as const;
 
-export function mountLivenyan(
+export async function mountLivenyan(
   parameters: LivenyanParameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -36,6 +38,7 @@ export function mountLivenyan(
 ) {
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
+  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -67,6 +70,7 @@ export function mountLivenyan(
       overlayFontPath: parameters.overlayFontPath ?? null,
       textCodepagePath: parameters.textCodepagePath ?? null,
       derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
+      ...(textHook ? {textHook} : {}),
     },
     gamepadProtocol: "pointer",
     codec: {format: livenyanSaveFormat, encode: encodeLivenyanSave, decode: decodeLivenyanSave},

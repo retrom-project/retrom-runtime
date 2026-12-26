@@ -5,6 +5,7 @@ import {ContentIOError} from "../content-io/errors.js";
 import {reclaimContentCache} from "../content-io/store/reclaim.js";
 import {withStartupTask} from "../provider/startup.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
 import {loadCatSystem2, type CatSystem2Engine, type CatSystem2Core, type CatSystem2SceneWorkers} from "./core.js";
 import {installCatSystem2Input} from "./input.js";
@@ -13,7 +14,8 @@ import {catSystem2NativeSaves} from "./native-saves.js";
 import {catSystem2SaveIdentity, type CatSystem2TextEncoding} from "./options.js";
 
 export type CatSystem2Parameters = {indexURL: string; indexDigest: string; contentDigest: string; runtimeBaseURL: string; storageNamespace: string;
-  overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string; textEncoding?: CatSystem2TextEncoding};
+  overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; enginePath?: string; textEncoding?: CatSystem2TextEncoding;
+  translation?: TranslationBlobSource | null};
 type Dependencies = {load(url: string): Promise<CatSystem2Core>; audio(window: Window): AudioContext};
 const defaultDependencies: Dependencies = {load: loadCatSystem2, audio: win => new (win as Window & {AudioContext: typeof AudioContext}).AudioContext()};
 
@@ -106,7 +108,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     return result;
   };
   try {
-    const [modules, files] = await Promise.all([dependencies.load(parameters.runtimeBaseURL), project.load(parameters.indexURL, parameters.indexDigest)]);
+    const [modules, files, compiledHook] = await Promise.all([
+      dependencies.load(parameters.runtimeBaseURL),
+      project.load(parameters.indexURL, parameters.indexDigest),
+      loadOptionalTextHook(content, parameters.translation, parameters.overlayRoot ?? null, content.signal),
+    ]);
     core = modules;
     if (content.contentSession.preloaded) {
       const prepare = core.prepareBrowserModules;
@@ -138,15 +144,11 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     unlock();
     engine = new core.CatSystem2({game, audioContext: audio, canvas, video, onClosed, storageNamespace: parameters.storageNamespace,
       textEncoding: parameters.textEncoding,
+      ...(compiledHook ? {textHook: compiledHook.binary} : {}),
       frameSource: {now: () => frameWindow.performance.now()},
       reclaimStorage: ({targetBytes}) => reclaimContentCache({targetBytes, signal: saveSignal}),
       ...(content.contentSession.preloaded ? {prepareSceneWorkers: false, sceneWorkers: startupWorkers} : {})});
-    if (engine.storageNamespace !== parameters.storageNamespace || typeof engine.cancelHostModal !== "function" ||
-        typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
-        typeof engine.beginFrameWait !== "function" || typeof engine.frameWaitTime !== "function" ||
-        typeof engine.suspendFramePacing !== "function") {
-      throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
-    }
+    assertCatSystem2EngineAbi(engine, parameters.storageNamespace);
     startupWorkers = undefined;
     await engine.initialize({gameSave: saves.gameSave, signal: saveSignal});
     saveSignal.throwIfAborted();
@@ -187,6 +189,15 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     resume: async () => {if (stopped) {return;} paused = false; if (context?.state === "suspended") {void context.resume?.().catch(() => {});} frames.start();},
     setVolume: null,
   };
+}
+
+function assertCatSystem2EngineAbi(engine: CatSystem2Engine, storageNamespace: string) {
+  if (engine.storageNamespace !== storageNamespace || typeof engine.cancelHostModal !== "function" ||
+      typeof engine.gameSaveStatus !== "function" || typeof engine.exportGameSave !== "function" ||
+      typeof engine.beginFrameWait !== "function" || typeof engine.frameWaitTime !== "function" ||
+      typeof engine.suspendFramePacing !== "function") {
+    throw new Error("RUNTIME_CATSYSTEM2_ABI_MISMATCH");
+  }
 }
 
 function asError(error: unknown) {return error instanceof Error ? error : new Error(String(error));}

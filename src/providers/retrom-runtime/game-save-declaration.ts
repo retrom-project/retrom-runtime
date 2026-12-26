@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget, type TargetOptionsSchema, type VideoMode} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 
 type GameSaveArchiveCoreSpec = Readonly<{
   id: string;
@@ -16,6 +17,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   textEncodings?: readonly string[];
   resourceOverlay?: boolean;
   textCodepage?: boolean;
+  translation?: boolean;
   targetOptionsSchema?: TargetOptionsSchema;
   videoModes?: readonly VideoMode[];
 }>;
@@ -84,8 +86,14 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     hostKeyboardShortcuts: ["PAUSE", "MENU"],
     nativeSettings: false,
     requiresThreads: true,
-    inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
-    contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile)},
+    inputs: [
+      {cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"},
+      ...(spec.translation ? [optionalTranslationInput] : []),
+    ],
+    contentIO: {
+      game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile),
+      ...(spec.translation ? optionalTranslationContentIO() : {}),
+    },
     fetchPolicy: archiveFetchPolicy,
     targetOptionsSchema,
     videoModes: spec.videoModes ?? ["original", "pixel", "smooth"],

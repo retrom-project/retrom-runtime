@@ -1,0 +1,63 @@
+{
+  "adapterAbi": "openshiina-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "f1953ee7975e3e37f995ac0135370e50097d8108",
+  "files": [
+    {
+      "filename": "openshiina.mjs",
+      "sha256": "86235da4639d1db2e23401d1c3020e219420791c715808eb339903df280163a0",
+      "sizeBytes": 15343
+    },
+    {
+      "filename": "openshiina-worker.mjs",
+      "sha256": "b7a135192de34facd5d6e007706d322e359a299759e7326ffa3e5dfe15312b65",
+      "sizeBytes": 37613
+    },
+    {
+      "filename": "openshiina.wasm",
+      "sha256": "4c7e7fc6957f46e355a177137caffa77a869673a2d6d0389d99476468fa19ecb",
+      "sizeBytes": 4262798
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "749bba06384b7df375b1010ad37fa4703407a71d0edb62532b4134a3a566e3b2",
+      "sizeBytes": 1496
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sizeBytes": 35149
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "8db921bf05fd9166e294e7c5f0f82a02184ede91e90500a40064d83da4119702",
+      "sizeBytes": 5526
+    }
+  ],
+  "repository": "https://github.com/retrom-project/OpenShiina",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "openshiina-source.tar.gz",
+    "sha256": "a00f85b7446499b7679b29f0344f79d5206417224346a29a8451e42c125cb5a2",
+    "sizeBytes": 2403176
+  },
+  "sourceCommits": {
+    "engine": "ee7eab118eb3eb7822d1e5407c52d2b0ae95619d"
+  },
+  "sourceTreeSha256": "81fff58c9638092a90b5d21ec45db4174cf63b897a7632eaddc1817f453e5e4a",
+  "tag": "retrom-core-0.9.1.1-r4"
+}

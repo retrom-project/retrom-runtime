@@ -14,14 +14,42 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 56]);
-    expect(runtimeBindings).toHaveLength(132);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 57]);
+    expect(runtimeBindings).toHaveLength(133);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
     expect(catalog.cores.find(core => core.id === "softpal")?.displayName).toBe("SoftPAL (sena-rs)");
     expect(catalog.cores.find(core => core.id === "vmrp")?.displayName).toBe("VMRP");
     expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
+    expect(catalog.cores.find(core => core.id === "eka2l1")?.displayName).toBe("EKA2L1");
+  });
+  it("configures and prepares a single-file Symbian S60 game for EKA2L1 with conditional profile BIOS and runtime packs", () => {
+    const symDir = {platformId: "symbian", defaultCoreId: "eka2l1", allowedCoreIds: ["eka2l1"]};
+    const files = [file("game.sisx")];
+    const config = configureRuntime({platformId: symDir.platformId, coreIds: symDir.allowedCoreIds, files});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.sisx"}, cores: {eka2l1: {options: {deviceProfile: "s60v3", rotation: "0"}}}});
+    const prepared = prepareRuntime({directory: symDir, config, files, fingerprints: {"retrom-runtime/eka2l1": fingerprint}});
+    expect(prepared.targetId).toBe("eka2l1");
+    expect(prepared.providerId).toBe("retrom-runtime");
+    expect(prepared.targetOptions).toEqual({deviceProfile: "s60v3", rotation: "0"});
+    expect(prepared.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
+      ["symbian_s60v3.rom", true, "SEEKABLE_BLOB", "rom"],
+      ["symbian_s60v3.rpkg", false, "SEEKABLE_BLOB", "rofs"],
+    ]);
+
+    const v5Qt = prepareRuntime({
+      directory: symDir,
+      config: {content: {kind: "SINGLE_FILE", entryFile: "game.sisx"}, cores: {eka2l1: {options: {deviceProfile: "s60v5", qtRuntime: true, rotation: "0"}}}},
+      files,
+      fingerprints: {"retrom-runtime/eka2l1": fingerprint},
+    });
+    expect(v5Qt.biosRequirements.map(b => [b.logicalName, b.required, b.delivery, b.resourceRole ?? null])).toEqual([
+      ["symbian_s60v5.rom", true, "SEEKABLE_BLOB", "rom"],
+      ["symbian_s60v5.rpkg", false, "SEEKABLE_BLOB", "rofs"],
+      ["symbian_openc.zip", false, "EXTERNAL_FILE", null],
+      ["symbian_qt.zip", false, "EXTERNAL_FILE", null],
+    ]);
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};

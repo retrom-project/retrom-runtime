@@ -14,7 +14,7 @@ it.each([undefined, "combined", "preloaded"] as const)("passes the %s sound inte
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
   });
-  const create = vi.fn(async () => ({close: async () => {}}));
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
   vi.mocked(loadCoreModule).mockResolvedValue({
     module: {abi: "softpal-host-v1", create}, assets: {}, close() {},
   });
@@ -65,7 +65,7 @@ it.each(["softpal"] as const)("scopes %s saves and mount visibility to the expli
   vi.mocked(IndexedProjectContent).mockImplementation(function () {
     return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
   });
-  const create = vi.fn(async () => ({close: async () => {}}));
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
   vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: core + "-host-v1", create}, assets: {}, close() {}});
   const digest = "a".repeat(64), overlayRoot = ".retrom/patches/chs", overlayFontPath = overlayRoot + "/font.ttf";
   const mounted = await mountNativeVn({core, overlayRoot, overlayFontPath, projectIndexURL: "http://localhost/index.json",
@@ -74,6 +74,55 @@ it.each(["softpal"] as const)("scopes %s saves and mount visibility to the expli
   try {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({identity: digest + ":" + overlayRoot,
       overlayRoots: [overlayRoot], overlayFontPath}));
-    expect(IndexedProjectContent).toHaveBeenLastCalledWith(expect.anything(), expect.any(String), {overlayRoots: [overlayRoot]});
+    expect(IndexedProjectContent).toHaveBeenLastCalledWith(expect.anything(), expect.any(String),
+      expect.objectContaining({overlayRoots: [overlayRoot]}));
+  } finally {await mounted.exit();}
+});
+
+it("mounts a SoftPAL translation ROM_BLOB as an in-core RTXTTHK1 textHook without smuggling overlayRoots", async () => {
+  vi.mocked(IndexedProjectContent).mockImplementation(function () {
+    return {project: async () => [], read: vi.fn(), close: async () => {}} as unknown as IndexedProjectContent;
+  });
+  const create = vi.fn(async (_options: {textHook?: Uint8Array}) => ({close: async () => {}}));
+  vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: "softpal-host-v1", create}, assets: {}, close() {}});
+  const digest = "a".repeat(64);
+  const jsonBytes = new TextEncoder().encode(JSON.stringify({
+    schemaVersion: 1,
+    format: "retrom-vn-translation-v1",
+    engine: "softpal",
+    sourceDigest: digest,
+    extractedAt: "2026-12-23T00:00:00Z",
+    stats: {files: 1, entries: 1, speakers: 0},
+    speakers: {},
+    files: [{
+      path: "data.pac/TEXT.DAT",
+      entries: [{id: "5", kind: "dialogue", original: "おはよう", translation: "早上好", origHash: "12345678"}],
+    }],
+  }));
+  const contentSession = {
+    inputPolicy: () => ({mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes: 64 * 1024 * 1024,
+      workspace: "NONE", writes: "DENY", contentLengthPolicy: "EXACT_IF_PRESENT"}),
+    open: vi.fn(async () => ({id: "tr-1", close: vi.fn(async () => {})})),
+    materialize: vi.fn(async () => ({kind: "BYTES", bytes: jsonBytes})),
+    closeFile: vi.fn(),
+  };
+  const mounted = await mountNativeVn({
+    core: "softpal",
+    projectIndexURL: "http://localhost/index.json",
+    contentDigest: digest,
+    runtimeBaseURL: "http://localhost/core/",
+    translation: {url: "http://localhost/translation.json", sha256: "b".repeat(64), sizeBytes: jsonBytes.byteLength},
+  }, document.body, window, null, {
+    signal: new AbortController().signal,
+    contentSession,
+  } as unknown as AdapterContentOptions, vi.fn());
+  try {
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      identity: digest,
+      overlayRoots: [],
+      textHook: expect.any(Uint8Array),
+    }));
+    const options = create.mock.lastCall?.[0];
+    expect(new TextDecoder().decode(options!.textHook!.subarray(0, 8))).toBe("RTXTTHK1");
   } finally {await mounted.exit();}
 });

@@ -4,11 +4,15 @@ import {prepareRuntime} from "../runtime/prepare.js";
 import {runtimeCatalog} from "../runtime/catalog.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
+import {rangePolicy} from "../provider/content-policies.js";
+import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
+import {decodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {mountXsystem35} from "../xsystem35/adapter.js";
 import {decodeXsystem35Save, encodeXsystem35Save, xsystem35SaveFormat} from "../xsystem35/checkpoint.js";
 import {mountSystem3} from "../system3/adapter.js";
 import {decodeSystem3Save, encodeSystem3Save, system3SaveFormat} from "../system3/checkpoint.js";
-import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {AdapterContentOptions, AdapterContentSession} from "../provider/content-inputs.js";
+import type {TranslationBlobSource} from "../provider/translation-hook.js";
 
 vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
 vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
@@ -42,7 +46,7 @@ describe.each([
     abi: "xsystem35-host-v1",
     expectedConfig: {content: {kind: "XSYSTEM35_PROJECT"}, cores: {xsystem35: {options: {textEncoding: "auto"}}}},
     mount: (
-      params: {contentDigest: string; projectIndexURL: string; runtimeBaseURL: string},
+      params: {contentDigest: string; projectIndexURL: string; runtimeBaseURL: string; translation?: TranslationBlobSource | null},
       target: HTMLElement,
       frameWindow: Window,
       restore: Uint8Array | null,
@@ -207,5 +211,68 @@ describe.each([
     expect(game.close).toHaveBeenCalledOnce();
     expect(closeModule).toHaveBeenCalledOnce();
     expect(closeContent).toHaveBeenCalledOnce();
+  });
+
+  it("compiles optional translation blob to RTXTTHK1 textHook and passes it into core.create", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify(createVnTranslationDocument({
+      engine: spec.targetId,
+      sourceDigest: sha,
+      extractedAt: "2026-12-25T00:00:00Z",
+      speakers: {ランス: "兰斯"},
+      files: [{path: "scenario.ald", entries: [
+        {id: "1", kind: "dialogue", original: "おはよう", translation: "【Retrom实测】鲷鱼烧·邋遢·骤", origHash: shortOriginalHash("おはよう")},
+      ]}],
+    })));
+    const game = {
+      frames: () => 60,
+      status: () => ({progress: false, revision: "0", changed: false}),
+      acknowledge: vi.fn(),
+      export: vi.fn(),
+      pause: vi.fn(async () => {}),
+      resume: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+      volume: vi.fn(),
+    };
+    const create = vi.fn(async (_options: unknown) => game);
+    vi.mocked(IndexedProjectContent).mockImplementation(function () {
+      return {project: vi.fn(async () => []), read: vi.fn(), close: vi.fn(async () => {})} as unknown as IndexedProjectContent;
+    });
+    vi.mocked(loadCoreModule).mockResolvedValue({
+      module: {abi: spec.abi, create},
+      assets: spec.assets,
+      close: vi.fn(),
+    });
+    vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const session = {
+      inputPolicy: () => rangePolicy("ASYNC", 256),
+      open: vi.fn(async () => ({id: "tr-1", close: vi.fn(async () => {})})),
+      materialize: vi.fn(async () => ({kind: "BYTES" as const, bytes})),
+      closeFile: vi.fn(async () => {}),
+    };
+    const content = {
+      assetIndex: {},
+      contentSession: session as unknown as AdapterContentSession,
+      onFailure: vi.fn(),
+      signal: new AbortController().signal,
+    } as unknown as AdapterContentOptions;
+    const adapter = await spec.mount(
+      {
+        contentDigest: sha,
+        projectIndexURL: "http://localhost/index.json",
+        runtimeBaseURL: "http://localhost/core/",
+        translation: {url: "/tr/zh.json", sha256: "e".repeat(64), sizeBytes: bytes.byteLength},
+      },
+      document.body, window, null, content, vi.fn(),
+    );
+    try {
+      const hook = (create.mock.calls[0]?.[0] as {textHook?: Uint8Array})?.textHook;
+      expect(hook).toBeInstanceOf(Uint8Array);
+      expect(decodeRetromTextHookBinary(hook!)).toMatchObject({
+        fontPriority: true,
+        speakers: {ランス: "兰斯"},
+        byText: {おはよう: "【Retrom实测】鲷鱼烧·邋遢·骤"},
+      });
+    } finally {await adapter.exit();}
   });
 });

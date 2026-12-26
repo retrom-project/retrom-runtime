@@ -2,8 +2,11 @@ import {afterEach, expect, it, vi} from "vitest";
 import {mountAi5} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
+import {rangePolicy} from "../provider/content-policies.js";
+import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
+import {decodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {ai5SaveFormat, encodeAi5Save, type Ai5Snapshot} from "./checkpoint.js";
-import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import type {AdapterContentOptions, AdapterContentSession} from "../provider/content-inputs.js";
 
 vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
 vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
@@ -164,4 +167,51 @@ it("passes overlayRoots, overlayFontPath, textCodepagePath and scopes save ident
       textCodepagePath,
     });
   } finally {await adapter.exit();}
+});
+
+it("compiles optional translation blob to RTXTTHK1 textHook and yields when overlayRoot is active", async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify(createVnTranslationDocument({
+    engine: "ai5",
+    sourceDigest: parameters.contentDigest,
+    extractedAt: "2026-12-25T00:00:00Z",
+    speakers: {たくや: "拓也"},
+    files: [{path: "start.mes", entries: [
+      {id: "1", kind: "dialogue", original: "おはよう", translation: "【Retrom实测】鲷鱼烧·邋遢·骤", origHash: shortOriginalHash("おはよう")},
+    ]}],
+  })));
+  const translation = {url: "/tr/zh.json", sha256: "e".repeat(64), sizeBytes: bytes.byteLength};
+  const makeContent = () => {
+    const open = vi.fn(async () => ({id: "tr-1", close: vi.fn(async () => {})}));
+    const session = {
+      inputPolicy: () => rangePolicy("ASYNC", 256),
+      open,
+      materialize: vi.fn(async () => ({kind: "BYTES" as const, bytes})),
+      closeFile: vi.fn(async () => {}),
+    };
+    return {
+      open,
+      content: {assetIndex: {}, contentSession: session as unknown as AdapterContentSession, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions,
+    };
+  };
+
+  const f1 = fixture();
+  const c1 = makeContent();
+  const a1 = await mountAi5({...parameters, translation}, document.body, window, null, c1.content, f1.reportExit);
+  try {
+    const hook = (f1.create.mock.calls[0]?.[0] as {textHook?: Uint8Array})?.textHook;
+    expect(hook).toBeInstanceOf(Uint8Array);
+    expect(decodeRetromTextHookBinary(hook!)).toMatchObject({
+      fontPriority: true,
+      speakers: {たくや: "拓也"},
+      byText: {おはよう: "【Retrom实测】鲷鱼烧·邋遢·骤"},
+    });
+  } finally {await a1.exit();}
+
+  const f2 = fixture();
+  const c2 = makeContent();
+  const a2 = await mountAi5({...parameters, overlayRoot: ".retrom/patches/chs", translation}, document.body, window, null, c2.content, f2.reportExit);
+  try {
+    expect((f2.create.mock.calls[0]?.[0] as {textHook?: Uint8Array})?.textHook).toBeUndefined();
+    expect(c2.open).not.toHaveBeenCalled();
+  } finally {await a2.exit();}
 });

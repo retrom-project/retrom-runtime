@@ -69,3 +69,35 @@ export function installGamepadPoller(
     },
   };
 }
+
+/** Reads standard gamepad buttons and left-stick cardinal directions into an action set. */
+export function readDirectionalGamepadActions<A extends string>(
+  pad: Gamepad | undefined,
+  buttons: readonly (A | null)[],
+  directions: {readonly up: A; readonly down: A; readonly left: A; readonly right: A},
+): Set<A> {
+  const desired = new Set<A>();
+  if (!pad) {return desired;}
+  buttons.forEach((action, index) => {
+    if (action && (pad.buttons[index]?.pressed || (pad.buttons[index]?.value ?? 0) >= 0.5)) {
+      desired.add(action);
+    }
+  });
+  if ((pad.axes[0] ?? 0) <= -0.55) {desired.add(directions.left);}
+  if ((pad.axes[0] ?? 0) >= 0.55) {desired.add(directions.right);}
+  if ((pad.axes[1] ?? 0) <= -0.55) {desired.add(directions.up);}
+  if ((pad.axes[1] ?? 0) >= 0.55) {desired.add(directions.down);}
+  return desired;
+}
+
+/** Installs a standard gamepad poller using the window's navigator.getGamepads(). */
+export function installWindowGamepad<A extends string>(
+  realm: Window,
+  readActions: (pad: Gamepad | undefined) => Iterable<A>,
+  replace: (actions: Iterable<A>) => void,
+  active: () => boolean,
+) {
+  const nav = realm.navigator;
+  const source = typeof nav.getGamepads === "function" ? nav.getGamepads.bind(nav) : () => [];
+  return installGamepadPoller(realm, source, pad => replace(readActions(pad)), active);
+}

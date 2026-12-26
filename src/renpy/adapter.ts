@@ -1,5 +1,6 @@
 import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {hashBytes} from "../runtime/identity.js";
 import {RenpyContent, type RenpyEngineAssets} from "./content.js";
@@ -26,6 +27,7 @@ export type RenpyParameters = {
   contentDigest: string;
   runtimeBaseURL: string;
   engineVersion: RenpyEngineOption;
+  translation?: TranslationBlobSource | null;
 };
 
 type RenpyEmscriptenModule = {
@@ -60,6 +62,7 @@ type RenpyHostWindow = Window & Record<string, unknown> & {
   endInput?: () => void;
   gameExtractAndRun?: () => void;
   __retromGetManifestJson?: () => string;
+  __retromGetTextHookJson?: () => string | null;
   __retromFetchRange?: (relpath: string, offset: number, length: number, outPath: string) => number;
   __retromFetchStatus?: (id: number) => number;
   __retromFetchError?: (id: number) => string;
@@ -156,6 +159,7 @@ export async function mountRenpy(
     engineBlobUrls = [];
     for (const script of scripts) {script.remove();}
     scripts.length = 0;
+    delete host.__retromGetTextHookJson;
     surface.remove();
     await content.close();
   })();
@@ -171,6 +175,8 @@ export async function mountRenpy(
       (path, maxBytes) => content.readRange(path, 0, maxBytes),
     );
     const assets = await content.loadEngineAssets(parameters.runtimeBaseURL, engine);
+    const compiledHook = await loadOptionalTextHook(contentOptions, parameters.translation, null, signal);
+    const textHookJson = compiledHook ? JSON.stringify(compiledHook.json) : null;
 
     const manifestJson = JSON.stringify(manifest);
     const reqStates = new Map<number, {status: number; error: string}>();
@@ -185,6 +191,7 @@ export async function mountRenpy(
     let lastError = "";
 
     host.__retromGetManifestJson = () => manifestJson;
+    host.__retromGetTextHookJson = () => textHookJson;
     host.__retromLastError = () => lastError;
     host.__retromFetchStatus = id => {
       const st = reqStates.get(id);

@@ -14,5 +14,6 @@ export const {adapter: ai5Adapter, target: ai5Target} = defineGameSaveArchiveCor
   textEncodings: ai5TextEncodings,
   resourceOverlay: true,
   textCodepage: true,
+  translation: true,
   videoModes: ["original", "smooth"],
 });

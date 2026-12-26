@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeFvpSave, encodeFvpSave, fvpSaveFormat} from "./checkpoint.js";
 
 export const fvpTextEncodings = ["auto", "cp932", "gbk", "utf8"] as const;
@@ -12,9 +13,10 @@ export type FvpParameters = {
   contentDigest: string;
   runtimeBaseURL: string;
   textEncoding: FvpTextEncoding;
+  translation?: TranslationBlobSource | null;
 };
 
-export function mountFvp(
+export async function mountFvp(
   parameters: FvpParameters,
   target: HTMLElement,
   frameWindow: Window,
@@ -22,6 +24,7 @@ export function mountFvp(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
+  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
     parameters,
     target,
@@ -44,7 +47,10 @@ export function mountFvp(
       fontURL: "font.ttf",
       audioWorkletURL: "audio-worklet.mjs",
     },
-    coreOptions: {textEncoding: parameters.textEncoding},
+    coreOptions: {
+      textEncoding: parameters.textEncoding,
+      ...(textHook ? {textHook} : {}),
+    },
     codec: {format: fvpSaveFormat, encode: encodeFvpSave, decode: decodeFvpSave},
   });
 }

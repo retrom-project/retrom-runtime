@@ -3,6 +3,7 @@ import {catsystem2GameSaveFormat, catsystem2GameSaveLimit} from "../../catsystem
 import {contentLimits} from "../../content-io/limits.js";
 import {archiveFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {catSystem2TextEncodings} from "../../catsystem2/options.js";
 
 const assets = distribution.browser.map(path => `assets/catsystem2_web/${path}`);
@@ -18,8 +19,8 @@ export const catsystem2Target = defineTarget({
   assetPaths: assets, coreAssetPaths: assets, checkpointMaxBytes: catsystem2GameSaveLimit,
   frameMode: "SAME_ORIGIN_BLANK", implementation: {}, inputFilter: true,
   hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,
-  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],
-  contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile)},
+  inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
+  contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile), ...optionalTranslationContentIO()},
   contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
   fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {type: "object", additionalProperties: false, required: [], properties: {

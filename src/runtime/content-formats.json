@@ -159,6 +159,14 @@
       "source": "desmume2015_libretro.info",
       "sourceSha256": "d47e012b0ded47a50cd8c06ca4ade9ead7e9d6ded7b0aaed22b9ad3e7e65112d"
     },
+    "eka2l1": {
+      "extensions": [
+        "sis",
+        "sisx",
+        "ngage"
+      ],
+      "source": "runtime-owned adapter input formats"
+    },
     "fake08": {
       "extensions": [
         "p8",

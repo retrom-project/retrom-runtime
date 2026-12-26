@@ -33,4 +33,4 @@ files enable capture; `msgskip.dat` or config-only files alone do not.
 
 Source, builds and dependency notices belong to the maintained
 [`retrom-project/system3-sdl2`](https://github.com/retrom-project/system3-sdl2) fork (GPL-2.0-or-later).
-Pinned core release: `retrom-project/system3-sdl2` tag `retrom-core-gf29b13658a2b-r1` (`provider-sources.json`).
+Pinned core release: `retrom-project/system3-sdl2` tag `retrom-core-gf29b13658a2b-r2` (`provider-sources.json`).

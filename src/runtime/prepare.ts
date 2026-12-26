@@ -44,6 +44,7 @@ export type PrepareRuntimeRequest = {
   dosEntries?: readonly string[];
   firmwareEvidence?: {psxRegion?: import("./psx.js").PSXRegion | null};
   providerCapabilities?: RuntimeCapabilitiesV1;
+  translation?: {logicalKey: string; sizeBytes: number; sha256: string};
 };
 
 export type ContentBIOSRequest = Pick<PrepareRuntimeRequest,
@@ -158,6 +159,7 @@ export function prepareRuntime(request: PrepareRuntimeRequest) {
       files: request.files, firmwareEvidence: request.firmwareEvidence}),
       ...(request.arcadeCatalog ? arcadeBIOSRequirements(selectedCore, request.arcadeCatalog, dependencies.biosSets) : [])], checkpoint: declaration.checkpoint, capabilities: request.providerCapabilities ?? declaration.capabilities,
     resources: [...contentResources(config, target, selectedCore, targetOptions, request.files, request.cueFiles, flycast),
+      ...translationResourcePlan(target, targetOptions, request.translation),
       ...(media?.mediaFiles.length ? [{role: "media", kind: "EXTERNAL_FILE_SET" as const, ordinal: 0,
         files: media.mediaFiles, paths: media.mediaPaths}] : [])]};
 }
@@ -315,6 +317,20 @@ function prepareKirikiriOptions(config: RuntimeConfiguration, options: TargetOpt
   const relative = projectPaths([config.content.entryFile], config.content.entryFile, root);
   const startup = relative[config.content.entryFile];
   return {...options, startupXp3Path: /^startup\.tjs$/iu.test(startup) ? null : startup};
+}
+
+function translationResourcePlan(
+  target: TargetDeclaration,
+  targetOptions: TargetOptionsV1,
+  translation?: {logicalKey: string; sizeBytes: number; sha256: string},
+): ResourcePlan[] {
+  if (!translation || typeof targetOptions.overlayRoot === "string") {return [];}
+  if (!target.inputs.some(input => input.role === "translation" && input.kind === "ROM_BLOB")) {return [];}
+  if (!logicalPath(translation.logicalKey) || !digest(translation.sha256) ||
+    !Number.isSafeInteger(translation.sizeBytes) || translation.sizeBytes < 1 || translation.sizeBytes > 64 * 1024 * 1024) {
+    configurationFailure("RUNTIME_TRANSLATION_INVALID");
+  }
+  return [{role: "translation", kind: "ROM_BLOB", ordinal: 0, files: [translation.logicalKey]}];
 }
 
 function contentResources(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string, targetOptions: TargetOptionsV1,

@@ -1,6 +1,7 @@
 export * from "./types.js";
 export * from "./arcade-media.js";
 export * from "./catalog.js";
+export * from "./control-guides.js";
 export * from "./cue.js";
 export {kirikiriEntry, kirikiriEntryCandidates, kirikiriArchiveProbeBytes} from "./kirikiri-entry.js";
 export * from "./kirikiri-patches.js";
@@ -10,6 +11,7 @@ export * from "./prepare.js";
 export * from "./bios.js";
 export * from "./configure.js";
 export * from "./ons-encoding.js";
+export * from "./symbian.js";
 export {rpgEntryCandidates} from "./rpg-entry.js";
 export * from "./arcade-parent.js";
 export * from "./arcade.js";
@@ -19,3 +21,10 @@ export * from "./rom-set.js";
 export {identifyPSXRegion} from "./psx.js";
 
 export * from "./flycast-arcade.js";
+export * from "../translation/schema.js";
+export * from "../translation/formats.js";
+export * from "../translation/tokens.js";
+export * from "../translation/workflow.js";
+export * from "../translation/text-hook.js";
+export * from "../translation/softpal.js";
+export * from "../translation/tyranoscript.js";

@@ -1,0 +1,65 @@
+{
+  "adapterAbi": "softpal-host-v1",
+  "build": {
+    "emscripten": "7.0.2",
+    "fontCommit": "a85815a42757630ce188fdad368c2dfc444d4773",
+    "fontSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "rust": "1.100.0"
+  },
+  "commit": "b9803bc8e4cdfef18e4e94888e6deba584591e33",
+  "files": [
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "addc67d51180581d77bd8b00ae647b6f022658d011bf6e150b372f5a3fd837e2",
+      "sizeBytes": 6026
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "softpal-engine.mjs",
+      "sha256": "fb1ca82cf615bdaad96a2064931d3338192676c35d5e241f136d2c7f7ed0a5a1",
+      "sizeBytes": 127227
+    },
+    {
+      "filename": "softpal-source.tar.gz",
+      "sha256": "7ea03b7b98468635c5b6a249c8916c5cfda37375658e716b35321e43b03c6200",
+      "sizeBytes": 23182526
+    },
+    {
+      "filename": "softpal.mjs",
+      "sha256": "b66e6706fe0d6bb9e68891b9c3a8707e73be2d9523f66bb9835e1e0cbcb2ed89",
+      "sizeBytes": 36347
+    },
+    {
+      "filename": "softpal.wasm",
+      "sha256": "2dcd164f8be2f8f8e5270c0473e538b1ad8445530e1988653a70c54da475157b",
+      "sizeBytes": 13261064
+    }
+  ],
+  "repository": "https://github.com/retrom-project/softpal-rs",
+  "schemaVersion": 1,
+  "sourceTreeSha256": "88eaa321ab8cf265b2a13703f8b783ae1bb5c0e59d89d8f704e469b494177e5a",
+  "tag": "retrom-core-g5ea58b0a02bd-r5",
+  "upstreams": [
+    {
+      "commit": "5ea58b0a02bd591b0267c8b48b6969147c76ccd3",
+      "ref": "5ea58b0a02bd591b0267c8b48b6969147c76ccd3",
+      "refType": "COMMIT",
+      "repository": "https://github.com/xmoezzz/softpal-rs",
+      "role": "engine"
+    }
+  ]
+}

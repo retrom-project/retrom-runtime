@@ -1,4 +1,5 @@
 import type {KirikiriEngineMode} from "./engine-mode.js";
+import type {TranslationBlobSource} from "../provider/translation-hook.js";
 export type KirikiriParameters = {
   contentDigest: string;
   runtimeBaseUrl: string;
@@ -9,4 +10,5 @@ export type KirikiriParameters = {
   overlayArchives: string[];
   engineArguments: string[];
   steamService: "DISABLED" | "LOCAL";
+  translation?: TranslationBlobSource | null;
 };

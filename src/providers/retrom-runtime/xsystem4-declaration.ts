@@ -11,5 +11,6 @@ export const {adapter: xsystem4Adapter, target: xsystem4Target} = defineTextEnco
   assetPrefix: "xsystem4",
   files: ["xsystem4-bridge.mjs", "xsystem4.js", "xsystem4.wasm", "font.ttf"],
   textEncodings: xsystem4TextEncodings,
+  translation: true,
   videoModes: ["original", "smooth"],
 });

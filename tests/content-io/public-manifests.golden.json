@@ -9475,6 +9475,7 @@
           "assets/catsystem2_web/src/binary.mjs",
           "assets/catsystem2_web/src/checkpoint.mjs",
           "assets/catsystem2_web/src/cst-syntax.mjs",
+          "assets/catsystem2_web/src/diagnostic-bundle.mjs",
           "assets/catsystem2_web/src/effekseer/camera.mjs",
           "assets/catsystem2_web/src/effekseer/crt-random.mjs",
           "assets/catsystem2_web/src/effekseer/crt-threads.mjs",

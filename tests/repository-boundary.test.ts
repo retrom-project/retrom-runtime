@@ -255,13 +255,13 @@ describe("independent package boundary", () => {
     expect(catsystem2).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/catsystem2-web",
-      tag: "v0.14.0",
-      commit: "2b60def433b81dff4bbcf73fc4a60d8117e98fac",
+      tag: "v0.15.0",
+      commit: "8eb001b86c22614f75cc64c811cb94ac5c062f21",
       adapterAbi: "catsystem2-web-standalone",
       metadataFilename: "catsystem2-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "catsystem2-web.tar.gz",
-        sha256: "8a76cee8318bb37014abfbcd95358674478aa73a36857fb5f83406275f9a0587",
+        sha256: "5bc7f8338dfe400bbb09cd2e19151ea4e6b039bc01184754f6b2c3a38784bda7",
       })]),
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");

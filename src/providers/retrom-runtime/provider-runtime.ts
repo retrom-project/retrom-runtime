@@ -11,6 +11,7 @@ import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} 
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
 import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
 import {CanvasVideoFilterController, supportsCanvasVideoFilter} from "../../provider/canvas-video-filter.js";
+import {sanitizeDiagnosticSnapshot} from "../../provider/core-diagnostic-snapshot.js";
 import {RuntimeMultiplayerController} from "../../provider/remote-gamepad.js";
 import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
@@ -415,6 +416,19 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
 
   startAudioDiagnostics() {return this.audioDiagnostics.start(this.adapter?.startAudioDiagnostics);}
   startNetworkDiagnostics() {return this.networkDiagnostics.start(this.adapter?.startNetworkDiagnostics);}
+  async getDiagnosticSnapshot() {
+    if (this.state !== "RUNNING" && this.state !== "PAUSED") {return null;}
+    let core: Record<string, unknown> | null = null;
+    if (this.adapter?.getDiagnosticSnapshot) {
+      try {core = sanitizeDiagnosticSnapshot(await this.adapter.getDiagnosticSnapshot());}
+      catch {core = null;}
+    }
+    return sanitizeDiagnosticSnapshot({
+      targetId: this.envelope.runtime.targetId,
+      videoFilter: {mode: this.videoFilter.activeMode, webglActive: this.videoFilter.isWebGlActive},
+      ...(core ? {core} : {}),
+    });
+  }
   async captureMediaStream(options?: {fps?: number}) {this.requireAdapter(); return this.multiplayer.captureMediaStream(this.envelope.runtime.capabilities, () => this.getCanvas(), this.audioDiagnostics, options);}
   getMultiplayerInput() {return this.adapter && (this.state === "RUNNING" || this.state === "PAUSED") ? this.multiplayer.getInput(this.envelope.runtime.capabilities, provider => this.attachRemoteGamepad(provider), () => (this.runtimeWindow ?? window).performance.now()) : null;}
 

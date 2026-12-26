@@ -207,6 +207,29 @@ describe("retrom-runtime Provider Module V1", () => {
     frame.remove();
   });
 
+  it("exposes sanitized core diagnostic snapshots while running and returns null after exit", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const adapter = adapterFixture({
+      getDiagnosticSnapshot: async () => ({schema: "core.diag.v1", frame: 42, ignored: () => 1}),
+    });
+    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
+    const player = createRetromRuntimePlayer(wasmEnvelope(), hostFixture({mountFrame: async () => ({
+      contentWindow: runtimeWindow, element: frame, origin: location.origin,
+    })}), {});
+    expect(await player.getDiagnosticSnapshot?.()).toBeNull();
+    await player.mount(document.createElement("div"));
+    expect(await player.getDiagnosticSnapshot?.()).toEqual({
+      targetId: "wasm4",
+      videoFilter: {mode: "original", webglActive: false},
+      core: {schema: "core.diag.v1", frame: 42},
+    });
+    await player.exit();
+    expect(await player.getDiagnosticSnapshot?.()).toBeNull();
+    frame.remove();
+  });
+
   it.each(retromRuntimeProviderDefinition.targets.map((target) => target.id))(
     "mounts %s with its declared frame surface and checkpoint contract",
     async (targetId) => {

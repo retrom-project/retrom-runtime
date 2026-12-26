@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "./content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapter.js";
 import type {RuntimeCheckpoint} from "../contract.js";
 import {loadCoreModule} from "./core-module.js";
+import {readCoreDiagnosticSnapshot} from "./core-diagnostic-snapshot.js";
 import {installGamepadCursor} from "./gamepad-cursor.js";
 import {touchGamepadProfiles} from "./touch-gamepad-layout.js";
 import type {IndexedProjectContent} from "./indexed-project-content.js";
@@ -17,7 +18,9 @@ export type FileSaveGame<S> = {frames(): number; status(): {progress: boolean; r
   export(): Promise<FileSaveExport<S>>;
   close(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; volume(value: number): void;
   size?(): {width: number; height: number};
-  screenshot?(): Promise<Blob>};
+  screenshot?(): Promise<Blob>;
+  getDiagnosticSnapshot?(): unknown;
+  diagnostics?(): unknown};
 type FileSaveCore<S> = {abi: string; create(options: Record<string, unknown>): Promise<FileSaveGame<S>>};
 type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; runtimeBaseURL: string};
   target: HTMLElement; frameWindow: Window; restore: Uint8Array | null; content: AdapterContentOptions; reportExit: RuntimeExitReporter;
@@ -137,6 +140,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     getDisplayAspectRatio: () => aspectRatio ?? (canvas.height > 0 ? canvas.width / canvas.height : 0),
     getFrameCount: () => game?.frames() ?? null,
     getCheckpointAvailability: () => checkpointAvailability(stopped, exiting, game, dataKind, acknowledgedRevision),
+    getDiagnosticSnapshot: () => stopped || !game ? null : readCoreDiagnosticSnapshot(game),
     screenshot,
     pause: async () => {cursor?.setSuspended(true); await active().pause();},
     resume: async () => {await active().resume(); cursor?.setSuspended(false);},

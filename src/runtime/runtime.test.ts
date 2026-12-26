@@ -14,8 +14,8 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 57]);
-    expect(runtimeBindings).toHaveLength(133);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 58]);
+    expect(runtimeBindings).toHaveLength(134);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
@@ -23,6 +23,7 @@ describe("unified runtime facts", () => {
     expect(catalog.cores.find(core => core.id === "vmrp")?.displayName).toBe("VMRP");
     expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
     expect(catalog.cores.find(core => core.id === "eka2l1")?.displayName).toBe("EKA2L1");
+    expect(catalog.cores.find(core => core.id === "pcsx2")?.displayName).toBe("PCSX2 (TabStationToo)");
   });
   it("configures and prepares a single-file Symbian S60 game for EKA2L1 with conditional profile BIOS and runtime packs", () => {
     const symDir = {platformId: "symbian", defaultCoreId: "eka2l1", allowedCoreIds: ["eka2l1"]};
@@ -50,6 +51,66 @@ describe("unified runtime facts", () => {
       ["symbian_openc.zip", false, "EXTERNAL_FILE", null],
       ["symbian_qt.zip", false, "EXTERNAL_FILE", null],
     ]);
+  });
+  it("configures and prepares a single-file PS2 disc for PCSX2 with required BIOS and target options", () => {
+    const ps2Dir = {platformId: "ps2", defaultCoreId: "pcsx2", allowedCoreIds: ["pcsx2", "play"]};
+    const files = [file("game.chd")];
+    const config = configureRuntime({platformId: ps2Dir.platformId, coreIds: ps2Dir.allowedCoreIds, files});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.chd"}});
+    const prepared = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {renderer: "webgpu", upscale: 2, eeCycleRate: -1}}}},
+      files,
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint, "retrom-runtime/play-ps2": fingerprint},
+    });
+    expect(prepared.providerId).toBe("retrom-runtime");
+    expect(prepared.targetId).toBe("pcsx2-ps2");
+    expect(prepared.targetOptions).toEqual({renderer: "webgpu", upscale: 2, eeCycleRate: -1});
+    expect(prepared.biosRequirements).toEqual([expect.objectContaining({
+      requirementKey: "firmware/scph39001.bin",
+      coreId: "pcsx2",
+      logicalName: "scph39001.bin",
+      required: true,
+      delivery: "EXTERNAL_FILE",
+      virtualPath: "bios/scph39001.bin",
+    })]);
+    const cnAuto = prepareRuntime({
+      directory: ps2Dir,
+      config,
+      files,
+      firmwareEvidence: {ps2Region: "CN"},
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(cnAuto.biosRequirements.map(item => [item.requirementKey, item.required, item.virtualPath])).toEqual([
+      ["firmware/scph50009.bin", true, "bios/scph50009.bin"],
+      ["firmware/scph50009.rom2", true, "bios/scph50009.rom2"],
+      ["firmware/scph50009.rom1", false, "bios/scph50009.rom1"],
+    ]);
+    const cnForced = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {biosRegion: "cn"}}}},
+      files,
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(cnForced.biosRequirements.map(item => item.requirementKey)).toEqual([
+      "firmware/scph50009.bin", "firmware/scph50009.rom2", "firmware/scph50009.rom1",
+    ]);
+    const usOverride = prepareRuntime({
+      directory: ps2Dir,
+      config: {...config, cores: {pcsx2: {options: {biosRegion: "us"}}}},
+      files,
+      firmwareEvidence: {ps2Region: "CN"},
+      fingerprints: {"retrom-runtime/pcsx2-ps2": fingerprint},
+    });
+    expect(usOverride.biosRequirements.map(item => item.requirementKey)).toEqual(["firmware/scph39001.bin"]);
+    expect(() => resolveBIOSRequirements({
+      providerId: "retrom-runtime", targetId: "pcsx2-ps2", config, files,
+      firmwareEvidence: {ps2Region: "INVALID" as never},
+    })).toThrow("RUNTIME_EVIDENCE_INVALID");
+    const cnCatalog = biosCatalog().filter(item => item.coreId === "pcsx2" && item.condition === "PS2_BIOS_CN");
+    for (const req of cnCatalog) {
+      expect(identifyBIOSFile({sizeBytes: req.sizeBytes!, md5: req.md5!, sha256: req.sha256!}, cnCatalog)).toEqual([req]);
+    }
   });
   it("configures and prepares a single-file Mythroad (MRP) game for VMRP", () => {
     const mrpDir = {platformId: "mrp", defaultCoreId: "vmrp", allowedCoreIds: ["vmrp"]};

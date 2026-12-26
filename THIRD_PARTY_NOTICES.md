@@ -74,6 +74,19 @@ base commit `83700b2c31e593bc94e845b4b31b797be84dda59`. Play! uses the BSD 2-Cla
 The fork supplies its license and linked dependency notices with release artifacts;
 the Provider preserves them at `licenses/play/LICENSE`. No game or BIOS is bundled.
 
+## PCSX2 (TabStationToo)
+
+Source: <https://github.com/retrom-project/TabStationToo> (upstream
+<https://github.com/TabStationToo/TabStationToo>, built on
+<https://github.com/PCSX2/pcsx2>), base commit
+`d76ba9ff3e94093e6982408f08329b40cb553141`. TabStationToo and PCSX2 are
+licensed under GPL-3.0-or-later. The fork collects `COPYING.GPLv3`, PCSX2's
+`ThirdPartyLicenses.html`, and the pinned Emscripten runtime license into
+`licenses/pcsx2/LICENSE`. Retrom's adapter license does not relicense the
+engine or its dependencies. No PlayStation 2 game image or BIOS is bundled.
+Development candidates record the exact source tree, `pcsx2-host-v1` ABI, and
+generated asset hashes; stable release inputs must pin an immutable fork tag.
+
 ## NP2kai
 
 Source: https://github.com/retrom-project/NP2kai, upstream AZO234/NP2kai commit

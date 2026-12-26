@@ -107,7 +107,7 @@ export function targetEnvelope(targetId: string): LaunchEnvelopeV1 {
   const target = projectProviderManifest(retromRuntimeProviderDefinition).targets.find((entry) => entry.id === targetId);
   if (!target) {throw new Error(`target fixture missing: ${targetId}`);}
   let resource: LaunchEnvelopeV1["resources"][number];
-  if (["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace", "play-ps2", "ppsspp", "mame-arcade", "openbor", "np2kai-pc98"].includes(targetId)) {
+  if (["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace", "pcsx2-ps2", "play-ps2", "ppsspp", "mame-arcade", "openbor", "np2kai-pc98"].includes(targetId)) {
     resource = {
       kind: "SEEKABLE_BLOB", ordinal: 0, rangeRequired: true, role: "game",
       sha256: digest, sizeBytes: 4096, url: `/runtime/content/project/${digest}/game.mkxpz`,
@@ -222,6 +222,9 @@ const fixtureExternalFileSets: Readonly<Record<string, {logicalName: string; vir
     sizeBytes: 128,
     url: `/runtime/content/bios/${logicalName}`,
   })),
+  "pcsx2-ps2": [
+    {logicalName: "scph39001.bin", virtualPath: "bios/scph39001.bin", sha256: digest, sizeBytes: 4194304, url: "/runtime/content/bios/scph39001.bin"},
+  ],
   "gbe-pokemini": [
     {logicalName: "bios.min", virtualPath: "bios.min", sha256: digest, sizeBytes: 4096, url: "/runtime/content/bios/bios.min"},
   ],

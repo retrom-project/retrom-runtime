@@ -44,16 +44,27 @@ function publicFirmwarePath(path: string | null): string | null {
   return relative;
 }
 
+export type FirmwareEvidence = {
+  psxRegion?: import("./psx.js").PSXRegion | null;
+  ps2Region?: import("./ps2.js").PS2Region | null;
+};
+
 export function resolveBIOSRequirements(input: {providerId: string; targetId: string; config: RuntimeConfiguration;
-  files: readonly RuntimeContentFile[]; firmwareEvidence?: {psxRegion?: import("./psx.js").PSXRegion | null}}): BIOSRequirement[] {
+  files: readonly RuntimeContentFile[]; firmwareEvidence?: FirmwareEvidence}): BIOSRequirement[] {
   const entry = "entryFile" in input.config.content ? input.config.content.entryFile : null;
   const name = input.files.find(file => file.logicalKey === entry)?.name ?? "";
   const extension = name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "";
-  const region = input.firmwareEvidence?.psxRegion;
-  if (region !== undefined && region !== null && !["JP", "US", "EU"].includes(region)) {configurationFailure("RUNTIME_EVIDENCE_INVALID");}
+  const psxRegion = input.firmwareEvidence?.psxRegion;
+  if (psxRegion !== undefined && psxRegion !== null && !["JP", "US", "EU"].includes(psxRegion)) {
+    configurationFailure("RUNTIME_EVIDENCE_INVALID");
+  }
+  const ps2Region = input.firmwareEvidence?.ps2Region;
+  if (ps2Region !== undefined && ps2Region !== null && !["STANDARD", "CN"].includes(ps2Region)) {
+    configurationFailure("RUNTIME_EVIDENCE_INVALID");
+  }
   return biosCatalog().filter(item => item.providerId === input.providerId && item.targetId === input.targetId &&
-    conditionApplies(item.condition, extension, input.config, region)).map(item =>
-    item.condition.startsWith("PSX_REGION_") && !region ? {...item, required: false} : item);
+    conditionApplies(item.condition, extension, input.config, psxRegion, ps2Region)).map(item =>
+    item.condition.startsWith("PSX_REGION_") && !psxRegion ? {...item, required: false} : item);
 }
 
 const conditionalExtensions: Readonly<Record<string, readonly string[]>> = {
@@ -62,6 +73,12 @@ const conditionalExtensions: Readonly<Record<string, readonly string[]>> = {
   AMIGA_COMPUTER_CONTENT: [".adf", ".adz", ".dms", ".ipf", ".hdf", ".hdz", ".lha", ".zip"],
   FDS_CONTENT: [".fds"], GB_CONTENT: [".gb", ".dmg"], GBC_CONTENT: [".gbc"], GBA_CONTENT: [".gba"],
 };
+function pcsx2BiosProfile(config: RuntimeConfiguration, ps2Region?: import("./ps2.js").PS2Region | null): "US" | "CN" {
+  const override = config.cores?.pcsx2?.options?.biosRegion;
+  if (override === "cn") {return "CN";}
+  if (override === "us") {return "US";}
+  return ps2Region === "CN" ? "CN" : "US";
+}
 function eka2l1ConditionApplies(condition: string, config: RuntimeConfiguration): boolean | null {
   const opts = config.cores?.eka2l1?.options;
   const profile = opts?.deviceProfile === "s60v5" ? "s60v5" : "s60v3";
@@ -72,7 +89,13 @@ function eka2l1ConditionApplies(condition: string, config: RuntimeConfiguration)
   return null;
 }
 
-function conditionApplies(condition: string, extension: string, config: RuntimeConfiguration, psxRegion?: import("./psx.js").PSXRegion | null): boolean {
+function conditionApplies(
+  condition: string,
+  extension: string,
+  config: RuntimeConfiguration,
+  psxRegion?: import("./psx.js").PSXRegion | null,
+  ps2Region?: import("./ps2.js").PS2Region | null,
+): boolean {
   if (["", "SNES_BSX_FIRMWARE", "SNES_SUFAMI_FIRMWARE"].includes(condition)) {return true;}
   if (condition === "RPG_RTP") {return config.content.kind === "RPG_MAKER_PROJECT" && config.content.rtp !== undefined;}
   const extensions = conditionalExtensions[condition];
@@ -82,6 +105,8 @@ function conditionApplies(condition: string, extension: string, config: RuntimeC
   const eka2l1Match = eka2l1ConditionApplies(condition, config);
   if (eka2l1Match !== null) {return eka2l1Match;}
   if (["PSX_REGION_JP", "PSX_REGION_US", "PSX_REGION_EU"].includes(condition)) {return !psxRegion || condition === `PSX_REGION_${psxRegion}`;}
+  if (condition === "PS2_BIOS_US") {return pcsx2BiosProfile(config, ps2Region) === "US";}
+  if (condition === "PS2_BIOS_CN") {return pcsx2BiosProfile(config, ps2Region) === "CN";}
   configurationFailure("RUNTIME_DECLARATION_INVALID", {condition});
 }
 

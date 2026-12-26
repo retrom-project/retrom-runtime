@@ -177,6 +177,20 @@ unhandled variants and unrelated files retain their bytes. Base/patch archives
 remain separate so their engine-defined overlay order is preserved. Shared XP3,
 bounded locator, path, digest and static-PE helpers own common format primitives.
 
+The PS2 gzip normalizer (`ps2-gzip-chd`) runs in the resource phase exclusively
+for `platformId: "ps2"` single-file `.gz` (or gzip-magic `1f 8b 08`) disc images.
+It streams `gunzip` in bounded memory with Node.js built-in `zstd` into a seekable
+CHD v5 (`zstd`) `.chd` file using 64-bit (`BigInt`) offsets up to DVD-9 sizes
+(16 KiB hunks / 2048-byte units with `DVD ` metadata for 2048-byte ISOs, and
+19,584-byte hunks / 2448-byte units with `CHT2` metadata for 2352-byte raw CDs),
+deduplicating repeated/zero hunks via `COMPRESSION_SELF` and recording full hunk
+CRC-16, map CRC-16, `rawsha1`, and overall `sha1` integrity fields. Both `pcsx2-ps2`
+and `play-ps2` consume the resulting `.chd` over HTTP Range without scanning an
+unindexed gzip stream at launch. Non-`.gz` PS2 images (`.chd`, `.iso`, `.cso`,
+`.zso`, `.bin`, `.img`), multi-file inputs, and other platforms pass through
+unchanged; corrupt, truncated, or non-ISO `.gz` inputs fail cleanly with
+`RUNTIME_PS2_GZIP_INVALID` (or `RUNTIME_PS2_GZIP_LIMIT` above bounds).
+
 A bounded CPU Worker performs probes and conversion without loading DAT or
 executing native files. Intermediate files use a separate owned workspace, so
 an in-place logical rewrite cannot truncate its input. Once both phases succeed,

@@ -19,6 +19,7 @@ export * from "./arcade-crc.js";
 export * from "./arcade-completeness.js";
 export * from "./rom-set.js";
 export {identifyPSXRegion} from "./psx.js";
+export {identifyPS2RegionFromSystemCnf, parseIso9660Pvd, findIso9660Entry} from "./ps2.js";
 
 export * from "./flycast-arcade.js";
 export * from "../translation/schema.js";

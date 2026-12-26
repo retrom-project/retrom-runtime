@@ -1080,6 +1080,17 @@
     ]
   },
   {
+    "coreId": "pcsx2",
+    "providerId": "retrom-runtime",
+    "targetId": "pcsx2-ps2",
+    "platformIds": [
+      "ps2"
+    ],
+    "contentKinds": [
+      "SINGLE_FILE"
+    ]
+  },
+  {
     "coreId": "play",
     "providerId": "retrom-runtime",
     "targetId": "play-ps2",

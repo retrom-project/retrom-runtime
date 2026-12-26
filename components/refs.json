@@ -1570,6 +1570,22 @@
       }
     },
     {
+      "id": "native-pcsx2",
+      "version": "retrom-core-gd76ba9ff3e94-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/TabStationToo",
+          "tag": "retrom-core-gd76ba9ff3e94-r1",
+          "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1032,
+        "sha256": "794bd1d76e6a2518ac93fd796f4bc5fe263f0d7e179f3e2ef4d5bc532eb7ace4"
+      }
+    },
+    {
       "id": "native-play",
       "version": "retrom-core-g83700b2c31e5-r5",
       "descriptor": {

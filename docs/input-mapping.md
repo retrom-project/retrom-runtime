@@ -177,7 +177,7 @@ stylus, analog sticks and triggers independently of the touch layout.
 
 Fuse's native A is Fire and B is Up. FreeIntv's A/B are left/right actions.
 These retain their entity mappings; only misleading touch labels change. The
-independent native MAME, PPSSPP and Play! adapters retain their existing
+independent native MAME, PPSSPP, PCSX2 and Play! adapters retain their existing
 correct mappings.
 
 Input regressions exercise press/release, uniqueness, primary actions and

@@ -4695,6 +4695,57 @@
           "url": "https://github.com/retrom-project/EKA2L1/releases/download/retrom-core-g847a4d6b309b-r2/eka2l1.data"
         }
       ]
+    },
+    {
+      "id": "pcsx2",
+      "repository": "https://github.com/retrom-project/TabStationToo",
+      "upstreamCommit": "d76ba9ff3e94093e6982408f08329b40cb553141",
+      "adapterAbi": "pcsx2-host-v1",
+      "tag": "retrom-core-gd76ba9ff3e94-r1",
+      "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+      "metadataUrl": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/rpg-runtime-release.json",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/pcsx2/LICENSE",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 345045,
+          "sha256": "1b729a06d91d514e7a5282cfa72757b4fee2e1cf9b34d443a1cebc9d8f3c0b39",
+          "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/LICENSE"
+        },
+        {
+          "filename": "pcsx2-retrom.mjs",
+          "output": "runtime/pcsx2/pcsx2-retrom.mjs",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 60136,
+          "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7",
+          "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/pcsx2-retrom.mjs"
+        },
+        {
+          "filename": "pcsx2-wasm.data",
+          "output": "runtime/pcsx2/pcsx2-wasm.data",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 4386111,
+          "sha256": "e256125813f7d6fcceeb0157717cdec6f9677c4357957b684d5a02c504952b3c",
+          "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/pcsx2-wasm.data"
+        },
+        {
+          "filename": "pcsx2-wasm.js",
+          "output": "runtime/pcsx2/pcsx2-wasm.js",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 220888,
+          "sha256": "9414e73b407987197e2fa2164e361666c08a8f73ebb74a3e04a5e7a1d493dca6",
+          "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/pcsx2-wasm.js"
+        },
+        {
+          "filename": "pcsx2-wasm.wasm",
+          "output": "runtime/pcsx2/pcsx2-wasm.wasm",
+          "maxSizeBytes": 67108864,
+          "sizeBytes": 10296530,
+          "sha256": "158dbd445493ddf4385cbfa5fd646b7636e36ec58bd4e028d07283055b0cabc6",
+          "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r1/pcsx2-wasm.wasm"
+        }
+      ]
     }
   ],
   "developmentInputs": [],

@@ -220,6 +220,36 @@ export const nativeConsoleAndComputerSpecs: Readonly<Record<string, NativeGuideS
       touchScheme("移动端提供专属 PSP 虚拟手柄（含摇杆、× / ○ / □ / △、L / R）。", [{action: "PSP 虚拟手柄", keys: ["十字键", "模拟摇杆", "× ○ □ △", "L / R"]}]),
     ],
   },
+  pcsx2: {
+    summary: "PlayStation 2（PCSX2）DualShock 2 完整布局，支持双人标准手柄与键盘映射。",
+    schemes: [
+      keyboardScheme("键盘默认映射 1P DualShock 2 十字键、左摇杆、动作键与肩键。", [
+        {title: "方向与系统", bindings: [
+          {action: "十字键", keys: ["↑", "↓", "←", "→"]},
+          {action: "左模拟摇杆", keys: ["I", "J", "K", "L"]},
+          {action: "Start / Select", keys: ["Enter", "Backspace"]},
+        ]},
+        {title: "动作与肩键", bindings: [
+          {action: "× / ○ / □ / △", keys: ["Z", "X", "A", "S"]},
+          {action: "L1 / R1 / L2 / R2", keys: ["Q", "W", "1", "2"]},
+          {action: "L3 / R3", keys: ["C", "V"]},
+        ]},
+      ]),
+      gamepadScheme("1:1 映射 DualShock 2 双摇杆、十字键、× / ○ / □ / △ 与 L1–R2 / L3–R3（支持 1P/2P）。", [
+        {title: "基础与摇杆", bindings: [
+          {action: "左 / 右模拟摇杆", keys: ["左摇杆", "右摇杆"]},
+          {action: "十字键", keys: ["十字键"]},
+          {action: "Select / Start", keys: ["Select / View", "Start / Menu"]},
+        ]},
+        {title: "动作与肩键", bindings: [
+          {action: "× / ○ / □ / △", keys: ["A / ×", "B / ○", "X / □", "Y / △"]},
+          {action: "L1 / R1 / L2 / R2", keys: ["LB / L1", "RB / R1", "LT / L2", "RT / R2"]},
+          {action: "L3 / R3", keys: ["左摇杆按压", "右摇杆按压"]},
+        ]},
+      ]),
+      touchScheme("3D PS2 游戏建议连接实体标准手柄游玩。", [{action: "实体手柄", keys: ["推荐使用标准双摇杆手柄"]}]),
+    ],
+  },
   play: {
     summary: "PlayStation 2（Play!）DualShock 2 完整布局，推荐使用标准双手柄游玩。",
     schemes: [

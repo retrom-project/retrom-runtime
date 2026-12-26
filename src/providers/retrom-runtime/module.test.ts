@@ -283,6 +283,24 @@ describe("retrom-runtime Provider Module V1", () => {
     await player.exit();
     expect(runtimeWindow.navigator.getGamepads).toBe(nativeGetGamepads);
   });
+
+  it("preserves stable PCSX2 error codes while collapsing unrecognized mount errors to RUNTIME_FAILED", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const host = () => hostFixture({mountFrame: async () => ({
+      contentWindow: runtimeWindow, element: frame, origin: location.origin,
+    })});
+    vi.mocked(mountTargetAdapter).mockRejectedValueOnce(new Error("PCSX2_BOOT_FAILED"));
+    const pcsx2Player = createRetromRuntimePlayer(targetEnvelope("pcsx2-ps2"), host(), {});
+    await expect(pcsx2Player.mount(document.createElement("div"))).rejects.toThrow("PCSX2_BOOT_FAILED");
+    await pcsx2Player.exit();
+
+    vi.mocked(mountTargetAdapter).mockRejectedValueOnce(new Error("unexpected internal failure"));
+    const genericPlayer = createRetromRuntimePlayer(targetEnvelope("pcsx2-ps2"), host(), {});
+    await expect(genericPlayer.mount(document.createElement("div"))).rejects.toThrow("RUNTIME_FAILED");
+    await genericPlayer.exit();
+  });
   it("delivers isolated input policy through the adapter without reading cross-origin window properties", async () => {
     const accessed = vi.fn();
     const isolated = new Proxy({} as Window, {get(_target, key) {

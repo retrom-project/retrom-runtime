@@ -216,6 +216,68 @@ describe("RPG Maker MTool translation overlay", () => {
     expect(globalObj.Window_Base.prototype.actorName(1)).toBe("ハロルド");
   });
 
+  it("prevents double-translation (A -> B, B -> C) across DataManager.onLoad and drawText/drawTextEx", () => {
+    const binary = encodeRetromTextHookBinary({
+      version: 1,
+      fontPriority: true,
+      speakers: {
+        "リゼ": "莉泽B",
+        "莉泽B": "二次说话人污染C",
+      },
+      byId: {},
+      byText: {
+        "コンティニュー": "继续进度B",
+        "继续进度B": "二次污染错误C",
+      },
+    });
+    const overlay = parseRpgTranslationOverlay(binary.slice().buffer)!;
+    const drawn: string[] = [];
+    const globalObj = {
+      DataManager: {onLoad: vi.fn()},
+      Game_Message: {
+        prototype: {
+          _speaker: "",
+          setSpeakerName(name: string) {this._speaker = name;},
+        },
+      },
+      Window_NameBox: {
+        prototype: {
+          _name: "",
+          setName(name: string) {this._name = name;},
+        },
+      },
+      Window_Base: {
+        prototype: {
+          drawText(text: string) {drawn.push(text);},
+          convertEscapeCharacters(text: string) {return text;},
+        },
+      },
+      $dataSystem: {
+        gameTitle: "Test",
+        currencyUnit: "G",
+        terms: {commands: ["ニューゲーム", "コンティニュー"], messages: {}},
+      },
+    };
+    const restore = installRpgTranslationOverlay(globalObj as unknown as RpgTranslationGlobal, overlay);
+    try {
+      globalObj.DataManager.onLoad(globalObj.$dataSystem);
+      expect(globalObj.$dataSystem.terms.commands[1]).toBe("继续进度B");
+
+      // Re-rendering the already-translated command via drawText (exact & whitespace-padded) must NOT re-translate to C
+      globalObj.Window_Base.prototype.drawText(globalObj.$dataSystem.terms.commands[1]);
+      globalObj.Window_Base.prototype.drawText(`  ${globalObj.$dataSystem.terms.commands[1]}  `);
+      expect(drawn).toEqual(["继续进度B", "  继续进度B  "]);
+
+      // Same idempotency for speakers passed from Game_Message -> Window_NameBox
+      globalObj.Game_Message.prototype.setSpeakerName("リゼ");
+      expect(globalObj.Game_Message.prototype._speaker).toBe("莉泽B");
+      globalObj.Window_NameBox.prototype.setName(globalObj.Game_Message.prototype._speaker);
+      expect(globalObj.Window_NameBox.prototype._name).toBe("莉泽B");
+    } finally {
+      restore();
+    }
+  });
+
   it("translates only display fields without mutating note, event names, or scripts", () => {
     const dict = new Map([
       ["魔法学園", "魔法学园"],

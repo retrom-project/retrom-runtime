@@ -2067,19 +2067,21 @@
     return ctx.dictVals.has(text) || (ctx.speakerVals?.has(text) ?? !1);
   }
   function lookupDirectOrTrimmed(text, table, ctx) {
+    if (isAlreadyTranslated(text, ctx))
+      return text;
     let direct = table.get(text);
     if (direct !== void 0)
       return direct;
-    if (isAlreadyTranslated(text, ctx))
-      return text;
     let match = edgeWhitespacePattern.exec(text);
     if (!match)
       return null;
     let [, pre, core, post] = match;
     if (!core)
       return null;
+    if (isAlreadyTranslated(core, ctx))
+      return text;
     let trimmed = table.get(core);
-    return trimmed !== void 0 ? `${pre}${trimmed}${post}` : isAlreadyTranslated(core, ctx) ? text : null;
+    return trimmed !== void 0 ? `${pre}${trimmed}${post}` : null;
   }
   function lookupSpeakerThenDict(text, ctx) {
     if (ctx.speakers.size) {

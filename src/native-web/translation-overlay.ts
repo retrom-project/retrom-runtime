@@ -166,16 +166,16 @@ function isAlreadyTranslated(text: string, ctx: LookupContext): boolean {
 }
 
 function lookupDirectOrTrimmed(text: string, table: RpgTranslationDictionary, ctx: LookupContext): string | null {
+  if (isAlreadyTranslated(text, ctx)) {return text;}
   const direct = table.get(text);
   if (direct !== undefined) {return direct;}
-  if (isAlreadyTranslated(text, ctx)) {return text;}
   const match = edgeWhitespacePattern.exec(text);
   if (!match) {return null;}
   const [, pre, core, post] = match;
   if (!core) {return null;}
+  if (isAlreadyTranslated(core, ctx)) {return text;}
   const trimmed = table.get(core);
   if (trimmed !== undefined) {return `${pre}${trimmed}${post}`;}
-  if (isAlreadyTranslated(core, ctx)) {return text;}
   return null;
 }
 

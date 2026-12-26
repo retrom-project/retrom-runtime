@@ -4,6 +4,7 @@ import {adapterFixture} from "../../tests/provider-adapter-fixture.js";
 import {rpgMvEnvelope} from "../../tests/provider-fixtures.js";
 import {eagerPolicy, rangePolicy} from "../provider/content-policies.js";
 import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {NativeContentFiles} from "./content-files.js";
 import {mountWithNativeContent} from "./content-bridge.js";
@@ -152,4 +153,101 @@ it("fetches TyranoScript translations as CORE_ASSET so HTTP compression and OPFS
     expect(setTyrano).toHaveBeenCalledOnce();
     expect(receivedHook).toMatchObject({speakers: {あかね: "茜"}, byText: {はい: "是的"}});
   } finally {await mounted.exit();}
+});
+
+it("loads optional RTXTTHK1 translation ROM_BLOB for RPG Maker MV/MZ as a standalone ArrayBuffer and yields to static overlayRoot", async () => {
+  const frame = document.createElement("iframe"); document.body.append(frame);
+  vi.spyOn(NativeContentFiles.prototype, "load").mockResolvedValue();
+  const staticOverlayBytes = new TextEncoder().encode(JSON.stringify({"戦う": "静态战斗"})).buffer;
+  const prepareStatic = vi.spyOn(NativeContentFiles.prototype, "prepareRpgTranslationOverlay").mockResolvedValue(staticOverlayBytes);
+  vi.spyOn(NativeContentFiles.prototype, "prepareRpgPluginFiles").mockResolvedValue([]);
+  vi.spyOn(NativeContentFiles.prototype, "close").mockResolvedValue();
+
+  const rthk = encodeRetromTextHookBinary({
+    version: 1,
+    fontPriority: true,
+    speakers: {"リゼ": "莉泽"},
+    byId: {},
+    byText: {"戦う": "动态战斗"},
+  });
+  // Wrap in a larger backing buffer (subarray view) to verify standalone ArrayBuffer slicing
+  const backing = new Uint8Array(rthk.byteLength + 12);
+  backing.set(rthk, 5);
+  const subarrayView = backing.subarray(5, 5 + rthk.byteLength);
+
+  const base = rpgMvEnvelope();
+  const envelope = {
+    ...base,
+    resources: [
+      ...base.resources,
+      {
+        role: "translation" as const,
+        ordinal: 0,
+        kind: "ROM_BLOB" as const,
+        url: "https://runtime.test/tr.rthk",
+        sha256: "e".repeat(64),
+        sizeBytes: subarrayView.byteLength,
+        rangeRequired: false,
+      },
+    ],
+  };
+
+  let receivedOverlay: ArrayBuffer | null = null;
+  const openSpy = vi.fn(async () => ({
+    id: "tr",
+    abi: "content-io-v1" as const,
+    sizeBytes: subarrayView.byteLength,
+    readInto: vi.fn(),
+    tryReadInto: () => null,
+    stream: async function* () {yield subarrayView;},
+    close: vi.fn(async () => {}),
+  }));
+  const materializeSpy = vi.fn(async () => ({
+    kind: "BYTES" as const,
+    bytes: subarrayView,
+    receipt: {
+      objectKey: "tr",
+      storageGeneration: "g",
+      sizeBytes: subarrayView.byteLength,
+      localSha256: "e".repeat(64),
+      assurance: "EXPECTED_SHA256" as const,
+      pinnedEtag: null,
+    },
+  }));
+  const session = {
+    open: openSpy,
+    materialize: materializeSpy,
+    closeFile: vi.fn(),
+    inputPolicy: (role: string) => role === "translation" ? eagerPolicy(64 * 1024 * 1024) : rangePolicy("ASYNC", 1024),
+  };
+
+  const mounted = await mountWithNativeContent(envelope, frame, session, async (_activity, _plugins, overlay) => {
+    receivedOverlay = overlay;
+    return adapterFixture();
+  });
+  try {
+    expect(prepareStatic).not.toHaveBeenCalled();
+    expect(openSpy).toHaveBeenCalledOnce();
+    expect(receivedOverlay).toBeInstanceOf(ArrayBuffer);
+    expect(receivedOverlay!.byteLength).toBe(rthk.byteLength);
+    expect(new Uint8Array(receivedOverlay!)).toEqual(rthk);
+  } finally {await mounted.exit();}
+
+  // When overlayRoot is set, static overlay wins and translation ROM_BLOB is not fetched
+  openSpy.mockClear();
+  let staticReceived: ArrayBuffer | null = null;
+  const mountedStatic = await mountWithNativeContent(
+    {...envelope, targetOptions: {overlayRoot: ".retrom/patches/chs"}},
+    frame,
+    session,
+    async (_activity, _plugins, overlay) => {
+      staticReceived = overlay;
+      return adapterFixture();
+    },
+  );
+  try {
+    expect(prepareStatic).toHaveBeenCalledOnce();
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(staticReceived).toBe(staticOverlayBytes);
+  } finally {await mountedStatic.exit();}
 });

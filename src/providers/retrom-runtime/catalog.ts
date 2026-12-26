@@ -416,8 +416,14 @@ function easyRpgTarget(
 }
 
 function nativeRpgTarget(id: string, displayName: string, bridgeProfile: "RPGMV" | "RPGMZ") {
-  return defineTarget({...target(
+  const result = target(
     id, displayName, "native-web", nativeRpgOptionsSchema, false, "ISOLATED_ORIGIN_RESOURCE",
     "NATIVE_WEB", 64 * 1024 * 1024, ["assets/native/bridge.js"], {bridgeProfile},
-  ), coreAssetPaths: []});
+  );
+  return defineTarget({
+    ...result,
+    coreAssetPaths: [],
+    inputs: [result.inputs[0], optionalTranslationInput],
+    contentIO: {game: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
+  });
 }

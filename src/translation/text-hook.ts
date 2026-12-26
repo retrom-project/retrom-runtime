@@ -190,6 +190,17 @@ export function wrapPrecompiledRetromTextHook(bytes: Uint8Array): CompiledRetrom
   };
 }
 
+function collectActiveSpeakers(source: Readonly<Record<string, string>>): Record<string, string> {
+  const speakers: Record<string, string> = {};
+  for (const key of Object.keys(source).sort()) {
+    const value = source[key] ?? "";
+    if (value.trim().length > 0 && value !== key) {
+      speakers[key] = value;
+    }
+  }
+  return speakers;
+}
+
 /**
  * Compile a `retrom-vn-translation-v1` document into a unified zero-latency TextHook table
  * (both compact JSON for JS/Web cores and `RTXTTHK1` binary for Wasm/C/Rust cores).
@@ -199,14 +210,9 @@ export function compileRetromTextHook(
   doc: VnTranslationDocument,
   options: {fontPriority?: boolean} = {},
 ): CompiledRetromTextHook | null {
-  const speakers: Record<string, string> = {};
-  for (const key of Object.keys(doc.speakers).sort()) {
-    const value = doc.speakers[key] ?? "";
-    if (value.trim().length > 0 && value !== key) {
-      speakers[key] = value;
-    }
-  }
+  const speakers = collectActiveSpeakers(doc.speakers);
   const multiFile = doc.files.length > 1;
+  const isFlatDictionary = doc.files.length === 1 && doc.files[0]?.path === "dictionary.json";
   const byId: Record<string, string> = {};
   const byText: Record<string, string> = {};
 
@@ -214,8 +220,10 @@ export function compileRetromTextHook(
     for (const entry of file.entries) {
       const resolved = resolveEntryTranslation(entry, speakers);
       if (resolved === null) {continue;}
-      const idKey = multiFile ? `${file.path}\0${entry.id}` : entry.id;
-      if (!(idKey in byId)) {byId[idKey] = resolved;}
+      if (!isFlatDictionary) {
+        const idKey = multiFile ? `${file.path}\0${entry.id}` : entry.id;
+        if (!(idKey in byId)) {byId[idKey] = resolved;}
+      }
       if (!(entry.original in byText)) {byText[entry.original] = resolved;}
     }
   }

@@ -1,0 +1,148 @@
+import {describe, expect, it} from "vitest";
+import {createVnTranslationDocument, mergeTranslationWithSource, shortOriginalHash} from "./schema.js";
+import {validateStandaloneTranslationPack} from "./standalone.js";
+import {compileRetromTextHook, decodeRetromTextHookBinary} from "./text-hook.js";
+import {
+  autoRepairTranslation,
+  detectProtectedTags,
+  detokenizeProtectedText,
+  isPureSymbolOrNumber,
+  positionalPlaceholders,
+  printfSpecifiers,
+  tokenizeProtectedText,
+} from "./tokens.js";
+
+describe("RPG Maker & WOLF translation tokens, validation, and TextHook compilation", () => {
+  it("keeps positional placeholders disjoint from ordered printf specifiers", () => {
+    expect(positionalPlaceholders("%2に%1を装備した")).toEqual(["%2", "%1"]);
+    expect(positionalPlaceholders("%Sの攻撃！%V%Uのダメージ、%Oに命中")).toEqual(["%S", "%V", "%U", "%O"]);
+    expect(printfSpecifiers("%Sの攻撃！%V%Uのダメージ、%Oに命中")).toEqual([]);
+
+    expect(printfSpecifiers("%s: %02d / %2d / %1.2f / %10s")).toEqual(["%s", "%02d", "%2d", "%1.2f", "%10s"]);
+    expect(positionalPlaceholders("%s: %02d / %2d / %1.2f / %10s")).toEqual([]);
+    expect(positionalPlaceholders("達成率 100% / %10")).toEqual([]);
+
+    expect(isPureSymbolOrNumber("%1")).toBe(true);
+    expect(isPureSymbolOrNumber("%S %V")).toBe(true);
+    expect(isPureSymbolOrNumber("\\c[1]%1\\c[0]", ["\\c[1]", "\\c[0]"])).toBe(true);
+    expect(isPureSymbolOrNumber("%1の攻撃")).toBe(false);
+    expect(isPureSymbolOrNumber("\\r[漢字,かんじ]")).toBe(false);
+    expect(isPureSymbolOrNumber("\\r[……,…]")).toBe(true);
+  });
+
+  it("validates positional placeholders by multiset equality while keeping printf ordered", () => {
+    const source = createVnTranslationDocument({
+      engine: "rpgmaker-mv",
+      sourceDigest: "a".repeat(64),
+      extractedAt: "2026-12-26T00:00:00Z",
+      speakers: {},
+      files: [{
+        path: "data/System.json",
+        entries: [
+          {id: "1", kind: "ui", original: "%2に%1を装備した", translation: "", origHash: shortOriginalHash("%2に%1を装備した")},
+          {id: "2", kind: "ui", original: "%1は%2を手に入れた！", translation: "", origHash: shortOriginalHash("%1は%2を手に入れた！")},
+          {id: "3", kind: "ui", original: "%Sは%Oに%V%Uのダメージ！", translation: "", origHash: shortOriginalHash("%Sは%Oに%V%Uのダメージ！")},
+          {id: "4", kind: "ui", original: "%1は%1を回復した", translation: "", origHash: shortOriginalHash("%1は%1を回復した")},
+          {id: "5", kind: "ui", original: "%s:%d", translation: "", origHash: shortOriginalHash("%s:%d")},
+        ],
+      }],
+    });
+
+    const merged = mergeTranslationWithSource(source, {
+      "%2に%1を装備した": "为%2装备了%1",
+      "%1は%2を手に入れた！": "获得了%2，%1！",
+      "%Sは%Oに%V%Uのダメージ！": "对％Ｏ造成了％Ｖ％Ｕ伤害，来自％Ｓ！",
+      "%1は%1を回復した": "%1恢复了%2",
+      "%s:%d": "%d:%s",
+    });
+
+    expect(merged.report.translatedEntries).toBe(3);
+    expect(merged.report.autoFixedEntries).toBe(1);
+    expect(merged.document.files[0]!.entries.map(entry => entry.translation)).toEqual([
+      "为%2装备了%1",
+      "获得了%2，%1！",
+      "对%O造成了%V%U伤害，来自%S！",
+      "",
+      "",
+    ]);
+    expect(merged.issues.map(issue => ({id: issue.id, code: issue.code}))).toEqual([
+      {id: "4", code: "FORMAT_MISMATCH_FALLBACK"},
+      {id: "5", code: "FORMAT_MISMATCH_FALLBACK"},
+    ]);
+  });
+
+  it("auto-repairs fullwidth positional placeholders and tokenizes/detokenizes reordered tokens", () => {
+    const repaired = autoRepairTranslation("%1が%2と%9を入手(%S/%V/%U/%O)", undefined, "％１获得了％２和％９(％Ｓ/％Ｖ/％Ｕ/％Ｏ)");
+    expect(repaired).toEqual({text: "%1获得了%2和%9(%S/%V/%U/%O)", autoFixed: true});
+
+    const tok = tokenizeProtectedText("%1は%2を装備した");
+    expect(tok.tokenized).toBe("⟦T1⟧は⟦T2⟧を装備した");
+    expect(tok.tokenMap).toEqual({"⟦T1⟧": "%1", "⟦T2⟧": "%2"});
+
+    const detok = detokenizeProtectedText("%1は%2を装備した", undefined, "为⟦T2⟧装备了【T1】");
+    expect(detok.text).toBe("为%2装备了%1");
+    expect(detok.detokenized).toBe(true);
+    expect(detok.fuzzyFixed).toBe(true);
+  });
+
+  it("detects RPG Maker, WOLF, and BGI backslash control codes without prefix shadowing", () => {
+    expect(detectProtectedTags("\\c[1]赤い文字\\c[0]")).toEqual(["\\c[1]", "\\c[0]"]);
+    expect(detectProtectedTags("\\C[1]赤\\N[1]\\V[2]")).toEqual(["\\C[1]", "\\N[1]", "\\V[2]"]);
+    expect(detectProtectedTags("\\cself[5]と\\s[0]と\\udb[0:1:2]と\\font[1]と\\f[20]")).toEqual([
+      "\\cself[5]", "\\s[0]", "\\udb[0:1:2]", "\\font[1]", "\\f[20]",
+    ]);
+    expect(detectProtectedTags("@1\nこんにちは\\r[漢字,かんじ]")).toEqual(["@1"]);
+    expect(detectProtectedTags("\\n<勇者>「\\PX[10]\\PY[20]\\FS[18]\\AF[1]\\PF[2]\\G\\$\\.\\|\\!\\>\\<\\^\\{\\}」")).toEqual([
+      "\\n<勇者>", "\\PX[10]", "\\PY[20]", "\\FS[18]", "\\AF[1]", "\\PF[2]", "\\G", "\\$", "\\.", "\\|", "\\!", "\\>", "\\<", "\\^", "\\{", "\\}",
+    ]);
+    expect(detectProtectedTags("<L>左<C>中<R>右<TITLE><TITLE_PLUS><SOFT>\\A+\\A-\\sh+\\sh-\\E\\e\\N\\udb[\\s[0]:\\cself[5]:0]")).toEqual([
+      "<L>", "<C>", "<R>", "<TITLE>", "<TITLE_PLUS>", "<SOFT>", "\\A+", "\\A-", "\\sh+", "\\sh-", "\\E", "\\e", "\\N", "\\udb[\\s[0]:\\cself[5]:0]",
+    ]);
+    expect(detectProtectedTags("\\c12;BGI色\\cd;\\$100;\\fll\\fss\\n")).toEqual([
+      "\\c12;", "\\cd;", "\\$100;", "\\fll", "\\fss", "\\n",
+    ]);
+  });
+
+  it("guards standalone flat-kv RPG/WOLF packs including rare CJK, mixed ASCII, and broken tags", () => {
+    const validated = validateStandaloneTranslationPack({
+      "%2に%1を装備した": "为％２装备了％１ (HP+50%)",
+      "\\C[1]鬱と齉と𠮷\\C[0]": "\\C[1]郁、齉与𠮷 (Rare CJK)\\C[0]",
+      "\\cself[5]の鍵を開けた": "打开了门",
+      "@1\nこんにちは\\r[漢字,かんじ]": "@1\n你好汉字",
+      "失われた%1": "丢失了目标",
+    }, "wolf");
+
+    expect(validated.report.inputMode).toBe("flat-kv");
+    expect(validated.report.translatedEntries).toBe(3);
+    expect(validated.report.autoFixedEntries).toBe(1);
+    expect(validated.issues.map(issue => issue.code)).toEqual([
+      "TAG_MISMATCH_FALLBACK",
+      "FORMAT_MISMATCH_FALLBACK",
+    ]);
+
+    const compiled = compileRetromTextHook(validated.document);
+    expect(compiled).not.toBeNull();
+    expect(compiled!.json.byId).toEqual({});
+    expect(compiled!.json.byText).toEqual({
+      "%2に%1を装備した": "为%2装备了%1 (HP+50%)",
+      "\\C[1]鬱と齉と𠮷\\C[0]": "\\C[1]郁、齉与𠮷 (Rare CJK)\\C[0]",
+      "@1\nこんにちは\\r[漢字,かんじ]": "@1\n你好汉字",
+    });
+    expect(decodeRetromTextHookBinary(compiled!.binary)).toEqual(compiled!.json);
+
+    // Structured single-file non-dictionary.json documents still preserve byId
+    const structuredDoc = createVnTranslationDocument({
+      engine: "wolf",
+      sourceDigest: "b".repeat(64),
+      extractedAt: "2026-12-26T00:00:00Z",
+      speakers: {},
+      files: [{
+        path: "Data/Map001.mps",
+        entries: [{id: "E1:1", kind: "dialogue", original: "こんにちは", translation: "你好", origHash: shortOriginalHash("こんにちは")}],
+      }],
+    });
+    const structuredCompiled = compileRetromTextHook(structuredDoc);
+    expect(structuredCompiled!.json.byId).toEqual({"E1:1": "你好"});
+    expect(structuredCompiled!.json.byText).toEqual({"こんにちは": "你好"});
+  });
+});

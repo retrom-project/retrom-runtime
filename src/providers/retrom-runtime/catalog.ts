@@ -18,6 +18,7 @@ import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {openshiinaAdapter, shiinaTarget} from "./openshiina-declaration.js";
+import {dolphinAdapter, dolphinTarget} from "./dolphin-declaration.js";
 import {pcsx2Adapter, pcsx2Target} from "./pcsx2-declaration.js";
 import {playAdapter, playTarget} from "./play-declaration.js";
 import {avg32Adapter, avg32Target, realliveAdapter, realliveTarget, siglusAdapter, siglusTarget} from "./siglus-declaration.js";
@@ -89,7 +90,7 @@ const adapters = [
   avg32Adapter,
   bgiAdapter,
   catsystem2Adapter,
-  cmvsAdapter, livenyanAdapter, softpal.adapter,
+  cmvsAdapter, dolphinAdapter, livenyanAdapter, softpal.adapter,
   realliveAdapter,
   siglusAdapter,
   systemnnnAdapter,
@@ -192,6 +193,7 @@ const targets = [
   ), coreAssetPaths: ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm"]}),
   catsystem2Target,
   cmvsTarget,
+  dolphinTarget,
   eka2l1Target,
   target("fake08", "PICO-8 (FAKE-08)", "fake08-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     4194380, ["assets/fake08/fake08-retrom.mjs", "assets/fake08/fake08-retrom.wasm"]),

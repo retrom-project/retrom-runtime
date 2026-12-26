@@ -21,6 +21,7 @@ import {mountSamCoupe} from "../../samcoupe/adapter.js";
 import {mountScummvm} from "../../scummvm/adapter.js";
 import {mountRuffle} from "../../ruffle/adapter.js";
 import {mountPSP} from "../../psp/adapter.js";
+import {mountDolphin} from "../../dolphin/adapter.js";
 import {mountPcsx2} from "../../pcsx2/adapter.js";
 import {mountPlay} from "../../play/adapter.js";
 
@@ -213,6 +214,9 @@ function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: H
   case "PPSSPP_WEB":
     return mountPSP(parameters.psp(envelope, context.assetIndex), target, frameWindow, restorePayload,
       reportProgress, reportFailure, context.signal, {}, contentOptions(context));
+  case "DOLPHIN_WEB":
+    return mountDolphin(parameters.dolphin(envelope, context.assetIndex), target, frameWindow, restorePayload,
+      reportFailure, context.signal, undefined, contentOptions(context));
   case "PCSX2_WEB":
     return mountPcsx2(parameters.pcsx2(envelope, context.assetIndex), target, frameWindow, restorePayload,
       reportFailure, context.signal, undefined, contentOptions(context));

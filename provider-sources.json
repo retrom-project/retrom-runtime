@@ -4748,7 +4748,46 @@
       ]
     }
   ],
-  "developmentInputs": [],
+  "developmentInputs": [
+    {
+      "id": "dolphin",
+      "repository": "https://github.com/retrom-project/wasm-dolphin",
+      "upstreamCommit": "a907b37f3b9d9d81df68fa676adf6dc95035a1e3",
+      "adapterAbi": "dolphin-host-v1",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/dolphin/LICENSE",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "dolphin-audio-worklet.mjs",
+          "output": "runtime/dolphin/dolphin-audio-worklet.mjs",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "dolphin-core-upstream.js",
+          "output": "runtime/dolphin/dolphin-core-upstream.js",
+          "maxSizeBytes": 4194304
+        },
+        {
+          "filename": "dolphin-core-upstream.wasm",
+          "output": "runtime/dolphin/dolphin-core-upstream.wasm",
+          "maxSizeBytes": 67108864
+        },
+        {
+          "filename": "dolphin-retrom.mjs",
+          "output": "runtime/dolphin/dolphin-retrom.mjs",
+          "maxSizeBytes": 1048576
+        },
+        {
+          "filename": "dolphin-worker.mjs",
+          "output": "runtime/dolphin/dolphin-worker.mjs",
+          "maxSizeBytes": 4194304
+        }
+      ]
+    }
+  ],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

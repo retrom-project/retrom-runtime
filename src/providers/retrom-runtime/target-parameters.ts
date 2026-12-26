@@ -9,9 +9,20 @@ import type {WebMSXParameters} from "../../webmsx/adapter.js";
 import scummvmLayout from "../../scummvm/core-layout.json" with {type: "json"};
 import {officialRtp} from "../../runtime/rpg-rtp.js";
 import type {ScummvmParameters} from "../../scummvm/parameters.js";
+import type {DolphinParameters, DolphinTargetOptions} from "../../dolphin/core.js";
 import type {Pcsx2Parameters, Pcsx2TargetOptions} from "../../pcsx2/core.js";
 import type {PlayParameters} from "../../play/core.js";
 import {catSystem2SaveIdentity, catSystem2TextEncodings, type CatSystem2TextEncoding} from "../../catsystem2/options.js";
+
+export function dolphin(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): DolphinParameters {
+  const game = resource(envelope, "game", "SEEKABLE_BLOB");
+  const raw = envelope.targetOptions;
+  const options: DolphinTargetOptions = {};
+  if (raw.renderer === "auto" || raw.renderer === "webgpu" || raw.renderer === "software") {
+    options.renderer = raw.renderer;
+  } else if (raw.renderer !== undefined) {invalidRequest();}
+  return {disc: seekableSource(game), options, runtimeBaseUrl: assetBase(envelope, "dolphin"), assetIndex};
+}
 
 export function pcsx2(envelope: LaunchEnvelopeV1, assetIndex: AssetIndexV1): Pcsx2Parameters {
   const game = resource(envelope, "game", "SEEKABLE_BLOB");

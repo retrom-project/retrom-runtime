@@ -14,8 +14,8 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 58]);
-    expect(runtimeBindings).toHaveLength(134);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 59]);
+    expect(runtimeBindings).toHaveLength(135);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
@@ -24,6 +24,23 @@ describe("unified runtime facts", () => {
     expect(catalog.cores.find(core => core.id === "livenyan")?.displayName).toBe("LiveMaker (livenyan)");
     expect(catalog.cores.find(core => core.id === "eka2l1")?.displayName).toBe("EKA2L1");
     expect(catalog.cores.find(core => core.id === "pcsx2")?.displayName).toBe("PCSX2 (TabStationToo)");
+    expect(catalog.cores.find(core => core.id === "dolphin")?.displayName).toBe("Dolphin");
+  });
+  it("configures and prepares a single-file GameCube disc for Dolphin with target options", () => {
+    const gcDir = {platformId: "gamecube", defaultCoreId: "dolphin", allowedCoreIds: ["dolphin"]};
+    const files = [file("game.gcz")];
+    const config = configureRuntime({platformId: gcDir.platformId, coreIds: gcDir.allowedCoreIds, files});
+    expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: "game.gcz"}});
+    const prepared = prepareRuntime({
+      directory: gcDir,
+      config: {...config, cores: {dolphin: {options: {renderer: "webgpu"}}}},
+      files,
+      fingerprints: {"retrom-runtime/dolphin-gamecube": fingerprint},
+    });
+    expect(prepared.providerId).toBe("retrom-runtime");
+    expect(prepared.targetId).toBe("dolphin-gamecube");
+    expect(prepared.targetOptions).toEqual({renderer: "webgpu"});
+    expect(prepared.biosRequirements).toEqual([]);
   });
   it("configures and prepares a single-file Symbian S60 game for EKA2L1 with conditional profile BIOS and runtime packs", () => {
     const symDir = {platformId: "symbian", defaultCoreId: "eka2l1", allowedCoreIds: ["eka2l1"]};

@@ -10220,6 +10220,74 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/dolphin/dolphin-audio-worklet.mjs",
+          "assets/dolphin/dolphin-core-upstream.js",
+          "assets/dolphin/dolphin-core-upstream.wasm",
+          "assets/dolphin/dolphin-retrom.mjs",
+          "assets/dolphin/dolphin-worker.mjs"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "pixel",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 268435456,
+          "readFormats": [
+            "dolphin-state-v1-storage-v1"
+          ],
+          "writeFormat": "dolphin-state-v1-storage-v1",
+          "semantics": "INSTANT"
+        },
+        "displayName": "Dolphin (Nintendo GameCube)",
+        "id": "dolphin-gamecube",
+        "inputs": [
+          {
+            "role": "game",
+            "kind": "SEEKABLE_BLOB",
+            "cardinality": "ONE",
+            "optional": false,
+            "maxFileBytes": 9007199254740991
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "renderer": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "software",
+                "webgpu"
+              ]
+            }
+          },
+          "required": []
+        }
+      },
+      {
+        "assetPaths": [
+          "assets/content-io/worker.mjs",
           "assets/eka2l1/eka2l1.data",
           "assets/eka2l1/eka2l1.mjs",
           "assets/eka2l1/eka2l1.wasm"

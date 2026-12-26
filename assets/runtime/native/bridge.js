@@ -1983,7 +1983,7 @@
   }
 
   // src/native-web/translation-overlay.ts
-  var maximumDictionaryBytes = 64 * 1024 * 1024, speakerPrefixPattern = /^([□■〼]?【)([^【】]+)(】)(.*)$/su, bgPrefixPattern = /^([□■〼])(.+)$/su, escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2}(?![A-Za-z0-9_[])|\\[.$|!><^{}\\]|\\(?![A-Za-z0-9_]))+)/u, edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su, leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su, cssFontSizePattern = /^((?:(?:italic|oblique|normal|bold|bolder|lighter|\d{3})\s+)*\d+(?:\.\d+)?(?:px|pt|em|rem|%)\s+)(.+)$/iu, scFontPrefix = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC"', scPrioritizedPrimaryFonts = /* @__PURE__ */ new Set([
+  var maximumDictionaryBytes = 64 * 1024 * 1024, speakerPrefixPattern = /^([□■〼]?【)([^【】]+)(】)(.*)$/su, bgPrefixPattern = /^([□■〼])(.+)$/su, escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2}(?![A-Za-z0-9_[])|\\[.$|!><^{}\\]|\\(?![A-Za-z0-9_]))+)/u, edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su, leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su, cssFontSizePattern = /^((?:(?:italic|oblique|normal|bold|bolder|lighter|\d{3})\s+)*\d+(?:\.\d+)?(?:px|pt|em|rem|%)\s+)(.+)$/iu, scFontPrefix = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Droid Sans Fallback"', scPrioritizedPrimaryFonts = /* @__PURE__ */ new Set([
     "gamefont",
     "rmmz-mainfont",
     "sans-serif",
@@ -2358,6 +2358,28 @@
       });
     }
   }
+  function drawSurrogateCharacter(host, state) {
+    if (typeof state.text != "string" || typeof state.index != "number")
+      return !1;
+    let cp = state.text.codePointAt(state.index);
+    if (cp === void 0 || cp <= 65535 || typeof host.textWidth != "function" || typeof host.contents?.drawText != "function" || typeof state.x != "number" || typeof state.y != "number" || typeof state.height != "number")
+      return !1;
+    let ch = String.fromCodePoint(cp);
+    state.index += 2;
+    let width = host.textWidth(ch);
+    return host.contents.drawText(ch, state.x, state.y, width * 2, state.height), state.x += width, !0;
+  }
+  function wrapSurrogateSafeProcessNormalCharacter(proto, cleanups) {
+    if (typeof proto.processNormalCharacter != "function")
+      return;
+    let original = proto.processNormalCharacter;
+    proto.processNormalCharacter = function(textState, ...rest) {
+      if (!(textState && typeof textState == "object" && drawSurrogateCharacter(this, textState)))
+        return original.call(this, textState, ...rest);
+    }, cleanups.push(() => {
+      proto.processNormalCharacter = original;
+    });
+  }
   function wrapWindowBase(global, ctx, cleanups) {
     let proto = global.Window_Base?.prototype;
     if (!proto)
@@ -2401,7 +2423,7 @@
         proto.drawTextEx = originalDrawTextEx;
       });
     }
-    wrapWindowActorNames(proto, ctx, cleanups);
+    wrapWindowActorNames(proto, ctx, cleanups), wrapSurrogateSafeProcessNormalCharacter(proto, cleanups);
   }
   function wrapStringResult(target, method, transform, cleanups) {
     let original = target?.[method];

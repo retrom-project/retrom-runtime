@@ -7,7 +7,7 @@ const escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2
 const edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su;
 const leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su;
 const cssFontSizePattern = /^((?:(?:italic|oblique|normal|bold|bolder|lighter|\d{3})\s+)*\d+(?:\.\d+)?(?:px|pt|em|rem|%)\s+)(.+)$/iu;
-const scFontPrefix = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC"';
+const scFontPrefix = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Droid Sans Fallback"';
 const scPrioritizedPrimaryFonts = new Set([
   "gamefont",
   "rmmz-mainfont",
@@ -63,6 +63,7 @@ export type RpgTranslationGlobal = {
     actorName?: (...args: unknown[]) => unknown;
     partyMemberName?: (...args: unknown[]) => unknown;
     standardFontFace?: () => unknown;
+    processNormalCharacter?: (textState: unknown, ...rest: unknown[]) => unknown;
     convertEscapeCharacters?: (text: unknown, ...rest: unknown[]) => unknown;
     drawText?: (text: unknown, ...rest: unknown[]) => unknown;
     drawTextEx?: (text: unknown, ...rest: unknown[]) => unknown;
@@ -493,6 +494,50 @@ function wrapWindowActorNames(proto: NonNullable<NonNullable<RpgTranslationGloba
   }
 }
 
+type RpgTextState = {
+  text?: string;
+  index?: number;
+  x?: number;
+  y?: number;
+  height?: number;
+};
+
+type RpgWindowDrawHost = {
+  textWidth?: (text: string) => number;
+  contents?: {drawText?: (text: string, x: number, y: number, maxWidth: number, lineHeight: number) => unknown};
+};
+
+function drawSurrogateCharacter(host: RpgWindowDrawHost, state: RpgTextState): boolean {
+  if (typeof state.text !== "string" || typeof state.index !== "number") {return false;}
+  const cp = state.text.codePointAt(state.index);
+  if (cp === undefined || cp <= 0xffff) {return false;}
+  if (typeof host.textWidth !== "function" || typeof host.contents?.drawText !== "function" ||
+    typeof state.x !== "number" || typeof state.y !== "number" || typeof state.height !== "number") {
+    return false;
+  }
+  const ch = String.fromCodePoint(cp);
+  state.index += 2;
+  const width = host.textWidth(ch);
+  host.contents.drawText(ch, state.x, state.y, width * 2, state.height);
+  state.x += width;
+  return true;
+}
+
+function wrapSurrogateSafeProcessNormalCharacter(
+  proto: NonNullable<NonNullable<RpgTranslationGlobal["Window_Base"]>["prototype"]>,
+  cleanups: Array<() => void>,
+) {
+  if (typeof proto.processNormalCharacter !== "function") {return;}
+  const original = proto.processNormalCharacter;
+  proto.processNormalCharacter = function runtimeSurrogateSafeProcessNormalCharacter(textState: unknown, ...rest: unknown[]) {
+    if (textState && typeof textState === "object" && drawSurrogateCharacter(this as RpgWindowDrawHost, textState as RpgTextState)) {
+      return;
+    }
+    return original.call(this, textState, ...rest);
+  };
+  cleanups.push(() => {proto.processNormalCharacter = original;});
+}
+
 function wrapWindowBase(global: RpgTranslationGlobal, ctx: LookupContext, cleanups: Array<() => void>) {
   const proto = global.Window_Base?.prototype;
   if (!proto) {return;}
@@ -528,6 +573,7 @@ function wrapWindowBase(global: RpgTranslationGlobal, ctx: LookupContext, cleanu
     cleanups.push(() => {proto.drawTextEx = originalDrawTextEx;});
   }
   wrapWindowActorNames(proto, ctx, cleanups);
+  wrapSurrogateSafeProcessNormalCharacter(proto, cleanups);
 }
 
 function wrapStringResult(

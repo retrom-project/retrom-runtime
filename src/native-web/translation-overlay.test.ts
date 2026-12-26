@@ -299,6 +299,51 @@ describe("RPG Maker MTool translation overlay", () => {
     )).toBe("嗯，\\c[1]\\n[3]\\c[0]你先过去吧。\n我准备好就立刻过来。\n呐，道具袋也得确认一下。");
   });
 
+  it("keeps UTF-16 surrogate pairs intact in MV processNormalCharacter and includes Linux SC fallback fonts", () => {
+    expect(prioritizeScFontFace("GameFont")).toContain('"WenQuanYi Micro Hei", "Droid Sans Fallback", GameFont');
+
+    const drawnChars: Array<{text: string; x: number; y: number; maxWidth: number; height: number}> = [];
+    const bmpCalls: string[] = [];
+    const globalObj = {
+      Window_Base: {
+        prototype: {
+          textWidth(ch: string) {return ch === "𠮷" ? 28 : 24;},
+          contents: {
+            drawText(text: string, x: number, y: number, maxWidth: number, height: number) {
+              drawnChars.push({text, x, y, maxWidth, height});
+            },
+          },
+          processNormalCharacter(textState: {text: string; index: number; x: number; y: number; height: number}) {
+            const c = textState.text[textState.index++];
+            bmpCalls.push(c);
+            const w = this.textWidth(c);
+            this.contents.drawText(c, textState.x, textState.y, w * 2, textState.height);
+            textState.x += w;
+          },
+        },
+      },
+    };
+    const restore = installRpgTranslationOverlay(
+      globalObj as unknown as RpgTranslationGlobal,
+      {dict: new Map([["吉野家", "𠮷野家"]]), speakers: new Map(), fontPriority: true},
+    );
+    try {
+      const state = {text: "𠮷野家", index: 0, x: 0, y: 10, height: 36};
+      while (state.index < state.text.length) {
+        globalObj.Window_Base.prototype.processNormalCharacter(state);
+      }
+      expect(drawnChars).toEqual([
+        {text: "𠮷", x: 0, y: 10, maxWidth: 56, height: 36},
+        {text: "野", x: 28, y: 10, maxWidth: 48, height: 36},
+        {text: "家", x: 52, y: 10, maxWidth: 48, height: 36},
+      ]);
+      expect(bmpCalls).toEqual(["野", "家"]);
+      expect(state.x).toBe(76);
+    } finally {
+      restore();
+    }
+  });
+
   it("translates only display fields without mutating note, event names, or scripts", () => {
     const dict = new Map([
       ["魔法学園", "魔法学园"],

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "f3a87717c578092ad4031357966c2456c0baa8e58dc8731bdd7a8e97630e6736",
+    "providerSourcesSha256": "73003468d4ae8c42d5602c8a0b18cb643fc664c819b5099162b86131eb537ed4",
     "emulatorJsSourceCatalogSha256": "6eeb8222a66dac3e9d911765f168f8b7cd029bfb02b347c01a6c06e29f653b81"
   },
   "artifacts": [
@@ -5453,12 +5453,12 @@
       "sha256": "b8a8dcd0ae403086c699e0c6bd61ba1f47a4ffe32a8d4af4438d8fb47cc9d68d"
     },
     {
-      "id": "native-wolf-web-wolf-web-license-txt-945935fa3b2c",
+      "id": "native-wolf-web-wolf-web-license-txt-125d94f2c3b7",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.9.0",
-        "commit": "69ccaf3d037303c4a2579438b53803cbae7fbbba",
+        "tag": "v0.9.1",
+        "commit": "1e705facf787705ccf14142812b193b1aa2ff2d7",
         "asset": "wolf-web-LICENSE.txt"
       },
       "format": "raw",
@@ -5466,17 +5466,17 @@
       "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
     },
     {
-      "id": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+      "id": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.9.0",
-        "commit": "69ccaf3d037303c4a2579438b53803cbae7fbbba",
+        "tag": "v0.9.1",
+        "commit": "1e705facf787705ccf14142812b193b1aa2ff2d7",
         "asset": "wolf-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 23956966,
-      "sha256": "97ce6d287b4f5899e21510b9e9f04039119531d308ee65b975fc0095543db566"
+      "sizeBytes": 23972127,
+      "sha256": "f4dd5721493e2c407dd0efd90f61abb3000831e0402e5dc22123bc79f754ff22"
     },
     {
       "id": "native-xsystem35-copying-0b1ca5db0123",
@@ -17591,7 +17591,7 @@
           "sizeBytes": 6145,
           "sha256": "99600ee028bef65305f114a584180eceb8a6dc391b8f892c823f33d32ce4bac4",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "audio-worklet.mjs"
         },
         {
@@ -17599,7 +17599,7 @@
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "font.ttf"
         },
         {
@@ -17607,7 +17607,7 @@
           "sizeBytes": 5969788,
           "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "soundfont.sf2"
         },
         {
@@ -17615,15 +17615,15 @@
           "sizeBytes": 337918,
           "sha256": "bdf25e72f3d9172a6e195831e728394252ff4527422742fd4944e207d3671899",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "wolf-ogv.wasm"
         },
         {
           "path": "assets/wolf_web/wolf-worker.mjs",
           "sizeBytes": 230999,
-          "sha256": "83211698f2327ebce16a089d81a10932fc6e9eed013bb0b4cf649cdf7ea36b1f",
+          "sha256": "bce441351cfc6cf015fb2e540ca7596872616dd9edd8763bf4631e5077e663f5",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "wolf-worker.mjs"
         },
         {
@@ -17631,15 +17631,15 @@
           "sizeBytes": 200774,
           "sha256": "08c1a1287835f6750f21f4cf270d8a8da4bd338c99a83f08e3058a904f628601",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "wolf.mjs"
         },
         {
           "path": "assets/wolf_web/wolf_bg.wasm",
-          "sizeBytes": 7009270,
-          "sha256": "eda33852a0a2da571206b0c95725f3ee3735ed37fc6e7fac46932774680f597d",
+          "sizeBytes": 7034940,
+          "sha256": "e89c214e74c36e91e996f2c12cb7c109b3f83c24a18f45c471434ee0c27f41c9",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "wolf_bg.wasm"
         },
         {
@@ -18855,7 +18855,7 @@
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "FONT-OFL.txt"
         },
         {
@@ -18863,7 +18863,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "LICENSE"
         },
         {
@@ -18871,7 +18871,7 @@
           "sizeBytes": 18007,
           "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "SOUNDFONT-GPL-2.0.txt"
         },
         {
@@ -18879,23 +18879,23 @@
           "sizeBytes": 294311,
           "sha256": "a2aaa5e4040317c8ce765ff4944276dec9db2f151567d43db2bf9abd4fe70dcf",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "THIRD-PARTY-NOTICES.md"
         },
         {
           "path": "licenses/wolf_web/distribution/build.json",
           "sizeBytes": 1845,
-          "sha256": "50404db0fcbd92957daf69a0aeba80c8560e8c9a0868232c7b87a33cdfacf7e7",
+          "sha256": "bbc601f89e3fec1646a3e6963abf406a08701fa776919eb0d0af1a2c69c6f382",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "build.json"
         },
         {
           "path": "licenses/wolf_web/distribution/wolf-source.tar.gz",
-          "sizeBytes": 1958633,
-          "sha256": "9d45e1461c2a5a3776c77e0d41d62e50f462fc90d3df7c8ff2c4e16c5d195523",
+          "sizeBytes": 1964458,
+          "sha256": "f03648203e9050e5f77beffeda73ab114c29b09cb07f4b91c32239073838720d",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-19ec1a8ed000",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-a3a8073b29cc",
           "member": "wolf-source.tar.gz"
         },
         {
@@ -18903,7 +18903,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-license-txt-945935fa3b2c",
+          "artifactId": "native-wolf-web-wolf-web-license-txt-125d94f2c3b7",
           "member": null
         },
         {

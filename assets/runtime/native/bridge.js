@@ -2356,8 +2356,90 @@
     return new Error("RPG_GAME_EDITOR_INVALID");
   }
 
+  // src/provider/master-volume.ts
+  function clampVolume(value) {
+    return Number.isFinite(value) ? value <= 0 ? 0 : value >= 1 ? 1 : value : 1;
+  }
+  function createMasterGain(context, initialVolume, nativeConnect) {
+    if (typeof context.createGain != "function" || !context.destination)
+      return null;
+    try {
+      let gain = context.createGain();
+      return gain.gain.value = clampVolume(initialVolume), nativeConnect ? Reflect.apply(nativeConnect, gain, [context.destination]) : gain.connect(context.destination), gain;
+    } catch {
+      return null;
+    }
+  }
+  function applyGainVolume(gain, value) {
+    if (gain?.gain)
+      try {
+        gain.gain.value = clampVolume(value);
+      } catch {
+      }
+  }
+  var MediaElementVolumeController = class {
+    documents = /* @__PURE__ */ new Set();
+    cleanups = [];
+    volume = 1;
+    applied = !1;
+    observe(win) {
+      let doc = win?.document;
+      if (!doc || this.documents.has(doc) || typeof doc.addEventListener != "function")
+        return () => {
+        };
+      this.documents.add(doc);
+      let onPlay = (event) => {
+        this.applied && isMediaLike(event.target) && applyMediaVolume(event.target, this.volume);
+      };
+      doc.addEventListener("play", onPlay, !0);
+      let cleaned = !1, cleanup = () => {
+        if (!cleaned) {
+          cleaned = !0, this.documents.delete(doc);
+          try {
+            doc.removeEventListener("play", onPlay, !0);
+          } catch {
+          }
+        }
+      };
+      return this.cleanups.push(cleanup), this.applied && syncDocumentMedia(doc, this.volume), cleanup;
+    }
+    setVolume(value) {
+      this.volume = clampVolume(value), this.applied = !0;
+      for (let doc of this.documents)
+        syncDocumentMedia(doc, this.volume);
+    }
+    getVolume() {
+      return this.volume;
+    }
+    dispose() {
+      for (let cleanup of this.cleanups.splice(0).reverse())
+        cleanup();
+      this.documents.clear(), this.applied = !1, this.volume = 1;
+    }
+  };
+  function syncDocumentMedia(doc, volume) {
+    if (typeof doc.querySelectorAll == "function")
+      try {
+        for (let element of doc.querySelectorAll("audio, video"))
+          isMediaLike(element) && applyMediaVolume(element, volume);
+      } catch {
+      }
+  }
+  function applyMediaVolume(media, volume) {
+    try {
+      media.volume = volume, media.muted = volume === 0;
+    } catch {
+    }
+  }
+  function isMediaLike(value) {
+    if (!value || typeof value != "object")
+      return !1;
+    let candidate = value;
+    return typeof candidate.volume == "number" && typeof candidate.muted == "boolean";
+  }
+
   // src/provider/audio-diagnostics.ts
-  var SILENCE_RMS_THRESHOLD = 3162277660168379e-20, CLIPPING_THRESHOLD = 0.995, VALID_STATES = /* @__PURE__ */ new Set(["running", "suspended", "closed", "interrupted"]), unavailableAudioDiagnosticsSnapshot = Object.freeze({
+  var MAX_TRACKED_CONTEXTS = 16, ANALYSER_FFT_SIZE = 1024, SILENCE_DB = -90, SILENCE_RMS_THRESHOLD = 10 ** (SILENCE_DB / 20), CLIPPING_THRESHOLD = 0.995, VALID_STATES = /* @__PURE__ */ new Set(["running", "suspended", "closed", "interrupted"]), unavailableAudioDiagnosticsSnapshot = Object.freeze({
     observable: !1,
     state: "UNINITIALIZED",
     sampleRate: null,
@@ -2370,15 +2452,15 @@
     latencyMs: null
   });
   function createRuntimeAudioObserver() {
-    let tracked = [], seenContexts = /* @__PURE__ */ new WeakSet(), destinationTaps = /* @__PURE__ */ new WeakMap(), observedWindows = /* @__PURE__ */ new Set(), windowCleanups = [], activeStreamTaps = /* @__PURE__ */ new Set(), observable = !1, sawClosed = !1, disposed = !1;
+    let tracked = [], seenContexts = /* @__PURE__ */ new WeakSet(), destinationTaps = /* @__PURE__ */ new WeakMap(), observedWindows = /* @__PURE__ */ new Set(), windowCleanups = [], activeStreamTaps = /* @__PURE__ */ new Set(), mediaVolume = new MediaElementVolumeController(), volume = 1, observable = !1, sawClosed = !1, disposed = !1;
     function registerContext(context, win, nativeConnect) {
       if (disposed || seenContexts.has(context) || typeof win.OfflineAudioContext == "function" && context instanceof win.OfflineAudioContext)
         return;
       seenContexts.add(context), pruneClosed(tracked, () => {
         sawClosed = !0;
-      }), tracked.length >= 16 && tracked.shift();
-      let tap = createContextTap(context, nativeConnect);
-      tap.analyser && context.destination && destinationTaps.set(context.destination, tap.analyser), tracked.push(tap);
+      }), tracked.length >= MAX_TRACKED_CONTEXTS && tracked.shift();
+      let tap = createContextTap(context, nativeConnect, volume), entryNode = tap.analyser ?? tap.gain;
+      entryNode && context.destination && destinationTaps.set(context.destination, entryNode), tracked.push(tap);
       for (let attach of activeStreamTaps)
         safeCall(() => attach(tap));
     }
@@ -2388,11 +2470,11 @@
         };
       let win = target, cleanups = attachWindowAudioHooks(win, destinationTaps, (context, nativeConnect) => {
         registerContext(context, win, nativeConnect);
-      });
+      }), mediaCleanup = mediaVolume.observe(target);
       if (!cleanups)
-        return () => {
+        return mediaCleanup(), () => {
         };
-      observedWindows.add(target), observable = !0;
+      cleanups.push(mediaCleanup), observedWindows.add(target), observable = !0;
       let cleaned = !1, cleanup = () => {
         if (!cleaned) {
           cleaned = !0, observedWindows.delete(target);
@@ -2401,6 +2483,19 @@
         }
       };
       return windowCleanups.push(cleanup), cleanup;
+    }
+    function setVolume(value) {
+      if (!disposed) {
+        volume = clampVolume(value), pruneClosed(tracked, () => {
+          sawClosed = !0;
+        });
+        for (let entry of tracked)
+          applyGainVolume(entry.gain, volume);
+        mediaVolume.setVolume(volume);
+      }
+    }
+    function getVolume() {
+      return volume;
     }
     function read() {
       return disposed || !observable ? { ...unavailableAudioDiagnosticsSnapshot } : (pruneClosed(tracked, () => {
@@ -2458,10 +2553,10 @@
         disposed = !0, activeStreamTaps.clear();
         for (let cleanup of windowCleanups.splice(0).reverse())
           safeCall(cleanup);
-        tracked.length = 0;
+        mediaVolume.dispose(), tracked.length = 0;
       }
     }
-    return { observeWindow, read, startSession, attachMediaStreamTap, dispose };
+    return { observeWindow, read, startSession, setVolume, getVolume, attachMediaStreamTap, dispose };
   }
   function attachWindowAudioHooks(win, destinationTaps, onConstruct) {
     let primary = typeof win.AudioContext == "function" ? win.AudioContext : null, legacy = typeof win.webkitAudioContext == "function" ? win.webkitAudioContext : null;
@@ -2490,16 +2585,16 @@
     });
     return Wrapped;
   }
-  function createContextTap(context, nativeConnect) {
-    let analyser = null, buffer = null;
-    if (typeof context.createAnalyser == "function" && context.destination)
+  function createContextTap(context, nativeConnect, initialVolume) {
+    let gain = createMasterGain(context, initialVolume, nativeConnect), downstream = gain ?? context.destination, analyser = null, buffer = null;
+    if (typeof context.createAnalyser == "function" && downstream)
       try {
         let node = context.createAnalyser();
-        node.fftSize = 1024, node.smoothingTimeConstant = 0, nativeConnect ? Reflect.apply(nativeConnect, node, [context.destination]) : node.connect(context.destination), analyser = node, buffer = new Float32Array(new ArrayBuffer(node.fftSize * Float32Array.BYTES_PER_ELEMENT));
+        node.fftSize = ANALYSER_FFT_SIZE, node.smoothingTimeConstant = 0, nativeConnect ? Reflect.apply(nativeConnect, node, [downstream]) : node.connect(downstream), analyser = node, buffer = new Float32Array(new ArrayBuffer(node.fftSize * Float32Array.BYTES_PER_ELEMENT));
       } catch {
         analyser = null, buffer = null;
       }
-    return { context, analyser, buffer, nativeConnect };
+    return { context, analyser, gain, buffer, nativeConnect };
   }
   function patchAudioNodePrototype(win, destinationTaps) {
     let proto = win.AudioNode?.prototype;
@@ -2588,7 +2683,7 @@
     }
     if (!measured)
       return null;
-    let rms = Math.min(1, Math.sqrt(sumRmsSq)), peak = Math.min(1, maxPeak), db = rms > SILENCE_RMS_THRESHOLD ? Math.max(-90, Math.min(0, Math.round(20 * Math.log10(rms) * 10) / 10)) : -90;
+    let rms = Math.min(1, Math.sqrt(sumRmsSq)), peak = Math.min(1, maxPeak), db = rms > SILENCE_RMS_THRESHOLD ? Math.max(SILENCE_DB, Math.min(0, Math.round(20 * Math.log10(rms) * 10) / 10)) : SILENCE_DB;
     return {
       rms: Math.round(rms * 1e4) / 1e4,
       peak: Math.round(peak * 1e4) / 1e4,

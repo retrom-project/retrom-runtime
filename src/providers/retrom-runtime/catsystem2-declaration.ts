@@ -10,7 +10,7 @@ const assets = distribution.browser.map(path => `assets/catsystem2_web/${path}`)
 
 export const catsystem2Adapter = defineAdapter({
   id: "catsystem2-web", kind: "CATSYSTEM2_WEB", abi: "catsystem2-web-standalone",
-  capabilities: {checkpoint: true, frameCounter: true, pause: false, screenshot: true, standardGamepad: true, volume: false},
+  capabilities: {checkpoint: true, frameCounter: true, pause: false, screenshot: true, standardGamepad: true, volume: true},
   checkpoint: {semantics: "GAME_SAVE", writeFormat: catsystem2GameSaveFormat, readFormats: [catsystem2GameSaveFormat]},
 });
 

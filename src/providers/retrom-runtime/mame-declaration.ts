@@ -1,4 +1,5 @@
 import {arcadeZipFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {checkpointFormat, checkpointLimit} from "../../mame/state.js";
@@ -17,7 +18,7 @@ export const mameAppleTarget = defineTarget({
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false}],
   targetOptionsSchema: {type: "object", additionalProperties: false, properties: {}, required: []},
   implementation: {}, inputFilter: true, nativeSettings: false,
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: filterVideoModes,
   ...mameAssets(["apple"]),
 });
 

@@ -79,9 +79,9 @@ async function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, inp
   case "NXENGINE_WEB":
     return (await import("../../nxengine/adapter.js")).mountNXEngine(parameters.nxengine(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
   case "VMRP_WEB":
-    return (await import("../../vmrp/adapter.js")).mountVmrp(parameters.vmrp(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
+    return (await import("../../vmrp/adapter.js")).mountVmrp(parameters.vmrp(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled});
   case "EKA2L1_WEB":
-    return (await import("../../eka2l1/adapter.js")).mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), renderResolution: context.renderResolution});
+    return (await import("../../eka2l1/adapter.js")).mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), renderResolution: context.renderResolution, touchGamepadEnabled: context.touchGamepadEnabled});
   case "OPENBOR_WEB":
     return (await import("../../openbor/adapter.js")).mountOpenBOR(parameters.openbor(envelope), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, contentOptions(context));
   case "RUFFLE_WEB":
@@ -135,7 +135,7 @@ async function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, inp
   }
   case "J2ME_MINIJVM_WEB":
     return (await import("../../j2me/adapter.js")).mountJ2me(parameters.j2me(envelope), target, frameWindow, restorePayload, reportProgress,
-      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession, contentOptions(context));
+      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession, {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled});
   case "SCUMMVM_WEB":
     return (await import("../../scummvm/adapter.js")).mountScummvm(parameters.scummvm(envelope), target, frameWindow, restorePayload, reportProgress,
       reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));

@@ -40,7 +40,7 @@ export async function mountJ2me(
   startup?: StartupTasks,
   requestStartupInteraction?: (interaction: RuntimeStartupInteractionV1) => Promise<string>,
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void,
-  content?: AdapterContentOptions,
+  content?: AdapterContentOptions & {touchGamepadEnabled?: boolean},
 ): Promise<MountedRuntimeAdapter> {
   validateJ2meMountInput(config, target, frameWindow, restorePayload);
   signal?.throwIfAborted();
@@ -122,13 +122,15 @@ export async function mountJ2me(
       typeof runtime.getState !== "function") {throw new Error("J2ME_CORE_ABI_MISMATCH");}
     input = installJ2meGamepad(frameWindow, (action, pressed) => inputState.set("gamepad", action, pressed),
       () => !exited && !exitReported && runtime.getState() === "RUNNING");
-    touch = installJ2meTouchControls(target, frameWindow, inputState.replace, () => runtime.getCanvas()?.focus({preventScroll: true}));
+    touch = installJ2meTouchControls(target, frameWindow, inputState.replace, () => runtime.getCanvas()?.focus({preventScroll: true}),
+      {enabled: content?.touchGamepadEnabled});
     await runtime.mount(touch?.target ?? target);
     inputSuspended = false; syncInput();
     for (const task of progressTasks.values()) {task.complete();}
   } catch (error) {for (const task of progressTasks.values()) {task.fail();} await exit(); throw error;}
   return {
     canvasLayout: "CORE",
+    getTouchGamepad: () => exited ? null : (touch?.control ?? null),
     acknowledgeCheckpoint: (checkpoint) => {
       if (!runtime.acknowledgeCheckpoint) {throw new Error("J2ME_CORE_ABI_MISMATCH");}
       return runtime.acknowledgeCheckpoint(checkpoint);

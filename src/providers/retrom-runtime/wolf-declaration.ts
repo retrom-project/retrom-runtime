@@ -1,3 +1,4 @@
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {wolfBrowserAssets, wolfTextEncodings} from "../../wolf/adapter.js";
 import {wolfSaveFormat} from "../../wolf/checkpoint.js";
 import {defineGameSaveArchiveCore} from "./game-save-declaration.js";
@@ -13,4 +14,5 @@ export const {adapter: wolfAdapter, target: wolfTarget} = defineGameSaveArchiveC
   files: wolfBrowserAssets,
   textEncodings: wolfTextEncodings,
   resourceOverlay: true,
+  videoModes: filterVideoModes,
 });

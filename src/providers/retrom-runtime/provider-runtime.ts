@@ -2,7 +2,7 @@ import {StartupInteraction} from "../../provider/startup-interaction.js";
 import {installCoreAssetFetch} from "../../provider/core-asset-fetch.js";
 import {bindTargetContent} from "../../provider/target-content.js";
 import {RuntimeHostShortcuts} from "../../provider/host-shortcuts.js";
-import {createRuntimeFailure, RuntimeFailureError} from "../../provider/failure.js";
+import {createRuntimeFailure} from "../../provider/failure.js";
 import {StartupTasks} from "../../provider/startup.js";
 import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
@@ -10,18 +10,22 @@ import {ContentIOError} from "../../content-io/errors.js";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint, nativeCheckpointFormat} from "../../provider/checkpoint-storage.js";
 import {startInputDiagnostics} from "../../provider/input-diagnostics.js";
 import {RuntimeAudioDiagnosticsController} from "../../provider/audio-diagnostics.js";
+import {CanvasVideoFilterController, supportsCanvasVideoFilter} from "../../provider/canvas-video-filter.js";
 import {RuntimeMultiplayerController} from "../../provider/remote-gamepad.js";
 import {RuntimeNetworkDiagnosticsController} from "../../provider/network-diagnostics.js";
 import type {RuntimeInputDiagnosticsV1} from "../../provider/module-api.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter, RuntimeExitReporter} from "../../internal-adapter.js";
 import type {RuntimeCheckpoint} from "../../contract.js";
 import type {
-  AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1, RuntimeCheckpointV1, RuntimeCheckpointRequestV1, RuntimeFinalSnapshotV1, RuntimeNativeSaveCapabilitiesV1,
+  AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1, RuntimeCheckpointV1, RuntimeCheckpointRequestV1, RuntimeFinalSnapshotV1,
   RuntimeEventV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
   RuntimeRenderResolutionV1, RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {resolveRenderResolutionMode} from "../../provider/render-resolution.js";
-import {PlayerRuntimeError} from "../../provider/errors.js";
+import {
+  capabilityError, contractError, isAbort, isUint8Array, providerDiagnosticCode, stableError,
+  validCheckpointScreenshot, validInputFilterPolicy, validNativeSave, validProgress, validScreenshotImage,
+} from "./runtime-guards.js";
 import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {RuntimeGamepadFilter, installRuntimeGamepadFilter} from "../../provider/gamepad-filter.js";
@@ -55,6 +59,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private inputDiagnostics: RuntimeInputDiagnosticsV1 | null = null;
   private readonly multiplayer = new RuntimeMultiplayerController();
   private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
+  private readonly videoFilter = new CanvasVideoFilterController();
   private readonly hostShortcuts: RuntimeHostShortcuts;
   private shortcutPolicy: RuntimeHostShortcutPolicyV1 | null = null;
   private runtimeWindow: Window | null = null;
@@ -327,8 +332,11 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.requireCapability("volume");
       if (!Number.isFinite(value) || value < 0 || value > 1) {throw contractError();}
       const adapter = this.requireAdapter();
-      if (!adapter.setVolume) {throw capabilityError();}
-      await adapter.setVolume(value);
+      if (adapter.setVolume) {
+        await adapter.setVolume(value);
+      } else if (!this.audioDiagnostics.setVolume(value)) {
+        throw capabilityError();
+      }
       this.assertActive();
     });
   }
@@ -344,7 +352,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       }
       const canvas = adapter.getCanvas();
       if (!canvas) {throw capabilityError();}
-      canvas.style.setProperty("image-rendering", mode === "pixel" ? "pixelated" : "auto", "important");
+      const allowWebGl = supportsCanvasVideoFilter(this.envelope.runtime.targetId, this.envelope.runtime.capabilities.frameMode);
+      this.videoFilter.apply(canvas, mode, allowWebGl);
     });
   }
 
@@ -489,6 +498,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.touchGamepad = null;
       this.frameSurface?.cleanup();
       this.frameSurface = null;
+      this.videoFilter.dispose();
       this.audioDiagnostics.dispose();
       this.networkDiagnostics.dispose();
       this.runtimeWindow = null;
@@ -601,48 +611,4 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     if (this.state === "CHECKPOINTING" && !this.inputPolicy?.suppressInput) {return;}
     this.touchGamepad?.setSuspended(this.state !== "RUNNING" || this.inputPolicy?.suppressInput === true);
   }
-}
-
-function validNativeSave(value: RuntimeNativeSaveCapabilitiesV1 | undefined, native: boolean) {
-  return value === undefined || native && ["RUNTIME", "IN_GAME"].includes(value.capture) &&
-    ["AUTOMATIC", "IN_GAME"].includes(value.restore) && typeof value.captureAvailable === "boolean" &&
-    (value.capture === "RUNTIME" || !value.captureAvailable) &&
-    (value.dataKind === undefined || value.dataKind === "PROGRESS" || value.dataKind === "STORAGE");
-}
-function providerDiagnosticCode(runtime: string) {
-  const suffix = runtime.toUpperCase().replace(/[^A-Z0-9]+/gu, "_")
-    .replace(/^_+|_+$/gu, "").slice(0, 96);
-  return suffix ? `RETROM_RUNTIME_${suffix}` : "RETROM_RUNTIME_DIAGNOSTIC";
-}
-function isUint8Array(value: unknown): value is Uint8Array {
-  return ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === "[object Uint8Array]";
-}
-function validInputFilterPolicy(value: RuntimeInputFilterPolicyV1 | null) {
-  return value === null || typeof value.suppressInput === "boolean" &&
-    (value.activeGamepadIndex === null || Number.isSafeInteger(value.activeGamepadIndex) &&
-      value.activeGamepadIndex >= 0 && value.activeGamepadIndex <= 255);
-}
-function validProgress(value: {loadedBytes: number; totalBytes: number | null}) {
-  return Number.isSafeInteger(value.loadedBytes) && value.loadedBytes >= 0 &&
-    (value.totalBytes === null || Number.isSafeInteger(value.totalBytes) && value.totalBytes >= value.loadedBytes);
-}
-function isAbort(error: unknown) {return error instanceof DOMException && error.name === "AbortError";}
-function stableError(error: unknown) {
-  if (isAbort(error)) {return error as DOMException;}
-  if (error instanceof RuntimeFailureError && /^[A-Z][A-Z0-9_]{1,127}$/u.test(error.code)) {return error;}
-  if (error instanceof Error && /^(?:CONTENT_IO|RUNTIME|CHECKPOINT|PLAYER|PROVIDER|RPG|ONS|KIRIKIRI|BUTTERSCOTCH|TYRANOSCRIPT|WASM4|J2ME|SCUMMVM|FANTASY|WEBMSX|PX68K|NP2KAI|OPENBOR|NXENGINE|VMRP|LOVE|BGI|OPENSHIINA|SOFTPAL|WOLF|PCSX2)_[A-Z0-9_]+$/u.test(error.message)) {
-    return error;
-  }
-  return new Error("RUNTIME_FAILED");
-}
-function contractError(cause?: unknown) {return new PlayerRuntimeError("PLAYER_RUNTIME_CONTRACT_INVALID", {cause});}
-function capabilityError() {return new PlayerRuntimeError("PLAYER_RUNTIME_CAPABILITY_UNSUPPORTED");}
-
-function validScreenshotImage(value: unknown): value is Blob {
-  return Object.prototype.toString.call(value) === "[object Blob]" && (value as Blob).size > 0 &&
-    (value as Blob).size <= 16 * 1024 * 1024 && (value as Blob).type === "image/png";
-}
-
-function validCheckpointScreenshot(value: unknown) {
-  return value === undefined || value === "UNCHANGED" || validScreenshotImage(value);
 }

@@ -1,3 +1,4 @@
+import {canvasScreenshot} from "../provider/canvas-screenshot.js";
 import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import {checkpointSize} from "../provider/checkpoint-compression.js";
 import {startInputDiagnostics} from "../provider/input-diagnostics.js";
@@ -81,13 +82,8 @@ export async function mountApple2(config: Apple2Parameters, target: HTMLElement,
     startAudioDiagnostics: () => audioObserver.startSession(),
     pause: async () => {active(); session!.pause();},
     resume: async () => {active(); session!.resume(); focus();},
-    screenshot: async () => {
-      active();
-      const blob = await new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, "image/png"));
-      if (!blob?.size) {throw new Error("PLAYER_SCREENSHOT_UNAVAILABLE");}
-      return new Blob([await blob.arrayBuffer()], {type: "image/png"});
-    },
-    setVolume: null,
+    screenshot: () => canvasScreenshot(canvas!, active),
+    setVolume: (value) => {active(); audioObserver.setVolume(value);},
     exit: async () => cleanup(),
   };
 }

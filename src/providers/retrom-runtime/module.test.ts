@@ -186,9 +186,25 @@ describe("retrom-runtime Provider Module V1", () => {
   it("rejects unsupported operations with the stable capability error", async () => {
     const player = await provider.createRuntime(wasmEnvelope(), hostFixture());
     for (const action of [
-      () => player.openNativeSettings("core"), () => player.closeNativeSettings(), () => player.setVolume(0.5),
+      () => player.openNativeSettings("core"), () => player.closeNativeSettings(), () => player.setRenderResolution!("1080p"),
     ]) {await expect(action()).rejects.toMatchObject({code: "PLAYER_RUNTIME_CAPABILITY_UNSUPPORTED"});}
     await player.exit();
+  });
+
+  it("controls master volume through the runtime audio observer when an adapter omits setVolume", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const adapter = adapterFixture({setVolume: null});
+    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
+    const player = createRetromRuntimePlayer(wasmEnvelope(), hostFixture({mountFrame: async () => ({
+      contentWindow: runtimeWindow, element: frame, origin: location.origin,
+    })}), {});
+    await player.mount(document.createElement("div"));
+    await expect(player.setVolume(0.25)).resolves.toBeUndefined();
+    await expect(player.setVolume(1.5)).rejects.toMatchObject({code: "PLAYER_RUNTIME_CONTRACT_INVALID"});
+    await player.exit();
+    frame.remove();
   });
 
   it.each(retromRuntimeProviderDefinition.targets.map((target) => target.id))(

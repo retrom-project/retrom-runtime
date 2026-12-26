@@ -1,3 +1,5 @@
+import type {RuntimeTouchGamepadV1} from "./module-api.js";
+
 export type PhoneTouchAction =
   | "UP" | "DOWN" | "LEFT" | "RIGHT" | "FIRE" | "SOFT_LEFT" | "SOFT_RIGHT"
   | "DIGIT_0" | "DIGIT_1" | "DIGIT_2" | "DIGIT_3" | "DIGIT_4"
@@ -47,12 +49,25 @@ const styleText = `
  .j2me-touch-keypad{grid-column:2;grid-row:2;justify-self:end;width:min(100%,188px);gap:4px}
 }
 @media(max-height:320px) and (orientation:landscape){.j2me-touch-layout{--j2me-pad-block:8px;gap:8px;--j2me-control-gap:4px}}
+.j2me-touch-layout.is-hidden{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0;gap:0}
+.j2me-touch-layout.is-hidden .j2me-touch-screen{grid-column:1;grid-row:1}
+.j2me-touch-layout.is-hidden .j2me-touch-stick,.j2me-touch-layout.is-hidden .j2me-touch-keypad{display:none}
 `;
 
 type ReplaceInput = (source: string, actions: Iterable<PhoneTouchAction>) => void;
 
-/** Shared circular joystick + 15-key feature-phone touch keypad used by J2ME and VMRP. */
-export function installPhoneTouchControls(target: HTMLElement, realm: Window, replace: ReplaceInput, focus: () => void) {
+export type PhoneTouchOptions = {
+  enabled?: boolean;
+};
+
+/** Shared circular joystick + 15-key feature-phone touch keypad used by J2ME, VMRP, and EKA2L1. */
+export function installPhoneTouchControls(
+  target: HTMLElement,
+  realm: Window,
+  replace: ReplaceInput,
+  focus: () => void,
+  options?: PhoneTouchOptions,
+) {
   if (!realm.matchMedia?.("(any-pointer: coarse)").matches) {return null;}
   const document = target.ownerDocument;
   const style = document.createElement("style"); style.textContent = styleText;
@@ -69,7 +84,14 @@ export function installPhoneTouchControls(target: HTMLElement, realm: Window, re
   }
   root.append(stick, screen, keypad); document.head.append(style); target.append(root);
   const sources = new Map<string, Set<PhoneTouchAction>>();
-  let enabled = false, disposed = false, stickPointer: number | null = null;
+  let enabled = false, visible = options?.enabled !== false, disposed = false, stickPointer: number | null = null;
+  const isInteractive = () => enabled && visible && !disposed;
+  const syncVisual = () => {
+    root.classList.toggle("is-hidden", !visible);
+    const active = isInteractive();
+    if (!active) {releaseAll();}
+    for (const button of root.querySelectorAll("button")) {button.disabled = !active;}
+  };
   const position = (x = 0, y = 0) => {
     stick.style.setProperty("--j2me-stick-x", `${x}px`); stick.style.setProperty("--j2me-stick-y", `${y}px`);
   };
@@ -101,7 +123,7 @@ export function installPhoneTouchControls(target: HTMLElement, realm: Window, re
     update(`touch:${event.pointerId}`, actions);
   }
   const pointerDown = (event: PointerEvent) => {
-    if (!enabled || disposed || document.hidden || event.button !== 0) {return;}
+    if (!isInteractive() || document.hidden || event.button !== 0) {return;}
     const element = event.target as Element;
     const key = element.closest<HTMLButtonElement>("[data-j2me-action]");
     if (stick.contains(element)) {
@@ -113,7 +135,7 @@ export function installPhoneTouchControls(target: HTMLElement, realm: Window, re
     }
   };
   const pointerMove = (event: PointerEvent) => {
-    if (enabled && !disposed && event.pointerId === stickPointer) {event.preventDefault(); moveStick(event);}
+    if (isInteractive() && event.pointerId === stickPointer) {event.preventDefault(); moveStick(event);}
   };
   const pointerUp = (event: PointerEvent) => {
     update(`touch:${event.pointerId}`, []);
@@ -121,7 +143,7 @@ export function installPhoneTouchControls(target: HTMLElement, realm: Window, re
   };
   const keyboard = (event: KeyboardEvent) => {
     const action = arrows[event.key as keyof typeof arrows];
-    if (!action || !enabled || disposed) {return;}
+    if (!action || !isInteractive()) {return;}
     event.preventDefault(); event.stopPropagation();
     update(`touch:keyboard:${event.key}`, event.type === "keydown" ? [action] : []);
   };
@@ -135,13 +157,23 @@ export function installPhoneTouchControls(target: HTMLElement, realm: Window, re
   realm.addEventListener("blur", releaseAll); document.addEventListener("visibilitychange", hidden);
   function setEnabled(value: boolean) {
     enabled = value && !disposed;
-    if (!enabled) {releaseAll();}
-    for (const button of root.querySelectorAll("button")) {button.disabled = !enabled;}
+    syncVisual();
   }
+  function setVisible(value: boolean) {
+    if (disposed) {return;}
+    visible = Boolean(value);
+    syncVisual();
+  }
+  const control: RuntimeTouchGamepadV1 = {
+    getState: () => ({enabled: visible && !disposed}),
+    setEnabled: async (next: boolean) => {setVisible(next);},
+  };
   setEnabled(false);
   return {
     target: screen,
+    control,
     setEnabled,
+    setVisible,
     dispose() {
       if (disposed) {return;}
       setEnabled(false); disposed = true;

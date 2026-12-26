@@ -1,3 +1,4 @@
+import {canvasScreenshot} from "../provider/canvas-screenshot.js";
 import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {MountedRuntimeAdapter, RuntimeProgressReporter} from "../internal-adapter.js";
 import {createRuntimeAudioObserver} from "../provider/audio-diagnostics.js";
@@ -67,6 +68,7 @@ export async function mountJsbeeb(config: JsbeebParameters, target: HTMLElement,
   };
   try {
     host.RetromJsbeebBios = bios;
+    iframe.addEventListener("load", () => {audioObserver.observeWindow(iframe.contentWindow);}, {once: true});
     iframe.src = entry.href;
     target.replaceChildren(iframe);
     bridge = await ready(iframe, signal);
@@ -95,13 +97,8 @@ export async function mountJsbeeb(config: JsbeebParameters, target: HTMLElement,
     startAudioDiagnostics: () => audioObserver.startSession(),
     pause: async () => {active(); bridge.pause();},
     resume: async () => {active(); bridge.resume(); focusGame();},
-    screenshot: async () => {
-      active();
-      const blob = await new Promise<Blob | null>((resolve) => bridge.canvas.toBlob(resolve, "image/png"));
-      if (!blob?.size) {throw new Error("PLAYER_SCREENSHOT_UNAVAILABLE");}
-      return new Blob([await blob.arrayBuffer()], {type: "image/png"});
-    },
-    setVolume: null,
+    screenshot: () => canvasScreenshot(bridge.canvas, active),
+    setVolume: (value) => {active(); audioObserver.setVolume(value);},
     exit: async () => cleanup(),
   };
 }

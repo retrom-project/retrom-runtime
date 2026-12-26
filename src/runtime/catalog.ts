@@ -8,12 +8,13 @@ import {projectProviderManifest} from "../provider/manifest.js";
 import type {ProviderDefinition, TargetDeclaration} from "../provider/declarations.js";
 import type {RuntimeContent} from "./types.js";
 import {bindingControlGuide, type ControlGuide} from "./control-guides.js";
+import {bindingRemoteKeyMap} from "./remote-key-map.js";
 import {configurationFailure} from "./validation.js";
 
 export const runtimeProviders: readonly ProviderDefinition[] = [emulatorJsProviderDefinition, retromRuntimeProviderDefinition];
 export type RuntimeBinding = {coreId: string; providerId: string; targetId: string; platformIds: string[];
   contentKinds: string[]; engine?: string; archiveExtensions?: string[]; romSetSelection?: {datSHA256: string};
-  dependencyFiles?: {extensions: string[]}; controlGuide?: ControlGuide};
+  dependencyFiles?: {extensions: string[]}; controlGuide?: ControlGuide; remoteKeyMap?: Record<string, number>};
 export const runtimeBindings: readonly RuntimeBinding[] = bindings;
 export const runtimePlatforms: readonly {id: string; displayName: string}[] = platforms;
 
@@ -29,6 +30,7 @@ export function runtimeCatalog(providerVersion?: string) {
         ...binding,
         storageLayout: bindingStorageLayout(binding),
         controlGuide: bindingControlGuide(binding, target),
+        remoteKeyMap: bindingRemoteKeyMap(binding),
         ...nativeArchives(binding),
         ...(binding.contentKinds.includes("ARCADE") ? {dependencyFiles: {extensions: binding.coreId === "mame_arcade" ? ["zip", "chd"] : ["zip"]}} : {}),
         ...(selection ? {romSetSelection: {datSHA256: selection.datSHA256}} : {}),

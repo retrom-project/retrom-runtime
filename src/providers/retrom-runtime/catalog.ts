@@ -5,6 +5,7 @@ import {loveAdapter, loveTarget} from "./love-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {optionalTranslationContentIO, optionalTranslationInput, panCjkFallbackFontAssetPath} from "../../provider/translation-hook.js";
@@ -77,11 +78,11 @@ const kirikiriOptionsSchema = {
   type: "object",
 } as const satisfies TargetOptionsSchema;
 
-const rpgCapabilities = capabilities(true, true, false);
+const rpgCapabilities = capabilities(true, true, true);
 const nativeCapabilities = capabilities(true, true, true);
-const standardCapabilities = capabilities(true, false, false);
+const standardCapabilities = capabilities(true, false, true);
 const isolatedCapabilities = capabilities(true, true, true);
-const wasm4Capabilities = capabilities(true, true, false);
+const wasm4Capabilities = capabilities(true, true, true);
 
 const adapters = [
   ai5Adapter,
@@ -100,18 +101,18 @@ const adapters = [
     checkpoint: {writeFormat: "nxengine-game-save-v1", readFormats: ["nxengine-game-save-v1"], semantics: "GAME_SAVE"}}),
   np2kaiAdapter, gbeAdapter,
   defineAdapter({id: "openbor-web", kind: "OPENBOR_WEB", abi: "openbor-host-v1",
-    capabilities: capabilities(true, true, false),
+    capabilities: capabilities(true, true, true),
     checkpoint: {writeFormat: "openbor-game-save-v1", readFormats: ["openbor-game-save-v1"], semantics: "GAME_SAVE"}}),
   px68kAdapter,
   adapter("webmsx-web", "WEBMSX_WEB", "webmsx-host-v1", "webmsx-state-v1", standardCapabilities),
-  adapter("jsbeeb-web", "JSBEEB_WEB", "jsbeeb-web-v1", "jsbeeb-snapshot-gzip-v1", capabilities(true, false, false)),
+  adapter("jsbeeb-web", "JSBEEB_WEB", "jsbeeb-web-v1", "jsbeeb-snapshot-gzip-v1", capabilities(true, false, true)),
   defineAdapter({id: "apple2js-web", kind: "APPLE2JS_WEB", abi: "apple2js-web-v1",
-    capabilities: capabilities(true, false, false),
+    capabilities: capabilities(true, false, true),
     checkpoint: {semantics: "INSTANT", writeFormat: "apple2js-state-v1", readFormats: [
       "apple2js-state-v1",
     ]}}),
   defineAdapter({id: "samcoupe-web", kind: "SAMCOUPE_WEB", abi: "samcoupe-web-v1",
-    capabilities: capabilities(true, false, false),
+    capabilities: capabilities(true, false, true),
     checkpoint: {writeFormat: "samcoupe-disk-save-v1", readFormats: ["samcoupe-disk-save-v1"], semantics: "GAME_SAVE"}}),
   pcsx2Adapter,
   playAdapter,
@@ -125,7 +126,7 @@ const adapters = [
     checkpoint: {writeFormat: "tic80-pmem-v1", readFormats: ["tic80-pmem-v1"], semantics: "GAME_SAVE"}}),
   adapter("fake08-web", "FAKE08_WEB", "fake08-state-v1", "fake08-state-v1", capabilities(true, true, true)),
   defineAdapter({id: "butterscotch-web", kind: "BUTTERSCOTCH_WEB", abi: "butterscotch-native-save-v1",
-    capabilities: standardCapabilities,
+    capabilities: capabilities(true, false, true),
     checkpoint: {writeFormat: "butterscotch-game-save-v1", readFormats: ["butterscotch-game-save-v1"], semantics: "GAME_SAVE"}}),
   rpgAdapter("easyrpg-web", "EASYRPG_WEB", "easyrpg-save", rpgCapabilities),
   defineAdapter({
@@ -134,7 +135,7 @@ const adapters = [
     checkpoint: {writeFormat: "j2me-rms-bundle-v1", readFormats: ["j2me-rms-bundle-v1"], semantics: "GAME_SAVE"},
   }),
   defineAdapter({id: "kirikiri2-web", kind: "KIRIKIRI2_WEB", abi: "kirikiri-content-io-v1",
-    capabilities: capabilities(true, true, false),
+    capabilities: capabilities(true, true, true),
     checkpoint: {writeFormat: "kirikiri-game-save-v1", readFormats: ["kirikiri-game-save-v1"], semantics: "GAME_SAVE"}}),
   rpgAdapter("mkxp-libretro-web", "MKXP_LIBRETRO_WEB", "mkxp-content-io-v1", rpgCapabilities),
   rpgAdapter("native-web", "NATIVE_WEB", "native-save", nativeCapabilities),
@@ -189,14 +190,16 @@ const targets = [
     true, "SAME_ORIGIN_BLANK", "FILE_TREE", 16 * 1024 * 1024,
     ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm",
       "assets/butterscotch/worker.mjs"],
-  ), coreAssetPaths: ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm"]}),
+  ), coreAssetPaths: ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm"],
+  videoModes: ["original", "pixel", "smooth"]}),
   catsystem2Target,
   cmvsTarget,
   eka2l1Target,
   target("fake08", "PICO-8 (FAKE-08)", "fake08-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     4194380, ["assets/fake08/fake08-retrom.mjs", "assets/fake08/fake08-retrom.wasm"]),
-  target("flash-ruffle", "Flash (Ruffle)", "ruffle-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
+  defineTarget({...target("flash-ruffle", "Flash (Ruffle)", "ruffle-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     8 * 1024 * 1024, ["assets/ruffle/ruffle.js", "assets/ruffle/core.ruffle.js", "assets/ruffle/ruffle.wasm"]),
+  videoModes: ["original", "pixel", "smooth"]}),
   fvpTarget,
   gbeTarget,
   target(
@@ -373,7 +376,7 @@ function target(
     nativeSettings: false,
     targetOptionsSchema,
     requiresThreads,
-    videoModes: ["original", "pixel", "smooth"],
+    videoModes: filterVideoModes,
   });
 }
 
@@ -429,6 +432,7 @@ function nativeRpgTarget(id: string, displayName: string, bridgeProfile: "RPGMV"
   return defineTarget({
     ...result,
     coreAssetPaths: [],
+    videoModes: ["original", "pixel", "smooth"],
     inputs: [result.inputs[0], optionalTranslationInput],
     contentIO: {game: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
   });

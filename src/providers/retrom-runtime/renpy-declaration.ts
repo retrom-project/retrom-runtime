@@ -18,7 +18,7 @@ export const renpyAdapter = defineAdapter({
     pause: false,
     screenshot: true,
     standardGamepad: true,
-    volume: false,
+    volume: true,
   },
   checkpoint: {
     semantics: "GAME_SAVE",

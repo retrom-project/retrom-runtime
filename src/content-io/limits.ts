@@ -10,6 +10,7 @@ export const contentLimits = Object.freeze({
   openborPak: 2 ** 31 - 32 * 1024,
   webmsxMedia: 16 * 1024 * 1024,
   ruffleSwf: 64 * 1024 * 1024,
+  j2meJar: 64 * 1024 * 1024,
   fantasyFile: 8 * 1024 * 1024,
   wasm4Cart: 65536,
   nxengineFile: 32 * 1024 * 1024,

@@ -3,6 +3,12 @@ import type {
   RuntimeAudioDiagnosticsSnapshotV1,
   RuntimeAudioDiagnosticsV1,
 } from "./module-api.js";
+import {
+  applyGainVolume,
+  clampVolume,
+  createMasterGain,
+  MediaElementVolumeController,
+} from "./master-volume.js";
 
 type AudioWindow = Window & {
   AudioContext?: typeof AudioContext;
@@ -14,6 +20,7 @@ type AudioWindow = Window & {
 type TrackedContext = {
   context: AudioContext;
   analyser: AnalyserNode | null;
+  gain: GainNode | null;
   buffer: Float32Array<ArrayBuffer> | null;
   nativeConnect: AudioNode["connect"] | null;
 };
@@ -72,6 +79,12 @@ export class RuntimeAudioDiagnosticsController {
     return this.session;
   }
 
+  setVolume(value: number): boolean {
+    if (!this.observer) {return false;}
+    this.observer.setVolume(value);
+    return true;
+  }
+
   attachMediaStreamTap(onTrack?: (track: MediaStreamTrack) => void): RuntimeAudioStreamTap {
     return this.observer?.attachMediaStreamTap(onTrack) ?? {tracks: [], stop: () => undefined};
   }
@@ -86,6 +99,8 @@ export interface RuntimeAudioObserver {
   observeWindow(target: Window | null | undefined): () => void;
   read(): RuntimeAudioDiagnosticsSnapshotV1;
   startSession(): RuntimeAudioDiagnosticsV1;
+  setVolume(value: number): void;
+  getVolume(): number;
   attachMediaStreamTap(onTrack?: (track: MediaStreamTrack) => void): RuntimeAudioStreamTap;
   dispose(): void;
 }
@@ -93,10 +108,12 @@ export interface RuntimeAudioObserver {
 export function createRuntimeAudioObserver(): RuntimeAudioObserver {
   const tracked: TrackedContext[] = [];
   const seenContexts = new WeakSet<AudioContext>();
-  const destinationTaps = new WeakMap<AudioNode, AnalyserNode>();
+  const destinationTaps = new WeakMap<AudioNode, AudioNode>();
   const observedWindows = new Set<Window>();
   const windowCleanups: Array<() => void> = [];
   const activeStreamTaps = new Set<(entry: TrackedContext) => void>();
+  const mediaVolume = new MediaElementVolumeController();
+  let volume = 1;
   let observable = false;
   let sawClosed = false;
   let disposed = false;
@@ -107,9 +124,10 @@ export function createRuntimeAudioObserver(): RuntimeAudioObserver {
     seenContexts.add(context);
     pruneClosed(tracked, () => {sawClosed = true;});
     if (tracked.length >= MAX_TRACKED_CONTEXTS) {tracked.shift();}
-    const tap = createContextTap(context, nativeConnect);
-    if (tap.analyser && context.destination) {
-      destinationTaps.set(context.destination, tap.analyser);
+    const tap = createContextTap(context, nativeConnect, volume);
+    const entryNode = tap.analyser ?? tap.gain;
+    if (entryNode && context.destination) {
+      destinationTaps.set(context.destination, entryNode);
     }
     tracked.push(tap);
     for (const attach of activeStreamTaps) {safeCall(() => attach(tap));}
@@ -121,7 +139,12 @@ export function createRuntimeAudioObserver(): RuntimeAudioObserver {
     const cleanups = attachWindowAudioHooks(win, destinationTaps, (context, nativeConnect) => {
       registerContext(context, win, nativeConnect);
     });
-    if (!cleanups) {return () => undefined;}
+    const mediaCleanup = mediaVolume.observe(target);
+    if (!cleanups) {
+      mediaCleanup();
+      return () => undefined;
+    }
+    cleanups.push(mediaCleanup);
 
     observedWindows.add(target);
     observable = true;
@@ -134,6 +157,18 @@ export function createRuntimeAudioObserver(): RuntimeAudioObserver {
     };
     windowCleanups.push(cleanup);
     return cleanup;
+  }
+
+  function setVolume(value: number): void {
+    if (disposed) {return;}
+    volume = clampVolume(value);
+    pruneClosed(tracked, () => {sawClosed = true;});
+    for (const entry of tracked) {applyGainVolume(entry.gain, volume);}
+    mediaVolume.setVolume(volume);
+  }
+
+  function getVolume(): number {
+    return volume;
   }
 
   function read(): RuntimeAudioDiagnosticsSnapshotV1 {
@@ -196,15 +231,16 @@ export function createRuntimeAudioObserver(): RuntimeAudioObserver {
     disposed = true;
     activeStreamTaps.clear();
     for (const cleanup of windowCleanups.splice(0).reverse()) {safeCall(cleanup);}
+    mediaVolume.dispose();
     tracked.length = 0;
   }
 
-  return {observeWindow, read, startSession, attachMediaStreamTap, dispose};
+  return {observeWindow, read, startSession, setVolume, getVolume, attachMediaStreamTap, dispose};
 }
 
 function attachWindowAudioHooks(
   win: AudioWindow,
-  destinationTaps: WeakMap<AudioNode, AnalyserNode>,
+  destinationTaps: WeakMap<AudioNode, AudioNode>,
   onConstruct: (context: AudioContext, nativeConnect: AudioNode["connect"] | null) => void,
 ): Array<() => void> | null {
   const primary = typeof win.AudioContext === "function" ? win.AudioContext : null;
@@ -246,16 +282,22 @@ function wrapAudioContext(
   return Wrapped;
 }
 
-function createContextTap(context: AudioContext, nativeConnect: AudioNode["connect"] | null): TrackedContext {
+function createContextTap(
+  context: AudioContext,
+  nativeConnect: AudioNode["connect"] | null,
+  initialVolume: number,
+): TrackedContext {
+  const gain = createMasterGain(context, initialVolume, nativeConnect);
+  const downstream = gain ?? context.destination;
   let analyser: AnalyserNode | null = null;
   let buffer: Float32Array<ArrayBuffer> | null = null;
-  if (typeof context.createAnalyser === "function" && context.destination) {
+  if (typeof context.createAnalyser === "function" && downstream) {
     try {
       const node = context.createAnalyser();
       node.fftSize = ANALYSER_FFT_SIZE;
       node.smoothingTimeConstant = 0;
-      if (nativeConnect) {Reflect.apply(nativeConnect, node, [context.destination]);}
-      else {node.connect(context.destination);}
+      if (nativeConnect) {Reflect.apply(nativeConnect, node, [downstream]);}
+      else {node.connect(downstream);}
       analyser = node;
       buffer = new Float32Array(new ArrayBuffer(node.fftSize * Float32Array.BYTES_PER_ELEMENT));
     } catch {
@@ -263,12 +305,12 @@ function createContextTap(context: AudioContext, nativeConnect: AudioNode["conne
       buffer = null;
     }
   }
-  return {context, analyser, buffer, nativeConnect};
+  return {context, analyser, gain, buffer, nativeConnect};
 }
 
 function patchAudioNodePrototype(
   win: AudioWindow,
-  destinationTaps: WeakMap<AudioNode, AnalyserNode>,
+  destinationTaps: WeakMap<AudioNode, AudioNode>,
 ): {nativeConnect: AudioNode["connect"] | null; cleanup: (() => void) | null} {
   const proto = win.AudioNode?.prototype;
   if (!proto || typeof proto.connect !== "function") {return {nativeConnect: null, cleanup: null};}

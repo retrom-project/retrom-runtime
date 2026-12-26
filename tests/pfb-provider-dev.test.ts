@@ -180,6 +180,45 @@ describe("PFB loose provider", () => {
       outputRoot,
     })).rejects.toThrow("PFB_PROVIDER_BASE_INVALID");
   });
+
+  it("publishes dynamic code-split client chunks into dev-provider.json and files/", async () => {
+    const root = await temporaryRoot();
+    const installedRoot = join(root, "installed");
+    const outputRoot = join(root, "dev");
+    const bundle = "b".repeat(64);
+    const installation = join(installedRoot, "retrom-runtime", bundle);
+    await mkdir(installation, {recursive: true});
+    await writeFile(join(installation, "provider.json"), JSON.stringify({
+      schemaVersion: 1,
+      providerId: "retrom-runtime",
+      providerVersion: "0.16.8",
+      providerApiVersion: 1,
+      clientModulePath: "client.mjs",
+      targets: [{id: "butterscotch", assetPaths: []}],
+    }));
+    await writeFile(join(installation, "integrity.json"), JSON.stringify({schemaVersion: 1, files: []}));
+    const activePath = join(root, "active.json");
+    await writeFile(activePath, JSON.stringify({
+      schemaVersion: 1,
+      providers: [{
+        providerId: "retrom-runtime",
+        bundleSha256: bundle,
+        installationPath: `retrom-runtime/${bundle}`,
+        targets: [{id: "butterscotch", checkpoint: null}],
+      }],
+    }));
+    await writeFile(join(root, "lazy.ts"), "export const answer = 42;\n");
+    const entryPoint = join(root, "entry.ts");
+    await writeFile(entryPoint, "export const providerApiVersion = 1; export const load = () => import('./lazy.js');\n");
+    await buildPFBProviderDev({activePath, entryPoint, installedRoot, providerId: "retrom-runtime", localAssets: [], outputRoot});
+    const descriptor = JSON.parse(await readFile(join(outputRoot, "dev-provider.json"), "utf8"));
+    const paths = descriptor.files.map((file: {path: string}) => file.path);
+    expect(paths).toContain("client.mjs");
+    const chunks = paths.filter((path: string) => path.startsWith("chunks/"));
+    expect(chunks.length).toBe(1);
+    const chunkEntry = descriptor.files.find((file: {path: string}) => file.path === chunks[0]);
+    expect(await readFile(join(outputRoot, "files", chunkEntry.sha256), "utf8")).toContain("42");
+  });
 });
 
 async function temporaryRoot() {

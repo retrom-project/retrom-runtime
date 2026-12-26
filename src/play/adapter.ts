@@ -20,6 +20,7 @@ export async function mountPlay(config: PlayParameters, target: HTMLElement, fra
       return startPlay(loaded.module, loaded.assets, config, target, restorePayload, reportFailure, signal, content);
     },
     closeModule: () => loaded.close(), checkpointFormat: "play-state-v1", errorPrefix: "PLAY", signal,
+    touchGamepad: {layout: "PSP"},
   });
 }
 

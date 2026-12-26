@@ -9066,11 +9066,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 33554432,
@@ -9282,11 +9284,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 33554432,
@@ -9438,7 +9442,7 @@
             "pixel",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 16777216,
@@ -10042,7 +10046,7 @@
             "original",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 134217728,
@@ -10351,8 +10355,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -10543,8 +10549,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -10584,6 +10592,7 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/worker.mjs",
           "assets/j2me/audio-transcoder.wasm",
           "assets/j2me/audio-transcoder.worker.js",
           "assets/j2me/j2me-runtime.js",
@@ -10594,6 +10603,7 @@
           "assets/j2me/runtime.worker.js"
         ],
         "capabilities": {
+          "contentLoading": "PRELOAD_ONLY",
           "multiplayer": {
             "maxPorts": 1,
             "mediaStream": true,
@@ -10610,8 +10620,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -10632,7 +10644,7 @@
             "kind": "ROM_BLOB",
             "optional": false,
             "role": "game",
-            "maxFileBytes": null
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -10678,7 +10690,7 @@
             "original",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -10951,8 +10963,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11016,8 +11030,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11168,8 +11184,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11255,8 +11273,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11320,8 +11340,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11385,8 +11407,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11443,8 +11467,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11498,11 +11524,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 33554432,
@@ -11556,11 +11584,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 402653184,
@@ -11612,8 +11642,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -11672,7 +11704,7 @@
             "original",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -11742,11 +11774,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 16777216,
@@ -11898,7 +11932,7 @@
             "pixel",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 268435456,
@@ -12018,8 +12052,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -12180,7 +12216,7 @@
             "original",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 134217728,
@@ -12251,11 +12287,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -12322,11 +12360,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -12524,11 +12564,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -12602,11 +12644,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -12680,11 +12724,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -12751,11 +12797,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 17825792,
@@ -13115,11 +13163,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 67108864,
@@ -13626,8 +13676,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -13750,8 +13802,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true
@@ -13813,11 +13867,13 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
-          "volume": false
+          "volume": true
         },
         "checkpoint": {
           "maxBytes": 132144,
@@ -13875,8 +13931,10 @@
           "screenshot": true,
           "standardGamepad": true,
           "videoModes": [
+            "adaptive-sharpen",
             "original",
             "pixel",
+            "sharp-bilinear",
             "smooth"
           ],
           "volume": true

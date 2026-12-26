@@ -29,6 +29,7 @@ export type MountedRuntimeAdapter = {
   startInputDiagnostics?(): RuntimeInputDiagnosticsV1;
   startAudioDiagnostics?(): RuntimeAudioDiagnosticsV1;
   startNetworkDiagnostics?(): RuntimeNetworkDiagnosticsV1;
+  getDiagnosticSnapshot?(): Promise<Record<string, unknown> | null> | Record<string, unknown> | null;
   /** Isolated adapters deliver policy to their own realm through the control channel. */
   setInputFilter?(policy: RuntimeInputFilterPolicyV1 | null): Promise<void>;
   setHostShortcutPolicy?(policy: RuntimeHostShortcutPolicyV1 | null, report: (shortcut: RuntimeHostShortcutV1) => void): Promise<void>;

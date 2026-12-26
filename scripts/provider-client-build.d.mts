@@ -11,6 +11,8 @@ export type ProviderClientBuildInput = {
 export type ProviderClientBuildResult = {
   externalImports: string[];
   outfile: string;
+  outputFiles: string[];
+  chunkFiles: string[];
   outputCount: number;
 };
 

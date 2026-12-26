@@ -14,7 +14,7 @@ export async function buildNativeComponentInventory({repositoryRoot, stageRoot, 
   const own = ownPaths(sources.localAssets);
   const artifacts = new Map(), files = [], ownFiles = [];
   for (const file of integrity.files) {
-    if (own.has(file.path)) {ownFiles.push(file.path); continue;}
+    if (own.has(file.path) || isClientChunkPath(file.path)) {ownFiles.push(file.path); continue;}
     const location = locations.get(file.path);
     if (!location) {invalid("FILE_UNMAPPED", file.path);}
     const staged = await regularBytes(join(stageRoot, stagePath(file.path)));
@@ -68,6 +68,7 @@ async function sourceLocations(repositoryRoot, releases) {
   return locations;
 }
 
+function isClientChunkPath(path) {return /^chunks\/[A-Za-z0-9._-]+\.mjs$/u.test(path);}
 function ownPaths(localAssets) {
   return new Set(["client.mjs", "provider.json", "provenance.json", "runtime-fingerprints.json", "component-profiles.json",
     "licenses/retrom-runtime/LICENSE", "licenses/retrom-runtime/THIRD_PARTY_NOTICES.md",

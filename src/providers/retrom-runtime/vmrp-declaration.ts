@@ -1,4 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {runtimeGamePolicy} from "../../provider/content-policies.js";
 import {vmrpCoreAssetFiles, vmrpMemoryProfiles} from "../../vmrp/core.js";
 import {maximumSaveBytes, saveFormat} from "../../vmrp/save.js";
@@ -39,7 +40,7 @@ export const vmrpTarget = defineTarget({
   implementation: {},
   nativeSettings: false,
   requiresThreads: false,
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: filterVideoModes,
   targetOptionsSchema: {
     type: "object",
     additionalProperties: false,

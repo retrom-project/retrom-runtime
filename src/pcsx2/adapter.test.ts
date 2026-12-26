@@ -74,6 +74,7 @@ describe("PCSX2 adapter", () => {
       restorePayload: restore,
     });
     expect(create.mock.calls[0]?.[0]).not.toHaveProperty("disc.url");
+    expect(adapter.touchGamepad).toEqual({layout: "PSP"});
     expect(adapter.getDisplayAspectRatio?.()).toBeCloseTo(4 / 3, 6);
     adapter.setVolume?.(0.5);
     expect(core.setVolume).toHaveBeenCalledWith(0.5);

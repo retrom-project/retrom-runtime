@@ -33,7 +33,7 @@ export async function mountVmrp(
   reportFailure: (error: Error) => void,
   signal?: AbortSignal,
   loader?: ModuleLoader,
-  content?: AdapterContentOptions,
+  content?: AdapterContentOptions & {touchGamepadEnabled?: boolean},
 ): Promise<MountedRuntimeAdapter> {
   if (target.ownerDocument !== frameWindow.document) {throw new Error("VMRP_RUNTIME_CONFIG_INVALID");}
   if (restorePayload) {decodeSave(restorePayload, config.game.sha256);}
@@ -82,7 +82,8 @@ export async function mountVmrp(
     reportFailure(new Error(code || "VMRP_EXECUTION_FAILED"));
   };
 
-  const touch = installPhoneTouchControls(target, frameWindow, inputState.replace, () => canvas.focus({preventScroll: true}));
+  const touch = installPhoneTouchControls(target, frameWindow, inputState.replace, () => canvas.focus({preventScroll: true}),
+    {enabled: content?.touchGamepadEnabled});
   const stage = touch?.target ?? target;
   stage.style.position = stage.style.position || "relative";
   if (touch) {stage.style.display = "flex"; stage.style.alignItems = "center"; stage.style.justifyContent = "center";}
@@ -186,6 +187,7 @@ export async function mountVmrp(
   const requireActive = () => {if (stopped || !backend) {throw new Error("VMRP_RUNTIME_STOPPED");}};
   return {
     ...(touch ? {canvasLayout: "CORE" as const} : {}),
+    getTouchGamepad: () => stopped ? null : (touch?.control ?? null),
     exit,
     getCanvas: () => stopped ? null : canvas,
     getFrameCount: () => frames,

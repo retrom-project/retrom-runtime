@@ -6,6 +6,7 @@ import {fetchFile as gbe} from "../../src/gbe-pokemini/files.js";
 import {fetchFile as px68k} from "../../src/px68k/files.js";
 import {fetchSwf} from "../../src/ruffle/fetch.js";
 import {fetchMedia} from "../../src/webmsx/fetch.js";
+import {materializeGameFile} from "../../src/provider/game-file.js";
 import type {AdapterContentSession} from "../../src/provider/content-inputs.js";
 type Source = {url: string; sizeBytes: number; sha256: string};
 const owners: ReturnType<typeof contentSessionFixture>[] = [];
@@ -13,6 +14,7 @@ afterEach(async () => {await Promise.all(owners.splice(0).map(owner => owner.clo
 const cases: {name: string; target: string; load(source: Source, session: AdapterContentSession, progress: (loaded: number) => void): Promise<Uint8Array>}[] = [
   {name: "fantasy", target: "tic80", load: (f,s) => verifiedFetch(f.url,f.sizeBytes,f.sha256,undefined,s)},
   {name: "gbe", target: "gbe-pokemini", load: (f,s,p) => gbe(f,p,undefined,s)},
+  {name: "j2me", target: "j2me", load: (f,s,p) => materializeGameFile(f,v=>p(v.loadedBytes),s)},
   {name: "px68k", target: "px68k", load: (f,s,p) => px68k(f,p,undefined,s)},
   {name: "ruffle", target: "flash-ruffle", load: (f,s,p) => fetchSwf({swfUrl:f.url,swfSizeBytes:f.sizeBytes,contentDigest:f.sha256},v=>p(v.loadedBytes),s)},
   {name: "webmsx", target: "msx-webmsx", load: (f,s,p) => fetchMedia({mediaUrl:f.url,mediaSizeBytes:f.sizeBytes,contentDigest:f.sha256},v=>p(v.loadedBytes),s)},

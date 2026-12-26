@@ -4,6 +4,7 @@ import {abortable} from "../content-io/abort.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {reclaimContentCache} from "../content-io/store/reclaim.js";
 import {withStartupTask} from "../provider/startup.js";
+import {readCoreDiagnosticSnapshot} from "../provider/core-diagnostic-snapshot.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {CatSystem2Content, type CatSystem2File, type MountedCatSystem2File} from "./content.js";
@@ -181,6 +182,7 @@ export async function mountCatSystem2(parameters: CatSystem2Parameters, target: 
     getCanvas: () => stopped ? null : canvas,
     getFrameCount: () => frames.count,
     getCheckpointAvailability: () => saves.availability(stopped || nativeClosed ? undefined : engine),
+    getDiagnosticSnapshot: () => stopped || nativeClosed || !engine ? null : readCoreDiagnosticSnapshot(engine),
     screenshot: () => exclusive(() => new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
       if (blob?.size) {resolve(blob);} else {reject(new Error("PLAYER_SCREENSHOT_UNAVAILABLE"));}
     }, "image/png"))),

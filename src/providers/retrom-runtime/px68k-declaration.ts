@@ -1,4 +1,5 @@
 import {eagerPolicy} from "../../provider/content-policies.js";
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 export const px68kAdapter = defineAdapter({id: "px68k-web", kind: "PX68K_WEB", abi: "px68k-host-v1",
@@ -13,6 +14,6 @@ export const px68kTarget = defineTarget({
   contentIO: {game: eagerPolicy(limits.firmwareFile, {writes: "SESSION_OVERLAY"}), external: eagerPolicy(limits.firmwareFile)},
   inputs: [{role: "game", kind: "ROM_BLOB", cardinality: "ONE", optional: false},
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false}],
-  implementation: {}, nativeSettings: false, requiresThreads: false, videoModes: ["original", "pixel", "smooth"],
+  implementation: {}, nativeSettings: false, requiresThreads: false, videoModes: filterVideoModes,
   targetOptionsSchema: {type: "object", additionalProperties: false, properties: {}, required: []},
 });

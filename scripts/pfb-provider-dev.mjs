@@ -71,8 +71,10 @@ export async function buildPFBProviderDev(input) {
     for (const file of files.filter((file) => file.path.startsWith("assets/"))) {
       assetIndex[file.path] = {sha256: file.sha256, sizeBytes: file.sizeBytes};
     }
-    await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex, pfbCoreInputs, entryPoint: input.entryPoint, outfile: clientPath});
-    files.push(fileDescriptor("client.mjs", await readRegular(clientPath)));
+    const clientBuild = await buildProviderClient({providerVersion: manifest.providerVersion, assetIndex, pfbCoreInputs, entryPoint: input.entryPoint, outfile: clientPath});
+    for (const relPath of clientBuild.outputFiles ?? ["client.mjs"]) {
+      files.push(fileDescriptor(relPath, await readRegular(join(staging, relPath))));
+    }
     files.sort((left, right) => Buffer.from(left.path).compare(Buffer.from(right.path)));
     const {runtimeProviders, projectProviderManifest} = await currentDeclarations(pfbCoreInputs);
     const definition = runtimeProviders.find(item => item.providerId === providerId);

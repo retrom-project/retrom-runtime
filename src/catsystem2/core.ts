@@ -30,6 +30,7 @@ export type CatSystem2Engine = {
   render(): Promise<void>;
   hover(x: number | null, y: number | null): void;
   pointerButton(x: number, y: number, button: number, down: boolean): void;
+  diagnostics?(): unknown;
 };
 type Game = {open(): Promise<void>};
 export type CatSystem2SceneWorkers = {close(): void};

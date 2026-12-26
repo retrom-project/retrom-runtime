@@ -195,7 +195,7 @@ export async function mountEka2l1(
   reportFailure: (error: Error) => void,
   signal?: AbortSignal,
   loader?: Eka2l1ModuleLoader,
-  content?: AdapterContentOptions & {renderResolution?: RuntimeRenderResolutionV1},
+  content?: AdapterContentOptions & {renderResolution?: RuntimeRenderResolutionV1; touchGamepadEnabled?: boolean},
 ): Promise<MountedRuntimeAdapter> {
   if (target.ownerDocument !== frameWindow.document) {throw new Error("EKA2L1_RUNTIME_CONFIG_INVALID");}
   signal?.throwIfAborted();
@@ -219,6 +219,7 @@ export async function mountEka2l1(
     frameWindow,
     (source, actions) => inputState?.replace(source, actions),
     () => canvas.focus(),
+    {enabled: content?.touchGamepadEnabled},
   );
   const hostContainer = phoneTouch ? phoneTouch.target : target;
   hostContainer.append(canvas);
@@ -400,6 +401,7 @@ export async function mountEka2l1(
 
     return {
       ...(phoneTouch ? {canvasLayout: "CORE" as const} : {}),
+      getTouchGamepad: () => stopped ? null : (phoneTouch?.control ?? null),
       exit,
       getCanvas: () => (stopped ? null : canvas),
       getDisplayAspectRatio: () => {

@@ -1,4 +1,5 @@
 import {eagerPolicy} from "../../provider/content-policies.js";
+import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 export const gbeAdapter = defineAdapter({id: "gbe-pokemini-web", kind: "GBE_POKEMINI_WEB", abi: "gbe-pokemini-host-v1",
@@ -14,7 +15,7 @@ export const gbeTarget = defineTarget({
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false}],
   targetOptionsSchema: {type: "object", additionalProperties: false, properties: {}, required: []},
   implementation: {}, inputFilter: true, nativeSettings: false,
-  videoModes: ["original", "pixel", "smooth"],
+  videoModes: filterVideoModes,
   coreAssetPaths: ["assets/gbe_plus/gbe-pokemini.mjs", "assets/gbe_plus/gbe-pokemini.wasm"],
   assetPaths: ["gbe-pokemini.mjs", "gbe-pokemini.wasm", "gbe-pokemini-register.mjs"].map(file => `assets/gbe_plus/${file}`),
 });

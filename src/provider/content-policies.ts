@@ -41,9 +41,7 @@ export const emulatorDiscRangeCores: ReadonlySet<string> = new Set([
   "mednafen_pce", "mednafen_pcfx", "azahar", "desmume", "desmume2015", "puae",
 ]);
 
-export const contentBoundaries = Object.freeze({
-  "j2me-loader": "src/j2me/adapter.ts",
-});
+export const contentBoundaries: Readonly<Record<string, string>> = Object.freeze({});
 export function rangePolicy(bridge: Exclude<ManagedInputPolicyV1["bridge"], "NONE">, maxFileBytes: number,
   overrides: Partial<Pick<ManagedInputPolicyV1, "contentLengthPolicy" | "writes">> = {}): ManagedInputPolicyV1 {
   return {mode: "RANGE", bridge, result: "READER", maxFileBytes, workspace: "NONE", writes: "DENY",
@@ -54,14 +52,13 @@ export function eagerPolicy(maxFileBytes: number,
   return {mode: "EAGER", bridge: "NONE", result: "BYTES", maxFileBytes, workspace: "NONE", writes: "DENY",
     contentLengthPolicy: "EXACT_IF_PRESENT",  ...overrides};
 }
-const upstream = (boundaryId: keyof typeof contentBoundaries): ContentInputPolicyV1 => ({mode: "UPSTREAM_LOADER", boundaryId});
 const mkxp = rangePolicy("WASMFS", limits.indexedFile, {writes: "SESSION_OVERLAY"});
 const gamePolicies: Readonly<Record<string, ContentInputPolicyV1>> = {
   "butterscotch-gamemaker": rangePolicy("WASMFS", limits.indexedFile, {writes: "SESSION_OVERLAY"}),
   eka2l1: eagerPolicy(limits.symbianPackage),
   fake08: eagerPolicy(limits.fantasyFile),
   "flash-ruffle": eagerPolicy(limits.ruffleSwf),
-  j2me: upstream("j2me-loader"),
+  j2me: eagerPolicy(limits.j2meJar),
   "bbc-jsbeeb": eagerPolicy(32 * 1024 * 1024),
   "apple2-apple2js": eagerPolicy(32 * 1024 * 1024),
   "kirikiri2-kag": rangePolicy("VLFS", limits.indexedFile, { writes: "SESSION_OVERLAY"}),

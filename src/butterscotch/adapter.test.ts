@@ -58,6 +58,7 @@ describe("Butterscotch Web adapter", () => {
     expect(target?.checkpoint).toMatchObject({semantics: "GAME_SAVE",
       writeFormat: "butterscotch-game-save-v1-storage-v1",
       readFormats: ["butterscotch-game-save-v1-storage-v1"]});
+    expect(target?.capabilities.volume).toBe(true);
   });
 
   it("imports native files before game initialization and confirms only persisted bytes", async () => {

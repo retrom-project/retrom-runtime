@@ -35,10 +35,14 @@ export async function buildDistributionProvider({definition, manifest, externalF
   }
   const temporaryRoot = await mkdtemp(join(tmpdir(), "retrom-distribution-client-"));
   let client;
+  const clientChunks = new Map();
   try {
     const outfile = join(temporaryRoot, "client.mjs");
-    await compileClient({providerVersion: manifest.providerVersion, assetIndex, entryPoint, outfile});
+    const built = await compileClient({providerVersion: manifest.providerVersion, assetIndex, entryPoint, outfile});
     client = await readFile(outfile);
+    for (const chunkPath of built?.chunkFiles ?? []) {
+      clientChunks.set(chunkPath, await readFile(join(temporaryRoot, chunkPath)));
+    }
   } finally {await rm(temporaryRoot, {recursive: true, force: true});}
   const source = provenance({definition, manifest, sourceTreeSha256});
   if (sourceCatalog) {
@@ -48,7 +52,7 @@ export async function buildDistributionProvider({definition, manifest, externalF
     if (sourceCatalog.components?.length) {source.components = sourceCatalog.components;}
   } else {source.source = {repository: "https://github.com/retrom-project/retrom-runtime", version: manifest.providerVersion};}
   const generated = new Map([
-    ["client.mjs", client], ["provider.json", jsonBytes(manifest)], ["provenance.json", jsonBytes(source)],
+    ["client.mjs", client], ...clientChunks, ["provider.json", jsonBytes(manifest)], ["provenance.json", jsonBytes(source)],
     ["runtime-fingerprints.json", Buffer.from(JSON.stringify({schemaVersion: 1, providerId: definition.providerId,
       targets: await fingerprintProvider(definition, assetIndex)}))],
   ]);

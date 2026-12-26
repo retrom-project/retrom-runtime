@@ -34,6 +34,7 @@ export async function mountPcsx2(
     checkpointFormat: "pcsx2-state-v1",
     errorPrefix: "PCSX2",
     signal,
+    touchGamepad: {layout: "PSP"},
     setVolume: (core, value) => core.setVolume(value),
   });
   return {

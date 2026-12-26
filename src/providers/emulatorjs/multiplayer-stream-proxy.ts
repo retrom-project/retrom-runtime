@@ -4,6 +4,7 @@ import {
   type RuntimeStreamProxy,
 } from "../../provider/media-stream-capture.js";
 import type {RuntimeMediaVideoMetadataV1, RuntimeVideoModeV1} from "../../provider/module-api.js";
+import {linkWebGlProgram} from "../../provider/webgl-program.js";
 import {isEmulatorJsHighRes3DCore} from "./canvas-resolution-cap.js";
 import {getEmulatorJsDrawViewport, type EmulatorJsDrawViewport} from "./displayed-frame.js";
 import type {EjsInstance} from "./emulator-instance.js";
@@ -182,45 +183,9 @@ type ProxyGlResources = {
   uExtract: WebGLUniformLocation | null;
 };
 
-function compileGlShader(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  type: number,
-  source: string,
-): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) {return null;}
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
 function initProxyGlResources(gl: WebGLRenderingContext | WebGL2RenderingContext): ProxyGlResources | null {
-  const vs = compileGlShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
-  const fs = compileGlShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
-  if (!vs || !fs) {
-    if (vs) {gl.deleteShader(vs);}
-    if (fs) {gl.deleteShader(fs);}
-    return null;
-  }
-  const program = gl.createProgram();
-  if (!program) {
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    return null;
-  }
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
+  const program = linkWebGlProgram(gl, VERTEX_SHADER_SRC, FRAGMENT_SHADER_SRC);
+  if (!program) {return null;}
   const buffer = gl.createBuffer();
   const texture = gl.createTexture();
   if (!buffer || !texture) {

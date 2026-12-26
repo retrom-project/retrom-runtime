@@ -8,7 +8,8 @@ vi.mock("../content-io/bootstrap.js", () => ({bootstrapContentSession: vi.fn(asy
 afterEach(() => vi.clearAllMocks());
 
 it("owns a core asset cache even when the upstream loader owns game content", async () => {
-  const target = retromRuntimeProviderDefinition.targets.find(target => target.id === "j2me")!;
+  const base = retromRuntimeProviderDefinition.targets.find(target => target.id === "j2me")!;
+  const target = {...base, contentIO: {game: {mode: "UPSTREAM_LOADER" as const, boundaryId: "synthetic-loader"}}};
   const envelope = {runtime: {runtimeBaseUrl: "/provider/"}, resources: [{role: "game", kind: "ROM_BLOB", url: "/game.jar"}]} as LaunchEnvelopeV1;
   const owner = new ProviderContentOwner(() => {});
   const session = await owner.start(target, envelope, {});

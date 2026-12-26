@@ -4,8 +4,9 @@ import {BLOCK_BYTES, canonicalPath, integer, isDigest, record} from "../content-
 import {hashBytes} from "../runtime/identity.js";
 import type {CatSystem2File, MountedCatSystem2File} from "./content.js";
 
-export const sidecarDirectory = "_retrom/catsystem2-media/";
-const provenance = `${sidecarDirectory}provenance.json`;
+export const catSystem2DerivedMediaDir = ".retrom/media/catsystem2/";
+export const catSystem2DerivedMediaManifestPath = `${catSystem2DerivedMediaDir}manifest.json`;
+export const catSystem2DerivedMediaKind = "CATSYSTEM2_DERIVED_MEDIA";
 
 export type PreparedMovie = {blob: Blob; release(): void};
 export type MovieRange = {file: CatSystem2File; offset: number; size: number};
@@ -25,9 +26,9 @@ export function mountedMovieSource(files: WeakMap<CatSystem2File, MountedCatSyst
 }
 
 export async function preparedMovies(files: ReadonlyMap<string, MountedCatSystem2File>, signal?: AbortSignal): Promise<ConvertedMovie | undefined> {
-  const paths = [...files.keys()].filter(path => path.startsWith(sidecarDirectory));
+  const paths = [...files.keys()].filter(path => path.startsWith(catSystem2DerivedMediaDir));
   if (!paths.length) {return undefined;}
-  const records = await readProvenance(files.get(provenance), signal);
+  const records = await readManifest(files.get(catSystem2DerivedMediaManifestPath), signal);
   const {aliases, clips} = indexClips(records, files, paths);
   const verified = new WeakMap<CatSystem2File, Map<string, Promise<string>>>();
   return async (name, hit, stream, canPlayType) => {
@@ -43,25 +44,26 @@ export async function preparedMovies(files: ReadonlyMap<string, MountedCatSystem
   };
 }
 
-async function readProvenance(metadata: MountedCatSystem2File | undefined, signal?: AbortSignal): Promise<unknown[]> {
-  if (!metadata || metadata.size > 1024 * 1024) {invalid();}
+async function readManifest(metadata: MountedCatSystem2File | undefined, signal?: AbortSignal): Promise<unknown[]> {
+  if (!metadata || metadata.size <= 0 || metadata.size > 1024 * 1024) {invalid();}
   const bytes = await metadata.read(0, metadata.size, signal);
   if (hashBytes(bytes) !== metadata.sha256) {invalid();}
   let value: unknown;
   try {value = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));} catch {invalid();}
-  if (!record(value) || !isDigest(value.sourceIdentity) || !Array.isArray(value.records) || !value.records.length) {invalid();}
+  if (!record(value) || value.kind !== catSystem2DerivedMediaKind || value.schemaVersion !== 1 ||
+      !isDigest(value.sourceIdentity) || !Array.isArray(value.records) || !value.records.length) {invalid();}
   return value.records;
 }
 
 function indexClips(records: readonly unknown[], files: ReadonlyMap<string, MountedCatSystem2File>, paths: readonly string[]) {
   const aliases = new Map<string, Map<string, Clip>>(), clips = new Map<string, Clip[]>();
   const sourceByOutput = new Map<string, string>();
-  const unused = new Set(paths.filter(path => path !== provenance));
+  const unused = new Set(paths.filter(path => path !== catSystem2DerivedMediaManifestPath));
   for (const value of records) {
-    const {path, sourceSize, sourceSha256, outputSha256, mime, sources} = parseClip(value);
+    const {path, sourceSize, sourceSha256, sizeBytes, sha256, mime, sources} = parseClip(value);
     const output = files.get(path);
     const key = sourceKey(sourceSize, sourceSha256), previousKey = sourceByOutput.get(path);
-    if (!output?.size || output.sha256 !== outputSha256 || (previousKey !== undefined && previousKey !== key)) {invalid();}
+    if (!output || output.size !== sizeBytes || output.sha256 !== sha256 || (previousKey !== undefined && previousKey !== key)) {invalid();}
     unused.delete(path);
     const clip = {path, mime, output};
     registerAliases(aliases, sources, key, clip);
@@ -88,12 +90,30 @@ function registerAliases(aliases: Map<string, Map<string, Clip>>, names: readonl
   }
 }
 
+function validOutputPath(output: unknown, mime: unknown): output is string {
+  if (typeof output !== "string" || !output.startsWith(catSystem2DerivedMediaDir) || !canonicalPath(output)) {return false;}
+  const leaf = output.slice(catSystem2DerivedMediaDir.length);
+  if (!leaf || leaf.includes("/")) {return false;}
+  return (mime === "video/mp4" && leaf.endsWith(".mp4")) || (mime === "video/webm" && leaf.endsWith(".webm"));
+}
+
+function validClipMetadata(row: Record<string, unknown>): boolean {
+  return integer(row.width, 1) && integer(row.height, 1) && integer(row.durationMs, 0) &&
+    typeof row.hasAudio === "boolean" && integer(row.sizeBytes, 1) && isDigest(row.sha256);
+}
+
 function parseClip(row: unknown) {
   if (!record(row) || !Array.isArray(row.sources) || !row.sources.length || !integer(row.sourceSize, 1) ||
-      !isDigest(row.sourceSha256) || !isDigest(row.outputSha256) || !canonicalPath(row.output) || row.output.includes("/") ||
-      (row.mime !== "video/mp4" && row.mime !== "video/webm") || !row.output.endsWith(row.mime === "video/mp4" ? ".mp4" : ".webm")) {invalid();}
-  return {path: `${sidecarDirectory}${row.output}`, sourceSize: row.sourceSize, sourceSha256: row.sourceSha256,
-    outputSha256: row.outputSha256, mime: row.mime, sources: row.sources as unknown[]};
+      !isDigest(row.sourceSha256) || !validOutputPath(row.output, row.mime) || !validClipMetadata(row)) {invalid();}
+  return {
+    path: row.output,
+    sourceSize: row.sourceSize as number,
+    sourceSha256: row.sourceSha256 as string,
+    sizeBytes: row.sizeBytes as number,
+    sha256: row.sha256 as string,
+    mime: row.mime as string,
+    sources: row.sources as unknown[],
+  };
 }
 
 function sourceKey(size: number, sha256: string) {return `${size}:${sha256}`;}

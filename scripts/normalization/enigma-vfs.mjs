@@ -71,8 +71,9 @@ export async function enigmaVFS(handle, sourceSize, profile, signal) {
 
 export async function* enigmaResource(handle, sourceSize, row, signal) {
   if (!row.compressed) {
-    for (let at = 0; at < row.sizeBytes; at += 8192) {
-      yield enigmaCrypt(await readEnigma(handle, sourceSize, row.offset + at, Math.min(8192, row.sizeBytes - at), signal), row.payloadState);
+    const chunkSize = row.payloadState ? 8192 : 262144;
+    for (let at = 0; at < row.sizeBytes; at += chunkSize) {
+      yield enigmaCrypt(await readEnigma(handle, sourceSize, row.offset + at, Math.min(chunkSize, row.sizeBytes - at), signal), row.payloadState);
     }
     return;
   }

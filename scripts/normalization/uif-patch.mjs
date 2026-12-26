@@ -52,6 +52,25 @@ function collectSplitRootAssets(files, sourceDir, projectRoot) {
   return extras.sort((a, b) => compare(a.rel, b.rel));
 }
 
+export async function findActiveUifConfig(context, projectRoot, allowParentDir) {
+  let sourceDir = projectRoot;
+  let configFile = findDirectFile(context.files, projectRoot, /^uif_config\.json$/iu);
+  if (!configFile && allowParentDir && projectRoot) {
+    const parent = parentDirectory(projectRoot);
+    if (parent !== null) {
+      const parentConfig = findDirectFile(context.files, parent, /^uif_config\.json$/iu);
+      if (parentConfig) {
+        sourceDir = parent;
+        configFile = parentConfig;
+      }
+    }
+  }
+  if (!configFile || configFile.sizeBytes === 0 || configFile.sizeBytes > 1024 * 1024) {return null;}
+  const raw = await readContent(requireLocator(context, configFile));
+  const sub = parseUifCharacterSubstitution(raw);
+  return sub ? {sourceDir, configFile, sub} : null;
+}
+
 async function probe(context) {
   const spec = PLATFORM_SPECS[context.platformId];
   if (!spec) {return [];}
@@ -62,22 +81,9 @@ async function probe(context) {
   if (context.files.some(file => file.logicalKey.startsWith(launchPrefix) && file.logicalKey.endsWith(".json"))) {
     return [];
   }
-  let sourceDir = projectRoot;
-  let configFile = findDirectFile(context.files, projectRoot, /^uif_config\.json$/iu);
-  if (!configFile && context.platformId === "catsystem2" && projectRoot) {
-    const parent = parentDirectory(projectRoot);
-    if (parent !== null) {
-      const parentConfig = findDirectFile(context.files, parent, /^uif_config\.json$/iu);
-      if (parentConfig) {
-        sourceDir = parent;
-        configFile = parentConfig;
-      }
-    }
-  }
-  if (!configFile || configFile.sizeBytes === 0 || configFile.sizeBytes > 1024 * 1024) {return [];}
-  const raw = await readContent(requireLocator(context, configFile));
-  const sub = parseUifCharacterSubstitution(raw);
-  if (!sub) {return [];}
+  const active = await findActiveUifConfig(context, projectRoot, context.platformId === "catsystem2");
+  if (!active) {return [];}
+  const {sourceDir, configFile, sub} = active;
 
   const overlayRoot = `${projectRoot}.retrom/patches/${PATCH_ID}`;
   const manifestKey = `${projectRoot}.retrom/launches/${PATCH_ID}.json`;

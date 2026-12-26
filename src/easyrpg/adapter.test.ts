@@ -3,6 +3,10 @@ import { mountEasyRpg } from "./adapter";
 import { encodeRpgCheckpoint } from "../checkpoint";
 
 import {rpgSaveFileSystem} from "../../tests/rpg-save-files-fixture.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {eagerPolicy} from "../provider/content-policies.js";
+import {panCjkFallbackFontAssetPath} from "../provider/translation-hook.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 import type {EasyRpgParameters} from "./parameters.js";
 
 afterEach(() => {
@@ -371,6 +375,158 @@ describe("EasyRPG adapter cleanup", () => {
     await mounted.exit();
     delete (window as Window & { createEasyRpgPlayer?: unknown }).createEasyRpgPlayer;
     target.remove();
+  });
+
+  it("writes optional RTXTTHK1 translation binary to /retrom-text-hook.rthk in onRuntimeInitialized", async () => {
+    const target = document.createElement("div");
+    document.body.append(target);
+    const {fs, files, directories} = rpgSaveFileSystem();
+    directories.push("");
+    const writeFileSpy = vi.spyOn(fs, "writeFile");
+    const binary = encodeRetromTextHookBinary({
+      version: 1,
+      fontPriority: true,
+      speakers: {"アレックス": "亚历克斯"},
+      byId: {},
+      byText: {"ニューゲーム": "开始游戏"},
+    });
+    const createPlayer = vi.fn().mockImplementation(async (options: {onRuntimeInitialized?(this: {FS: typeof fs}): void}) => {
+      options.onRuntimeInitialized?.call({FS: fs});
+      return {
+        FS: fs,
+        canvas: document.createElement("canvas"),
+        runtimeFileSystemReady: true,
+        initApi: vi.fn(),
+        pauseMainLoop: vi.fn(),
+        resumeMainLoop: vi.fn(),
+        api: {
+          runtimeState: () => JSON.stringify({engine: "RPG2000", ready: true, canCheckpoint: true, frameCount: 1}),
+        },
+      };
+    });
+    Object.defineProperty(window, "createEasyRpgPlayer", {configurable: true, value: createPlayer});
+    const open = vi.fn(async () => ({
+      id: "tr",
+      abi: "content-io-v1" as const,
+      sizeBytes: binary.byteLength,
+      readInto: vi.fn(),
+      tryReadInto: () => null,
+      stream: async function* () {yield binary;},
+      close: vi.fn(async () => {}),
+    }));
+    const content = {
+      assetIndex: {},
+      contentSession: {
+        open,
+        materialize: vi.fn(async () => ({
+          kind: "BYTES" as const,
+          bytes: binary,
+          receipt: {
+            objectKey: "tr",
+            storageGeneration: "g",
+            sizeBytes: binary.byteLength,
+            localSha256: "e".repeat(64),
+            assurance: "EXPECTED_SHA256" as const,
+            pinnedEtag: null,
+          },
+        })),
+        closeFile: vi.fn(),
+        inputPolicy: () => eagerPolicy(64 * 1024 * 1024),
+      },
+      onFailure: vi.fn(),
+    } as unknown as AdapterContentOptions;
+    const config: EasyRpgParameters = {
+      ...easyConfig("RPG2000"),
+      translation: {url: "https://games.example/tr.rthk", sha256: "e".repeat(64), sizeBytes: binary.byteLength},
+    };
+    const mounting = mountEasyRpg(config, target, window, null, {
+      signal: new AbortController().signal,
+      reportExitRequested: () => {},
+      content,
+    });
+    await vi.waitFor(() => expect(document.head.querySelector("script[data-rpg-runtime=easyrpg]")).not.toBeNull());
+    document.head.querySelector("script[data-rpg-runtime=easyrpg]")?.dispatchEvent(new Event("load"));
+
+    const mounted = await mounting;
+    expect(open).toHaveBeenCalledOnce();
+    expect(writeFileSpy).toHaveBeenCalledWith("/retrom-text-hook.rthk", binary);
+    expect(files.get("/retrom-text-hook.rthk")).toEqual(binary);
+    await mounted.exit();
+
+    // Fails closed when translation is configured without a content session
+    await expect(mountEasyRpg(config, target, window, null, {
+      signal: new AbortController().signal,
+      reportExitRequested: () => {},
+    })).rejects.toThrow("CONTENT_IO_ABI_MISMATCH");
+  });
+
+  it("lazily writes Pan-CJK fallback font to /retrom-font.ttf only when both fontPriority and extCjk are enabled", async () => {
+    const target = document.createElement("div");
+    document.body.append(target);
+    const fontBytes = Uint8Array.of(0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0c);
+    const runCase = async (fontPriority: boolean, extCjk: boolean, translated: string) => {
+      const {fs, files, directories} = rpgSaveFileSystem();
+      directories.push("");
+      const hookBytes = encodeRetromTextHookBinary({
+        version: 1, fontPriority, extCjk, speakers: {}, byId: {}, byText: {"New Game": translated},
+      });
+      const createPlayer = vi.fn().mockImplementation(async (options: {onRuntimeInitialized?(this: {FS: typeof fs}): void}) => {
+        options.onRuntimeInitialized?.call({FS: fs});
+        return {
+          FS: fs, canvas: document.createElement("canvas"), runtimeFileSystemReady: true,
+          initApi: vi.fn(), pauseMainLoop: vi.fn(), resumeMainLoop: vi.fn(),
+          api: {runtimeState: () => JSON.stringify({engine: "RPG2003", ready: true, canCheckpoint: true, frameCount: 1})},
+        };
+      });
+      Object.defineProperty(window, "createEasyRpgPlayer", {configurable: true, value: createPlayer});
+      const open = vi.fn(async (source: {url: string}) => ({
+        id: source.url,
+        abi: "content-io-v1" as const,
+        sizeBytes: source.url.endsWith("font.ttf") ? fontBytes.byteLength : hookBytes.byteLength,
+        readInto: vi.fn(),
+        tryReadInto: () => null,
+        stream: async function* () {yield source.url.endsWith("font.ttf") ? fontBytes : hookBytes;},
+        close: vi.fn(async () => {}),
+      }));
+      const materialize = vi.fn(async (id: string) => {
+        const bytes = id.endsWith("font.ttf") ? fontBytes : hookBytes;
+        return {
+          kind: "BYTES" as const, bytes,
+          receipt: {objectKey: id, storageGeneration: "g", sizeBytes: bytes.byteLength, localSha256: "f".repeat(64), assurance: "EXPECTED_SHA256" as const, pinnedEtag: null},
+        };
+      });
+      const content = {
+        runtimeBaseURL: "https://runtime.example/provider/",
+        assetIndex: {[panCjkFallbackFontAssetPath]: {sha256: "f".repeat(64), sizeBytes: fontBytes.byteLength}},
+        contentSession: {open, materialize, closeFile: vi.fn(), inputPolicy: () => eagerPolicy(64 * 1024 * 1024)},
+        onFailure: vi.fn(),
+      } as unknown as AdapterContentOptions;
+      const config: EasyRpgParameters = {
+        ...easyConfig("RPG2003"),
+        translation: {url: "https://games.example/tr.rthk", sha256: "e".repeat(64), sizeBytes: hookBytes.byteLength},
+      };
+      const mounting = mountEasyRpg(config, target, window, null, {
+        signal: new AbortController().signal, reportExitRequested: () => {}, content,
+      });
+      await vi.waitFor(() => expect(document.head.querySelector("script[data-rpg-runtime=easyrpg]")).not.toBeNull());
+      document.head.querySelector("script[data-rpg-runtime=easyrpg]")?.dispatchEvent(new Event("load"));
+      const mounted = await mounting;
+      await mounted.exit();
+      return {files, open};
+    };
+
+    const withExtCjk = await runCase(true, true, "开始𠮷㐀");
+    expect(withExtCjk.open).toHaveBeenCalledTimes(2);
+    expect(withExtCjk.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
+    expect(withExtCjk.files.get("/retrom-font.ttf")).toEqual(fontBytes);
+
+    const bmpOnly = await runCase(true, false, "鬱齉龍々〇ヶ 骨直门广复");
+    expect(bmpOnly.open).toHaveBeenCalledTimes(1);
+    expect(bmpOnly.files.has("/retrom-font.ttf")).toBe(false);
+
+    const withoutPriority = await runCase(false, true, "开始𠮷㐀");
+    expect(withoutPriority.open).toHaveBeenCalledTimes(1);
+    expect(withoutPriority.files.has("/retrom-font.ttf")).toBe(false);
   });
 });
 

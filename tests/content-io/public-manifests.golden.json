@@ -12230,7 +12230,8 @@
         "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/easyrpg/easyrpg-player.js",
-          "assets/easyrpg/easyrpg-player.wasm"
+          "assets/easyrpg/easyrpg-player.wasm",
+          "assets/ethornell/font.ttf"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
@@ -12280,6 +12281,13 @@
             "optional": true,
             "role": "rtp",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12293,7 +12301,8 @@
         "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/easyrpg/easyrpg-player.js",
-          "assets/easyrpg/easyrpg-player.wasm"
+          "assets/easyrpg/easyrpg-player.wasm",
+          "assets/ethornell/font.ttf"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
@@ -12343,6 +12352,13 @@
             "optional": true,
             "role": "rtp",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12392,6 +12408,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12447,6 +12470,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12465,6 +12495,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
@@ -12523,6 +12554,13 @@
             "optional": true,
             "role": "rtp",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12535,6 +12573,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
@@ -12593,6 +12632,13 @@
             "optional": true,
             "role": "rtp",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -12605,6 +12651,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
@@ -12663,6 +12710,13 @@
             "optional": true,
             "role": "rtp",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {
@@ -13844,6 +13898,13 @@
             "optional": false,
             "role": "game",
             "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
           }
         ],
         "targetOptionsSchema": {

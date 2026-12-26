@@ -3,6 +3,7 @@ import type {VnTranslationDocument, VnTranslationEntry} from "./schema.js";
 export const TEXT_HOOK_MAGIC = "RTXTTHK1" as const;
 export const TEXT_HOOK_VERSION = 1 as const;
 export const TEXT_HOOK_FLAG_FONT_PRIORITY = 1 << 0;
+export const TEXT_HOOK_FLAG_EXT_CJK = 1 << 1;
 
 const magicBytes = [0x52, 0x54, 0x58, 0x54, 0x54, 0x48, 0x4b, 0x31] as const; // RTXTTHK1
 const maxTextHookBytes = 64 * 1024 * 1024;
@@ -15,6 +16,7 @@ const utf8Decoder = new TextDecoder("utf-8", {fatal: true, ignoreBOM: false});
 export type RetromTextHookJson = {
   version: typeof TEXT_HOOK_VERSION;
   fontPriority: boolean;
+  extCjk?: boolean;
   speakers: Record<string, string>;
   byId: Record<string, string>;
   byText: Record<string, string>;
@@ -122,7 +124,10 @@ export function encodeRetromTextHookBinary(hook: RetromTextHookJson): Uint8Array
   out.set(magicBytes, 0);
   const view = new DataView(out.buffer);
   view.setUint32(8, TEXT_HOOK_VERSION, true);
-  view.setUint32(12, hook.fontPriority ? TEXT_HOOK_FLAG_FONT_PRIORITY : 0, true);
+  const flags =
+    (hook.fontPriority ? TEXT_HOOK_FLAG_FONT_PRIORITY : 0) |
+    (hook.extCjk ? TEXT_HOOK_FLAG_EXT_CJK : 0);
+  view.setUint32(12, flags, true);
   let pos = 16;
   pos = writeSection(out, view, pos, speakers.pairs);
   pos = writeSection(out, view, pos, byId.pairs);
@@ -141,6 +146,54 @@ export function isRetromTextHookBinary(bytes: Uint8Array): boolean {
     if (bytes[i] !== magicBytes[i]) {return false;}
   }
   return true;
+}
+
+function isExtendedCjkCodePoint(codePoint: number): boolean {
+  return (
+    (codePoint >= 0x3400 && codePoint <= 0x4dbf) ||
+    (codePoint >= 0x9fa6 && codePoint <= 0x9fff) ||
+    (codePoint >= 0xf900 && codePoint <= 0xfaff) ||
+    (codePoint >= 0x20000 && codePoint <= 0x3ffff)
+  );
+}
+
+/**
+ * Check whether `text` contains any CJK ideograph outside standard BMP URO (`U+4E00..U+9FA5`)
+ * that requires a Format-12 Pan-CJK fallback font beyond built-in WQY BMP fonts
+ * (CJK Ext-A, late URO `U+9FA6..U+9FFF`, CJK Compatibility Ideographs, or SIP/TIP `U+20000..U+3FFFF`).
+ */
+export function needsExtendedCjkFont(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const codePoint = text.codePointAt(i)!;
+    if (codePoint > 0xffff) {i++;}
+    if (isExtendedCjkCodePoint(codePoint)) {return true;}
+  }
+  return false;
+}
+
+function anyRecordNeedsExtendedCjkFont(records: readonly Readonly<Record<string, string>>[]): boolean {
+  for (const record of records) {
+    for (const value of Object.values(record)) {
+      if (needsExtendedCjkFont(value)) {return true;}
+    }
+  }
+  return false;
+}
+
+function hasTextHookFlag(bytes: Uint8Array, flag: number): boolean {
+  if (!isRetromTextHookBinary(bytes) || bytes.byteLength < 16) {return false;}
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return (view.getUint32(12, true) & flag) !== 0;
+}
+
+/** Read the `fontPriority` flag bit from a precompiled `RTXTTHK1` header in O(1). */
+export function retromTextHookFontPriority(bytes: Uint8Array): boolean {
+  return hasTextHookFlag(bytes, TEXT_HOOK_FLAG_FONT_PRIORITY);
+}
+
+/** Read the `extCjk` flag bit (`TEXT_HOOK_FLAG_EXT_CJK`) from a precompiled `RTXTTHK1` header in O(1). */
+export function retromTextHookNeedsExtCjk(bytes: Uint8Array): boolean {
+  return hasTextHookFlag(bytes, TEXT_HOOK_FLAG_EXT_CJK);
 }
 
 /** Decode and strictly validate an `RTXTTHK1` binary dictionary table. */
@@ -162,6 +215,7 @@ export function decodeRetromTextHookBinary(bytes: Uint8Array): RetromTextHookJso
   return {
     version: TEXT_HOOK_VERSION,
     fontPriority: (flags & TEXT_HOOK_FLAG_FONT_PRIORITY) !== 0,
+    extCjk: (flags & TEXT_HOOK_FLAG_EXT_CJK) !== 0,
     speakers: speakers.record,
     byId: byId.record,
     byText: byText.record,
@@ -190,6 +244,17 @@ export function wrapPrecompiledRetromTextHook(bytes: Uint8Array): CompiledRetrom
   };
 }
 
+function collectActiveSpeakers(source: Readonly<Record<string, string>>): Record<string, string> {
+  const speakers: Record<string, string> = {};
+  for (const key of Object.keys(source).sort()) {
+    const value = source[key] ?? "";
+    if (value.trim().length > 0 && value !== key) {
+      speakers[key] = value;
+    }
+  }
+  return speakers;
+}
+
 /**
  * Compile a `retrom-vn-translation-v1` document into a unified zero-latency TextHook table
  * (both compact JSON for JS/Web cores and `RTXTTHK1` binary for Wasm/C/Rust cores).
@@ -199,14 +264,9 @@ export function compileRetromTextHook(
   doc: VnTranslationDocument,
   options: {fontPriority?: boolean} = {},
 ): CompiledRetromTextHook | null {
-  const speakers: Record<string, string> = {};
-  for (const key of Object.keys(doc.speakers).sort()) {
-    const value = doc.speakers[key] ?? "";
-    if (value.trim().length > 0 && value !== key) {
-      speakers[key] = value;
-    }
-  }
+  const speakers = collectActiveSpeakers(doc.speakers);
   const multiFile = doc.files.length > 1;
+  const isFlatDictionary = doc.files.length === 1 && doc.files[0]?.path === "dictionary.json";
   const byId: Record<string, string> = {};
   const byText: Record<string, string> = {};
 
@@ -214,8 +274,10 @@ export function compileRetromTextHook(
     for (const entry of file.entries) {
       const resolved = resolveEntryTranslation(entry, speakers);
       if (resolved === null) {continue;}
-      const idKey = multiFile ? `${file.path}\0${entry.id}` : entry.id;
-      if (!(idKey in byId)) {byId[idKey] = resolved;}
+      if (!isFlatDictionary) {
+        const idKey = multiFile ? `${file.path}\0${entry.id}` : entry.id;
+        if (!(idKey in byId)) {byId[idKey] = resolved;}
+      }
       if (!(entry.original in byText)) {byText[entry.original] = resolved;}
     }
   }
@@ -227,6 +289,7 @@ export function compileRetromTextHook(
   const json: RetromTextHookJson = {
     version: TEXT_HOOK_VERSION,
     fontPriority: options.fontPriority ?? true,
+    extCjk: anyRecordNeedsExtendedCjkFont([speakers, byId, byText]),
     speakers,
     byId,
     byText,

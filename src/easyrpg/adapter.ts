@@ -5,11 +5,18 @@ import { decodeRpgCheckpoint } from "../checkpoint.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-adapter.js";
 
 import type {EasyRpgParameters} from "./parameters.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {loadOptionalPanCjkFallbackFont, loadOptionalTextHook} from "../provider/translation-hook.js";
 import {StartupDeadline, observeStartupErrors} from "../provider/startup-deadline.js";
 import {observeStartupNetwork} from "../provider/startup-network.js";
 import type {StartupTasks} from "../provider/startup.js";
 
-export type EasyRpgStartup = {signal: AbortSignal; reportExitRequested: RuntimeExitReporter; tasks?: StartupTasks};
+export type EasyRpgStartup = {
+  signal: AbortSignal;
+  reportExitRequested: RuntimeExitReporter;
+  tasks?: StartupTasks;
+  content?: AdapterContentOptions;
+};
 
 type EasyState = {
   engine: "RPG2000" | "RPG2003";
@@ -53,6 +60,8 @@ type RuntimeFileTreeIndex = {
 
 const maximumRtpFiles = 20_000;
 const saveRoot = "Save";
+const textHookPath = "/retrom-text-hook.rthk";
+const fallbackFontPath = "/retrom-font.ttf";
 
 export async function mountEasyRpg(
   config: EasyRpgParameters,
@@ -73,7 +82,7 @@ export async function mountEasyRpg(
   try {
     signal.throwIfAborted();
     const adapter = await Promise.race([failure,
-      mountEasyRpgUnchecked(config, target, frameWindow, restorePayload, options.reportExitRequested, signal, deadline)]);
+      mountEasyRpgUnchecked(config, target, frameWindow, restorePayload, options.reportExitRequested, signal, deadline, options.content)]);
     succeeded = true; return adapter;
   }
   catch (error) {
@@ -87,6 +96,19 @@ export async function mountEasyRpg(
   }
 }
 
+async function loadEasyRpgTranslation(
+  config: EasyRpgParameters,
+  content: AdapterContentOptions | undefined,
+  signal: AbortSignal,
+): Promise<{textHook: Uint8Array | null; fallbackFont: Uint8Array | null}> {
+  if (!config.translation) {return {textHook: null, fallbackFont: null};}
+  if (!content) {throw new Error("CONTENT_IO_ABI_MISMATCH");}
+  const hook = await loadOptionalTextHook(content, config.translation, null, signal);
+  if (!hook) {return {textHook: null, fallbackFont: null};}
+  const fallbackFont = await loadOptionalPanCjkFallbackFont(content, hook, config.runtimeBaseUrl, signal);
+  return {textHook: hook.binary, fallbackFont};
+}
+
 async function mountEasyRpgUnchecked(
   config: EasyRpgParameters,
   target: HTMLElement,
@@ -95,6 +117,7 @@ async function mountEasyRpgUnchecked(
   reportExitRequested: RuntimeExitReporter,
   signal: AbortSignal,
   deadline: StartupDeadline,
+  content?: AdapterContentOptions,
 ) {
   const runtimeWindow = frameWindow as EasyWindow;
   const document = frameWindow.document;
@@ -107,8 +130,11 @@ async function mountEasyRpgUnchecked(
   target.append(canvas, status);
 
   const expectedEngine = config.engineMode === "rpg2k" ? "RPG2000" : "RPG2003";
-  const [rtpFiles, restored] = await Promise.all([loadRtp(config),
-    restorePayload ? decodeRpgCheckpoint(restorePayload, expectedEngine) : null]);
+  const [rtpFiles, restored, translation] = await Promise.all([
+    loadRtp(config),
+    restorePayload ? decodeRpgCheckpoint(restorePayload, expectedEngine) : null,
+    loadEasyRpgTranslation(config, content, signal),
+  ]);
   for (const entry of restored?.entries ?? []) {
     if (entry.store !== "FILESYSTEM" || !safeSavePath(entry.key)) {throw new Error("RPG_GAME_SAVE_INVALID");}
   }
@@ -126,6 +152,8 @@ async function mountEasyRpgUnchecked(
     noExitRuntime: true,
     onRuntimeInitialized() {
       if (restored) {replaceRpgSaveFiles(this.FS, saveRoot, restored.entries);}
+      if (translation.textHook) {this.FS.writeFile(textHookPath, translation.textHook);}
+      if (translation.fallbackFont) {this.FS.writeFile(fallbackFontPath, translation.fallbackFont);}
     },
     onRuntimeExitRequested: () => {
       void (async () => {

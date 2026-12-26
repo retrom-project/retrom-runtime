@@ -1923,60 +1923,184 @@
     };
   }
 
+  // src/translation/text-hook.ts
+  var magicBytes = [82, 84, 88, 84, 84, 72, 75, 49], maxTextHookBytes = 64 * 1024 * 1024, maxSectionEntries = 2e6, maxStringBytes = 1048576;
+  var utf8Encoder = new TextEncoder(), utf8Decoder = new TextDecoder("utf-8", { fatal: !0, ignoreBOM: !1 });
+  function readSection(bytes, view, offset) {
+    if (offset + 4 > bytes.byteLength)
+      throw new Error("VN_TEXT_HOOK_INVALID");
+    let count = view.getUint32(offset, !0);
+    if (count > maxSectionEntries)
+      throw new Error("VN_TEXT_HOOK_INVALID");
+    let pos = offset + 4, record = {};
+    for (let i = 0; i < count; i++) {
+      if (pos + 4 > bytes.byteLength)
+        throw new Error("VN_TEXT_HOOK_INVALID");
+      let keyLen = view.getUint32(pos, !0);
+      if (pos += 4, keyLen > maxStringBytes || pos + keyLen + 4 > bytes.byteLength)
+        throw new Error("VN_TEXT_HOOK_INVALID");
+      let key = utf8Decoder.decode(bytes.subarray(pos, pos + keyLen));
+      pos += keyLen;
+      let valLen = view.getUint32(pos, !0);
+      if (pos += 4, valLen > maxStringBytes || pos + valLen > bytes.byteLength)
+        throw new Error("VN_TEXT_HOOK_INVALID");
+      let value = utf8Decoder.decode(bytes.subarray(pos, pos + valLen));
+      pos += valLen, record[key] = value;
+    }
+    return { record, nextOffset: pos };
+  }
+  function isUint8Array(value) {
+    return value instanceof Uint8Array || Object.prototype.toString.call(value) === "[object Uint8Array]";
+  }
+  function isRetromTextHookBinary(bytes) {
+    if (!isUint8Array(bytes) || bytes.byteLength < magicBytes.length)
+      return !1;
+    for (let i = 0; i < magicBytes.length; i++)
+      if (bytes[i] !== magicBytes[i])
+        return !1;
+    return !0;
+  }
+  function decodeRetromTextHookBinary(bytes) {
+    if (!isUint8Array(bytes) || bytes.byteLength < 28 || bytes.byteLength > maxTextHookBytes || !isRetromTextHookBinary(bytes))
+      throw new Error("VN_TEXT_HOOK_INVALID");
+    let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint32(8, !0) !== 1)
+      throw new Error("VN_TEXT_HOOK_INVALID");
+    let flags = view.getUint32(12, !0), pos = 16, speakers = readSection(bytes, view, pos);
+    pos = speakers.nextOffset;
+    let byId = readSection(bytes, view, pos);
+    pos = byId.nextOffset;
+    let byText = readSection(bytes, view, pos);
+    if (byText.nextOffset !== bytes.byteLength)
+      throw new Error("VN_TEXT_HOOK_INVALID");
+    return {
+      version: 1,
+      fontPriority: (flags & 1) !== 0,
+      extCjk: (flags & 2) !== 0,
+      speakers: speakers.record,
+      byId: byId.record,
+      byText: byText.record
+    };
+  }
+
   // src/native-web/translation-overlay.ts
-  var speakerPrefixPattern = /^([□■〼]?【)([^【】]+)(】)(.*)$/su, bgPrefixPattern = /^([□■〼])(.+)$/su, escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2}(?![A-Za-z0-9_[])|\\[.$|!><^{}\\]|\\(?![A-Za-z0-9_]))+)/u, edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su, leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su, translatedValuesCache = /* @__PURE__ */ new WeakMap();
+  var maximumDictionaryBytes = 64 * 1024 * 1024, speakerPrefixPattern = /^([□■〼]?【)([^【】]+)(】)(.*)$/su, bgPrefixPattern = /^([□■〼])(.+)$/su, escapeCodePattern = /((?:\\[A-Za-z_][A-Za-z0-9_]*\[[^\]]*\]|\\[A-Za-z]{1,2}(?![A-Za-z0-9_[])|\\[.$|!><^{}\\]|\\(?![A-Za-z0-9_]))+)/u, edgeWhitespacePattern = /^([\s\u3000]*)(.*?)([\s\u3000]*)$/su, leadingCloseBracketPattern = /^([】」』）\s\u3000]+)(.+)$/su, cssFontSizePattern = /^((?:(?:italic|oblique|normal|bold|bolder|lighter|\d{3})\s+)*\d+(?:\.\d+)?(?:px|pt|em|rem|%)\s+)(.+)$/iu, scFontPrefix = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Droid Sans Fallback"', scPrioritizedPrimaryFonts = /* @__PURE__ */ new Set([
+    "gamefont",
+    "rmmz-mainfont",
+    "sans-serif",
+    "serif",
+    "system-ui",
+    "arial",
+    "verdana",
+    "helvetica",
+    "helvetica neue",
+    "tahoma",
+    "meiryo",
+    "yu gothic",
+    "yugothic",
+    "ms pgothic",
+    "ms gothic",
+    "hiragino kaku gothic pron",
+    "hiragino sans",
+    "vl gothic",
+    "vl pgothic",
+    "simhei",
+    "heiti tc",
+    "dotum",
+    "applegothic"
+  ]), translatedValuesCache = /* @__PURE__ */ new WeakMap(), emptyDictionary = /* @__PURE__ */ new Map();
   function isArrayBuffer(value) {
     return value instanceof ArrayBuffer || Object.prototype.toString.call(value) === "[object ArrayBuffer]";
   }
-  function parseRpgTranslationOverlay(data) {
-    if (data == null)
-      return null;
-    if (!isArrayBuffer(data) || !data.byteLength || data.byteLength > 33554432)
-      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
-    let parsed;
-    try {
-      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: !0, ignoreBOM: !0 }).decode(new Uint8Array(data)));
-    } catch {
-      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
-    }
-    if (!parsed || typeof parsed != "object" || Array.isArray(parsed))
-      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+  function buildDictionaryMap(record) {
     let entries = /* @__PURE__ */ new Map();
-    for (let [key, value] of Object.entries(parsed)) {
+    for (let [key, value] of Object.entries(record)) {
       if (typeof value != "string")
         throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
       value !== "" && value !== key && entries.set(key, value);
     }
     return entries;
   }
+  function parseRpgTranslationOverlay(data) {
+    if (data == null)
+      return null;
+    if (!isArrayBuffer(data) || !data.byteLength || data.byteLength > maximumDictionaryBytes)
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    let bytes = new Uint8Array(data);
+    if (isRetromTextHookBinary(bytes))
+      try {
+        let hook = decodeRetromTextHookBinary(bytes);
+        return {
+          dict: buildDictionaryMap(hook.byText),
+          speakers: buildDictionaryMap(hook.speakers),
+          fontPriority: hook.fontPriority
+        };
+      } catch {
+        throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+      }
+    let parsed;
+    try {
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: !0, ignoreBOM: !0 }).decode(bytes));
+    } catch {
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    }
+    if (!parsed || typeof parsed != "object" || Array.isArray(parsed))
+      throw new Error("RPG_TRANSLATION_OVERLAY_INVALID");
+    return {
+      dict: buildDictionaryMap(parsed),
+      speakers: emptyDictionary,
+      fontPriority: !1
+    };
+  }
   function translatedValuesFor(dict) {
     let values = translatedValuesCache.get(dict);
     return values || (values = new Set(dict.values()), translatedValuesCache.set(dict, values)), values;
   }
-  function lookupDirectOrTrimmed(text, dict, vals) {
-    let direct = dict.get(text);
+  function createLookupContext(dict, speakers = emptyDictionary) {
+    return {
+      dict,
+      speakers,
+      dictVals: translatedValuesFor(dict),
+      speakerVals: speakers.size ? translatedValuesFor(speakers) : null
+    };
+  }
+  function isAlreadyTranslated(text, ctx) {
+    return ctx.dictVals.has(text) || (ctx.speakerVals?.has(text) ?? !1);
+  }
+  function lookupDirectOrTrimmed(text, table, ctx) {
+    if (isAlreadyTranslated(text, ctx))
+      return text;
+    let direct = table.get(text);
     if (direct !== void 0)
       return direct;
-    if (vals.has(text))
-      return text;
     let match = edgeWhitespacePattern.exec(text);
     if (!match)
       return null;
     let [, pre, core, post] = match;
     if (!core)
       return null;
-    let trimmed = dict.get(core);
-    return trimmed !== void 0 ? `${pre}${trimmed}${post}` : vals.has(core) ? text : null;
+    if (isAlreadyTranslated(core, ctx))
+      return text;
+    let trimmed = table.get(core);
+    return trimmed !== void 0 ? `${pre}${trimmed}${post}` : null;
   }
-  function translateSegment(segment, dict, vals) {
+  function lookupSpeakerThenDict(text, ctx) {
+    if (ctx.speakers.size) {
+      let speakerHit = lookupDirectOrTrimmed(text, ctx.speakers, ctx);
+      if (speakerHit !== null)
+        return speakerHit;
+    }
+    return lookupDirectOrTrimmed(text, ctx.dict, ctx);
+  }
+  function translateSegment(segment, ctx, preferSpeakers = !1) {
     if (!segment)
       return null;
-    let direct = lookupDirectOrTrimmed(segment, dict, vals);
+    let direct = preferSpeakers ? lookupSpeakerThenDict(segment, ctx) : lookupDirectOrTrimmed(segment, ctx.dict, ctx);
     if (direct !== null)
       return direct;
     let bracketMatch = leadingCloseBracketPattern.exec(segment);
     if (bracketMatch) {
-      let [, lead, rest] = bracketMatch, translatedRest = lookupDirectOrTrimmed(rest, dict, vals);
+      let [, lead, rest] = bracketMatch, translatedRest = preferSpeakers ? lookupSpeakerThenDict(rest, ctx) : lookupDirectOrTrimmed(rest, ctx.dict, ctx);
       if (translatedRest !== null)
         return `${lead}${translatedRest}`;
     }
@@ -1985,113 +2109,165 @@
       return null;
     let lines = segment.split(`
 `), changed = !1, translatedLines = lines.map((line) => {
-      let translated = translateSegment(line, dict, vals);
+      let translated = translateSegment(line, ctx, preferSpeakers);
       return translated !== null && translated !== line ? (changed = !0, translated) : line;
     });
     return changed ? translatedLines.join(`
 `) : null;
   }
-  function translateWithEscapes(text, dict, vals) {
+  function translateWithEscapes(text, ctx, preferSpeakers = !1) {
     let parts = text.split(escapeCodePattern);
     if (parts.length <= 1)
       return null;
     let changed = !1, out = parts.map((part, index) => {
       if (index % 2 === 1 || !part)
         return part;
-      let translated = translateSegment(part, dict, vals);
+      let translated = translateSegment(part, ctx, preferSpeakers);
       return translated !== null && translated !== part ? (changed = !0, translated) : part;
     });
     return changed ? out.join("") : null;
   }
-  function translatePrefixedText(text, dict, vals) {
+  function translateSpeakerInner(speaker, ctx) {
+    let direct = lookupSpeakerThenDict(speaker, ctx);
+    if (direct !== null)
+      return direct;
+    let escaped = translateWithEscapes(speaker, ctx, !0);
+    return escaped !== null ? escaped : translateTextInternal(speaker, ctx);
+  }
+  function translatePrefixedText(text, ctx) {
     let speakerMatch = speakerPrefixPattern.exec(text);
     if (speakerMatch) {
-      let [, openBracket, speaker, closeBracket, body] = speakerMatch, fullTag = `${openBracket}${speaker}${closeBracket}`, directTag = lookupDirectOrTrimmed(fullTag, dict, vals), translatedTag = directTag !== null ? directTag : `${openBracket}${translateTextInternal(speaker, dict, vals)}${closeBracket}`, translatedBody = translateTextInternal(body, dict, vals);
+      let [, openBracket, speaker, closeBracket, body] = speakerMatch, fullTag = `${openBracket}${speaker}${closeBracket}`, directSpeakerTag = ctx.speakers.size ? lookupDirectOrTrimmed(fullTag, ctx.speakers, ctx) : null, directSpeakerInner = directSpeakerTag === null && ctx.speakers.size ? lookupDirectOrTrimmed(speaker, ctx.speakers, ctx) : null, translatedTag;
+      if (directSpeakerTag !== null)
+        translatedTag = directSpeakerTag;
+      else if (directSpeakerInner !== null)
+        translatedTag = `${openBracket}${directSpeakerInner}${closeBracket}`;
+      else {
+        let directDictTag = lookupDirectOrTrimmed(fullTag, ctx.dict, ctx);
+        translatedTag = directDictTag !== null ? directDictTag : `${openBracket}${translateSpeakerInner(speaker, ctx)}${closeBracket}`;
+      }
+      let translatedBody = translateTextInternal(body, ctx);
       return translatedTag !== fullTag || translatedBody !== body ? `${translatedTag}${translatedBody}` : null;
     }
     let bgMatch = bgPrefixPattern.exec(text);
     if (bgMatch) {
-      let [, prefix, body] = bgMatch, translatedBody = translateTextInternal(body, dict, vals);
+      let [, prefix, body] = bgMatch, translatedBody = translateTextInternal(body, ctx);
       if (translatedBody !== body)
         return `${prefix}${translatedBody}`;
     }
     return null;
   }
-  function translateTextInternal(text, dict, vals) {
-    if (!text || !dict.size)
+  function translateTextInternal(text, ctx) {
+    if (!text || !ctx.dict.size && !ctx.speakers.size)
       return text;
-    let direct = lookupDirectOrTrimmed(text, dict, vals);
+    let direct = lookupDirectOrTrimmed(text, ctx.dict, ctx);
     if (direct !== null)
       return direct;
-    let prefixed = translatePrefixedText(text, dict, vals);
+    let prefixed = translatePrefixedText(text, ctx);
     if (prefixed !== null)
       return prefixed;
-    let escaped = translateWithEscapes(text, dict, vals);
-    if (escaped !== null)
-      return escaped;
-    if (!text.includes(`
-`))
-      return text;
-    let lines = text.split(`
+    if (text.includes(`
+`)) {
+      let lines = text.split(`
 `), changed = !1, translatedLines = lines.map((line) => {
-      let translated = translateTextInternal(line, dict, vals);
-      return translated !== line && (changed = !0), translated;
-    });
-    return changed ? translatedLines.join(`
-`) : text;
+        let translated = translateTextInternal(line, ctx);
+        return translated !== line && (changed = !0), translated;
+      });
+      if (changed)
+        return translatedLines.join(`
+`);
+    }
+    let escaped = translateWithEscapes(text, ctx);
+    return escaped !== null ? escaped : text;
   }
-  function translateRpgText(text, dict) {
-    return !text || !dict.size ? text : translateTextInternal(text, dict, translatedValuesFor(dict));
+  function translateSpeakerInternal(text, ctx) {
+    if (!text || !ctx.dict.size && !ctx.speakers.size)
+      return text;
+    if (ctx.speakers.size) {
+      let directSpeaker = lookupDirectOrTrimmed(text, ctx.speakers, ctx);
+      if (directSpeaker !== null)
+        return directSpeaker;
+      let bracket = speakerPrefixPattern.exec(text);
+      if (bracket && !bracket[4]) {
+        let [, openBracket, speaker, closeBracket] = bracket, inner = translateSpeakerInner(speaker, ctx);
+        if (inner !== speaker)
+          return `${openBracket}${inner}${closeBracket}`;
+      }
+      let escapedSpeaker = translateWithEscapes(text, ctx, !0);
+      if (escapedSpeaker !== null)
+        return escapedSpeaker;
+    }
+    return translateTextInternal(text, ctx);
   }
-  function translateStringField(target, key, dict) {
+  function firstFontFamily(fontFace) {
+    return (fontFace.split(",")[0] ?? "").trim().replace(/^["']|["']$/gu, "").toLowerCase();
+  }
+  function prioritizeScFontFace(fontFace) {
+    let trimmed = fontFace.trim();
+    if (!trimmed)
+      return fontFace;
+    let primary = firstFontFamily(trimmed);
+    return primary === "noto sans sc" || !scPrioritizedPrimaryFonts.has(primary) ? fontFace : `${scFontPrefix}, ${trimmed}`;
+  }
+  function prioritizeScFontCss(fontCss) {
+    let match = cssFontSizePattern.exec(fontCss);
+    if (!match)
+      return fontCss;
+    let [, prefix, families] = match, nextFamilies = prioritizeScFontFace(families);
+    return nextFamilies === families ? fontCss : `${prefix}${nextFamilies}`;
+  }
+  function translateStringField(target, key, ctx, preferSpeakers = !1) {
     let value = target[key];
-    typeof value == "string" && value && (target[key] = translateRpgText(value, dict));
+    typeof value == "string" && value && (target[key] = preferSpeakers ? translateSpeakerInternal(value, ctx) : translateTextInternal(value, ctx));
   }
-  function translateStringArray(value, dict) {
+  function translateStringArray(value, ctx) {
     if (Array.isArray(value))
       for (let index = 0; index < value.length; index++)
-        typeof value[index] == "string" && value[index] && (value[index] = translateRpgText(value[index], dict));
+        typeof value[index] == "string" && value[index] && (value[index] = translateTextInternal(value[index], ctx));
   }
-  function translateObjectArrayFields(list, fields, dict) {
+  function translateObjectArrayFields(list, fields, ctx, speakerField) {
     if (Array.isArray(list))
       for (let item of list) {
         if (!item || typeof item != "object" || Array.isArray(item))
           continue;
         let record = item;
         for (let field of fields)
-          translateStringField(record, field, dict);
+          translateStringField(record, field, ctx, field === speakerField);
       }
   }
-  function translateSystemObject(system, dict) {
-    translateStringField(system, "gameTitle", dict), translateStringField(system, "currencyUnit", dict);
+  function translateSystemObject(system, ctx) {
+    translateStringField(system, "gameTitle", ctx), translateStringField(system, "currencyUnit", ctx);
     for (let arrayKey of ["elements", "skillTypes", "weaponTypes", "armorTypes", "equipTypes"])
-      translateStringArray(system[arrayKey], dict);
+      translateStringArray(system[arrayKey], ctx);
     let terms = system.terms;
     if (!terms || typeof terms != "object" || Array.isArray(terms))
       return;
     let termsRecord = terms;
     for (let key of ["basic", "commands", "params"])
-      translateStringArray(termsRecord[key], dict);
+      translateStringArray(termsRecord[key], ctx);
     let messages = termsRecord.messages;
     if (messages && typeof messages == "object" && !Array.isArray(messages)) {
       let msgRecord = messages;
       for (let key of Object.keys(msgRecord))
-        translateStringField(msgRecord, key, dict);
+        translateStringField(msgRecord, key, ctx);
     }
   }
-  function translateLoadedData(global, loaded, dict) {
+  function translateLoadedData(global, loaded, ctx) {
     if (!loaded || typeof loaded != "object")
       return;
     if (loaded === global.$dataSystem) {
-      translateSystemObject(loaded, dict);
+      translateSystemObject(loaded, ctx);
       return;
     }
     if (loaded === global.$dataMap) {
-      translateStringField(loaded, "displayName", dict);
+      translateStringField(loaded, "displayName", ctx);
+      return;
+    }
+    if (loaded === global.$dataActors) {
+      translateObjectArrayFields(loaded, ["name", "nickname", "profile"], ctx, "name");
       return;
     }
     let arrayRules = [
-      [global.$dataActors, ["name", "nickname", "profile"]],
       [global.$dataClasses, ["name"]],
       [global.$dataSkills, ["name", "description", "message1", "message2"]],
       [global.$dataItems, ["name", "description"]],
@@ -2103,30 +2279,30 @@
     ];
     for (let [target, fields] of arrayRules)
       if (loaded === target) {
-        translateObjectArrayFields(loaded, fields, dict);
+        translateObjectArrayFields(loaded, fields, ctx);
         return;
       }
   }
-  function wrapDataManager(global, dict, cleanups) {
+  function wrapDataManager(global, ctx, cleanups) {
     let manager = global.DataManager;
     if (!manager || typeof manager.onLoad != "function")
       return;
     let original = manager.onLoad;
     manager.onLoad = function(object) {
       let result = original.call(this, object);
-      return translateLoadedData(global, object, dict), result;
+      return translateLoadedData(global, object, ctx), result;
     }, cleanups.push(() => {
       manager.onLoad = original;
     });
   }
-  function wrapGameMessage(global, dict, cleanups) {
+  function wrapGameMessage(global, ctx, cleanups) {
     let proto = global.Game_Message?.prototype;
     if (proto) {
       if (typeof proto.allText == "function") {
         let originalAllText = proto.allText;
         proto.allText = function() {
           let value = originalAllText.call(this);
-          return typeof value == "string" ? translateRpgText(value, dict) : value;
+          return typeof value == "string" ? translateTextInternal(value, ctx) : value;
         }, cleanups.push(() => {
           proto.allText = originalAllText;
         });
@@ -2134,7 +2310,7 @@
       if (typeof proto.setSpeakerName == "function") {
         let originalSpeaker = proto.setSpeakerName;
         proto.setSpeakerName = function(speakerName, ...rest) {
-          let next = typeof speakerName == "string" ? translateRpgText(speakerName, dict) : speakerName;
+          let next = typeof speakerName == "string" ? translateSpeakerInternal(speakerName, ctx) : speakerName;
           return originalSpeaker.call(this, next, ...rest);
         }, cleanups.push(() => {
           proto.setSpeakerName = originalSpeaker;
@@ -2143,7 +2319,7 @@
       if (typeof proto.setChoices == "function") {
         let originalChoices = proto.setChoices;
         proto.setChoices = function(choices, ...rest) {
-          let next = Array.isArray(choices) ? choices.map((item) => typeof item == "string" ? translateRpgText(item, dict) : item) : choices;
+          let next = Array.isArray(choices) ? choices.map((item) => typeof item == "string" ? translateTextInternal(item, ctx) : item) : choices;
           return originalChoices.call(this, next, ...rest);
         }, cleanups.push(() => {
           proto.setChoices = originalChoices;
@@ -2151,19 +2327,61 @@
       }
     }
   }
-  function wrapNameBox(global, dict, cleanups) {
+  function wrapNameBox(global, ctx, cleanups) {
     let proto = global.Window_NameBox?.prototype;
     if (!proto || typeof proto.setName != "function")
       return;
     let originalSetName = proto.setName;
     proto.setName = function(name, ...rest) {
-      let next = typeof name == "string" ? translateRpgText(name, dict) : name;
+      let next = typeof name == "string" ? translateSpeakerInternal(name, ctx) : name;
       return originalSetName.call(this, next, ...rest);
     }, cleanups.push(() => {
       proto.setName = originalSetName;
     });
   }
-  function wrapWindowBase(global, dict, cleanups) {
+  function wrapWindowActorNames(proto, ctx, cleanups) {
+    if (typeof proto.actorName == "function") {
+      let originalActorName = proto.actorName;
+      proto.actorName = function(...args) {
+        let value = originalActorName.apply(this, args);
+        return typeof value == "string" && value ? translateSpeakerInternal(value, ctx) : value;
+      }, cleanups.push(() => {
+        proto.actorName = originalActorName;
+      });
+    }
+    if (typeof proto.partyMemberName == "function") {
+      let originalPartyMemberName = proto.partyMemberName;
+      proto.partyMemberName = function(...args) {
+        let value = originalPartyMemberName.apply(this, args);
+        return typeof value == "string" && value ? translateSpeakerInternal(value, ctx) : value;
+      }, cleanups.push(() => {
+        proto.partyMemberName = originalPartyMemberName;
+      });
+    }
+  }
+  function drawSurrogateCharacter(host, state) {
+    if (typeof state.text != "string" || typeof state.index != "number")
+      return !1;
+    let cp = state.text.codePointAt(state.index);
+    if (cp === void 0 || cp <= 65535 || typeof host.textWidth != "function" || typeof host.contents?.drawText != "function" || typeof state.x != "number" || typeof state.y != "number" || typeof state.height != "number")
+      return !1;
+    let ch = String.fromCodePoint(cp);
+    state.index += 2;
+    let width = host.textWidth(ch);
+    return host.contents.drawText(ch, state.x, state.y, width * 2, state.height), state.x += width, !0;
+  }
+  function wrapSurrogateSafeProcessNormalCharacter(proto, cleanups) {
+    if (typeof proto.processNormalCharacter != "function")
+      return;
+    let original = proto.processNormalCharacter;
+    proto.processNormalCharacter = function(textState, ...rest) {
+      if (!(textState && typeof textState == "object" && drawSurrogateCharacter(this, textState)))
+        return original.call(this, textState, ...rest);
+    }, cleanups.push(() => {
+      proto.processNormalCharacter = original;
+    });
+  }
+  function wrapWindowBase(global, ctx, cleanups) {
     let proto = global.Window_Base?.prototype;
     if (!proto)
       return;
@@ -2175,7 +2393,7 @@
           return originalConvert.call(this, text, ...rest);
         inConvertEscape = !0;
         try {
-          return originalConvert.call(this, translateRpgText(text, dict), ...rest);
+          return originalConvert.call(this, translateTextInternal(text, ctx), ...rest);
         } finally {
           inConvertEscape = !1;
         }
@@ -2186,7 +2404,7 @@
     if (typeof proto.drawText == "function") {
       let originalDrawText = proto.drawText;
       proto.drawText = function(text, ...rest) {
-        let next = !inDrawTextEx && typeof text == "string" ? translateRpgText(text, dict) : text;
+        let next = !inDrawTextEx && typeof text == "string" ? translateTextInternal(text, ctx) : text;
         return originalDrawText.call(this, next, ...rest);
       }, cleanups.push(() => {
         proto.drawText = originalDrawText;
@@ -2195,7 +2413,7 @@
     if (typeof proto.drawTextEx == "function") {
       let originalDrawTextEx = proto.drawTextEx;
       proto.drawTextEx = function(text, ...rest) {
-        let next = typeof text == "string" ? translateRpgText(text, dict) : text, previous = inDrawTextEx;
+        let next = typeof text == "string" ? translateTextInternal(text, ctx) : text, previous = inDrawTextEx;
         inDrawTextEx = !0;
         try {
           return originalDrawTextEx.call(this, next, ...rest);
@@ -2206,13 +2424,34 @@
         proto.drawTextEx = originalDrawTextEx;
       });
     }
+    wrapWindowActorNames(proto, ctx, cleanups), wrapSurrogateSafeProcessNormalCharacter(proto, cleanups);
   }
-  function installRpgTranslationOverlay(global, dict) {
-    if (!dict.size)
+  function wrapStringResult(target, method, transform, cleanups) {
+    let original = target?.[method];
+    if (!target || typeof original != "function")
+      return;
+    let fn = original;
+    target[method] = function(...args) {
+      let value = fn.apply(this, args);
+      return typeof value == "string" && value ? transform(value) : value;
+    }, cleanups.push(() => {
+      target[method] = original;
+    });
+  }
+  function wrapFontPriority(global, cleanups) {
+    wrapStringResult(global.Window_Base?.prototype, "standardFontFace", prioritizeScFontFace, cleanups), wrapStringResult(global.Game_System?.prototype, "mainFontFace", prioritizeScFontFace, cleanups), wrapStringResult(global.Bitmap?.prototype, "_makeFontNameText", prioritizeScFontCss, cleanups);
+  }
+  function installRpgTranslationOverlay(global, overlay) {
+    let normalized = typeof overlay.get == "function" ? { dict: overlay, speakers: emptyDictionary, fontPriority: !1 } : overlay;
+    if (!normalized.dict.size && !normalized.speakers.size && !normalized.fontPriority)
       return () => {
       };
     let cleanups = [];
-    return wrapDataManager(global, dict, cleanups), wrapGameMessage(global, dict, cleanups), wrapNameBox(global, dict, cleanups), wrapWindowBase(global, dict, cleanups), () => {
+    if (normalized.dict.size || normalized.speakers.size) {
+      let ctx = createLookupContext(normalized.dict, normalized.speakers);
+      wrapDataManager(global, ctx, cleanups), wrapGameMessage(global, ctx, cleanups), wrapNameBox(global, ctx, cleanups), wrapWindowBase(global, ctx, cleanups);
+    }
+    return normalized.fontPriority && wrapFontPriority(global, cleanups), () => {
       for (let cleanup of cleanups.reverse())
         cleanup();
     };

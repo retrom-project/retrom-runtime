@@ -1283,18 +1283,18 @@
     },
     {
       "id": "native-easyrpg",
-      "version": "retrom-core-ge68fff4a13a3-r2",
+      "version": "retrom-core-ge68fff4a13a3-r3",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/Player",
-          "tag": "retrom-core-ge68fff4a13a3-r2",
-          "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+          "tag": "retrom-core-ge68fff4a13a3-r3",
+          "commit": "ad007067018a7ed17d220a9d5e9a5e77294b0847",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 626,
-        "sha256": "ca45afc48a671406fc5a1792f6f048760ea97c7ed9015afd530f23ceef88a98e"
+        "sha256": "a5c2d418da69ff78353703d20ba8a6f9296f4f5f227866fe629199e7137952b9"
       }
     },
     {
@@ -1475,18 +1475,18 @@
     },
     {
       "id": "native-mkxp",
-      "version": "retrom-core-f2efc98-r22",
+      "version": "retrom-core-f2efc98-r23",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/mkxp-z-libretro-emscripten",
-          "tag": "retrom-core-f2efc98-r22",
-          "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
+          "tag": "retrom-core-f2efc98-r23",
+          "commit": "f3bd75aac5f200e813b174009267c0ba099b4c56",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1037,
-        "sha256": "bcbf1a3b5a06f39b446d13b326549676b8fb1fcc2f05ba9743a2fd47c0afea05"
+        "sha256": "53890a7f2e570af146b73a701ee19e64812e1ba36481e0b227200c4d0ec46f3d"
       }
     },
     {
@@ -1859,18 +1859,18 @@
     },
     {
       "id": "native-wolf_web",
-      "version": "v0.7.0",
+      "version": "v0.8.1",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/wolf-web",
-          "tag": "v0.7.0",
-          "commit": "b4bd4a531b19ab1b89e14748d4ced6268ffa5100",
+          "tag": "v0.8.1",
+          "commit": "78b3d7f30fdfe9160b225f46d07a8dc8a52ae338",
           "asset": "wolf-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1052,
-        "sha256": "07fc9a69743c839356a46582b187a74d4f6c69736a13a1b0ef546771f9d3d438"
+        "sha256": "a0ae631c195bb59f1f039923b27082e20777df0382c584479a6f6b0b94fae378"
       }
     },
     {

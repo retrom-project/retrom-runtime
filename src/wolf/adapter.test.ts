@@ -4,6 +4,8 @@ import {loadCoreAsset} from "../provider/core-assets.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {eagerPolicy} from "../provider/content-policies.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {encodeWolfSave, wolfSaveFormat, type WolfSnapshot} from "./checkpoint.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 
@@ -372,4 +374,63 @@ it("lazy-loads wolf-ogv.wasm via verified Content I/O only on demand, retries on
   await adapter.exit();
   expect(signalPassed?.aborted).toBe(true);
   await expect(loadOgvDecoder()).rejects.toThrow("CONTENT_IO_ABORTED");
+});
+
+it("loads optional RTXTTHK1 translation binary into coreOptions.textHook and skips it when overlayRoot is active", async () => {
+  const f = fixture();
+  const binary = encodeRetromTextHookBinary({
+    version: 1,
+    fontPriority: true,
+    speakers: {"主人公": "主角"},
+    byId: {},
+    byText: {"\\cself[5]の鍵を開けた": "打开了\\cself[5]的门"},
+  });
+  const open = vi.fn(async () => ({
+    id: "tr",
+    abi: "content-io-v1" as const,
+    sizeBytes: binary.byteLength,
+    readInto: vi.fn(),
+    tryReadInto: () => null,
+    stream: async function* () {yield binary;},
+    close: vi.fn(async () => {}),
+  }));
+  const content = {
+    assetIndex: {},
+    contentSession: {
+      open,
+      materialize: vi.fn(async () => ({
+        kind: "BYTES" as const,
+        bytes: binary,
+        receipt: {
+          objectKey: "tr",
+          storageGeneration: "g",
+          sizeBytes: binary.byteLength,
+          localSha256: "e".repeat(64),
+          assurance: "EXPECTED_SHA256" as const,
+          pinnedEtag: null,
+        },
+      })),
+      closeFile: vi.fn(),
+      inputPolicy: () => eagerPolicy(64 * 1024 * 1024),
+    },
+    onFailure: vi.fn(),
+    signal: new AbortController().signal,
+  } as unknown as AdapterContentOptions;
+  const translation = {url: "http://localhost/tr.rthk", sha256: "e".repeat(64), sizeBytes: binary.byteLength};
+
+  const translated = await mountWolf({...parameters, translation}, document.body, window, null, content, vi.fn());
+  try {
+    expect(open).toHaveBeenCalledOnce();
+    expect(f.create.mock.calls[0]?.[0].textHook).toEqual(binary);
+  } finally {await translated.exit();}
+
+  open.mockClear();
+  const overlaid = await mountWolf(
+    {...parameters, overlayRoot: ".retrom/patches/chs", translation},
+    document.body, window, null, content, vi.fn(),
+  );
+  try {
+    expect(open).not.toHaveBeenCalled();
+    expect(f.create.mock.calls[1]?.[0].textHook).toBeUndefined();
+  } finally {await overlaid.exit();}
 });

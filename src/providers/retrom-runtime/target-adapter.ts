@@ -139,7 +139,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
   case "EASYRPG_WEB":
     return mountWithEasyRpgContent(envelope, frameWindow, requireContentSession(contentSession), requireStartupSignal(context),
       () => mountEasyRpg(parameters.easyRpg(envelope, declaration.implementation), target,
-        frameWindow, restorePayload, {signal: requireStartupSignal(context), reportExitRequested, tasks: context.startup}));
+        frameWindow, restorePayload, {signal: requireStartupSignal(context), reportExitRequested, tasks: context.startup, content: contentOptions(context)}));
   case "MKXP_LIBRETRO_WEB":
     return mountMkxp(parameters.mkxp(envelope, declaration.implementation, context.assetIndex), target,
       restorePayload, undefined, context.onDiagnostic, reportProgress, reportExitRequested,

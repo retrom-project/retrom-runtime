@@ -4,7 +4,9 @@ import {
   autoRepairTranslation,
   countOccurrences,
   detokenizeProtectedText,
+  positionalPlaceholders,
   printfSpecifiers,
+  samePlaceholderMultiset,
   tokenizeProtectedText,
 } from "./tokens.js";
 
@@ -294,6 +296,20 @@ export function createWarningCollector(): WarningCollector {
   };
 }
 
+function formatMismatchMessage(original: string, candidate: string): string | null {
+  const origPrintf = printfSpecifiers(original);
+  const transPrintf = printfSpecifiers(candidate);
+  if (origPrintf.length !== transPrintf.length || origPrintf.some((spec, idx) => spec !== transPrintf[idx])) {
+    return `译文格式化占位符与原文不一致（原文：${origPrintf.join(" ") || "无"}，译文：${transPrintf.join(" ") || "无"}），该条已自动回退保留原文`;
+  }
+  const origPositional = positionalPlaceholders(original);
+  const transPositional = positionalPlaceholders(candidate);
+  if (!samePlaceholderMultiset(origPositional, transPositional)) {
+    return `译文位置占位符与原文不一致（原文：${origPositional.join(" ") || "无"}，译文：${transPositional.join(" ") || "无"}），该条已自动回退保留原文`;
+  }
+  return null;
+}
+
 export function validateAndRepairEntryTranslation(
   filePath: string,
   entry: VnTranslationEntry,
@@ -308,9 +324,8 @@ export function validateAndRepairEntryTranslation(
   const candidate = repaired.text;
   const autoFixed = detok.fuzzyFixed || repaired.autoFixed;
 
-  const origPrintf = printfSpecifiers(entry.original);
-  const transPrintf = printfSpecifiers(candidate);
-  if (origPrintf.length !== transPrintf.length || origPrintf.some((spec, idx) => spec !== transPrintf[idx])) {
+  const formatMessage = formatMismatchMessage(entry.original, candidate);
+  if (formatMessage) {
     warnings.pushIssue({
       code: "FORMAT_MISMATCH_FALLBACK",
       file: filePath,
@@ -319,7 +334,7 @@ export function validateAndRepairEntryTranslation(
       original: entry.original,
       rejectedTranslation: rawTranslation,
       ...(entry.tags?.length ? {tags: [...entry.tags]} : {}),
-      message: `译文格式化占位符与原文不一致（原文：${origPrintf.join(" ") || "无"}，译文：${transPrintf.join(" ") || "无"}），该条已自动回退保留原文`,
+      message: formatMessage,
     });
     return {translation: "", autoFixed: false, rejected: true};
   }
@@ -359,7 +374,7 @@ export function lookupFlatDictionaryEntry(
   dict: Readonly<Record<string, string>>,
 ): {key: string; value: string} | null {
   const candidates = [entry.original, entry.original.trim()];
-  if (entry.tags?.length || printfSpecifiers(entry.original).length > 0) {
+  if (entry.tags?.length || printfSpecifiers(entry.original).length > 0 || positionalPlaceholders(entry.original).length > 0) {
     const tokenized = tokenizeProtectedText(entry.original, entry.tags).tokenized;
     if (tokenized !== entry.original) {
       candidates.push(tokenized, tokenized.trim());

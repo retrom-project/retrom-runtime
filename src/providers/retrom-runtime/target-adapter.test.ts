@@ -11,6 +11,7 @@ import {mountButterscotch} from "../../butterscotch/adapter.js";
 import {mountTyranoScript} from "../../tyranoscript/adapter.js";
 import {mountWasm4} from "../../wasm4/adapter.js";
 import {mountCatSystem2} from "../../catsystem2/adapter.js";
+import {mountWolf} from "../../wolf/adapter.js";
 import {targetEnvelope} from "../../../tests/provider-fixtures.js";
 import {mountTargetAdapter, type TargetMountContext} from "./target-adapter.js";
 
@@ -25,6 +26,9 @@ vi.mock("../../tyranoscript/adapter.js", () => ({mountTyranoScript: vi.fn()}));
 vi.mock("../../wasm4/adapter.js", () => ({mountWasm4: vi.fn()}));
 vi.mock("../../catsystem2/adapter.js", async (original) => ({
   ...await original<typeof import("../../catsystem2/adapter.js")>(), mountCatSystem2: vi.fn(),
+}));
+vi.mock("../../wolf/adapter.js", async (original) => ({
+  ...await original<typeof import("../../wolf/adapter.js")>(), mountWolf: vi.fn(),
 }));
 vi.mock("../../fantasy-console/adapter.js", () => ({mountFantasyConsole: vi.fn()}));
 vi.mock("../../native-web/content-bridge.js", () => ({
@@ -91,10 +95,43 @@ describe("Provider to core-private parameters", () => {
         sessionId: request.session.id, engineMode,
         projectRootUrl: `/runtime/content/project/${"a".repeat(64)}/index.json/`, rtpSource: null,
         runtimeBaseUrl: request.runtime.runtimeBaseUrl + "assets/easyrpg/",
-      }, target, window, null, {signal: options.signal, reportExitRequested: options.reportExitRequested, tasks: options.startup});
+      }, target, window, null, {
+        signal: options.signal,
+        reportExitRequested: options.reportExitRequested,
+        tasks: options.startup,
+        content: expect.objectContaining({contentSession: expect.objectContaining({inputPolicy: expect.any(Function)}), assetIndex}),
+      });
       expect(JSON.stringify(request)).not.toMatch(/adapter|engineMode|generation|validationPurpose/u);
     },
   );
+
+  it("forwards optional translation ROM_BLOB parameters to EasyRPG, mkxp-z, and WOLF adapters", async () => {
+    const translation = {
+      kind: "ROM_BLOB" as const,
+      ordinal: 0,
+      rangeRequired: false,
+      role: "translation",
+      sha256: "e".repeat(64),
+      sizeBytes: 512,
+      url: "/runtime/content/translations/zh.rthk",
+    };
+    const expectedTranslation = {url: translation.url, sha256: translation.sha256, sizeBytes: translation.sizeBytes};
+
+    const easyRequest = targetEnvelope("rpgmaker-2003");
+    easyRequest.resources.push(translation);
+    await mountTargetAdapter(easyRequest, document.createElement("div"), {...context(), signal: new AbortController().signal});
+    expect(vi.mocked(mountEasyRpg).mock.lastCall?.[0]).toMatchObject({translation: expectedTranslation});
+
+    const mkxpRequest = targetEnvelope("rpgmaker-vx-ace");
+    mkxpRequest.resources.push(translation);
+    await mountTargetAdapter(mkxpRequest, document.createElement("div"), context());
+    expect(vi.mocked(mountMkxp).mock.lastCall?.[0]).toMatchObject({translation: expectedTranslation});
+
+    const wolfRequest = targetEnvelope("wolf");
+    wolfRequest.resources.push(translation);
+    await mountTargetAdapter(wolfRequest, document.createElement("div"), context());
+    expect(vi.mocked(mountWolf).mock.lastCall?.[0]).toMatchObject({translation: expectedTranslation});
+  });
 
   it.each([["rpgmaker-xp", 1], ["rpgmaker-vx", 2], ["rpgmaker-vx-ace", 3]] as const)(
     "constructs verified mkxp assets and exact RGSS parameters for %s", async (id, rgssVersion) => {

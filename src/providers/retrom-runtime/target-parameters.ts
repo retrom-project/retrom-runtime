@@ -95,6 +95,7 @@ export function easyRpg(envelope: LaunchEnvelopeV1, implementation: Readonly<Rec
     projectRootUrl: `${game.indexUrl}/`,
     rtpSource: rtp ? fileTreeSource(rtp) : null,
     runtimeBaseUrl: assetBase(envelope, "easyrpg"),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -126,6 +127,7 @@ export function mkxp(
         ...seekableSource(entry), declaredName: rgssRtp[rgssVersion],
       })),
     runtimeBaseUrl: assetBase(envelope, "mkxp"),
+    ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -620,6 +622,7 @@ export function wolf(envelope: LaunchEnvelopeV1): WolfParameters {
   return {
     ...textEncodedArchiveParameters(envelope, "wolf_web", wolfTextEncodings),
     ...optionalOverlayParameters(envelope),
+    ...optionalTranslationParameter(envelope),
   };
 }
 

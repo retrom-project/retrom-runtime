@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest";
+import {prepareRuntime} from "../runtime/prepare.js";
 import {createVnTranslationDocument, mergeTranslationWithSource, shortOriginalHash} from "./schema.js";
 import {validateStandaloneTranslationPack} from "./standalone.js";
 import {compileRetromTextHook, decodeRetromTextHookBinary} from "./text-hook.js";
@@ -144,5 +145,67 @@ describe("RPG Maker & WOLF translation tokens, validation, and TextHook compilat
     const structuredCompiled = compileRetromTextHook(structuredDoc);
     expect(structuredCompiled!.json.byId).toEqual({"E1:1": "你好"});
     expect(structuredCompiled!.json.byText).toEqual({"こんにちは": "你好"});
+  });
+
+  it("emits optional translation ROM_BLOB for all RPG Maker targets and WOLF without altering romHash", () => {
+    const translation = {logicalKey: "translations/zh.rthk", sizeBytes: 1024, sha256: "e".repeat(64)};
+    const rpgCases = [
+      {targetId: "rpgmaker-2000", engine: "RPG2000", entryFile: "RPG_RT.ldb", files: ["RPG_RT.ldb", "RPG_RT.lmt"], overlay: false},
+      {targetId: "rpgmaker-2003", engine: "RPG2003", entryFile: "RPG_RT.ldb", files: ["RPG_RT.ldb", "RPG_RT.lmt"], overlay: false},
+      {targetId: "rpgmaker-xp", engine: "RPGXP", entryFile: "Game.ini", files: ["Game.ini", "Data/Scripts.rxdata"], overlay: false},
+      {targetId: "rpgmaker-vx", engine: "RPGVX", entryFile: "Game.ini", files: ["Game.ini", "Data/Scripts.rvdata"], overlay: false},
+      {targetId: "rpgmaker-vx-ace", engine: "RPGVXACE", entryFile: "Game.ini", files: ["Game.ini", "Data/Scripts.rvdata2"], overlay: false},
+      {targetId: "rpgmaker-mv", engine: "RPGMV", entryFile: "www/index.html", files: ["www/index.html", "www/js/rpg_core.js", "www/data/System.json", "www/.retrom/patches/mtool/mtool-translation.json"], overlay: true},
+      {targetId: "rpgmaker-mz", engine: "RPGMZ", entryFile: "index.html", files: ["index.html", "js/rmmz_core.js", "data/System.json", ".retrom/patches/mtool/mtool-translation.json"], overlay: true},
+    ] as const;
+
+    for (const tc of rpgCases) {
+      const files = tc.files.map(f => ({logicalKey: f, name: f.split("/").at(-1)!, sizeBytes: 64, sha256: "4".repeat(64)}));
+      const content = {kind: "RPG_MAKER_PROJECT", engine: tc.engine, entryFile: tc.entryFile};
+      const base = {
+        directory: {platformId: "rpgmaker", defaultCoreId: "rpgmaker", allowedCoreIds: ["rpgmaker"]},
+        config: {content},
+        files,
+        fingerprints: {[`retrom-runtime/${tc.targetId}`]: "f".repeat(64)},
+      };
+      const plain = prepareRuntime(base);
+      const translated = prepareRuntime({...base, translation});
+      expect(translated.romHash, tc.targetId).toBe(plain.romHash);
+      expect(translated.resources.find(r => r.role === "translation"), tc.targetId).toEqual({
+        role: "translation", kind: "ROM_BLOB", ordinal: 0, files: [translation.logicalKey],
+      });
+      if (tc.overlay) {
+        const overlaid = prepareRuntime({
+          ...base,
+          config: {content, cores: {rpgmaker: {options: {overlayRoot: ".retrom/patches/mtool"}}}},
+          translation,
+        });
+        expect(overlaid.resources.find(r => r.role === "translation"), `${tc.targetId}:overlay`).toBeUndefined();
+      }
+    }
+
+    const wolfFiles = [
+      {logicalKey: "Game.exe", name: "Game.exe", sizeBytes: 64, sha256: "5".repeat(64)},
+      {logicalKey: "Data/BasicData/Game.dat", name: "Game.dat", sizeBytes: 64, sha256: "6".repeat(64)},
+      {logicalKey: ".retrom/patches/chs/Data/BasicData/Game.dat", name: "Game.dat", sizeBytes: 64, sha256: "7".repeat(64)},
+    ];
+    const wolfBase = {
+      directory: {platformId: "wolf", defaultCoreId: "wolf_web", allowedCoreIds: ["wolf_web"]},
+      config: {content: {kind: "WOLF_PROJECT"}, cores: {wolf_web: {options: {textEncoding: "auto"}}}},
+      files: wolfFiles,
+      fingerprints: {"retrom-runtime/wolf": "f".repeat(64)},
+    };
+    const wolfPlain = prepareRuntime(wolfBase);
+    const wolfTranslated = prepareRuntime({...wolfBase, translation});
+    expect(wolfTranslated.romHash).toBe(wolfPlain.romHash);
+    expect(wolfTranslated.resources.find(r => r.role === "translation")).toEqual({
+      role: "translation", kind: "ROM_BLOB", ordinal: 0, files: [translation.logicalKey],
+    });
+    const wolfOverlaid = prepareRuntime({
+      ...wolfBase,
+      config: {content: {kind: "WOLF_PROJECT"}, cores: {wolf_web: {options: {textEncoding: "gbk", overlayRoot: ".retrom/patches/chs"}}}},
+      translation,
+    });
+    expect(wolfOverlaid.resources.find(r => r.role === "translation")).toBeUndefined();
   });
 });

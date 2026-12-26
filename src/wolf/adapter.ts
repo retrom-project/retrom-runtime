@@ -5,6 +5,7 @@ import {loadCoreAsset} from "../provider/core-assets.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeWolfSave, encodeWolfSave, wolfSaveFormat} from "./checkpoint.js";
 import distribution from "./distribution.json" with {type: "json"};
 import {wolfTextEncodings, type WolfTextEncoding} from "./encodings.js";
@@ -18,6 +19,7 @@ export type WolfParameters = {
   textEncoding: WolfTextEncoding;
   overlayRoot?: string | null;
   overlayFontPath?: string | null;
+  translation?: TranslationBlobSource | null;
 };
 
 const wolfFontAsset = "font.ttf";
@@ -87,6 +89,7 @@ export async function mountWolf(
     ogvDecoderLoader.abort();
   };
   try {
+    const textHook = await loadOptionalTextHook(content, parameters.translation, overlayRoot);
     const mounted = await mountFileSaveCore({
       parameters,
       target,
@@ -115,6 +118,7 @@ export async function mountWolf(
         virtualKeys: false,
         overlayRoots,
         overlayFontPath,
+        ...(textHook ? {textHook: textHook.binary} : {}),
         loadFont: fontLoader.load,
         loadSoundfont: soundfontLoader.load,
         loadOgvDecoder: ogvDecoderLoader.load,

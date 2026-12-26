@@ -13,4 +13,5 @@ export const {adapter: wolfAdapter, target: wolfTarget} = defineGameSaveArchiveC
   files: wolfBrowserAssets,
   textEncodings: wolfTextEncodings,
   resourceOverlay: true,
+  translation: true,
 });

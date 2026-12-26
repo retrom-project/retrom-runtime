@@ -385,12 +385,13 @@ function mkxpTarget(id: string, displayName: string, rgssVersion: 1 | 2 | 3) {
   );
   return defineTarget({
     ...result,
-    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
+    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
     fetchPolicy: mkxpFetchPolicy,
     renderResolutions: standardRenderResolutions,
     inputs: [
       result.inputs[0],
       {cardinality: "MANY", kind: "SEEKABLE_BLOB", optional: true, role: "rtp"},
+      optionalTranslationInput,
     ],
   });
 }
@@ -407,10 +408,11 @@ function easyRpgTarget(
   );
   return defineTarget({
     ...result,
-    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
+    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
     inputs: [
       result.inputs[0],
       {cardinality: "ONE", kind: "FILE_TREE", optional: true, role: "rtp"},
+      optionalTranslationInput,
     ],
   });
 }

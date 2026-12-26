@@ -1,7 +1,9 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {fetchVerified} from "./content.js";
 import {managedAdapterFixture} from "../../tests/managed-adapter-fixture.js";
+import {targetContentFixture} from "../../tests/target-content-fixture.js";
 import {mountMkxp, createHarness, mkxpConfig} from "../../tests/mkxp-adapter-fixture.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 
 const originalCrossOriginIsolated = Object.getOwnPropertyDescriptor(window, "crossOriginIsolated");
 
@@ -263,6 +265,69 @@ describe("mkxp runtime mount", () => {
     expect(harness.actions).toEqual(["start", "F6", "F6"]);
     expect(harness.runtime.pause).not.toHaveBeenCalled();
     expect(harness.runtime.resume).not.toHaveBeenCalled();
+    await mounted.exit();
+    harness.frame.remove();
+  });
+
+  it("writes optional RTXTTHK1 translation.rthk and injects RETROM_TEXT_HOOK_PATH in preRun", async () => {
+    const harness = createHarness();
+    const binary = encodeRetromTextHookBinary({
+      version: 1,
+      fontPriority: true,
+      speakers: {"アルシェス": "阿尔谢斯"},
+      byId: {},
+      byText: {"ニューゲーム": "开始游戏"},
+    });
+    const open = vi.fn(async () => ({
+      id: "tr",
+      abi: "content-io-v1" as const,
+      sizeBytes: binary.byteLength,
+      readInto: vi.fn(),
+      tryReadInto: () => null,
+      stream: async function* () {yield binary;},
+      close: vi.fn(async () => {}),
+    }));
+    const config = {
+      ...mkxpConfig(),
+      rgssVersion: 3 as const,
+      translation: {url: "https://games.example/tr.rthk", sha256: "e".repeat(64), sizeBytes: binary.byteLength},
+    };
+    const content = {
+      contentSession: targetContentFixture({
+        open,
+        materialize: vi.fn(async () => ({
+          kind: "BYTES" as const,
+          bytes: binary,
+          receipt: {
+            objectKey: "tr",
+            storageGeneration: "g",
+            sizeBytes: binary.byteLength,
+            localSha256: "e".repeat(64),
+            assurance: "EXPECTED_SHA256" as const,
+            pinnedEtag: null,
+          },
+        })),
+        closeFile: vi.fn(),
+      }, "rpgmaker-vx-ace"),
+      assetIndex: {},
+    };
+    const mounted = await mountMkxp(
+      config,
+      harness.target,
+      null,
+      harness.dependencies,
+      () => undefined,
+      () => undefined,
+      () => undefined,
+      content,
+    );
+    expect(open).toHaveBeenCalledOnce();
+    expect(harness.emscriptenEnvironment).toEqual({
+      FETCH_BASE_DIR: "/retrom-fetch",
+      FETCH_MANIFEST: "/home/web_user/retroarch/userdata/system/mkxp-z/fetch.manifest",
+      RETROM_TEXT_HOOK_PATH: "/home/web_user/retroarch/userdata/system/mkxp-z/translation.rthk",
+    });
+    expect(harness.files.get("/home/web_user/retroarch/userdata/system/mkxp-z/translation.rthk")).toEqual(binary);
     await mounted.exit();
     harness.frame.remove();
   });

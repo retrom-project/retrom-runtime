@@ -95,6 +95,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(decoded).toEqual({
       version: 1,
       fontPriority: true,
+      extCjk: false,
       speakers: {リゼ: "莉泽"},
       byId: {"10": "【莉泽】", "11": "早上好<br>精神吗？"},
       byText: {"【リゼ】": "【莉泽】", "おはよう<br>元気？": "早上好<br>精神吗？"},
@@ -584,7 +585,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
 
     // 3. Meta-free external tool originals (e.g. VNTextPatch / SExtractor gt_input) + auto tag detection
     expect(detectProtectedTags("テスト<br><s40>強調</s>[font size=24]大[/font][color=#fff]色[/color][r]{color=#fff}{/color}\\n[1]")).toEqual([
-      "<br>", "<s40>", "</s>", "[font size=24]", "[/font]", "[color=#fff]", "[/color]", "[r]", "{color=#fff}", "{/color}", "\\n",
+      "<br>", "<s40>", "</s>", "[font size=24]", "[/font]", "[color=#fff]", "[/color]", "[r]", "{color=#fff}", "{/color}", "\\n[1]",
     ]);
     const closingTok = tokenizeProtectedText(
       "ああ、[font size=24]大変[/font][r]あと %d 分で始まるぞ！",

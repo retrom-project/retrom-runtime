@@ -1,9 +1,13 @@
 export const PRINTF_SPECIFIER_PATTERN = /%[-+0-9.]*[dfsxXt]/gu;
+export const POSITIONAL_PLACEHOLDER_PATTERN = /%(?:[1-9](?![0-9]|[-+0-9.]*[dfsxXt])|[SVUO])/gu;
 
 const fullwidthPrintfPattern = /[%％][-+0-9.－＋０-９．]*[dfsxXtｄｆｓｘＸｔ]/gu;
+const fullwidthPositionalPattern = /[%％](?:[1-9１-９](?![0-9０-９]|[-+0-9.－＋０-９．]*[dfsxXtｄｆｓｘＸｔ])|[SVUOＳＶＵＯ])/gu;
 const angleTagPattern = /[＜<]\s*([^＞>]{1,64})\s*[＞>]/gu;
 const bracketTagPattern = /[［[]\s*([^］\]]{1,128})\s*[］\]]/gu;
-const rubyMarkupPattern = /<\/?r(?:[^a-zA-Z>][^>]*)?>|\[ruby\b[^\]]*\]/giu;
+const wolfRubyPattern = /\\r\[[^\]\r\n]+\]/gu;
+const wolfRubyBasePattern = /\\r\[([^,\]\r\n]*)(?:,[^\]\r\n]*)?\]/gu;
+const rubyMarkupPattern = /<\/?r(?:[^a-zA-Z>][^>]*)?>|\[ruby\b[^\]]*\]|\\r\[[^\]\r\n]+\]/giu;
 const unicodeLetterPattern = /\p{L}/u;
 
 export type TokenOccurrence = {
@@ -29,34 +33,78 @@ export function printfSpecifiers(text: string): string[] {
   return [...text.matchAll(PRINTF_SPECIFIER_PATTERN)].map(match => match[0]);
 }
 
+export function positionalPlaceholders(text: string): string[] {
+  return [...text.matchAll(POSITIONAL_PLACEHOLDER_PATTERN)].map(match => match[0]);
+}
+
+export function samePlaceholderMultiset(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) {return false;}
+  if (left.length === 0) {return true;}
+  const counts = new Map<string, number>();
+  for (const item of left) {counts.set(item, (counts.get(item) ?? 0) + 1);}
+  for (const item of right) {
+    const remaining = counts.get(item);
+    if (!remaining) {return false;}
+    if (remaining === 1) {counts.delete(item);}
+    else {counts.set(item, remaining - 1);}
+  }
+  return counts.size === 0;
+}
+
 const protectedTagPatterns: readonly RegExp[] = [
   /<\/?(?:br|hr|s\d*|ruby|rt|rb|font|color|size|b|i|u|strike|align|indent|img)(?:\s[^<>]{0,120})?\/?>/giu,
+  /<(?:[LCR]|TITLE_PLUS|TITLE|SOFT)>/gu,
   /\[\/?(?:r|l|p|cm|er|ct|resetfont|endfont|endruby|endlink|endindent|endstyle|graph|ruby|font|color|size|style|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:[\s=][^[\]]{0,160})?\]/giu,
   /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt|\d+)(?:=[^{}]{0,64})?\}/giu,
-  /\\(?:@|n|r|t|s|fn|fl|fll|fs|fss|fr\d*;?|f[+-]?\d+;?|c[drs]?(?:0x[\da-f]+|\d+)?;?|p[lcr]|wf?\d+;?|wr|wc|ws|x\d+;?|y\d+;?|id\d+(?::\d+)?;?|z[^;]{0,32};|\$\d+;|c\[\d+\]|v\[\d+\]|n\[\d+\]|p\[\d+\]|i\[\d+\]|f\[\d+\]|g|\$|\.|\||!|>|<|\^|\{|\})/gu,
+  /\\(?:cself|self|sysS|sys|udb|cdb|sdb|xyN|xy|v[1-9]?|s[1-9]?|font|isize|imgS?|iS?|space|mx|my|ax|ay|cE|wE|cS|cR|at|sp|m|-|w|f\+?)\[(?:\[[^\]\r\n]{1,64}\]|[^[\]\r\n]){1,128}\]/gu,
+  /\\(?:V|N|P|C|I|S|F|PX|PY|FS|AF|PF)\[\d+\]|\\n<[^>\r\n]{1,64}>/giu,
+  /\\(?:A[+-]|sh[+-]|[EeN])/gu,
+  /\\(?:fll|fss|fn|fl|fs|fr\d*;?|f[+-]?\d+;?|c[drs]?(?:0x[\da-f]+|\d+)?;?|p[lcr]|wf?\d+;?|wr|wc|ws|x\d+;?|y\d+;?|id\d+(?::\d+)?;?|z[^;]{0,32};|\$\d+;)/gu,
+  /\\(?:G|\$|\.|\||!|>|<|\^|\{|\})/giu,
+  /\\(?:@|n|r|t|s)/gu,
+  /^@\d+(?=\r?\n)/gmu,
   /!(?:sd|[swd]\d+)/gu,
   /#[0-9a-fA-F]{6}\b/gu,
 ];
 
+type SpanRange = {start: number; end: number};
+
+function overlapsAny(occupied: readonly SpanRange[], start: number, end: number): boolean {
+  return occupied.some(span => start < span.end && end > span.start);
+}
+
 /**
- * Automatically infer common VN engine formatting/control tags (HTML-like,
- * KAG/Tyrano `[...]`, Ren'Py `{...}`, RPG Maker / BGI `\...`) from external
+ * Automatically infer common VN/RPG engine formatting/control tags (HTML-like,
+ * KAG/Tyrano `[...]`, Ren'Py `{...}`, RPG Maker / WOLF / BGI `\...`) from external
  * tool exports that do not carry a pre-tagged metadata sidecar.
  */
 export function detectProtectedTags(text: string): string[] {
-  const found = new Set<string>();
-  for (const pattern of protectedTagPatterns) {
-    for (const match of text.matchAll(pattern)) {
-      if (match[0].length > 0) {found.add(match[0]);}
+  const occupied: SpanRange[] = [];
+  for (const match of text.matchAll(wolfRubyPattern)) {
+    if (match.index !== undefined && match[0].length > 0) {
+      occupied.push({start: match.index, end: match.index + match[0].length});
     }
   }
-  return [...found];
+  const accepted: Array<SpanRange & {raw: string}> = [];
+  for (const pattern of protectedTagPatterns) {
+    for (const match of text.matchAll(pattern)) {
+      const raw = match[0];
+      const start = match.index;
+      if (start === undefined || !raw.length) {continue;}
+      const end = start + raw.length;
+      if (overlapsAny(occupied, start, end)) {continue;}
+      occupied.push({start, end});
+      accepted.push({start, end, raw});
+    }
+  }
+  accepted.sort((a, b) => a.start - b.start);
+  return [...new Set(accepted.map(item => item.raw))];
 }
 
 /**
  * Returns true when text contains no translatable letters/ideographs once
- * protected tags, ruby markup, and printf specifiers are removed (e.g. `……`,
- * `！？`, `――`, `「……。」`, `100%`, or bare `%d`).
+ * protected tags, ruby markup, and format/positional placeholders are removed
+ * (e.g. `……`, `！？`, `――`, `「……。」`, `100%`, `%d`, or `%1`).
  */
 export function isPureSymbolOrNumber(text: string, tags?: readonly string[]): boolean {
   let stripped = text;
@@ -65,7 +113,11 @@ export function isPureSymbolOrNumber(text: string, tags?: readonly string[]): bo
       if (tag.length > 0) {stripped = stripped.split(tag).join("");}
     }
   }
-  stripped = stripped.replace(rubyMarkupPattern, "").replace(PRINTF_SPECIFIER_PATTERN, "");
+  stripped = stripped
+    .replace(wolfRubyBasePattern, "$1")
+    .replace(rubyMarkupPattern, "")
+    .replace(PRINTF_SPECIFIER_PATTERN, "")
+    .replace(POSITIONAL_PLACEHOLDER_PATTERN, "");
   return !unicodeLetterPattern.test(stripped);
 }
 
@@ -90,6 +142,7 @@ function collectOrderedProtectedSpans(
 ): Array<{start: number; end: number; raw: string}> {
   const candidates = new Set<string>();
   for (const spec of printfSpecifiers(original)) {candidates.add(spec);}
+  for (const placeholder of positionalPlaceholders(original)) {candidates.add(placeholder);}
   for (const tag of tags ?? []) {
     if (tag.length > 0) {candidates.add(tag);}
   }
@@ -248,12 +301,16 @@ export function autoRepairTranslation(
   let autoFixed = false;
 
   if (printfSpecifiers(original).length > 0) {
-    const repairedPrintf = text.replace(fullwidthPrintfPattern, match => {
-      const normalized = toHalfwidthAscii(match);
-      return normalized;
-    });
+    const repairedPrintf = text.replace(fullwidthPrintfPattern, match => toHalfwidthAscii(match));
     if (repairedPrintf !== text) {
       text = repairedPrintf;
+      autoFixed = true;
+    }
+  }
+  if (positionalPlaceholders(original).length > 0) {
+    const repairedPositional = text.replace(fullwidthPositionalPattern, match => toHalfwidthAscii(match));
+    if (repairedPositional !== text) {
+      text = repairedPositional;
       autoFixed = true;
     }
   }

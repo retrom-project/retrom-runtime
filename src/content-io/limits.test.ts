@@ -6,7 +6,7 @@ import {eagerPolicy} from "../provider/content-policies.js";
 const expected = {
   signedDisc: 2147483647, largeRom: 4294967296, np2kaiDisk: 536870912, firmwareFile: 67108864,
   gbeRom: 2097152, openborPak: 2147450880, webmsxMedia: 16777216,
-  ruffleSwf: 67108864, fantasyFile: 8388608, wasm4Cart: 65536,
+  ruffleSwf: 67108864, j2meJar: 67108864, fantasyFile: 8388608, wasm4Cart: 65536,
   nxengineFile: 33554432, vmrpFile: 33554432, symbianPackage: 134217728, symbianFirmware: 268435456, pspAsset: 134217728, translationFile: 67108864, indexedFile: Number.MAX_SAFE_INTEGER,
 };
 it("[ST-15] UNIT/declared-limits keeps every existing adapter byte limit", () => {

@@ -46,27 +46,27 @@ type VnMounter = (
 ) => Promise<MountedRuntimeAdapter>;
 
 const vnAdapterMounters: Readonly<Record<string, VnMounter>> = {
-  AI5_WEB: async (e, t, fw, r, c, exit) => (await import("../../ai5/adapter.js")).mountAi5(parameters.ai5(e), t, fw, r, c, exit),
-  ARTEMIS_WEB: async (e, t, fw, r, c, exit) => (await import("../../artemis/adapter.js")).mountArtemis(parameters.artemis(e), t, fw, r, c, exit),
-  AVG32_WEB: async (e, t, fw, r, c, exit) => (await import("../../siglus/avg32-adapter.js")).mountAvg32(parameters.avg32(e), t, fw, r, c, exit),
-  BGI_WEB: async (e, t, fw, r, c, exit) => (await import("../../bgi/adapter.js")).mountBgi(parameters.bgi(e), t, fw, r, c, exit),
-  CATSYSTEM2_WEB: async (e, t, fw, r, c, exit, ctx) => (await import("../../catsystem2/adapter.js")).mountCatSystem2(parameters.catsystem2(e, ctx.storageOwner), t, fw, r, c, exit),
-  CMVS_WEB: async (e, t, fw, r, c, exit) => (await import("../../cmvs/adapter.js")).mountCmvs(parameters.cmvs(e), t, fw, r, c, exit),
-  LIVEMAKER_WEB: async (e, t, fw, r, c, exit) => (await import("../../livenyan/adapter.js")).mountLivenyan(parameters.livenyan(e), t, fw, r, c, exit),
-  REALLIVE_WEB: async (e, t, fw, r, c, exit) => (await import("../../siglus/reallive-adapter.js")).mountRealLive(parameters.reallive(e), t, fw, r, c, exit),
-  RENPY_WEB: async (e, t, fw, r, c, exit) => (await import("../../renpy/adapter.js")).mountRenpy(parameters.renpy(e), t, fw, r, c, exit),
-  RFVP_WEB: async (e, t, fw, r, c, exit) => (await import("../../fvp/adapter.js")).mountFvp(parameters.fvp(e), t, fw, r, c, exit),
-  SHIINA_WEB: async (e, t, fw, r, c, exit) => (await import("../../openshiina/adapter.js")).mountOpenShiina(parameters.openshiina(e), t, fw, r, c, exit),
-  SIGLUS_WEB: async (e, t, fw, r, c, exit) => (await import("../../siglus/adapter.js")).mountSiglus(parameters.siglus(e), t, fw, r, c, exit),
-  SOFTPAL_WEB: async (e, t, fw, r, c, exit) => (await import("../../native-vn/adapter.js")).mountNativeVn(parameters.nativeVn(e), t, fw, r, c, exit),
-  SYSTEM3_WEB: async (e, t, fw, r, c, exit) => (await import("../../system3/adapter.js")).mountSystem3(parameters.system3(e), t, fw, r, c, exit),
-  SYSTEMNNN_WEB: async (e, t, fw, r, c, exit) => (await import("../../systemnnn/adapter.js")).mountSystemNnn(parameters.systemnnn(e), t, fw, r, c, exit),
-  XSYSTEM35_WEB: async (e, t, fw, r, c, exit) => (await import("../../xsystem35/adapter.js")).mountXsystem35(parameters.xsystem35(e), t, fw, r, c, exit),
-  XSYSTEM4_WEB: async (e, t, fw, r, c, exit) => (await import("../../xsystem4/adapter.js")).mountXsystem4(parameters.xsystem4(e), t, fw, r, c, exit),
-  YURIS_WEB: async (e, t, fw, r, c, exit) => (await import("../../yuris/adapter.js")).mountYuris(parameters.yuris(e), t, fw, r, c, exit),
+  AI5_WEB: (e, t, fw, r, c, exit) => {const p = parameters.ai5(e); return import("../../ai5/adapter.js").then(m => m.mountAi5(p, t, fw, r, c, exit));},
+  ARTEMIS_WEB: (e, t, fw, r, c, exit) => {const p = parameters.artemis(e); return import("../../artemis/adapter.js").then(m => m.mountArtemis(p, t, fw, r, c, exit));},
+  AVG32_WEB: (e, t, fw, r, c, exit) => {const p = parameters.avg32(e); return import("../../siglus/avg32-adapter.js").then(m => m.mountAvg32(p, t, fw, r, c, exit));},
+  BGI_WEB: (e, t, fw, r, c, exit) => {const p = parameters.bgi(e); return import("../../bgi/adapter.js").then(m => m.mountBgi(p, t, fw, r, c, exit));},
+  CATSYSTEM2_WEB: (e, t, fw, r, c, exit, ctx) => {const p = parameters.catsystem2(e, ctx.storageOwner); return import("../../catsystem2/adapter.js").then(m => m.mountCatSystem2(p, t, fw, r, c, exit));},
+  CMVS_WEB: (e, t, fw, r, c, exit) => {const p = parameters.cmvs(e); return import("../../cmvs/adapter.js").then(m => m.mountCmvs(p, t, fw, r, c, exit));},
+  LIVEMAKER_WEB: (e, t, fw, r, c, exit) => {const p = parameters.livenyan(e); return import("../../livenyan/adapter.js").then(m => m.mountLivenyan(p, t, fw, r, c, exit));},
+  REALLIVE_WEB: (e, t, fw, r, c, exit) => {const p = parameters.reallive(e); return import("../../siglus/reallive-adapter.js").then(m => m.mountRealLive(p, t, fw, r, c, exit));},
+  RENPY_WEB: (e, t, fw, r, c, exit) => {const p = parameters.renpy(e); return import("../../renpy/adapter.js").then(m => m.mountRenpy(p, t, fw, r, c, exit));},
+  RFVP_WEB: (e, t, fw, r, c, exit) => {const p = parameters.fvp(e); return import("../../fvp/adapter.js").then(m => m.mountFvp(p, t, fw, r, c, exit));},
+  SHIINA_WEB: (e, t, fw, r, c, exit) => {const p = parameters.openshiina(e); return import("../../openshiina/adapter.js").then(m => m.mountOpenShiina(p, t, fw, r, c, exit));},
+  SIGLUS_WEB: (e, t, fw, r, c, exit) => {const p = parameters.siglus(e); return import("../../siglus/adapter.js").then(m => m.mountSiglus(p, t, fw, r, c, exit));},
+  SOFTPAL_WEB: (e, t, fw, r, c, exit) => {const p = parameters.nativeVn(e); return import("../../native-vn/adapter.js").then(m => m.mountNativeVn(p, t, fw, r, c, exit));},
+  SYSTEM3_WEB: (e, t, fw, r, c, exit) => {const p = parameters.system3(e); return import("../../system3/adapter.js").then(m => m.mountSystem3(p, t, fw, r, c, exit));},
+  SYSTEMNNN_WEB: (e, t, fw, r, c, exit) => {const p = parameters.systemnnn(e); return import("../../systemnnn/adapter.js").then(m => m.mountSystemNnn(p, t, fw, r, c, exit));},
+  XSYSTEM35_WEB: (e, t, fw, r, c, exit) => {const p = parameters.xsystem35(e); return import("../../xsystem35/adapter.js").then(m => m.mountXsystem35(p, t, fw, r, c, exit));},
+  XSYSTEM4_WEB: (e, t, fw, r, c, exit) => {const p = parameters.xsystem4(e); return import("../../xsystem4/adapter.js").then(m => m.mountXsystem4(p, t, fw, r, c, exit));},
+  YURIS_WEB: (e, t, fw, r, c, exit) => {const p = parameters.yuris(e); return import("../../yuris/adapter.js").then(m => m.mountYuris(p, t, fw, r, c, exit));},
 };
 
-async function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
+function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: TargetMountContext): Promise<MountedRuntimeAdapter> {
   const {declaration, adapter} = resolveAdapter(envelope.runtime.targetId);
   const context = bindMountContext(envelope, declaration, input);
   const {frameWindow, restorePayload, reportProgress, reportExitRequested, contentSession} = context;
@@ -76,69 +76,88 @@ async function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, inp
     return vnMounter(envelope, target, frameWindow, restorePayload, contentOptions(context), reportExitRequested, context);
   }
   switch (adapter.kind) {
-  case "NXENGINE_WEB":
-    return (await import("../../nxengine/adapter.js")).mountNXEngine(parameters.nxengine(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
-  case "VMRP_WEB":
-    return (await import("../../vmrp/adapter.js")).mountVmrp(parameters.vmrp(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled});
-  case "EKA2L1_WEB":
-    return (await import("../../eka2l1/adapter.js")).mountEka2l1(parameters.eka2l1(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, {...contentOptions(context), renderResolution: context.renderResolution, touchGamepadEnabled: context.touchGamepadEnabled});
-  case "OPENBOR_WEB":
-    return (await import("../../openbor/adapter.js")).mountOpenBOR(parameters.openbor(envelope), target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, contentOptions(context));
-  case "RUFFLE_WEB":
-    return (await import("../../ruffle/adapter.js")).mountRuffle(parameters.ruffle(envelope), target, frameWindow, restorePayload, reportProgress, context.signal, undefined, contentOptions(context));
+  case "NXENGINE_WEB": {
+    const params = parameters.nxengine(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../nxengine/adapter.js").then(m => m.mountNXEngine(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, content));
+  }
+  case "VMRP_WEB": {
+    const params = parameters.vmrp(envelope, context.assetIndex), content = {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled};
+    return import("../../vmrp/adapter.js").then(m => m.mountVmrp(params, target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, content));
+  }
+  case "EKA2L1_WEB": {
+    const params = parameters.eka2l1(envelope, context.assetIndex), content = {...contentOptions(context), renderResolution: context.renderResolution, touchGamepadEnabled: context.touchGamepadEnabled};
+    return import("../../eka2l1/adapter.js").then(m => m.mountEka2l1(params, target, frameWindow, restorePayload, reportProgress, reportExitRequested, reportFailure, context.signal, undefined, content));
+  }
+  case "OPENBOR_WEB": {
+    const params = parameters.openbor(envelope), content = contentOptions(context);
+    return import("../../openbor/adapter.js").then(m => m.mountOpenBOR(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, content));
+  }
+  case "RUFFLE_WEB": {
+    const params = parameters.ruffle(envelope), content = contentOptions(context);
+    return import("../../ruffle/adapter.js").then(m => m.mountRuffle(params, target, frameWindow, restorePayload, reportProgress, context.signal, undefined, content));
+  }
   case "EASYRPG_WEB": {
-    const [{mountWithEasyRpgContent}, {mountEasyRpg}] = await Promise.all([
-      import("./easyrpg-content.js"),
-      import("../../easyrpg/adapter.js"),
-    ]);
-    return mountWithEasyRpgContent(envelope, frameWindow, requireContentSession(contentSession), requireStartupSignal(context),
-      () => mountEasyRpg(parameters.easyRpg(envelope, declaration.implementation), target,
-        frameWindow, restorePayload, {signal: requireStartupSignal(context), reportExitRequested, tasks: context.startup}));
+    const session = requireContentSession(contentSession), signal = requireStartupSignal(context);
+    const params = parameters.easyRpg(envelope, declaration.implementation), content = contentOptions(context);
+    return Promise.all([import("./easyrpg-content.js"), import("../../easyrpg/adapter.js")]).then(
+      ([{mountWithEasyRpgContent}, {mountEasyRpg}]) => mountWithEasyRpgContent(envelope, frameWindow, session, signal,
+        () => mountEasyRpg(params, target, frameWindow, restorePayload, {signal, reportExitRequested, tasks: context.startup, content})),
+    );
   }
-  case "MKXP_LIBRETRO_WEB":
-    return (await import("../../mkxp/adapter.js")).mountMkxp(parameters.mkxp(envelope, declaration.implementation, context.assetIndex), target,
-      restorePayload, undefined, context.onDiagnostic, reportProgress, reportExitRequested,
-      {...contentOptions(context), signal: context.signal, onFailure: reportFailure, renderResolution: context.renderResolution});
+  case "MKXP_LIBRETRO_WEB": {
+    const params = parameters.mkxp(envelope, declaration.implementation, context.assetIndex);
+    const opts = {...contentOptions(context), signal: context.signal, onFailure: reportFailure, renderResolution: context.renderResolution};
+    return import("../../mkxp/adapter.js").then(m => m.mountMkxp(params, target, restorePayload, undefined, context.onDiagnostic, reportProgress, reportExitRequested, opts));
+  }
   case "NATIVE_WEB": {
-    const [{mountWithNativeContent}, {mountNativeRpg}] = await Promise.all([
-      import("../../native-web/content-bridge.js"),
-      import("../../native-web/adapter.js"),
-    ]);
-    return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
-      (loading, pluginFiles, translationOverlay) => mountNativeRpg(parameters.nativeRpg(envelope, declaration.implementation), requireFrame(context),
-        restorePayload, reportExitRequested, {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled,
-          touchStickMode: context.touchStickMode}, pluginFiles, translationOverlay), context.signal, reportFailure);
+    const frame = requireFrame(context), session = requireContentSession(contentSession);
+    const params = parameters.nativeRpg(envelope, declaration.implementation);
+    return Promise.all([import("../../native-web/content-bridge.js"), import("../../native-web/adapter.js")]).then(
+      ([{mountWithNativeContent}, {mountNativeRpg}]) => mountWithNativeContent(envelope, frame, session,
+        (loading, pluginFiles, translationOverlay) => mountNativeRpg(params, frame, restorePayload, reportExitRequested,
+          {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode},
+          pluginFiles, translationOverlay), context.signal, reportFailure),
+    );
   }
-  case "ONS_YURI_WEB":
-    return (await import("../../ons/adapter.js")).mountOnsYuri(parameters.ons(envelope), target, frameWindow, restorePayload, reportProgress, reportExitRequested,
-      {...contentOptions(context), signal: context.signal, onFailure: reportFailure});
-  case "KIRIKIRI2_WEB":
-    return (await import("../../kirikiri/adapter.js")).mountKirikiri2(parameters.kirikiri(envelope), target, frameWindow, restorePayload, reportExitRequested,
-      {...contentOptions(context), renderResolution: context.renderResolution}, input.registerStartupSession);
-  case "BUTTERSCOTCH_WEB":
-    return (await import("../../butterscotch/adapter.js")).mountButterscotch(parameters.butterscotch(envelope), target, frameWindow, restorePayload,
-      reportProgress, reportExitRequested, {...contentOptions(context), signal: context.signal});
-  case "LOVE_WEB":
-    return (await import("../../love/adapter.js")).mountLove(parameters.love(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
-  case "WOLF_WEB":
-    return (await import("../../wolf/adapter.js")).mountWolf(parameters.wolf(envelope), target, frameWindow, restorePayload, contentOptions(context), reportExitRequested);
+  case "ONS_YURI_WEB": {
+    const params = parameters.ons(envelope), opts = {...contentOptions(context), signal: context.signal, onFailure: reportFailure};
+    return import("../../ons/adapter.js").then(m => m.mountOnsYuri(params, target, frameWindow, restorePayload, reportProgress, reportExitRequested, opts));
+  }
+  case "KIRIKIRI2_WEB": {
+    const params = parameters.kirikiri(envelope), opts = {...contentOptions(context), renderResolution: context.renderResolution};
+    return import("../../kirikiri/adapter.js").then(m => m.mountKirikiri2(params, target, frameWindow, restorePayload, reportExitRequested, opts, input.registerStartupSession));
+  }
+  case "BUTTERSCOTCH_WEB": {
+    const params = parameters.butterscotch(envelope), opts = {...contentOptions(context), signal: context.signal};
+    return import("../../butterscotch/adapter.js").then(m => m.mountButterscotch(params, target, frameWindow, restorePayload, reportProgress, reportExitRequested, opts));
+  }
+  case "LOVE_WEB": {
+    const params = parameters.love(envelope), content = contentOptions(context);
+    return import("../../love/adapter.js").then(m => m.mountLove(params, target, frameWindow, restorePayload, content, reportExitRequested));
+  }
+  case "WOLF_WEB": {
+    const params = parameters.wolf(envelope), content = contentOptions(context);
+    return import("../../wolf/adapter.js").then(m => m.mountWolf(params, target, frameWindow, restorePayload, content, reportExitRequested));
+  }
   case "TYRANOSCRIPT_WEB": {
-    const [{mountWithNativeContent}, {mountTyranoScript}] = await Promise.all([
-      import("../../native-web/content-bridge.js"),
-      import("../../tyranoscript/adapter.js"),
-    ]);
-    return mountWithNativeContent(envelope, requireFrame(context), requireContentSession(contentSession),
-      (_loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(
-        parameters.tyranoScript(envelope), requireFrame(context), restorePayload, reportExitRequested,
-        {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
-      context.signal, reportFailure);
+    const frame = requireFrame(context), session = requireContentSession(contentSession), params = parameters.tyranoScript(envelope);
+    return Promise.all([import("../../native-web/content-bridge.js"), import("../../tyranoscript/adapter.js")]).then(
+      ([{mountWithNativeContent}, {mountTyranoScript}]) => mountWithNativeContent(envelope, frame, session,
+        (_loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(params, frame, restorePayload, reportExitRequested,
+          {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
+        context.signal, reportFailure),
+    );
   }
-  case "J2ME_MINIJVM_WEB":
-    return (await import("../../j2me/adapter.js")).mountJ2me(parameters.j2me(envelope), target, frameWindow, restorePayload, reportProgress,
-      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession, {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled});
-  case "SCUMMVM_WEB":
-    return (await import("../../scummvm/adapter.js")).mountScummvm(parameters.scummvm(envelope), target, frameWindow, restorePayload, reportProgress,
-      reportExitRequested, reportFailure, context.signal, undefined, contentOptions(context));
+  case "J2ME_MINIJVM_WEB": {
+    const params = parameters.j2me(envelope), opts = {...contentOptions(context), touchGamepadEnabled: context.touchGamepadEnabled};
+    return import("../../j2me/adapter.js").then(m => m.mountJ2me(params, target, frameWindow, restorePayload, reportProgress,
+      reportExitRequested, reportFailure, context.signal, undefined, input.startup, input.requestStartupInteraction, input.registerStartupSession, opts));
+  }
+  case "SCUMMVM_WEB": {
+    const params = parameters.scummvm(envelope), content = contentOptions(context);
+    return import("../../scummvm/adapter.js").then(m => m.mountScummvm(params, target, frameWindow, restorePayload, reportProgress,
+      reportExitRequested, reportFailure, context.signal, undefined, content));
+  }
   default: return mountMachineAdapter(adapter.kind, envelope, target, context);
   }
 }
@@ -159,47 +178,63 @@ function resolveAdapter(targetId: string) {
   return {declaration, adapter};
 }
 
-async function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {
+function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: HTMLElement, context: BoundMountContext) {
   const {frameWindow, restorePayload, reportProgress} = context;
   const reportFailure = context.reportFailure ?? (() => undefined);
   switch (kind) {
-  case "MAME_DYLINK":
-    return (await import("../../mame/adapter.js")).mountMame(parameters.mame(envelope), target, frameWindow, restorePayload, {...contentOptions(context), signal: context.signal, reportProgress, onFailure: reportFailure});
-  case "GBE_POKEMINI_WEB":
-    return (await import("../../gbe-pokemini/adapter.js")).mountGBE(parameters.gbePokemini(envelope, context.assetIndex), target, frameWindow, restorePayload, reportProgress, context.signal, undefined, contentOptions(context));
-  case "NP2KAI_WEB":
-    return (await import("../../np2kai/adapter.js")).mountNP2(parameters.np2kai(envelope, context.assetIndex), target, frameWindow, restorePayload,
-      reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
-  case "PX68K_WEB":
-    return (await import("../../px68k/adapter.js")).mountPx68k(parameters.px68k(envelope, context.assetIndex), target, frameWindow, restorePayload,
-      reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
-  case "WEBMSX_WEB":
-    return (await import("../../webmsx/adapter.js")).mountWebMSX(parameters.webmsx(envelope), target, frameWindow, restorePayload, reportProgress, context.signal, undefined, contentOptions(context));
-  case "PPSSPP_WEB":
-    return (await import("../../psp/adapter.js")).mountPSP(parameters.psp(envelope, context.assetIndex), target, frameWindow, restorePayload,
-      reportProgress, reportFailure, context.signal, {}, contentOptions(context));
-  case "PCSX2_WEB":
-    return (await import("../../pcsx2/adapter.js")).mountPcsx2(parameters.pcsx2(envelope, context.assetIndex), target, frameWindow, restorePayload,
-      reportFailure, context.signal, undefined, contentOptions(context));
-  case "PLAY_WEB":
-    return (await import("../../play/adapter.js")).mountPlay(parameters.play(envelope, context.assetIndex), target, frameWindow, restorePayload,
-      reportFailure, context.signal, undefined, contentOptions(context));
-
-  case "JSBEEB_WEB":
-    return (await import("../../jsbeeb/adapter.js")).mountJsbeeb(parameters.jsbeeb(envelope), target, frameWindow, restorePayload, reportProgress,
-      requireContentSession(context.contentSession), context.signal);
-  case "APPLE2JS_WEB":
-    return (await import("../../apple2js/adapter.js")).mountApple2(parameters.apple2js(envelope), target, frameWindow, restorePayload, reportProgress,
-      requireContentSession(context.contentSession), context.signal);
-  case "SAMCOUPE_WEB":
-    return (await import("../../samcoupe/adapter.js")).mountSamCoupe(parameters.samcoupe(envelope), target, frameWindow, restorePayload, reportProgress,
-      contentOptions(context), reportFailure, context.signal);
+  case "MAME_DYLINK": {
+    const params = parameters.mame(envelope), opts = {...contentOptions(context), signal: context.signal, reportProgress, onFailure: reportFailure};
+    return import("../../mame/adapter.js").then(m => m.mountMame(params, target, frameWindow, restorePayload, opts));
+  }
+  case "GBE_POKEMINI_WEB": {
+    const params = parameters.gbePokemini(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../gbe-pokemini/adapter.js").then(m => m.mountGBE(params, target, frameWindow, restorePayload, reportProgress, context.signal, undefined, content));
+  }
+  case "NP2KAI_WEB": {
+    const params = parameters.np2kai(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../np2kai/adapter.js").then(m => m.mountNP2(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, content));
+  }
+  case "PX68K_WEB": {
+    const params = parameters.px68k(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../px68k/adapter.js").then(m => m.mountPx68k(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, content));
+  }
+  case "WEBMSX_WEB": {
+    const params = parameters.webmsx(envelope), content = contentOptions(context);
+    return import("../../webmsx/adapter.js").then(m => m.mountWebMSX(params, target, frameWindow, restorePayload, reportProgress, context.signal, undefined, content));
+  }
+  case "PPSSPP_WEB": {
+    const params = parameters.psp(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../psp/adapter.js").then(m => m.mountPSP(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, {}, content));
+  }
+  case "PCSX2_WEB": {
+    const params = parameters.pcsx2(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../pcsx2/adapter.js").then(m => m.mountPcsx2(params, target, frameWindow, restorePayload, reportFailure, context.signal, undefined, content));
+  }
+  case "PLAY_WEB": {
+    const params = parameters.play(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../play/adapter.js").then(m => m.mountPlay(params, target, frameWindow, restorePayload, reportFailure, context.signal, undefined, content));
+  }
+  case "JSBEEB_WEB": {
+    const params = parameters.jsbeeb(envelope), session = requireContentSession(context.contentSession);
+    return import("../../jsbeeb/adapter.js").then(m => m.mountJsbeeb(params, target, frameWindow, restorePayload, reportProgress, session, context.signal));
+  }
+  case "APPLE2JS_WEB": {
+    const params = parameters.apple2js(envelope), session = requireContentSession(context.contentSession);
+    return import("../../apple2js/adapter.js").then(m => m.mountApple2(params, target, frameWindow, restorePayload, reportProgress, session, context.signal));
+  }
+  case "SAMCOUPE_WEB": {
+    const params = parameters.samcoupe(envelope), content = contentOptions(context);
+    return import("../../samcoupe/adapter.js").then(m => m.mountSamCoupe(params, target, frameWindow, restorePayload, reportProgress, content, reportFailure, context.signal));
+  }
   case "TIC80_WEB":
-  case "FAKE08_WEB":
-    return (await import("../../fantasy-console/adapter.js")).mountFantasyConsole(parameters.fantasy(envelope, context.assetIndex), target, frameWindow,
-      restorePayload, reportProgress, reportFailure, context.signal, undefined, contentOptions(context));
-  case "WASM4_WEB":
-    return (await import("../../wasm4/adapter.js")).mountWasm4(parameters.wasm4(envelope), target, frameWindow, restorePayload, reportProgress, undefined, {...contentOptions(context), signal: context.signal});
+  case "FAKE08_WEB": {
+    const params = parameters.fantasy(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../fantasy-console/adapter.js").then(m => m.mountFantasyConsole(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, undefined, content));
+  }
+  case "WASM4_WEB": {
+    const params = parameters.wasm4(envelope), opts = {...contentOptions(context), signal: context.signal};
+    return import("../../wasm4/adapter.js").then(m => m.mountWasm4(params, target, frameWindow, restorePayload, reportProgress, undefined, opts));
+  }
   default: throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");
   }
 }

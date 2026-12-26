@@ -1,4 +1,5 @@
 import type {FileTreeSource} from "../contract.js";
+import type {TranslationBlobSource} from "../provider/translation-hook.js";
 
 export type EasyRpgParameters = {
   sessionId: string;
@@ -6,4 +7,5 @@ export type EasyRpgParameters = {
   runtimeBaseUrl: string;
   projectRootUrl: string;
   rtpSource: FileTreeSource | null;
+  translation?: TranslationBlobSource | null;
 };

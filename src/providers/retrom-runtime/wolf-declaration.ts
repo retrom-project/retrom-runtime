@@ -15,4 +15,5 @@ export const {adapter: wolfAdapter, target: wolfTarget} = defineGameSaveArchiveC
   textEncodings: wolfTextEncodings,
   resourceOverlay: true,
   videoModes: filterVideoModes,
+  translation: true,
 });

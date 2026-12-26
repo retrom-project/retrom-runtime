@@ -72,8 +72,11 @@ export class ContentSessionClient {
     const reader = new RangeReader(reply.fileId, object, this.blocks, () => this.releaseFile(reply.fileId), this.accounting.copied, this.network);
     this.files.set(reader.id, {reader, object, policy});
     // Groups are sealed when first opened; adding a file must never widen an existing capability.
-    const index = this.groups.length - 1, group = this.groups[index];
-    if (group && group.length < 128 && !this.sealed.has(index)) {group.push(reader.id);} else {this.groups.push([reader.id]);}
+    // Only RANGE files can be authorized on consumer channels; EAGER files use PREPARE/materialize only.
+    if (policy.mode === "RANGE") {
+      const index = this.groups.length - 1, group = this.groups[index];
+      if (group && group.length < 128 && !this.sealed.has(index)) {group.push(reader.id);} else {this.groups.push([reader.id]);}
+    }
     return reader;
   }
   async createSyncChannel(fileId: string) {
@@ -188,7 +191,9 @@ export class ContentSessionClient {
     try {
       this.check();checkSignal(signal);
       const file=[...this.files.values()].find(file=>file.object===object);if(!file){fail("ABORTED");}
-      const index=this.groups.findIndex(group=>group.includes(file.reader.id));this.sealed.add(index);
+      if(file.policy.mode!=="RANGE"){fail("SOURCE_INVALID");}
+      const index=this.groups.findIndex(group=>group.includes(file.reader.id));if(index<0){fail("SOURCE_INVALID");}
+      this.sealed.add(index);
       let rpc=this.channels.get(index);
       if(!rpc){await this.availableChannel(signal);rpc=await this.openChannel(index);}
       this.channels.delete(index);this.channels.set(index,rpc);
@@ -213,7 +218,7 @@ export class ContentSessionClient {
     const {port1, port2} = new MessageChannel(), channelId = crypto.randomUUID();
     try {
       const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId,
-        allowedFileIds: this.groups[index].filter((id) => this.files.has(id)), mode: "ASYNC", port: port2, buffer: null}, "CHANNEL_OK", {transfer: [port2]});
+        allowedFileIds: this.groups[index].filter((id) => this.files.get(id)?.policy.mode === "RANGE"), mode: "ASYNC", port: port2, buffer: null}, "CHANNEL_OK", {transfer: [port2]});
       this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
       const rpc = new PortRPC(port1, {sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch},
         (message) => this.event(message), () => {if (this.channels.get(index) === rpc) {this.channels.delete(index);}});

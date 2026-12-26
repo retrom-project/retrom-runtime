@@ -4,7 +4,7 @@ import {materializeFileBytes, type AdapterContentSession} from "../provider/cont
 import type {LaunchEnvelopeV1} from "../provider/module-api.js";
 import {integer, record} from "../content-io/source.js";
 import {parseVnTranslationBytes} from "../translation/schema.js";
-import {compileRetromTextHook, type RetromTextHookJson} from "../translation/text-hook.js";
+import {compileRetromTextHook, isRetromTextHookBinary, type RetromTextHookJson} from "../translation/text-hook.js";
 import {NativeContentFiles} from "./content-files.js";
 import {NativeContentActivity} from "./startup-timeout.js";
 import {NativeReadQueue} from "./read-queue.js";
@@ -77,13 +77,44 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     const textHook = await loadTyranoTranslation(envelope, overlayRoot, session, files, signal);
     const isRpgNative = ["rpgmaker-mv", "rpgmaker-mz"].includes(envelope.runtime.targetId);
     const pluginFiles = isRpgNative ? await files.prepareRpgPluginFiles() : [];
-    const translationOverlay = isRpgNative ? await files.prepareRpgTranslationOverlay() : null;
+    const translationOverlay = isRpgNative ? await loadRpgTranslationOverlay(envelope, overlayRoot, session, files, signal) : null;
     if (signal?.aborted) {throw new DOMException("Aborted", "AbortError");}
     window.addEventListener("message", receive);
     signal?.addEventListener("abort", abort, {once: true});
     const adapter = await mount(loading, pluginFiles, translationOverlay, textHook);
     return {...adapter, exit: async () => {try {await adapter.exit();} finally {await close();}}};
   } catch (error) {await close(); throw error;}
+}
+
+function toStandaloneArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer) {
+    return bytes.buffer;
+  }
+  return bytes.slice().buffer;
+}
+
+async function loadRpgTranslationOverlay(
+  envelope: LaunchEnvelopeV1,
+  overlayRoot: string | null,
+  session: AdapterContentSession,
+  files: NativeContentFiles,
+  signal?: AbortSignal,
+): Promise<ArrayBuffer | null> {
+  if (overlayRoot) {return files.prepareRpgTranslationOverlay();}
+  const translationResource = envelope.resources.find(item => item.role === "translation" && item.kind === "ROM_BLOB");
+  if (!translationResource || !("url" in translationResource)) {return null;}
+  const raw = await materializeFileBytes(
+    session,
+    translationResource,
+    session.inputPolicy("translation"),
+    "CORE_ASSET",
+    signal,
+  );
+  if (isRetromTextHookBinary(raw)) {
+    return toStandaloneArrayBuffer(raw);
+  }
+  const compiled = compileRetromTextHook(parseVnTranslationBytes(raw));
+  return compiled ? toStandaloneArrayBuffer(compiled.binary) : null;
 }
 
 async function loadTyranoTranslation(

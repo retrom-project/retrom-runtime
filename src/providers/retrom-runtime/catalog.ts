@@ -8,7 +8,7 @@ import {providerVersion} from "../../provider/version.js";
 import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {standardRenderResolutions} from "../../provider/render-resolution.js";
 import {contentLimits} from "../../content-io/limits.js";
-import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
+import {optionalTranslationContentIO, optionalTranslationInput, panCjkFallbackFontAssetPath} from "../../provider/translation-hook.js";
 import {archiveFetchPolicy, discRangeFetchPolicy, eagerPolicy, mkxpFetchPolicy, runtimeGamePolicy} from "../../provider/content-policies.js";
 import jsbeebSiteAssets from "../../jsbeeb/site-assets.json" with {type: "json"};
 import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json"};
@@ -381,19 +381,22 @@ function target(
 }
 
 function mkxpTarget(id: string, displayName: string, rgssVersion: 1 | 2 | 3) {
+  const coreAssetPaths = ["assets/mkxp/mkxp-z_libretro.js", "assets/mkxp/mkxp-z_libretro.wasm"];
   const result = target(
     id, displayName, "mkxp-libretro-web", noOptionsSchema, true, "SAME_ORIGIN_BLANK", "SEEKABLE_BLOB",
     64 * 1024 * 1024,
-    ["assets/mkxp/mkxp-z_libretro.js", "assets/mkxp/mkxp-z_libretro.wasm"], {rgssVersion},
+    [...coreAssetPaths, panCjkFallbackFontAssetPath], {rgssVersion},
   );
   return defineTarget({
     ...result,
-    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
+    coreAssetPaths,
+    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
     fetchPolicy: mkxpFetchPolicy,
     renderResolutions: standardRenderResolutions,
     inputs: [
       result.inputs[0],
       {cardinality: "MANY", kind: "SEEKABLE_BLOB", optional: true, role: "rtp"},
+      optionalTranslationInput,
     ],
   });
 }
@@ -403,24 +406,34 @@ function easyRpgTarget(
   displayName: string,
   engineMode: "rpg2k" | "rpg2k3",
 ) {
+  const coreAssetPaths = ["assets/easyrpg/easyrpg-player.js", "assets/easyrpg/easyrpg-player.wasm"];
   const result = target(
     id, displayName, "easyrpg-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "FILE_TREE",
     64 * 1024 * 1024,
-    ["assets/easyrpg/easyrpg-player.js", "assets/easyrpg/easyrpg-player.wasm"], {engineMode},
+    [...coreAssetPaths, panCjkFallbackFontAssetPath], {engineMode},
   );
   return defineTarget({
     ...result,
-    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id)},
+    coreAssetPaths,
+    contentIO: {game: runtimeGamePolicy(id), rtp: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
     inputs: [
       result.inputs[0],
       {cardinality: "ONE", kind: "FILE_TREE", optional: true, role: "rtp"},
+      optionalTranslationInput,
     ],
   });
 }
 
 function nativeRpgTarget(id: string, displayName: string, bridgeProfile: "RPGMV" | "RPGMZ") {
-  return defineTarget({...target(
+  const result = target(
     id, displayName, "native-web", nativeRpgOptionsSchema, false, "ISOLATED_ORIGIN_RESOURCE",
     "NATIVE_WEB", 64 * 1024 * 1024, ["assets/native/bridge.js"], {bridgeProfile},
-  ), coreAssetPaths: [], videoModes: ["original", "pixel", "smooth"]});
+  );
+  return defineTarget({
+    ...result,
+    coreAssetPaths: [],
+    videoModes: ["original", "pixel", "smooth"],
+    inputs: [result.inputs[0], optionalTranslationInput],
+    contentIO: {game: runtimeGamePolicy(id), ...optionalTranslationContentIO()},
+  });
 }

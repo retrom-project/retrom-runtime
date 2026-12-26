@@ -144,6 +144,7 @@ describe("retrom-runtime provider declarations", () => {
       expect(manifest.targets.find((target) => target.id === id)?.inputs).toEqual([
         {maxFileBytes: Number.MAX_SAFE_INTEGER, cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"},
         {maxFileBytes: Number.MAX_SAFE_INTEGER, cardinality: "ONE", kind: "FILE_TREE", optional: true, role: "rtp"},
+        {maxFileBytes: 64 * 1024 * 1024, cardinality: "ONE", kind: "ROM_BLOB", optional: true, role: "translation"},
       ]);
     }
   });

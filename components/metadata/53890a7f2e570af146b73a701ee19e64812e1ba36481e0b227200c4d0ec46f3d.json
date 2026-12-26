@@ -3,16 +3,16 @@
   "assets": [
     {
       "filename": "mkxp-z_libretro.js",
-      "observedSha256": "f497baf5d024844a5cfb34683e4a5f35452ce718bf43d2743e8208ea89bcd6c8",
+      "observedSha256": "88f4f6ce69ccaaabb3454487ce70a41944cbcdf17e7c9c2500c72db8c4b44b1d",
       "sizeBytes": 260532
     },
     {
       "filename": "mkxp-z_libretro.wasm",
-      "observedSha256": "61a84c23e50ab34888b2cd39c920a2d5e210f81a5dfb8c110519f910488f8c60",
-      "sizeBytes": 47065663
+      "observedSha256": "034053ee1a57f9eb614ddb0d9998b52f2215a25849aecadc38cf85ed6d3f47b1",
+      "sizeBytes": 47168511
     }
   ],
-  "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
+  "commit": "f3bd75aac5f200e813b174009267c0ba099b4c56",
   "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
   "remoteContent": {
     "blockSizeBytes": 262144,
@@ -27,5 +27,5 @@
     "mkxp-z": "f2efc98a344c505a66820e06d6508092719b8dd2",
     "retroarch": "69a4f0ea1e8aaf442ae4858f2e7f2b31a1776576"
   },
-  "tag": "retrom-core-f2efc98-r22"
+  "tag": "retrom-core-f2efc98-r23"
 }

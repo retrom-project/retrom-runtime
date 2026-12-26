@@ -1,10 +1,13 @@
 import {contentLimits} from "../content-io/limits.js";
 import {eagerPolicy} from "./content-policies.js";
 import {materializeFileBytes, type AdapterContentOptions} from "./content-inputs.js";
+import {loadCoreAsset} from "./core-assets.js";
 import {parseVnTranslationBytes} from "../translation/schema.js";
 import {
   compileRetromTextHook,
   isRetromTextHookBinary,
+  retromTextHookFontPriority,
+  retromTextHookNeedsExtCjk,
   wrapPrecompiledRetromTextHook,
   type CompiledRetromTextHook,
 } from "../translation/text-hook.js";
@@ -14,6 +17,9 @@ export type TranslationBlobSource = {
   sha256: string;
   sizeBytes: number;
 };
+
+export const panCjkFallbackFontAssetPath = "assets/ethornell/font.ttf";
+const panCjkFallbackFontMaxBytes = 32 * 1024 * 1024;
 
 export const optionalTranslationInput = {
   cardinality: "ONE",
@@ -49,4 +55,31 @@ export async function loadOptionalTextHook(
     return wrapPrecompiledRetromTextHook(raw);
   }
   return compileRetromTextHook(parseVnTranslationBytes(raw));
+}
+
+/**
+ * Lazily materialize the Provider's verified Format-12 Pan-CJK SC fallback font
+ * (`NotoSansCJKsc-Regular.otf`) only when a translation TextHook requests both
+ * `fontPriority` and extended CJK glyphs (`TEXT_HOOK_FLAG_EXT_CJK`) outside built-in WQY BMP fonts.
+ */
+export async function loadOptionalPanCjkFallbackFont(
+  content: AdapterContentOptions,
+  textHook: CompiledRetromTextHook | null,
+  fallbackBaseUrl: string,
+  signal?: AbortSignal,
+): Promise<Uint8Array | null> {
+  if (!textHook || !retromTextHookFontPriority(textHook.binary) || !retromTextHookNeedsExtCjk(textHook.binary)) {
+    return null;
+  }
+  if (!content.assetIndex[panCjkFallbackFontAssetPath]) {return null;}
+  const url = content.runtimeBaseURL
+    ? new URL(panCjkFallbackFontAssetPath, new URL(content.runtimeBaseURL, globalThis.location?.href)).href
+    : new URL("../ethornell/font.ttf", new URL(fallbackBaseUrl, globalThis.location?.href)).href;
+  return loadCoreAsset(
+    content,
+    url,
+    panCjkFallbackFontAssetPath,
+    panCjkFallbackFontMaxBytes,
+    signal ?? content.signal,
+  );
 }

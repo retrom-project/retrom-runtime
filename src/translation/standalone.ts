@@ -16,7 +16,7 @@ import {
   type VnTranslationFile,
   type VnTranslationMergeResult,
 } from "./schema.js";
-import {detectProtectedTags, printfSpecifiers} from "./tokens.js";
+import {detectProtectedTags, positionalPlaceholders, printfSpecifiers} from "./tokens.js";
 
 const FLAT_KV_SOURCE_DIGEST = hashBytes(new TextEncoder().encode("retrom-flat-kv-v1"));
 const PARATRANZ_SOURCE_DIGEST = hashBytes(new TextEncoder().encode("retrom-paratranz-v1"));
@@ -57,7 +57,7 @@ function validateStandaloneFlatKv(
       translatedEntries++;
       if (checked.autoFixed) {autoFixedEntries++;}
       entries.push({...baseEntry, translation: checked.translation});
-    } else if (detectedTags.length > 0 || printfSpecifiers(original).length > 0) {
+    } else if (detectedTags.length > 0 || printfSpecifiers(original).length > 0 || positionalPlaceholders(original).length > 0) {
       entries.push(baseEntry);
     }
   }

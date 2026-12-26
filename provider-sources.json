@@ -182,20 +182,20 @@
     {
       "id": "easyrpg",
       "repository": "https://github.com/retrom-project/Player",
-      "tag": "retrom-core-ge68fff4a13a3-r2",
-      "commit": "f9f059b78d61dd714aac6becdc6f6d40a2335597",
+      "tag": "retrom-core-ge68fff4a13a3-r3",
+      "commit": "ad007067018a7ed17d220a9d5e9a5e77294b0847",
       "adapterAbi": "easyrpg-save",
-      "metadataUrl": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r2/rpg-runtime-release.json",
+      "metadataUrl": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r3/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "easyrpg-player.js",
-          "url": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r2/easyrpg-player.js",
+          "url": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r3/easyrpg-player.js",
           "output": "runtime/easyrpg/easyrpg-player.js",
           "maxSizeBytes": 1048576
         },
         {
           "filename": "easyrpg-player.wasm",
-          "url": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r2/easyrpg-player.wasm",
+          "url": "https://github.com/retrom-project/Player/releases/download/retrom-core-ge68fff4a13a3-r3/easyrpg-player.wasm",
           "output": "runtime/easyrpg/easyrpg-player.wasm",
           "maxSizeBytes": 16777216
         }
@@ -2174,21 +2174,21 @@
           "output": "runtime/mkxp/mkxp-z_libretro.js",
           "maxSizeBytes": 1048576,
           "sizeBytes": 260532,
-          "sha256": "f497baf5d024844a5cfb34683e4a5f35452ce718bf43d2743e8208ea89bcd6c8",
-          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/mkxp-z_libretro.js"
+          "sha256": "88f4f6ce69ccaaabb3454487ce70a41944cbcdf17e7c9c2500c72db8c4b44b1d",
+          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r23/mkxp-z_libretro.js"
         },
         {
           "filename": "mkxp-z_libretro.wasm",
           "output": "runtime/mkxp/mkxp-z_libretro.wasm",
           "maxSizeBytes": 67108864,
-          "sizeBytes": 47065663,
-          "sha256": "61a84c23e50ab34888b2cd39c920a2d5e210f81a5dfb8c110519f910488f8c60",
-          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/mkxp-z_libretro.wasm"
+          "sizeBytes": 47168511,
+          "sha256": "034053ee1a57f9eb614ddb0d9998b52f2215a25849aecadc38cf85ed6d3f47b1",
+          "url": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r23/mkxp-z_libretro.wasm"
         }
       ],
-      "tag": "retrom-core-f2efc98-r22",
-      "commit": "50c7d22ad7a15842c910fe643babf9ba7aa7da8c",
-      "metadataUrl": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r22/rpg-runtime-release.json"
+      "tag": "retrom-core-f2efc98-r23",
+      "commit": "f3bd75aac5f200e813b174009267c0ba099b4c56",
+      "metadataUrl": "https://github.com/retrom-project/mkxp-z-libretro-emscripten/releases/download/retrom-core-f2efc98-r23/rpg-runtime-release.json"
     },
     {
       "id": "kirikiri2",
@@ -4441,11 +4441,11 @@
       "id": "wolf_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/wolf-web",
-      "tag": "v0.7.0",
-      "commit": "b4bd4a531b19ab1b89e14748d4ced6268ffa5100",
+      "tag": "v0.9.1",
+      "commit": "1e705facf787705ccf14142812b193b1aa2ff2d7",
       "adapterAbi": "wolf-host-v1",
       "metadataFilename": "wolf-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.7.0/wolf-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/wolf-web/releases/download/v0.9.1/wolf-web-release.json",
       "assets": [
         {
           "filename": "wolf-web-LICENSE.txt",
@@ -4453,15 +4453,15 @@
           "sizeBytes": 16726,
           "output": "licenses/wolf_web/wolf-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.7.0/wolf-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.9.1/wolf-web-LICENSE.txt"
         },
         {
           "filename": "wolf-web.tar.gz",
-          "sha256": "2c68961045097072ceec243bd8266482baa0049dfd5001b5e0b41eba70204226",
-          "sizeBytes": 21517278,
+          "sha256": "f4dd5721493e2c407dd0efd90f61abb3000831e0402e5dc22123bc79f754ff22",
+          "sizeBytes": 23972127,
           "output": "runtime/wolf_web/wolf-web.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.7.0/wolf-web.tar.gz"
+          "url": "https://github.com/retrom-project/wolf-web/releases/download/v0.9.1/wolf-web.tar.gz"
         }
       ],
       "distribution": {

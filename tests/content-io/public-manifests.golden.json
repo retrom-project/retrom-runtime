@@ -9864,6 +9864,7 @@
           "assets/catsystem2_web/src/native/text-parser.mjs",
           "assets/catsystem2_web/src/native/text-plain.mjs",
           "assets/catsystem2_web/src/native/text-profile-data.mjs",
+          "assets/catsystem2_web/src/native/text-provenance.mjs",
           "assets/catsystem2_web/src/native/text-raster.mjs",
           "assets/catsystem2_web/src/native/text-scanner.mjs",
           "assets/catsystem2_web/src/native/text-task.mjs",

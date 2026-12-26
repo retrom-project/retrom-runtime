@@ -7,6 +7,7 @@
     "src/binary.mjs",
     "src/checkpoint.mjs",
     "src/cst-syntax.mjs",
+    "src/diagnostic-bundle.mjs",
     "src/effekseer/camera.mjs",
     "src/effekseer/crt-random.mjs",
     "src/effekseer/crt-threads.mjs",

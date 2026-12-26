@@ -95,6 +95,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(decoded).toEqual({
       version: 1,
       fontPriority: true,
+      extCjk: false,
       speakers: {リゼ: "莉泽"},
       byId: {"10": "【莉泽】", "11": "早上好<br>精神吗？"},
       byText: {"【リゼ】": "【莉泽】", "おはよう<br>元気？": "早上好<br>精神吗？"},

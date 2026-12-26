@@ -333,12 +333,12 @@ describe("mkxp runtime mount", () => {
     harness.frame.remove();
   });
 
-  it("lazily writes fallback.ttf and injects RETROM_FALLBACK_FONT_PATH only when fontPriority is enabled", async () => {
+  it("lazily writes fallback.ttf and injects RETROM_FALLBACK_FONT_PATH only when both fontPriority and extCjk are enabled", async () => {
     const fontBytes = Uint8Array.of(0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0c);
-    const runCase = async (fontPriority: boolean) => {
+    const runCase = async (fontPriority: boolean, extCjk: boolean, translated: string) => {
       const harness = createHarness();
       const hookBytes = encodeRetromTextHookBinary({
-        version: 1, fontPriority, speakers: {}, byId: {}, byText: {"New Game": "开始游戏"},
+        version: 1, fontPriority, extCjk, speakers: {}, byId: {}, byText: {"New Game": translated},
       });
       const open = vi.fn(async (source: {url: string}) => ({
         id: source.url,
@@ -377,15 +377,20 @@ describe("mkxp runtime mount", () => {
       return {env, files, open};
     };
 
-    const withFont = await runCase(true);
-    expect(withFont.open).toHaveBeenCalledTimes(2);
-    expect(withFont.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
-    expect(withFont.env.RETROM_FALLBACK_FONT_PATH).toBe("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf");
-    expect(withFont.files.get("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toEqual(fontBytes);
+    const withExtCjk = await runCase(true, true, "开始𠮷㐀");
+    expect(withExtCjk.open).toHaveBeenCalledTimes(2);
+    expect(withExtCjk.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
+    expect(withExtCjk.env.RETROM_FALLBACK_FONT_PATH).toBe("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf");
+    expect(withExtCjk.files.get("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toEqual(fontBytes);
 
-    const withoutFont = await runCase(false);
-    expect(withoutFont.open).toHaveBeenCalledTimes(1);
-    expect(withoutFont.env.RETROM_FALLBACK_FONT_PATH).toBeUndefined();
-    expect(withoutFont.files.has("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toBe(false);
+    const bmpOnly = await runCase(true, false, "鬱齉龍々〇ヶ 骨直门广复");
+    expect(bmpOnly.open).toHaveBeenCalledTimes(1);
+    expect(bmpOnly.env.RETROM_FALLBACK_FONT_PATH).toBeUndefined();
+    expect(bmpOnly.files.has("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toBe(false);
+
+    const withoutPriority = await runCase(false, true, "开始𠮷㐀");
+    expect(withoutPriority.open).toHaveBeenCalledTimes(1);
+    expect(withoutPriority.env.RETROM_FALLBACK_FONT_PATH).toBeUndefined();
+    expect(withoutPriority.files.has("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toBe(false);
   });
 });

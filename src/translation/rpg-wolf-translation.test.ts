@@ -2,7 +2,17 @@ import {describe, expect, it} from "vitest";
 import {prepareRuntime} from "../runtime/prepare.js";
 import {createVnTranslationDocument, mergeTranslationWithSource, shortOriginalHash} from "./schema.js";
 import {validateStandaloneTranslationPack} from "./standalone.js";
-import {compileRetromTextHook, decodeRetromTextHookBinary} from "./text-hook.js";
+import {
+  TEXT_HOOK_FLAG_EXT_CJK,
+  TEXT_HOOK_FLAG_FONT_PRIORITY,
+  compileRetromTextHook,
+  decodeRetromTextHookBinary,
+  encodeRetromTextHookBinary,
+  needsExtendedCjkFont,
+  retromTextHookFontPriority,
+  retromTextHookNeedsExtCjk,
+  wrapPrecompiledRetromTextHook,
+} from "./text-hook.js";
 import {
   autoRepairTranslation,
   detectProtectedTags,
@@ -145,6 +155,109 @@ describe("RPG Maker & WOLF translation tokens, validation, and TextHook compilat
     const structuredCompiled = compileRetromTextHook(structuredDoc);
     expect(structuredCompiled!.json.byId).toEqual({"E1:1": "你好"});
     expect(structuredCompiled!.json.byText).toEqual({"こんにちは": "你好"});
+    expect(structuredCompiled!.json.extCjk).toBe(false);
+  });
+
+  it("sets TEXT_HOOK_FLAG_EXT_CJK only when translated strings contain characters outside built-in WQY BMP coverage", () => {
+    // Normal SC + rare BMP URO (U+4E00..U+9FA5) + CJK punct + mixed ASCII + non-CJK emoji stay covered by WQY
+    const bmpOnlyText = "鬱齉龍々〇ヶ 骨直门广复「『【】』」……—— (HP+50% ASCII 一龥 😀)";
+    expect(needsExtendedCjkFont(bmpOnlyText)).toBe(false);
+
+    const bmpDoc = createVnTranslationDocument({
+      engine: "rpgmaker-2000",
+      sourceDigest: "c".repeat(64),
+      extractedAt: "2026-12-26T00:00:00Z",
+      speakers: {"アレックス": "亚历克斯"},
+      files: [{
+        path: "RPG_RT.ldb",
+        entries: [{
+          id: "1",
+          kind: "dialogue",
+          // Original contains Ext-B, but translated value is strictly BMP -> must NOT trigger extCjk!
+          original: "𠮷野家の冒険",
+          translation: bmpOnlyText,
+          origHash: shortOriginalHash("𠮷野家の冒険"),
+        }],
+      }],
+    });
+    const bmpCompiled = compileRetromTextHook(bmpDoc)!;
+    expect(bmpCompiled.json.extCjk).toBe(false);
+    expect(new DataView(bmpCompiled.binary.buffer, bmpCompiled.binary.byteOffset, bmpCompiled.binary.byteLength).getUint32(12, true))
+      .toBe(TEXT_HOOK_FLAG_FONT_PRIORITY);
+    expect(retromTextHookFontPriority(bmpCompiled.binary)).toBe(true);
+    expect(retromTextHookNeedsExtCjk(bmpCompiled.binary)).toBe(false);
+    expect(decodeRetromTextHookBinary(bmpCompiled.binary).extCjk).toBe(false);
+
+    // Extended CJK ranges: Ext-A (0x3400..0x4DBF), late URO (0x9FA6..0x9FFF), Compat (0xF900..0xFAFF), Ext-B+ (0x20000..0x3FFFF)
+    const extCases = [
+      {label: "Ext-A start", text: "测试㐀字"},
+      {label: "Ext-A end", text: "测试䶿字"},
+      {label: "Late URO", text: "测试龦字"},
+      {label: "CJK Compat", text: "测试豈字"},
+      {label: "Ext-B 𠮷", text: "测试𠮷字"},
+      {label: "Ext-B 𠮟", text: "测试𠮟字"},
+      {label: "Compat Supplement", text: "测试丽字"},
+      {label: "Ext-G", text: "测试𰀀字"},
+    ];
+    for (const tc of extCases) {
+      expect(needsExtendedCjkFont(tc.text), tc.label).toBe(true);
+      const doc = createVnTranslationDocument({
+        engine: "rpgmaker-vx-ace",
+        sourceDigest: "d".repeat(64),
+        extractedAt: "2026-12-26T00:00:00Z",
+        speakers: {},
+        files: [{
+          path: "Data/Map001.rvdata2",
+          entries: [{id: "1", kind: "dialogue", original: "テスト", translation: tc.text, origHash: shortOriginalHash("テスト")}],
+        }],
+      });
+      const compiled = compileRetromTextHook(doc)!;
+      expect(compiled.json.extCjk, tc.label).toBe(true);
+      const flags = new DataView(compiled.binary.buffer, compiled.binary.byteOffset, compiled.binary.byteLength).getUint32(12, true);
+      expect(flags, tc.label).toBe(TEXT_HOOK_FLAG_FONT_PRIORITY | TEXT_HOOK_FLAG_EXT_CJK);
+      expect(retromTextHookFontPriority(compiled.binary), tc.label).toBe(true);
+      expect(retromTextHookNeedsExtCjk(compiled.binary), tc.label).toBe(true);
+      expect(decodeRetromTextHookBinary(compiled.binary), tc.label).toEqual(compiled.json);
+    }
+
+    // Speaker-only extended CJK also sets TEXT_HOOK_FLAG_EXT_CJK
+    const speakerExtDoc = createVnTranslationDocument({
+      engine: "rpgmaker-xp",
+      sourceDigest: "e".repeat(64),
+      extractedAt: "2026-12-26T00:00:00Z",
+      speakers: {"ヨシダ": "𠮷田"},
+      files: [],
+    });
+    const speakerCompiled = compileRetromTextHook(speakerExtDoc)!;
+    expect(speakerCompiled.json.extCjk).toBe(true);
+    expect(retromTextHookNeedsExtCjk(speakerCompiled.binary)).toBe(true);
+
+    // Backwards compatibility: encoding without extCjk produces flags === 1 and decodes extCjk: false
+    const legacyBinary = encodeRetromTextHookBinary({
+      version: 1,
+      fontPriority: true,
+      speakers: {},
+      byId: {},
+      byText: {"New Game": "开始游戏"},
+    });
+    expect(new DataView(legacyBinary.buffer).getUint32(12, true)).toBe(1);
+    expect(retromTextHookNeedsExtCjk(legacyBinary)).toBe(false);
+    expect(decodeRetromTextHookBinary(legacyBinary).extCjk).toBe(false);
+    expect(wrapPrecompiledRetromTextHook(legacyBinary).json.extCjk).toBe(false);
+
+    // fontPriority=false with extCjk=true produces flags === 2
+    const extOnlyBinary = encodeRetromTextHookBinary({
+      version: 1,
+      fontPriority: false,
+      extCjk: true,
+      speakers: {},
+      byId: {},
+      byText: {"New Game": "𠮷开始"},
+    });
+    expect(new DataView(extOnlyBinary.buffer).getUint32(12, true)).toBe(TEXT_HOOK_FLAG_EXT_CJK);
+    expect(retromTextHookFontPriority(extOnlyBinary)).toBe(false);
+    expect(retromTextHookNeedsExtCjk(extOnlyBinary)).toBe(true);
+    expect(wrapPrecompiledRetromTextHook(extOnlyBinary).json).toMatchObject({fontPriority: false, extCjk: true});
   });
 
   it("emits optional translation ROM_BLOB for all RPG Maker targets and WOLF without altering romHash", () => {

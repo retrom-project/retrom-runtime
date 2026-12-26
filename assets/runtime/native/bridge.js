@@ -1976,6 +1976,7 @@
     return {
       version: 1,
       fontPriority: (flags & 1) !== 0,
+      extCjk: (flags & 2) !== 0,
       speakers: speakers.record,
       byId: byId.record,
       byText: byText.record

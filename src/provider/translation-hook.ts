@@ -7,6 +7,7 @@ import {
   compileRetromTextHook,
   isRetromTextHookBinary,
   retromTextHookFontPriority,
+  retromTextHookNeedsExtCjk,
   wrapPrecompiledRetromTextHook,
   type CompiledRetromTextHook,
 } from "../translation/text-hook.js";
@@ -58,7 +59,8 @@ export async function loadOptionalTextHook(
 
 /**
  * Lazily materialize the Provider's verified Format-12 Pan-CJK SC fallback font
- * (`NotoSansCJKsc-Regular.otf`) only when a translation TextHook requests `fontPriority`.
+ * (`NotoSansCJKsc-Regular.otf`) only when a translation TextHook requests both
+ * `fontPriority` and extended CJK glyphs (`TEXT_HOOK_FLAG_EXT_CJK`) outside built-in WQY BMP fonts.
  */
 export async function loadOptionalPanCjkFallbackFont(
   content: AdapterContentOptions,
@@ -66,7 +68,9 @@ export async function loadOptionalPanCjkFallbackFont(
   fallbackBaseUrl: string,
   signal?: AbortSignal,
 ): Promise<Uint8Array | null> {
-  if (!textHook || !retromTextHookFontPriority(textHook.binary)) {return null;}
+  if (!textHook || !retromTextHookFontPriority(textHook.binary) || !retromTextHookNeedsExtCjk(textHook.binary)) {
+    return null;
+  }
   if (!content.assetIndex[panCjkFallbackFontAssetPath]) {return null;}
   const url = content.runtimeBaseURL
     ? new URL(panCjkFallbackFontAssetPath, new URL(content.runtimeBaseURL, globalThis.location?.href)).href

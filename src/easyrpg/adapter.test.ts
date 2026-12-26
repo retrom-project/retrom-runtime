@@ -460,15 +460,15 @@ describe("EasyRPG adapter cleanup", () => {
     })).rejects.toThrow("CONTENT_IO_ABI_MISMATCH");
   });
 
-  it("lazily writes Pan-CJK fallback font to /retrom-font.ttf only when fontPriority is enabled", async () => {
+  it("lazily writes Pan-CJK fallback font to /retrom-font.ttf only when both fontPriority and extCjk are enabled", async () => {
     const target = document.createElement("div");
     document.body.append(target);
     const fontBytes = Uint8Array.of(0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0c);
-    const runCase = async (fontPriority: boolean) => {
+    const runCase = async (fontPriority: boolean, extCjk: boolean, translated: string) => {
       const {fs, files, directories} = rpgSaveFileSystem();
       directories.push("");
       const hookBytes = encodeRetromTextHookBinary({
-        version: 1, fontPriority, speakers: {}, byId: {}, byText: {"New Game": "开始游戏"},
+        version: 1, fontPriority, extCjk, speakers: {}, byId: {}, byText: {"New Game": translated},
       });
       const createPlayer = vi.fn().mockImplementation(async (options: {onRuntimeInitialized?(this: {FS: typeof fs}): void}) => {
         options.onRuntimeInitialized?.call({FS: fs});
@@ -515,14 +515,18 @@ describe("EasyRPG adapter cleanup", () => {
       return {files, open};
     };
 
-    const withFont = await runCase(true);
-    expect(withFont.open).toHaveBeenCalledTimes(2);
-    expect(withFont.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
-    expect(withFont.files.get("/retrom-font.ttf")).toEqual(fontBytes);
+    const withExtCjk = await runCase(true, true, "开始𠮷㐀");
+    expect(withExtCjk.open).toHaveBeenCalledTimes(2);
+    expect(withExtCjk.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
+    expect(withExtCjk.files.get("/retrom-font.ttf")).toEqual(fontBytes);
 
-    const withoutFont = await runCase(false);
-    expect(withoutFont.open).toHaveBeenCalledTimes(1);
-    expect(withoutFont.files.has("/retrom-font.ttf")).toBe(false);
+    const bmpOnly = await runCase(true, false, "鬱齉龍々〇ヶ 骨直门广复");
+    expect(bmpOnly.open).toHaveBeenCalledTimes(1);
+    expect(bmpOnly.files.has("/retrom-font.ttf")).toBe(false);
+
+    const withoutPriority = await runCase(false, true, "开始𠮷㐀");
+    expect(withoutPriority.open).toHaveBeenCalledTimes(1);
+    expect(withoutPriority.files.has("/retrom-font.ttf")).toBe(false);
   });
 });
 

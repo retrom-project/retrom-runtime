@@ -396,6 +396,7 @@
     "src/native/text-parser.mjs",
     "src/native/text-plain.mjs",
     "src/native/text-profile-data.mjs",
+    "src/native/text-provenance.mjs",
     "src/native/text-raster.mjs",
     "src/native/text-scanner.mjs",
     "src/native/text-task.mjs",

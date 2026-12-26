@@ -1251,18 +1251,18 @@
     },
     {
       "id": "native-catsystem2_web",
-      "version": "v0.13.0",
+      "version": "v0.13.1",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/catsystem2-web",
-          "tag": "v0.13.0",
-          "commit": "d9cde6ad5a017d0b124ec9a5978c9fde6437c857",
+          "tag": "v0.13.1",
+          "commit": "fc5358fbe3674f3e0d3c78d88cbd8e61295f0b3d",
           "asset": "catsystem2-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1097,
-        "sha256": "cc1d84d5839ef8beed61d2251a97abcf78b36abcdf7453a447618e60e186ca88"
+        "sha256": "4048044a94ec08a7281e3db1b6934f81d1e7583238ff51b51dc642b84b6d25c8"
       }
     },
     {
@@ -1315,18 +1315,18 @@
     },
     {
       "id": "native-ethornell",
-      "version": "retrom-core-gf789215aec81-r8",
+      "version": "retrom-core-gf789215aec81-r9",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/ethornell-rs",
-          "tag": "retrom-core-gf789215aec81-r8",
-          "commit": "d63cdeeca6a630880df512606951e362e3f152b5",
+          "tag": "retrom-core-gf789215aec81-r9",
+          "commit": "765e3f33a6342cc03752b55f80b40c97b6dead23",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1990,
-        "sha256": "c648fd8e287608a6fce6523953170562033b1e620ba219da73008a33656258f5"
+        "sha256": "549854d35a4a7a398c0ee2df91f08619a56ba636d5556b71182b9b56fd407ff4"
       }
     },
     {
@@ -1395,18 +1395,18 @@
     },
     {
       "id": "native-kirikiri2",
-      "version": "retrom-core-g13dda190f837-r33",
+      "version": "retrom-core-g13dda190f837-r34",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/kirikiroid2-web",
-          "tag": "retrom-core-g13dda190f837-r33",
-          "commit": "fe686816b7241a6429d0167aa2fa0481c3973e02",
+          "tag": "retrom-core-g13dda190f837-r34",
+          "commit": "63a0ac65c7ed0fb591ae1b2e0cd7581351c6208d",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
         "sizeBytes": 1195,
-        "sha256": "3c7c1484d5e39bd9aec4f234caa6823c8a3ea18d502e41e826d949c76b765c8f"
+        "sha256": "b25d15a081748c0ad1f982ae542db64f93e8d32804d205a57b23efcbb8192528"
       }
     },
     {

@@ -254,21 +254,21 @@ describe("independent package boundary", () => {
     expect(catsystem2).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/catsystem2-web",
-      tag: "v0.13.0",
-      commit: "d9cde6ad5a017d0b124ec9a5978c9fde6437c857",
+      tag: "v0.13.1",
+      commit: "fc5358fbe3674f3e0d3c78d88cbd8e61295f0b3d",
       adapterAbi: "catsystem2-web-standalone",
       metadataFilename: "catsystem2-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "catsystem2-web.tar.gz",
-        sha256: "e724e1ed648f94bbf215bb36063c275a9d8c352e99e5c4618e30b9a77ce08a0b",
+        sha256: "87f44d0fe444b9d03ad13d7522dad58492e68f3fa96e2e19bf1ba974e31d91e8",
       })]),
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r8",
-      commit: "d63cdeeca6a630880df512606951e362e3f152b5", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r9",
+      commit: "765e3f33a6342cc03752b55f80b40c97b6dead23", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
-        sha256: "72cc71c67a5b318d6a26bb0dd9c17f4609ae6c6db7c45cebbb7ea83799ed674a"})]),
+        sha256: "5bfa19184895ffa77846f7241cfcf268423692eb62410ccc4ce0d541607ff4c3"})]),
     }));
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "butterscotch", repository: "https://github.com/retrom-project/Butterscotch",

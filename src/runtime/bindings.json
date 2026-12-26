@@ -144,6 +144,17 @@
     ]
   },
   {
+    "coreId": "dolphin",
+    "providerId": "retrom-runtime",
+    "targetId": "dolphin-gamecube",
+    "platformIds": [
+      "gamecube"
+    ],
+    "contentKinds": [
+      "SINGLE_FILE"
+    ]
+  },
+  {
     "coreId": "dosbox_pure",
     "providerId": "emulatorjs",
     "targetId": "dosbox-pure",

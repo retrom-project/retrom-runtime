@@ -120,6 +120,10 @@
     "displayName": "Flash"
   },
   {
+    "id": "gamecube",
+    "displayName": "Nintendo GameCube"
+  },
+  {
     "id": "gamegear",
     "displayName": "Game Gear"
   },

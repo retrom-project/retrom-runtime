@@ -12230,7 +12230,8 @@
         "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/easyrpg/easyrpg-player.js",
-          "assets/easyrpg/easyrpg-player.wasm"
+          "assets/easyrpg/easyrpg-player.wasm",
+          "assets/ethornell/font.ttf"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
@@ -12300,7 +12301,8 @@
         "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/easyrpg/easyrpg-player.js",
-          "assets/easyrpg/easyrpg-player.wasm"
+          "assets/easyrpg/easyrpg-player.wasm",
+          "assets/ethornell/font.ttf"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",
@@ -12493,6 +12495,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
@@ -12570,6 +12573,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],
@@ -12647,6 +12651,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
           "assets/mkxp/mkxp-z_libretro.js",
           "assets/mkxp/mkxp-z_libretro.wasm"
         ],

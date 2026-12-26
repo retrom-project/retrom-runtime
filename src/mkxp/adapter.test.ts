@@ -3,6 +3,7 @@ import {fetchVerified} from "./content.js";
 import {managedAdapterFixture} from "../../tests/managed-adapter-fixture.js";
 import {targetContentFixture} from "../../tests/target-content-fixture.js";
 import {mountMkxp, createHarness, mkxpConfig} from "../../tests/mkxp-adapter-fixture.js";
+import {panCjkFallbackFontAssetPath} from "../provider/translation-hook.js";
 import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 
 const originalCrossOriginIsolated = Object.getOwnPropertyDescriptor(window, "crossOriginIsolated");
@@ -330,5 +331,61 @@ describe("mkxp runtime mount", () => {
     expect(harness.files.get("/home/web_user/retroarch/userdata/system/mkxp-z/translation.rthk")).toEqual(binary);
     await mounted.exit();
     harness.frame.remove();
+  });
+
+  it("lazily writes fallback.ttf and injects RETROM_FALLBACK_FONT_PATH only when fontPriority is enabled", async () => {
+    const fontBytes = Uint8Array.of(0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0c);
+    const runCase = async (fontPriority: boolean) => {
+      const harness = createHarness();
+      const hookBytes = encodeRetromTextHookBinary({
+        version: 1, fontPriority, speakers: {}, byId: {}, byText: {"New Game": "开始游戏"},
+      });
+      const open = vi.fn(async (source: {url: string}) => ({
+        id: source.url,
+        abi: "content-io-v1" as const,
+        sizeBytes: source.url.endsWith("font.ttf") ? fontBytes.byteLength : hookBytes.byteLength,
+        readInto: vi.fn(),
+        tryReadInto: () => null,
+        stream: async function* () {yield source.url.endsWith("font.ttf") ? fontBytes : hookBytes;},
+        close: vi.fn(async () => {}),
+      }));
+      const materialize = vi.fn(async (id: string) => {
+        const bytes = id.endsWith("font.ttf") ? fontBytes : hookBytes;
+        return {
+          kind: "BYTES" as const, bytes,
+          receipt: {objectKey: id, storageGeneration: "g", sizeBytes: bytes.byteLength, localSha256: "f".repeat(64), assurance: "EXPECTED_SHA256" as const, pinnedEtag: null},
+        };
+      });
+      const config = {
+        ...mkxpConfig(),
+        rgssVersion: 2 as const,
+        translation: {url: "https://games.example/tr.rthk", sha256: "e".repeat(64), sizeBytes: hookBytes.byteLength},
+      };
+      const content = {
+        runtimeBaseURL: "https://runtime.example/provider/",
+        contentSession: targetContentFixture({open, materialize, closeFile: vi.fn()}, "rpgmaker-vx"),
+        assetIndex: {[panCjkFallbackFontAssetPath]: {sha256: "f".repeat(64), sizeBytes: fontBytes.byteLength}},
+      };
+      const mounted = await mountMkxp(
+        config, harness.target, null, harness.dependencies,
+        () => undefined, () => undefined, () => undefined, content,
+      );
+      const env = {...harness.emscriptenEnvironment};
+      const files = new Map(harness.files);
+      await mounted.exit();
+      harness.frame.remove();
+      return {env, files, open};
+    };
+
+    const withFont = await runCase(true);
+    expect(withFont.open).toHaveBeenCalledTimes(2);
+    expect(withFont.open.mock.calls[1]?.[0].url).toBe("https://runtime.example/provider/assets/ethornell/font.ttf");
+    expect(withFont.env.RETROM_FALLBACK_FONT_PATH).toBe("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf");
+    expect(withFont.files.get("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toEqual(fontBytes);
+
+    const withoutFont = await runCase(false);
+    expect(withoutFont.open).toHaveBeenCalledTimes(1);
+    expect(withoutFont.env.RETROM_FALLBACK_FONT_PATH).toBeUndefined();
+    expect(withoutFont.files.has("/home/web_user/retroarch/userdata/system/mkxp-z/fallback.ttf")).toBe(false);
   });
 });

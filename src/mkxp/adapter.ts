@@ -11,7 +11,7 @@ import {decodeRpgCheckpoint} from "../checkpoint.js";
 import {RpgGameSaves} from "../rpgmaker/game-saves.js";
 import type {RuntimeRenderResolutionV1} from "../provider/module-api.js";
 import {installRetroArchResolutionCap} from "../provider/retroarch-resolution.js";
-import {loadOptionalTextHook} from "../provider/translation-hook.js";
+import {loadOptionalPanCjkFallbackFont, loadOptionalTextHook} from "../provider/translation-hook.js";
 import {readRpgSaveFiles, installRpgSaveFiles, type RpgSaveFileSystem} from "../rpgmaker/native-files.js";
 
 import type {MkxpParameters} from "./parameters.js";
@@ -40,6 +40,7 @@ const saveRoot = "/home/web_user/retroarch/userdata/saves";
 const remoteGamePath = "/retrom-content/game.mkxpz";
 const fetchManifestPath = `${systemRoot}/mkxp-z/fetch.manifest`;
 const textHookPath = `${systemRoot}/mkxp-z/translation.rthk`;
+const fallbackFontPath = `${systemRoot}/mkxp-z/fallback.ttf`;
 const fetchBaseDirectory = "/retrom-fetch";
 const pauseToggleHotkey = { code: "F6", keyCode: 117 } as const;
 // RetroArch keeps any key bound to a RetroPad or lightgun input away from the core's
@@ -144,7 +145,7 @@ async function mountMkxpUnchecked(
   ]);
   reportProgress({ phase: "RUNTIME_ASSET", loadedBytes: runtimeAssetBytes, totalBytes: runtimeAssetBytes });
   const remoteContent = remoteContentManifest(config, bridge);
-  const textHook = await loadMkxpTextHook(content, config);
+  const translation = await loadMkxpTranslation(content, config);
   reportProgress({ phase: "PROJECT_INDEX", loadedBytes: 0, totalBytes: remoteContent.manifest.byteLength });
   let gameException: string | null = null;
   const printDiagnostic = (...args: unknown[]) => {
@@ -191,7 +192,7 @@ async function mountMkxpUnchecked(
       // Emscripten creates its ENV object after applying Module overrides and
       // overwrites a caller-provided Module.ENV. Populate the final object at
       // preRun instead, before RetroArch calls into the core and libc getenv().
-      preRun: [(module) => {Object.assign(module.ENV, fetchEnvironment(textHook !== null));}],
+      preRun: [(module) => {Object.assign(module.ENV, fetchEnvironment(translation));}],
       print: printDiagnostic,
       printErr: printDiagnostic,
     },
@@ -253,7 +254,7 @@ async function mountMkxpUnchecked(
       isExited: () => nativeExited || hostCleanup,
       isReading: () => bridge.reading,
     });
-    installRuntimeFiles(fileSystem, remoteContent.manifest, textHook);
+    installRuntimeFiles(fileSystem, remoteContent.manifest, translation);
     installRpgSaveFiles(fileSystem, saveRoot, restored?.entries ?? []);
     saves = new RpgGameSaves(engine, () => readRpgSaveFiles(fileSystem, saveRoot), restored,
       entry => /\.(rxdata|rvdata|rvdata2)$/iu.test(entry.key));
@@ -338,33 +339,40 @@ function forwardSyntheticGamepadEvents(from: Window, to: Window) {
 
 type MkxpFileSystem = RpgSaveFileSystem & {analyzePath(path: string): {exists: boolean}};
 
-async function loadMkxpTextHook(
+type MkxpTranslationAssets = {textHook: Uint8Array | null; fallbackFont: Uint8Array | null};
+
+async function loadMkxpTranslation(
   content: AdapterContentOptions & {signal?: AbortSignal},
   config: MkxpParameters,
-): Promise<Uint8Array | null> {
+): Promise<MkxpTranslationAssets> {
   const hook = await loadOptionalTextHook(content, config.translation, null, content.signal);
-  return hook?.binary ?? null;
+  if (!hook) {return {textHook: null, fallbackFont: null};}
+  const fallbackFont = await loadOptionalPanCjkFallbackFont(content, hook, config.runtimeBaseUrl, content.signal);
+  return {textHook: hook.binary, fallbackFont};
+}
+
+function writeRequiredFile(fileSystem: MkxpFileSystem, path: string, bytes: Uint8Array) {
+  fileSystem.writeFile(path, bytes);
+  if (!fileSystem.analyzePath(path).exists) {throw new Error("RPG_RUNTIME_CONTENT_UNAVAILABLE");}
 }
 
 function installRuntimeFiles(
   fileSystem: MkxpFileSystem,
   fetchManifest: Uint8Array,
-  textHook: Uint8Array | null,
+  translation: MkxpTranslationAssets,
 ) {
   fileSystem.mkdirTree(`${systemRoot}/mkxp-z`);
-  fileSystem.writeFile(fetchManifestPath, fetchManifest);
-  if (!fileSystem.analyzePath(fetchManifestPath).exists) {throw new Error("RPG_RUNTIME_CONTENT_UNAVAILABLE");}
-  if (textHook) {
-    fileSystem.writeFile(textHookPath, textHook);
-    if (!fileSystem.analyzePath(textHookPath).exists) {throw new Error("RPG_RUNTIME_CONTENT_UNAVAILABLE");}
-  }
+  writeRequiredFile(fileSystem, fetchManifestPath, fetchManifest);
+  if (translation.textHook) {writeRequiredFile(fileSystem, textHookPath, translation.textHook);}
+  if (translation.fallbackFont) {writeRequiredFile(fileSystem, fallbackFontPath, translation.fallbackFont);}
 }
 
-function fetchEnvironment(hasTextHook: boolean) {
+function fetchEnvironment(translation: MkxpTranslationAssets) {
   return {
     FETCH_BASE_DIR: fetchBaseDirectory,
     FETCH_MANIFEST: fetchManifestPath,
-    ...(hasTextHook ? {RETROM_TEXT_HOOK_PATH: textHookPath} : {}),
+    ...(translation.textHook ? {RETROM_TEXT_HOOK_PATH: textHookPath} : {}),
+    ...(translation.fallbackFont ? {RETROM_FALLBACK_FONT_PATH: fallbackFontPath} : {}),
   };
 }
 

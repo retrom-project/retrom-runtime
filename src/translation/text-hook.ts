@@ -143,6 +143,13 @@ export function isRetromTextHookBinary(bytes: Uint8Array): boolean {
   return true;
 }
 
+/** Read the `fontPriority` flag bit from a precompiled `RTXTTHK1` header in O(1). */
+export function retromTextHookFontPriority(bytes: Uint8Array): boolean {
+  if (!isRetromTextHookBinary(bytes) || bytes.byteLength < 16) {return false;}
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return (view.getUint32(12, true) & TEXT_HOOK_FLAG_FONT_PRIORITY) !== 0;
+}
+
 /** Decode and strictly validate an `RTXTTHK1` binary dictionary table. */
 export function decodeRetromTextHookBinary(bytes: Uint8Array): RetromTextHookJson {
   if (!isUint8Array(bytes) || bytes.byteLength < 28 || bytes.byteLength > maxTextHookBytes || !isRetromTextHookBinary(bytes)) {

@@ -17,12 +17,6 @@ export function emulatorJsDisableCue(core: string): boolean {
   return ["cap32", "quasi88", "flycast", "mednafen_psx_hw"].includes(core);
 }
 
-/** The WASM core's real BIOS MIL-CD boot path traps; CDI boots via its HLE loader. */
-export function flycastDiscBootOptions(core: string, url: string): Record<string, string> {
-  return core === "flycast" && new URL(url, "https://retrom.invalid").pathname.toLowerCase().endsWith(".cdi")
-    ? {reicast_hle_bios: "enabled"} : {};
-}
-
 export function isFlycastArcadeTarget(targetId: string) {
   return ["flycast-naomi", "flycast-naomi2", "flycast-atomiswave"].includes(targetId);
 }

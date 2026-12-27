@@ -1,8 +1,8 @@
 import type {TargetContentRequirements, TargetArcadeDAT} from "../../provider/declarations.js";
 import provenance from "../../runtime/arcade-provenance.json" with {type: "json"};
 
-const flycastCatalog = {"path": "assets/4.2.3/data/cores/flycast-rom-requirements.json", "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa"};
-const flycastCore = {"path": "assets/4.2.3/data/cores/flycast-wasm.data", "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931"};
+const flycastCatalog = {"path": "assets/4.2.3/data/cores/flycast-rom-requirements.json", "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec"};
+const flycastCore = {"path": "assets/4.2.3/data/cores/flycast-wasm.data", "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8"};
 const fbneo: TargetArcadeDAT = {"format": "ARCADE_XML", "asset": {"path": "assets/4.2.3/data/cores/fbneo-arcade.dat", "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9"}, "core": {"path": "assets/4.2.3/data/cores/fbneo-wasm.data", "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9"}, "provenance": {"path": "assets/4.2.3/data/cores/fbneo-content-pair.json", "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028"}};
 
 const arcadeDATs: Readonly<Record<string, TargetArcadeDAT>> = {fbneo, fbalpha: {"format": "ARCADE_XML", "asset": {"path": "assets/4.2.3/data/cores/fbalpha-arcade.dat", "sha256": "4c257078e2f2ab66c75602905d68b7fe7e93e114858813a479e2fd08dd5f18a1"}, "core": {"path": "assets/4.2.3/data/cores/fbalpha-wasm.data", "sha256": "18ea6e0b352f757323602b856514a4955d99766c4c0a72df7eb2e457120373a4"}, "provenance": {"path": "assets/4.2.3/data/cores/fbalpha-content-pair.json", "sha256": "9276511f3299f5df9d31a4ddbe897987361b156b6fbc7919398e94c99f2a0317"}}};

@@ -2361,11 +2361,11 @@
           "platform": "atomiswave",
           "catalog": {
             "path": "assets/4.2.3/data/cores/flycast-rom-requirements.json",
-            "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa"
+            "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec"
           },
           "core": {
             "path": "assets/4.2.3/data/cores/flycast-wasm.data",
-            "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931"
+            "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8"
           }
         },
         "capabilities": {
@@ -2489,11 +2489,11 @@
           "platform": "naomi",
           "catalog": {
             "path": "assets/4.2.3/data/cores/flycast-rom-requirements.json",
-            "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa"
+            "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec"
           },
           "core": {
             "path": "assets/4.2.3/data/cores/flycast-wasm.data",
-            "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931"
+            "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8"
           }
         },
         "capabilities": {
@@ -2617,11 +2617,11 @@
           "platform": "naomi2",
           "catalog": {
             "path": "assets/4.2.3/data/cores/flycast-rom-requirements.json",
-            "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa"
+            "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec"
           },
           "core": {
             "path": "assets/4.2.3/data/cores/flycast-wasm.data",
-            "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931"
+            "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8"
           }
         },
         "capabilities": {

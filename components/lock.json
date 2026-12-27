@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "0140832b18079deea7b4e3eb970f46ca4b3687e8e0069881477ec37d8c69554b",
-    "emulatorJsSourceCatalogSha256": "93e01bd4f9749ff9c01090d83cc57088fbfaa2189fbc37097b243647e3d63b21"
+    "emulatorJsSourceCatalogSha256": "545e9a0462d33d6f3ff36565979e252c7c5baad5b2bbcf0e69ee2ab6f2387fe6"
   },
   "artifacts": [
     {
@@ -1124,12 +1124,12 @@
       "sha256": "85fef85fe2c4b8c14ef25ba7e2f251580dcfa01f8be09cd9781b378cf2cd5af7"
     },
     {
-      "id": "emulatorjs-flycast-wasm-flycast-json-0c4d4767de1f",
+      "id": "emulatorjs-flycast-wasm-flycast-json-781c5d503b6f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/flycast-wasm",
-        "tag": "retrom-core-1.0-r7",
-        "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
+        "tag": "retrom-core-1.0-r8",
+        "commit": "0847fc1b9d4aaf97dd2d3785f32bf7be8868da38",
         "asset": "flycast.json"
       },
       "format": "raw",
@@ -1137,38 +1137,38 @@
       "sha256": "215107a9bf4af4fd96f89d864b0ad927edb6e878616d851417dcf50a56bde814"
     },
     {
-      "id": "emulatorjs-flycast-wasm-flycast-rom-requirements-json-d9b7f28c0e7b",
+      "id": "emulatorjs-flycast-wasm-flycast-rom-requirements-json-877df9e18b36",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/flycast-wasm",
-        "tag": "retrom-core-1.0-r7",
-        "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
+        "tag": "retrom-core-1.0-r8",
+        "commit": "0847fc1b9d4aaf97dd2d3785f32bf7be8868da38",
         "asset": "flycast-rom-requirements.json"
       },
       "format": "raw",
       "sizeBytes": 258676,
-      "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa"
+      "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec"
     },
     {
-      "id": "emulatorjs-flycast-wasm-flycast-wasm-data-b90f173eefd8",
+      "id": "emulatorjs-flycast-wasm-flycast-wasm-data-bcae3a17191f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/flycast-wasm",
-        "tag": "retrom-core-1.0-r7",
-        "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
+        "tag": "retrom-core-1.0-r8",
+        "commit": "0847fc1b9d4aaf97dd2d3785f32bf7be8868da38",
         "asset": "flycast-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 3514251,
-      "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931"
+      "sizeBytes": 3515941,
+      "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8"
     },
     {
-      "id": "emulatorjs-flycast-wasm-license-55789cdf42b0",
+      "id": "emulatorjs-flycast-wasm-license-bd50db5732a9",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/flycast-wasm",
-        "tag": "retrom-core-1.0-r7",
-        "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
+        "tag": "retrom-core-1.0-r8",
+        "commit": "0847fc1b9d4aaf97dd2d3785f32bf7be8868da38",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -6032,17 +6032,17 @@
         {
           "path": "assets/4.2.3/data/cores/flycast-rom-requirements.json",
           "sizeBytes": 258676,
-          "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa",
+          "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-flycast-wasm-flycast-rom-requirements-json-d9b7f28c0e7b",
+          "artifactId": "emulatorjs-flycast-wasm-flycast-rom-requirements-json-877df9e18b36",
           "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/flycast-wasm.data",
-          "sizeBytes": 3514251,
-          "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931",
+          "sizeBytes": 3515941,
+          "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-flycast-wasm-flycast-wasm-data-b90f173eefd8",
+          "artifactId": "emulatorjs-flycast-wasm-flycast-wasm-data-bcae3a17191f",
           "member": null
         },
         {
@@ -6490,7 +6490,7 @@
           "sizeBytes": 92,
           "sha256": "215107a9bf4af4fd96f89d864b0ad927edb6e878616d851417dcf50a56bde814",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-flycast-wasm-flycast-json-0c4d4767de1f",
+          "artifactId": "emulatorjs-flycast-wasm-flycast-json-781c5d503b6f",
           "member": null
         },
         {
@@ -8194,7 +8194,7 @@
           "sizeBytes": 61843,
           "sha256": "71433d9114710e9d2f65310c43561515c051fc13500de981fd1ebe7ce499ba92",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-flycast-wasm-license-55789cdf42b0",
+          "artifactId": "emulatorjs-flycast-wasm-license-bd50db5732a9",
           "member": null
         },
         {

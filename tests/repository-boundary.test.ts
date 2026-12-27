@@ -100,13 +100,23 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((entry: {id: string}) => entry.id)).toEqual(["dolphin"]);
-    expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
+    expect(sources.developmentInputs).toEqual([]);
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");
+    expect(dolphin).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/wasm-dolphin",
+      tag: "retrom-core-ga907b37f3b9d-r1",
+      commit: "5808b721282418b0c1d3370e744d8cafcef43a6f",
+      adapterAbi: "dolphin-host-v1",
+      assets: expect.arrayContaining([expect.objectContaining({
+        filename: "dolphin-core-upstream.wasm",
+        sha256: "6c3e7be94382d22a5f74420957b7d39d1f7cbbeaecde0ed7c05c34d37077965e",
+      })]),
+    }));
     const pcsx2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "pcsx2");
     expect(pcsx2).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/TabStationToo",

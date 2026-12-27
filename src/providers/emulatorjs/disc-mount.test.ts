@@ -1,7 +1,10 @@
 import {expect, it, vi} from "vitest";
 import type {ContentSessionClient} from "../../content-io/client.js";
 import type {EjsWindow} from "./emulator-instance.js";
-import {emulatorJsDisableCue, flycastDiscBootOptions, flycastContentName, mountSeekableContentRange} from "./disc-mount.js";
+import {emulatorJsDisableCue, flycastContentName, mountSeekableContentRange} from "./disc-mount.js";
+import {configurePlayerOptions} from "./player-options.js";
+import {emulatorJsProviderDefinition} from "./catalog.js";
+import {launchEnvelope} from "../../../tests/emulatorjs-provider-fixtures.js";
 import {targetContentFixture} from "../../../tests/target-content-fixture.js";
 
 it("keeps Flycast's native disc entry instead of auto-generating a CUE", () => {
@@ -37,9 +40,12 @@ it.each(["cue", "iso", "chd"])("keeps the actual single-disc %s entry and origin
   } finally {await range.dispose();}
 });
 
-it("uses the native HLE boot path for CDI and retains BIOS boot for CHD and arcade", () => {
-  expect(flycastDiscBootOptions("flycast", "/game/Disc.CDI?token=x")).toEqual({reicast_hle_bios: "enabled"});
-  expect(flycastDiscBootOptions("flycast", "/game/disc.chd")).toEqual({});
-  expect(flycastDiscBootOptions("flycast", "/game/wldrider.zip")).toEqual({});
-  expect(flycastDiscBootOptions("other", "/game/disc.cdi")).toEqual({});
-});
+it.each(["/game/Disc.CDI?token=x", "/game/disc.chd", "/game/disc.gdi", "/game/disc.cue"])(
+  "retains real BIOS boot for Flycast %s instead of forcing HLE",
+  url => {
+    const target = emulatorJsProviderDefinition.targets.find(entry => entry.id === "flycast")!;
+    const frame = {} as EjsWindow;
+    configurePlayerOptions(frame, target.implementation, launchEnvelope(), url);
+    expect(frame.EJS_defaultOptions).toMatchObject({reicast_hle_bios: "disabled"});
+  },
+);

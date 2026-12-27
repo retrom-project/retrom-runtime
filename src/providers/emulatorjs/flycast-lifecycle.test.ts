@@ -20,7 +20,7 @@ describe("Flycast player lifecycle", () => {
     }});
     expect(first.runtimeWindow.EJS_dontExtractRom).toBe(true);
     expect(first.runtimeWindow.EJS_disableCue).toBe(true);
-    expect(first.runtimeWindow.EJS_defaultOptions).toMatchObject({reicast_hle_bios: "enabled"});
+    expect(first.runtimeWindow.EJS_defaultOptions).toMatchObject({reicast_hle_bios: "disabled"});
     const saved = await first.player.checkpoint();
     expect(saved.format).toBe("flycast-state-v1-storage-v1");
     expect(gunzipSync(saved.bytes)).toEqual(snapshot);

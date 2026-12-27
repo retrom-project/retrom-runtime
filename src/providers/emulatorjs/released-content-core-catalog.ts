@@ -1,8 +1,8 @@
 export const emulatorJsContentCoreForks = [
   {
     "repository": "https://github.com/retrom-project/flycast-wasm",
-    "tag": "retrom-core-1.0-r7",
-    "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
+    "tag": "retrom-core-1.0-r8",
+    "commit": "0847fc1b9d4aaf97dd2d3785f32bf7be8868da38",
     "adapterAbi": "emulatorjs-flycast-state-v1",
     "runtimeCore": "flycast",
     "assets": [
@@ -10,31 +10,31 @@ export const emulatorJsContentCoreForks = [
         "filename": "LICENSE",
         "sha256": "71433d9114710e9d2f65310c43561515c051fc13500de981fd1ebe7ce499ba92",
         "sizeBytes": 61843,
-        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r7/LICENSE"
+        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r8/LICENSE"
       },
       {
         "filename": "flycast-rom-requirements.json",
-        "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa",
+        "sha256": "3100939705a617dfa947be8fbb298a92f197764e3d8b9f31184d119df13481ec",
         "sizeBytes": 258676,
-        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r7/flycast-rom-requirements.json"
+        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r8/flycast-rom-requirements.json"
       },
       {
         "filename": "flycast-wasm.data",
-        "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931",
-        "sizeBytes": 3514251,
-        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r7/flycast-wasm.data"
+        "sha256": "8aeac30c1ac08c7ad39410804d79d5df3086d55138b564e79609b15218cc70b8",
+        "sizeBytes": 3515941,
+        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r8/flycast-wasm.data"
       },
       {
         "filename": "flycast.json",
         "sha256": "215107a9bf4af4fd96f89d864b0ad927edb6e878616d851417dcf50a56bde814",
         "sizeBytes": 92,
-        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r7/flycast.json"
+        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r8/flycast.json"
       },
       {
         "filename": "rpg-runtime-release.json",
-        "sha256": "9dd9b15bd73cfe0fcbaa36828406697b4e71fab2a128bb7f1314a602d548d723",
+        "sha256": "dfb8064b21ad1238a217c9cdb2fe90e06145cc2e4c75c0ab5230185dd7e9e434",
         "sizeBytes": 883,
-        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r7/rpg-runtime-release.json"
+        "url": "https://github.com/retrom-project/flycast-wasm/releases/download/retrom-core-1.0-r8/rpg-runtime-release.json"
       }
     ]
   },

@@ -1363,18 +1363,18 @@
     },
     {
       "id": "native-j2me",
-      "version": "v0.4.2",
+      "version": "v0.4.3",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/j2me-web",
-          "tag": "v0.4.2",
-          "commit": "5f6dee21b73ab0f0dd16e16889095f7a731a02a4",
+          "tag": "v0.4.3",
+          "commit": "c4b853653e3abdae683fde7be72906142e89533e",
           "asset": "j2me-runtime-release.json"
         },
         "format": "retrom-release-assets-v2",
         "sizeBytes": 2243,
-        "sha256": "e14ac3838e5cf2843d86477656c868da8001b2539041b609ea6f551e573fbeb4"
+        "sha256": "a1072611065533d2fad4f296974044f514e6f85015a590efc54668d37c7a5dc2"
       }
     },
     {

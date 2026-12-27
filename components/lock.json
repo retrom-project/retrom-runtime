@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "13f99a270a0c1a707f2d56e0ecbb80b81269b4e1cbb78f018db5a732885be967",
+    "providerSourcesSha256": "0140832b18079deea7b4e3eb970f46ca4b3687e8e0069881477ec37d8c69554b",
     "emulatorJsSourceCatalogSha256": "93e01bd4f9749ff9c01090d83cc57088fbfaa2189fbc37097b243647e3d63b21"
   },
   "artifacts": [
@@ -3464,17 +3464,17 @@
       "sha256": "a45d0bb572ed792ed34627a72621834b3ba92aab6e2cc4e04301dee7a728d753"
     },
     {
-      "id": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
+      "id": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/j2me-web",
-        "tag": "v0.4.2",
-        "commit": "5f6dee21b73ab0f0dd16e16889095f7a731a02a4",
-        "asset": "j2me-web-v0.4.2-runtime.zip"
+        "tag": "v0.4.3",
+        "commit": "c4b853653e3abdae683fde7be72906142e89533e",
+        "asset": "j2me-web-v0.4.3-runtime.zip"
       },
       "format": "zip",
-      "sizeBytes": 10858192,
-      "sha256": "238279baa5c403266c319c4a0b0f33be39f64801a7e85add67a20cb9d4bea3fc"
+      "sizeBytes": 11324456,
+      "sha256": "8e8127b107835dd6f858b3487d4f9faba29ddb23512bda95b09b6e66c8c2eb0f"
     },
     {
       "id": "native-jsbeeb-jsbeeb-site-tar-gz-73cb07632dd9",
@@ -13412,67 +13412,67 @@
         },
         {
           "path": "assets/j2me/audio-transcoder.wasm",
-          "sizeBytes": 1148676,
-          "sha256": "1e2df1a9c3e47f0d6c703ef1df30b32952758d7c1e3987592bbb1ea58290773c",
+          "sizeBytes": 1157657,
+          "sha256": "68f504c00344e1235f63d8590ab0945a52db4013508b9cad49898fdd2837768a",
           "mediaType": "application/wasm",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/audio-transcoder.wasm"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/audio-transcoder.wasm"
         },
         {
           "path": "assets/j2me/audio-transcoder.worker.js",
           "sizeBytes": 24474,
           "sha256": "9a94c771113375108fc1925f48d9d6c91d403a69e4eaf66d45c3ba23c7b0d388",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/audio-transcoder.worker.js"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/audio-transcoder.worker.js"
         },
         {
           "path": "assets/j2me/j2me-runtime.js",
-          "sizeBytes": 55197,
-          "sha256": "b2eb94a9ef0f792fab60acd818021715f90fd24b0346d70c9b1a5a25d18a0e58",
+          "sizeBytes": 60155,
+          "sha256": "8bfb82c469b0989a3f61a91cc31e0a143deaaf1ec9e407721e697ff9b47e7163",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/j2me-runtime.js"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/j2me-runtime.js"
         },
         {
           "path": "assets/j2me/runtime-loader.js",
           "sizeBytes": 534,
           "sha256": "022894820fff47c4a4fc0986837a0f38ffefefda5904fce456dd6aae93df6c48",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/runtime-loader.js"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/runtime-loader.js"
         },
         {
           "path": "assets/j2me/runtime.data",
-          "sizeBytes": 10034229,
-          "sha256": "7acda4d7cc641525ce07643f41083bb3ca14f897297167d951d72bbc22da273e",
+          "sizeBytes": 10539527,
+          "sha256": "b8959df16ddaad3d26f3b76ab76aacf1410e6aebb237980c48d177dbb7c702a5",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/runtime.data"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/runtime.data"
         },
         {
           "path": "assets/j2me/runtime.js",
           "sizeBytes": 317198,
-          "sha256": "80aac5edcc79a788af8b47f8177b53117ca67638b7304481af7920dee816273a",
+          "sha256": "304eaaaac0187de9fc5b5c3704e15f2aeec46c9f9f41268e5c976c4f4144f50e",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/runtime.js"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/runtime.js"
         },
         {
           "path": "assets/j2me/runtime.wasm",
           "sizeBytes": 1584263,
           "sha256": "1f3c8b995b76a833e7a374b94bb5f4f49a7967d84490ac49b07fafedbb074983",
           "mediaType": "application/wasm",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/runtime.wasm"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/runtime.wasm"
         },
         {
           "path": "assets/j2me/runtime.worker.js",
           "sizeBytes": 2104,
           "sha256": "52ee2ab735c05688a6dcb7d3ea43a6eabbbd064539875c418c5e283a8a4fb58c",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/runtime.worker.js"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/runtime.worker.js"
         },
         {
           "path": "assets/jsbeeb/site/assets/__vite-browser-external-CmSenmEo.js",
@@ -18228,11 +18228,11 @@
         },
         {
           "path": "licenses/j2me/THIRD_PARTY_NOTICES.md",
-          "sizeBytes": 3519,
-          "sha256": "075bc5677fd841570c7b3fd5f138dae7f2905729e6fe13e27e2dad8375e095d3",
+          "sizeBytes": 3554,
+          "sha256": "347c4dd2947fdc989e62186e8af40db847d1c1e058b9e691f4841dbe20ccead0",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-j2me-j2me-web-v0-4-2-runtime-zip-d45e65e00543",
-          "member": "j2me-web-v0.4.2-runtime/THIRD_PARTY_NOTICES.md"
+          "artifactId": "native-j2me-j2me-web-v0-4-3-runtime-zip-dee5afa8e67a",
+          "member": "j2me-web-v0.4.3-runtime/THIRD_PARTY_NOTICES.md"
         },
         {
           "path": "licenses/jsbeeb/LICENSE",

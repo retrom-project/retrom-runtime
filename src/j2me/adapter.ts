@@ -170,9 +170,16 @@ function validateJ2meMountInput(
   if (target.ownerDocument !== frameWindow.document ||
     !Number.isSafeInteger(config.jarSizeBytes) || config.jarSizeBytes < 4 || config.jarSizeBytes > contentLimits.j2meJar ||
     !/^[a-f0-9]{64}$/iu.test(config.contentDigest) ||
+    !validViewport(config.viewport) ||
     restorePayload && (!restorePayload.byteLength || restorePayload.byteLength > maximum)) {
     throw new Error("J2ME_RUNTIME_CONFIG_INVALID");
   }
+}
+
+function validViewport(value: J2meParameters["viewport"]): boolean {
+  if (value === undefined || value === null) {return true;}
+  return Number.isSafeInteger(value.width) && value.width > 0 && value.width <= 4096 &&
+    Number.isSafeInteger(value.height) && value.height > 0 && value.height <= 4096;
 }
 
 function createJarBlobHandle(jarBytes: Uint8Array, frameWindow: Window) {
@@ -192,13 +199,14 @@ function createJarBlobHandle(jarBytes: Uint8Array, frameWindow: Window) {
 }
 
 function coreConfiguration(config: J2meParameters, runtimeBaseUrl: string, jarUrl: string, automaticViewport = false) {
+  const viewport = config.viewport ?? (automaticViewport ? null : {width: 240, height: 320});
   return {
     sessionId: config.sessionId,
     contentDigest: config.contentDigest,
     source: {kind: "J2ME_JAR_V1", name: "game.jar", url: jarUrl,
       sizeBytes: config.jarSizeBytes, sha256: config.contentDigest},
     adapter: {adapterKind: "J2ME_MINIJVM_WEB", adapterId: "j2me-minijvm-web",
-      runtimeBaseUrl, storage: "HOST", ...(automaticViewport ? {} : {viewport: {width: 240, height: 320}})},
+      runtimeBaseUrl, storage: "HOST", ...(viewport ? {viewport} : {})},
   };
 }
 

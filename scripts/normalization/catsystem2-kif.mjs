@@ -469,6 +469,15 @@ function isKifKeyEntry(table, offset, nameBytes) {
   return slice.subarray(0, len).toString("latin1") === KIF_KEY_ENTRY;
 }
 
+function hasNonZeroAfterNul(rawName) {
+  const nul = rawName.indexOf(0);
+  if (nul < 0) {return false;}
+  for (let i = nul + 1; i < rawName.length; i++) {
+    if (rawName[i] !== 0) {return true;}
+  }
+  return false;
+}
+
 export async function openKifArchive(locator, size, getVCode2, signal) {
   signal?.throwIfAborted();
   if (size < 8) {return null;}
@@ -518,31 +527,39 @@ export async function openKifArchive(locator, size, getVCode2, signal) {
           size: entrySize,
         });
       }
-      return {encrypted: true, decryptBlock, entries};
+      const cleanNames = !hasNonZeroAfterNul(tableBytes.subarray(keyIndex * stride, keyIndex * stride + nameBytes));
+      return {encrypted: true, decryptBlock, entries, cleanNames};
     }
     const entries = [];
+    let cleanNames = true;
     for (let i = 0; i < count; i++) {
       const at = i * stride;
       const offset = tableBytes.readUInt32LE(at + nameBytes);
       const entrySize = tableBytes.readUInt32LE(at + nameBytes + 4);
       if (offset < minOffset || entrySize > size - offset) {return null;}
       const rawName = tableBytes.subarray(at, at + nameBytes);
+      if (rawName[0] === 0) {return null;}
+      if (cleanNames && hasNonZeroAfterNul(rawName)) {cleanNames = false;}
       const nul = rawName.indexOf(0);
       const name = sjisDecoder.decode(nul < 0 ? rawName : rawName.subarray(0, nul));
       entries.push({name, offset, size: entrySize});
     }
-    return {encrypted: false, decryptBlock: null, entries};
+    return {encrypted: false, decryptBlock: null, entries, cleanNames};
   };
 
+  const toResult = res => ({encrypted: res.encrypted, decryptBlock: res.decryptBlock, entries: res.entries});
   if (!fits72) {
     const res = await openWithStride(40);
-    return res && !res.missingKey ? res : null;
+    return res && !res.missingKey ? toResult(res) : null;
   }
   const primary = await openWithStride(72);
   if (primary?.missingKey) {return null;}
-  if (primary) {return primary;}
+  if (primary && primary.cleanNames) {return toResult(primary);}
   const fallback = await openWithStride(40);
-  return fallback && !fallback.missingKey ? fallback : null;
+  if (fallback && !fallback.missingKey && (!primary || fallback.cleanNames)) {
+    return toResult(fallback);
+  }
+  return primary ? toResult(primary) : null;
 }
 
 export async function readKifEntryHead(locator, entry, decryptBlock, maxBytes = HEADER_PROBE_BYTES) {
@@ -618,14 +635,14 @@ function rebaseSplitRootEntries(entries) {
   if (hasRootCore) {return entries;}
   const hasRootStartup = entries.some(({rel}) => {
     const norm = rel.replace(/^patch\//iu, "");
-    return norm === "startup.xml" || norm === "config/startup.xml";
+    return norm === "startup.xml" || norm === "config/startup.xml" || norm === "startup.ini" || norm === "config/startup.ini";
   });
   const startupDirs = new Set();
   const archiveDirs = new Set();
   const coreArchiveDirs = new Set();
   for (const {rel} of entries) {
     if (/^(?:patch|backup)\//iu.test(rel)) {continue;}
-    const startupMatch = /^(.+)\/config\/startup\.xml$/iu.exec(rel) ?? /^(.+)\/startup\.xml$/iu.exec(rel);
+    const startupMatch = /^(.+)\/config\/startup\.(?:xml|ini)$/iu.exec(rel) ?? /^(.+)\/startup\.(?:xml|ini)$/iu.exec(rel);
     if (startupMatch && !/(?:^|\/)(?:patch|backup)$/iu.test(startupMatch[1])) {startupDirs.add(startupMatch[1]);}
     const archiveMatch = /^(.+)\/[^/]+\.int$/iu.exec(rel) ?? /^(.+)\/kcs\/main\.kcs$/iu.exec(rel) ?? /^(.+)\/main\.kcs$/iu.exec(rel);
     if (archiveMatch && !/(?:^|\/)(?:patch|backup)$/iu.test(archiveMatch[1])) {archiveDirs.add(archiveMatch[1]);}
@@ -669,6 +686,44 @@ function parseStartupIntMounts(xmlBytes) {
     const normArchive = normalizeResourcePath(archive);
     const normDir = normalizeResourcePath(directory);
     if (normArchive || normDir) {mounts.push({name, archive: normArchive, ext, directory: normDir});}
+  }
+  return mounts;
+}
+
+function parseStartupIniIntMounts(iniBytes) {
+  const text = sjisDecoder.decode(iniBytes);
+  const slots = new Map();
+  let inInt = false;
+  for (const rawLine of text.split(/\r\n|\r|\n/u)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#") || line.startsWith(";") || line.startsWith("//")) {continue;}
+    const section = /^\[([^\]]+)\]$/u.exec(line);
+    if (section) {
+      inInt = section[1].trim().toLowerCase() === "int";
+      continue;
+    }
+    if (!inInt) {continue;}
+    const eq = line.indexOf("=");
+    if (eq <= 0) {continue;}
+    const match = /^(int|ext|dir|name)(\d+)$/iu.exec(line.slice(0, eq).trim());
+    if (!match) {continue;}
+    const idx = Number(match[2]);
+    const slot = slots.get(idx) ?? {};
+    slot[match[1].toLowerCase()] = line.slice(eq + 1).trim();
+    slots.set(idx, slot);
+  }
+  const mounts = [];
+  for (const idx of [...slots.keys()].sort((a, b) => a - b)) {
+    const slot = slots.get(idx);
+    const normArchive = normalizeResourcePath(slot.int ?? "");
+    const normDir = normalizeResourcePath(slot.dir ?? "");
+    if (!normArchive && !normDir) {continue;}
+    const ext = (slot.ext ?? "").trim().toLowerCase().replace(/^\./u, "");
+    const derivedName = normArchive
+      ? normArchive.split("/").at(-1).replace(/\.int$/iu, "")
+      : normDir.split("/").at(-1);
+    const name = (slot.name ?? "").trim().toLowerCase() || derivedName;
+    mounts.push({name, archive: normArchive, ext, directory: normDir});
   }
   return mounts;
 }
@@ -823,14 +878,13 @@ function makeLayerVCode2Resolvers(context, layers) {
   };
 }
 
-async function collectStartupMounts(context, layer, getVCode2) {
+async function collectStartupMountsByFormat(context, layer, getVCode2, filename, parseFn) {
   const mounts = [];
+  const looseTargets = new Set([filename, `config/${filename}`, `patch/${filename}`, `patch/config/${filename}`]);
   for (const item of layer) {
-    if (item.rel === "startup.xml" || item.rel === "config/startup.xml" || item.rel === "patch/startup.xml" || item.rel === "patch/config/startup.xml") {
-      if (item.file.sizeBytes <= 1024 * 1024) {
-        const bytes = await readLocatorRange(requireLocator(context, item.file), 0, item.file.sizeBytes);
-        mounts.push(...parseStartupIntMounts(bytes));
-      }
+    if (looseTargets.has(item.rel) && item.file.sizeBytes <= 1024 * 1024) {
+      const bytes = await readLocatorRange(requireLocator(context, item.file), 0, item.file.sizeBytes);
+      mounts.push(...parseFn(bytes));
     }
   }
   if (!mounts.length) {
@@ -838,14 +892,20 @@ async function collectStartupMounts(context, layer, getVCode2) {
     for (const configInt of configInts) {
       const loc = requireLocator(context, configInt.file);
       const kif = await openKifArchive(loc, configInt.file.sizeBytes, getVCode2, context.signal);
-      const startupEntry = kif?.entries.find(entry => normalizeResourcePath(entry.name) === "startup.xml");
+      const startupEntry = kif?.entries.find(entry => normalizeResourcePath(entry.name) === filename);
       if (startupEntry && startupEntry.size > 0 && startupEntry.size <= 1024 * 1024) {
         const bytes = await readKifEntryHead(loc, startupEntry, kif.decryptBlock, startupEntry.size);
-        mounts.push(...parseStartupIntMounts(bytes));
+        mounts.push(...parseFn(bytes));
       }
     }
   }
   return mounts;
+}
+
+async function collectStartupMounts(context, layer, getVCode2) {
+  const xmlMounts = await collectStartupMountsByFormat(context, layer, getVCode2, "startup.xml", parseStartupIntMounts);
+  if (xmlMounts.length) {return xmlMounts;}
+  return collectStartupMountsByFormat(context, layer, getVCode2, "startup.ini", parseStartupIniIntMounts);
 }
 
 function addOverrideCategoryAliases(sources, entryRel, startupMounts, hasMovieInt) {
@@ -949,7 +1009,7 @@ export async function scanCatSystem2Media(context, projectRoot) {
           if (logicalPath.startsWith(prefix)) {
             addAlias(sources, `${mount.archive}/${logicalPath.slice(prefix.length)}`);
           }
-        } else if (slash < 0 && (mount.name === "movie" || mount.name === "veff")) {
+        } else if (slash < 0 && (mount.name === "movie" || mount.name === "veff" || (mount.ext && logicalPath.endsWith(`.${mount.ext}`)))) {
           addAlias(sources, `${mount.archive}/${logicalPath}`);
         }
       }

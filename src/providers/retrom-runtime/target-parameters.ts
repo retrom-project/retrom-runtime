@@ -63,7 +63,7 @@ export function samcoupe(envelope: LaunchEnvelopeV1) {
   };
 }
 import type {FantasyParameters} from "../../fantasy-console/core.js";
-import type {J2meParameters} from "../../j2me/parameters.js";
+import {j2meScreenSizes, parseJ2meScreenSize, type J2meParameters, type J2meScreenSize} from "../../j2me/parameters.js";
 import type {FileTreeSource, SeekableBlobSource} from "../../contract.js";
 import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeResourceV1} from "../../provider/module-api.js";
 import type {EasyRpgParameters} from "../../easyrpg/parameters.js";
@@ -213,8 +213,20 @@ export function tyranoScript(envelope: LaunchEnvelopeV1): TyranoScriptParameters
 
 export function j2me(envelope: LaunchEnvelopeV1): J2meParameters {
   const game = resource(envelope, "game", "ROM_BLOB");
-  return {sessionId: envelope.session.id, contentDigest: game.sha256, jarSizeBytes: game.sizeBytes,
-    jarUrl: game.url, runtimeBaseUrl: assetBase(envelope, "j2me")};
+  const screenSize = envelope.targetOptions.screenSize;
+  if (screenSize !== undefined &&
+    (typeof screenSize !== "string" || !(j2meScreenSizes as readonly string[]).includes(screenSize))) {
+    invalidRequest();
+  }
+  const viewport = screenSize === undefined ? null : parseJ2meScreenSize(screenSize as J2meScreenSize);
+  return {
+    sessionId: envelope.session.id,
+    contentDigest: game.sha256,
+    jarSizeBytes: game.sizeBytes,
+    jarUrl: game.url,
+    runtimeBaseUrl: assetBase(envelope, "j2me"),
+    ...(viewport ? {viewport} : {}),
+  };
 }
 
 export function scummvm(envelope: LaunchEnvelopeV1): ScummvmParameters {

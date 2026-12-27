@@ -13,6 +13,14 @@ MIDI/tone playback, Display reentry, synchronous RMS delta commits and public st
 Array allocation failures raise Java OutOfMemoryError; worker diagnostics are queued without blocking the browser thread.
 Native alpha composition and demand-driven presentation remain supported. J2ME uses the `main` branch and immutable semantic version tags.
 
+## Screen Size Option
+
+The `j2me` Target accepts an optional `screenSize` target option for an explicit phone viewport preset
+(`"128x128"`, `"128x160"`, `"176x208"`, `"176x220"`, `"240x240"`, `"240x320"`, `"320x240"`, `"360x640"`, `"640x360"`).
+
+- When `screenSize` is omitted (the default), the adapter omits an explicit `viewport` so `j2me-web` reads standard manifest viewport/orientation headers first and otherwise boots at `240×320` with monotonic presentation auto-crop for top-left sub-region games.
+- When `screenSize` is set to an explicit preset, the adapter passes `adapter.viewport = {width, height}` directly to `j2me-web`, bypassing automatic viewport detection/auto-crop and booting the MIDlet natively at that exact phone resolution.
+
 GAME_SAVE runtimes expose a stable availability `revision` for changed native records and
 `acknowledgeCheckpoint(checkpoint)` for the exact payload durably stored by the Host. Exporting does not
 advance the baseline. Empty/unchanged content remains unavailable; failed uploads remain retryable, and

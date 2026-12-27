@@ -235,4 +235,39 @@ describe("J2ME Provider adapter", () => {
       {assetIndex: {}, contentSession: corruptOwner.session})).rejects.toThrow("CHECKSUM_MISMATCH");
     expect(corrupt.module.createRuntime).not.toHaveBeenCalled();
   });
+  it("passes explicit viewport overrides to the core while preserving automatic viewport default", async () => {
+    const auto = fixture();
+    const autoAdapter = await auto.mount();
+    expect(auto.module.createRuntime).toHaveBeenCalledWith(expect.objectContaining({
+      adapter: expect.not.objectContaining({viewport: expect.anything()}),
+    }), expect.anything());
+    await autoAdapter.exit();
+
+    const explicit = fixture();
+    const explicitAdapter = await mountJ2me(
+      {...config, viewport: {width: 128, height: 128}},
+      explicit.target, window, null, vi.fn(), explicit.onExit, explicit.onFailure,
+      undefined, async () => explicit.module, undefined, undefined, undefined, explicit.io.content,
+    );
+    expect(explicit.module.createRuntime).toHaveBeenCalledWith(expect.objectContaining({
+      adapter: expect.objectContaining({viewport: {width: 128, height: 128}}),
+    }), expect.anything());
+    await explicitAdapter.exit();
+
+    const legacy = fixture();
+    legacy.module.runtimeAdapter.automaticViewport = false;
+    const legacyAdapter = await legacy.mount();
+    expect(legacy.module.createRuntime).toHaveBeenCalledWith(expect.objectContaining({
+      adapter: expect.objectContaining({viewport: {width: 240, height: 320}}),
+    }), expect.anything());
+    await legacyAdapter.exit();
+
+    const invalid = fixture();
+    await expect(mountJ2me(
+      {...config, viewport: {width: 0, height: 128}},
+      invalid.target, window, null, vi.fn(), invalid.onExit, invalid.onFailure,
+      undefined, async () => invalid.module, undefined, undefined, undefined, invalid.io.content,
+    )).rejects.toThrow("J2ME_RUNTIME_CONFIG_INVALID");
+    expect(invalid.module.createRuntime).not.toHaveBeenCalled();
+  });
 });

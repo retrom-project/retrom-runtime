@@ -1,6 +1,7 @@
 import {ai5Adapter, ai5Target} from "./ai5-declaration.js";
 import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
+import {j2meScreenSizes} from "../../j2me/parameters.js";
 import {loveAdapter, loveTarget} from "./love-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
@@ -49,6 +50,12 @@ import {
 
 const noOptionsSchema = {
   additionalProperties: false, properties: {}, required: [], type: "object",
+} as const satisfies TargetOptionsSchema;
+const j2meOptionsSchema = {
+  additionalProperties: false,
+  properties: {screenSize: {enum: [...j2meScreenSizes], type: "string"}},
+  required: [],
+  type: "object",
 } as const satisfies TargetOptionsSchema;
 const nativeRpgOptionsSchema = {
   additionalProperties: false,
@@ -203,7 +210,7 @@ const targets = [
   fvpTarget,
   gbeTarget,
   target(
-    "j2me", "Java ME", "j2me-minijvm-web", noOptionsSchema,
+    "j2me", "Java ME", "j2me-minijvm-web", j2meOptionsSchema,
     true, "SAME_ORIGIN_BLANK", "ROM_BLOB", 2 * 1024 * 1024,
     ["assets/j2me/j2me-runtime.js", "assets/j2me/runtime-loader.js", "assets/j2me/runtime.js",
       "assets/j2me/runtime.wasm", "assets/j2me/runtime.data", "assets/j2me/runtime.worker.js",

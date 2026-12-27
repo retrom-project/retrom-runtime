@@ -10657,7 +10657,22 @@
         ],
         "targetOptionsSchema": {
           "additionalProperties": false,
-          "properties": {},
+          "properties": {
+            "screenSize": {
+              "enum": [
+                "128x128",
+                "128x160",
+                "176x208",
+                "176x220",
+                "240x240",
+                "240x320",
+                "320x240",
+                "360x640",
+                "640x360"
+              ],
+              "type": "string"
+            }
+          },
           "required": [],
           "type": "object"
         }

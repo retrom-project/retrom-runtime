@@ -54,7 +54,9 @@ export function contentEntryExtensions(platformId: string, coreId: string): read
   const formats = contentFormats.cores as Readonly<Record<string, {extensions: readonly string[]}>>;
   const extensions = formats[coreId]?.extensions ?? [];
   const {target} = resolveRuntimeTarget(platformId, coreId, {kind: "SINGLE_FILE", entryFile: "content"});
-  return target.inputs.some(item => item.role === "game-files") ? extensions : extensions.filter(ext => ext !== "cue");
+  return target.inputs.some(item => item.role === "game-files")
+    ? extensions
+    : extensions.filter(ext => ext !== "cue" && ext !== "gdi");
 }
 
 /** A declared archive entry is input to the core, not an upload container to unpack. */

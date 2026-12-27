@@ -57,3 +57,41 @@ it("requires an encoding decision when legacy candidates name different uncopied
   const input = await tree({"disc.cue": cue});
   await expect(discoverContentDependencies({...input, directory: disc})).rejects.toThrow("RUNTIME_CUE_ENCODING_REQUIRED");
 });
+
+const dreamcast = {platformId: "dreamcast", defaultCoreId: "flycast", allowedCoreIds: ["flycast"]};
+
+it("discovers and prepares multi-track GDI sheets with CRLF, quoted names, and mixed track extensions", async () => {
+  const gdi = Buffer.from(
+    '3\r\n1 0 4 2352 track01.bin 0\r\n2 600 0 2352 "track 02.raw" 0\r\n3 45000 4 2048 track03.iso 0\r\n',
+  );
+  const input = await tree({
+    "game/disc.gdi": gdi,
+    "game/track01.bin": Uint8Array.of(1),
+    "game/track 02.raw": Uint8Array.of(2),
+    "game/track03.iso": Uint8Array.of(3),
+  });
+  expect((await discoverContentDependencies({...input, directory: dreamcast})).files).toEqual([
+    {logicalKey: "game/track01.bin", relativeTo: "game/disc.gdi", relativePath: "track01.bin"},
+    {logicalKey: "game/track 02.raw", relativeTo: "game/disc.gdi", relativePath: "track 02.raw"},
+    {logicalKey: "game/track03.iso", relativeTo: "game/disc.gdi", relativePath: "track03.iso"},
+  ]);
+  const prepared = await prepareHostInput({...input, directory: dreamcast, fingerprints: {},
+    config: {content: {kind: "SINGLE_FILE", entryFile: "game/disc.gdi"}}});
+  expect(prepared.gdiFiles).toEqual(["game/track01.bin", "game/track 02.raw", "game/track03.iso"]);
+  await expect(prepareHostInput({...input, files: [input.files[0], input.files[1]], directory: dreamcast, fingerprints: {},
+    config: {content: {kind: "SINGLE_FILE", entryFile: "game/disc.gdi"}}})).rejects.toThrow("RUNTIME_GDI_TRACK_MISSING");
+});
+
+it.each(["../track01.bin", "/track01.bin", "sub\\track01.bin", "./track01.bin"])("rejects unsafe GDI dependency %s", async badPath => {
+  const gdi = Buffer.from(`3\n1 0 4 2352 "${badPath}" 0\n2 450 0 2352 track02.raw 0\n3 45000 4 2352 track03.bin 0\n`);
+  const input = await tree({"disc.gdi": gdi});
+  await expect(discoverContentDependencies({...input, directory: dreamcast})).rejects.toThrow("RUNTIME_GDI_INVALID");
+});
+
+it("keeps incidental GDI sheets opaque on cores that do not accept GDI entries", async () => {
+  const input = await tree({"data.xp3": Uint8Array.of(1), "bonus/disc.gdi": Uint8Array.of(0xff)});
+  delete input.locators["bonus/disc.gdi"];
+  await expect(discoverContentDependencies({...input,
+    directory: {platformId: "kirikiri", defaultCoreId: "kirikiri2", allowedCoreIds: ["kirikiri2"]}})).resolves.toEqual({files: []});
+  await expect(discoverContentDependencies({...input, directory: disc})).resolves.toEqual({files: []});
+});

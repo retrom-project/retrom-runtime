@@ -41,6 +41,7 @@ export type PrepareRuntimeRequest = {
   chdHeaders?: CHDHeaders;
   flycastCatalog?: readonly FlycastMachine[];
   cueFiles?: string[];
+  gdiFiles?: string[];
   dosEntries?: readonly string[];
   firmwareEvidence?: FirmwareEvidence;
   providerCapabilities?: RuntimeCapabilitiesV1;
@@ -158,7 +159,7 @@ export function prepareRuntime(request: PrepareRuntimeRequest) {
     biosRequirements: [...resolveBIOSRequirements({providerId: binding.providerId, targetId: binding.targetId, config,
       files: request.files, firmwareEvidence: request.firmwareEvidence}),
       ...(request.arcadeCatalog ? arcadeBIOSRequirements(selectedCore, request.arcadeCatalog, dependencies.biosSets) : [])], checkpoint: declaration.checkpoint, capabilities: request.providerCapabilities ?? declaration.capabilities,
-    resources: [...contentResources(config, target, selectedCore, targetOptions, request.files, request.cueFiles, flycast),
+    resources: [...contentResources(config, target, selectedCore, targetOptions, request.files, request.cueFiles, request.gdiFiles, flycast),
       ...translationResourcePlan(target, targetOptions, request.translation),
       ...(media?.mediaFiles.length ? [{role: "media", kind: "EXTERNAL_FILE_SET" as const, ordinal: 0,
         files: media.mediaFiles, paths: media.mediaPaths}] : [])]};
@@ -334,7 +335,8 @@ function translationResourcePlan(
 }
 
 function contentResources(config: RuntimeConfiguration, target: TargetDeclaration, coreId: string, targetOptions: TargetOptionsV1,
-  files: readonly RuntimeContentFile[], cueFiles?: readonly string[], flycast?: ReturnType<typeof flycastDependencies> | null): ResourcePlan[] {
+  files: readonly RuntimeContentFile[], cueFiles?: readonly string[], gdiFiles?: readonly string[],
+  flycast?: ReturnType<typeof flycastDependencies> | null): ResourcePlan[] {
   const game = target.inputs.find(input => input.role === "game");
   if (!game) {configurationFailure("RUNTIME_DECLARATION_INVALID");}
   const parent = config.cores?.[coreId]?.parentFiles ?? [];
@@ -347,7 +349,7 @@ function contentResources(config: RuntimeConfiguration, target: TargetDeclaratio
     if (bridges.length !== 1) {configurationFailure("RUNTIME_DECLARATION_INVALID");}
     resources[0].bridgeAssetPath = bridges[0];
   }
-  resources.push(...cueResourcePlans(config, target, files, cueFiles));
+  resources.push(...discSheetResourcePlans(config, target, files, cueFiles, gdiFiles));
   resources.push(...lavaxResourcePlans(config, target, files));
   if (flycast) {
     resources.push(...flycastResourcePlans(flycast, files));
@@ -362,14 +364,20 @@ function contentResources(config: RuntimeConfiguration, target: TargetDeclaratio
   return resources;
 }
 
-function cueResourcePlans(config: RuntimeConfiguration, target: TargetDeclaration,
-  files: readonly RuntimeContentFile[], cueFiles?: readonly string[]): ResourcePlan[] {
+function discSheetResourcePlans(config: RuntimeConfiguration, target: TargetDeclaration,
+  files: readonly RuntimeContentFile[], cueFiles?: readonly string[], gdiFiles?: readonly string[]): ResourcePlan[] {
   if (config.content.kind !== "SINGLE_FILE") {return [];}
   const entryFile = config.content.entryFile;
-  if (!files.some(file => file.logicalKey === entryFile && file.name.toLowerCase().endsWith(".cue"))) {return [];}
+  const entry = files.find(file => file.logicalKey === entryFile);
+  const lower = entry?.name.toLowerCase();
+  const sheet = lower?.endsWith(".cue") ? "cue" : lower?.endsWith(".gdi") ? "gdi" : null;
+  if (!sheet) {return [];}
   if (!target.inputs.some(input => input.role === "game-files")) {configurationFailure("RUNTIME_CONTENT_UNSUPPORTED");}
-  const others = cueFiles ? [...cueFiles] : files.filter(file => file.logicalKey !== entryFile).map(file => file.logicalKey);
-  if (others.some(key => !files.some(file => file.logicalKey === key) || key === entryFile)) {configurationFailure("RUNTIME_CUE_INVALID");}
+  const explicit = sheet === "cue" ? cueFiles : gdiFiles;
+  const others = explicit ? [...explicit] : files.filter(file => file.logicalKey !== entryFile).map(file => file.logicalKey);
+  if (others.some(key => !files.some(file => file.logicalKey === key) || key === entryFile)) {
+    configurationFailure(sheet === "cue" ? "RUNTIME_CUE_INVALID" : "RUNTIME_GDI_INVALID");
+  }
   return others.length ? [{role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0, files: others,
     paths: projectPaths(others, entryFile)}] : [];
 }

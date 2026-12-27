@@ -277,7 +277,7 @@ describe("unified runtime facts", () => {
     const request = {directory: {platformId: "arcade", defaultCoreId: "fbneo", allowedCoreIds: ["fbneo"]},
       fingerprints: {"emulatorjs/fbneo": fingerprint}, files: [file("clone.zip")],
       config: {content: {kind: "ARCADE", entryFile: "clone.zip"}}};
-    for (const field of ["archives", "arcadeCatalog", "cueFiles"]) {
+    for (const field of ["archives", "arcadeCatalog", "cueFiles", "gdiFiles"]) {
       Object.defineProperty(request, field, {get() {throw new Error("PLAYABLE_RESOURCE_ASSEMBLY_FOR_LIST");}});
     }
     expect(inspectRuntimeIdentity(request)).toMatchObject({coreId: "fbneo", coreFingerprint: fingerprint,
@@ -421,6 +421,33 @@ describe("unified runtime facts", () => {
     const unknown = resolveBIOSRequirements(input);
     expect(unknown.map(item => item.logicalName)).toEqual(["scph5500.bin", "scph5501.bin", "scph5502.bin"]);
     expect(unknown.every(item => !item.required)).toBe(true);
+  });
+  it("selects a GDI sheet over sibling BIN tracks and plans its tracks as external game-files", () => {
+    const files = [file("disc/JSR.gdi"), file("disc/track01.bin"), file("disc/track02.raw"), file("disc/track03.bin")];
+    const config = configureRuntime({platformId: "dreamcast", coreIds: ["flycast"], files});
+    expect(config.content).toEqual({kind: "SINGLE_FILE", entryFile: "disc/JSR.gdi"});
+    expect(() => configureRuntime({platformId: "dreamcast", coreIds: ["flycast"], files: [...files, file("disc/alt.cue")]}))
+      .toThrow("RUNTIME_ENTRY_REQUIRED");
+    const prepared = prepareRuntime({
+      directory: {platformId: "dreamcast", defaultCoreId: "flycast", allowedCoreIds: ["flycast"]},
+      config,
+      files,
+      gdiFiles: ["disc/track01.bin", "disc/track02.raw", "disc/track03.bin"],
+      fingerprints: {"emulatorjs/flycast": fingerprint},
+    });
+    expect(prepared.resources).toEqual([
+      {role: "game", kind: "SEEKABLE_BLOB", ordinal: 0, entryFile: "disc/JSR.gdi", files: ["disc/JSR.gdi"]},
+      {role: "game-files", kind: "EXTERNAL_FILE_SET", ordinal: 0,
+        files: ["disc/track01.bin", "disc/track02.raw", "disc/track03.bin"],
+        paths: {"disc/track01.bin": "track01.bin", "disc/track02.raw": "track02.raw", "disc/track03.bin": "track03.bin"}},
+    ]);
+    expect(() => prepareRuntime({
+      directory: {platformId: "dreamcast", defaultCoreId: "flycast", allowedCoreIds: ["flycast"]},
+      config,
+      files,
+      gdiFiles: ["disc/missing.bin"],
+      fingerprints: {"emulatorjs/flycast": fingerprint},
+    })).toThrow("RUNTIME_GDI_INVALID");
   });
   it("declares a selected web bridge so the host does not branch on an engine or target", () => {
     const prepared = prepareRuntime({directory: {platformId: "tyranoscript", defaultCoreId: "tyranoscript", allowedCoreIds: ["tyranoscript"]},

@@ -627,18 +627,18 @@
     },
     {
       "id": "emulatorjs-fork-fbneo",
-      "version": "retrom-core-g6e7b7ea6c61a-r2",
+      "version": "retrom-core-g32958a89abd6-r1",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/FBNeo",
-          "tag": "retrom-core-g6e7b7ea6c61a-r2",
-          "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+          "tag": "retrom-core-g32958a89abd6-r1",
+          "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1038,
-        "sha256": "e8e31eb74cec2826517f81f177d72837a26391dbcbf406509cb9c5d03e304fd8"
+        "sha256": "a09b8c1b7c6714750b171d402455ac596f2e7fbe9e83715855ab8edc4f0f5aaa"
       }
     },
     {

@@ -1999,15 +1999,15 @@
           "format": "ARCADE_XML",
           "asset": {
             "path": "assets/4.2.3/data/cores/fbneo-arcade.dat",
-            "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9"
+            "sha256": "6b858c4d133a6ea13f05ff659532be7012f03c8ce5672ef51a50b73db6974e52"
           },
           "core": {
             "path": "assets/4.2.3/data/cores/fbneo-wasm.data",
-            "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9"
+            "sha256": "a7e443ce455e6ca4d68c59edf1680a0ce9c5dfd4a61ae50932b419cca0374194"
           },
           "provenance": {
             "path": "assets/4.2.3/data/cores/fbneo-content-pair.json",
-            "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028"
+            "sha256": "d75defde9d8400b580d72e46c178760b9159416ddb7aa2d840b3dafe78400fd3"
           }
         },
         "capabilities": {

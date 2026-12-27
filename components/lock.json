@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputs": {
     "providerSourcesSha256": "0140832b18079deea7b4e3eb970f46ca4b3687e8e0069881477ec37d8c69554b",
-    "emulatorJsSourceCatalogSha256": "545e9a0462d33d6f3ff36565979e252c7c5baad5b2bbcf0e69ee2ab6f2387fe6"
+    "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
     {
@@ -1059,64 +1059,64 @@
       "sha256": "20f08be61be895f235312adc107812f53da12ff6b9832bec70f4021a7084299c"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-arcade-dat-31e97929545c",
+      "id": "emulatorjs-fbneo-fbneo-arcade-dat-cd276332c7d8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r2",
-        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+        "tag": "retrom-core-g32958a89abd6-r1",
+        "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
         "asset": "fbneo-arcade.dat"
       },
       "format": "raw",
-      "sizeBytes": 11605505,
-      "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9"
+      "sizeBytes": 11681775,
+      "sha256": "6b858c4d133a6ea13f05ff659532be7012f03c8ce5672ef51a50b73db6974e52"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-content-pair-json-8a6cac9a6b42",
+      "id": "emulatorjs-fbneo-fbneo-content-pair-json-7d3a389a1c05",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r2",
-        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+        "tag": "retrom-core-g32958a89abd6-r1",
+        "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
         "asset": "fbneo-content-pair.json"
       },
       "format": "raw",
       "sizeBytes": 732,
-      "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028"
+      "sha256": "d75defde9d8400b580d72e46c178760b9159416ddb7aa2d840b3dafe78400fd3"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-json-6ee3eac57770",
+      "id": "emulatorjs-fbneo-fbneo-json-c3ff85def5f7",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r2",
-        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+        "tag": "retrom-core-g32958a89abd6-r1",
+        "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
         "asset": "fbneo.json"
       },
       "format": "raw",
       "sizeBytes": 117,
-      "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe"
+      "sha256": "cebc4e094c59a75120f6b3703756068e3761567fa2d1b0f10a718ac7262bd265"
     },
     {
-      "id": "emulatorjs-fbneo-fbneo-wasm-data-7fa71498d88f",
+      "id": "emulatorjs-fbneo-fbneo-wasm-data-a65f028cf0eb",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r2",
-        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+        "tag": "retrom-core-g32958a89abd6-r1",
+        "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
         "asset": "fbneo-wasm.data"
       },
       "format": "raw",
-      "sizeBytes": 9222797,
-      "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9"
+      "sizeBytes": 9266434,
+      "sha256": "a7e443ce455e6ca4d68c59edf1680a0ce9c5dfd4a61ae50932b419cca0374194"
     },
     {
-      "id": "emulatorjs-fbneo-license-1f0b0901eeab",
+      "id": "emulatorjs-fbneo-license-6522c9ddaef0",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/FBNeo",
-        "tag": "retrom-core-g6e7b7ea6c61a-r2",
-        "commit": "0ca6c787f5b124dc31e9f63bc4cb358ad7d8541d",
+        "tag": "retrom-core-g32958a89abd6-r1",
+        "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -5999,26 +5999,26 @@
         },
         {
           "path": "assets/4.2.3/data/cores/fbneo-arcade.dat",
-          "sizeBytes": 11605505,
-          "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9",
+          "sizeBytes": 11681775,
+          "sha256": "6b858c4d133a6ea13f05ff659532be7012f03c8ce5672ef51a50b73db6974e52",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-fbneo-fbneo-arcade-dat-31e97929545c",
+          "artifactId": "emulatorjs-fbneo-fbneo-arcade-dat-cd276332c7d8",
           "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/fbneo-content-pair.json",
           "sizeBytes": 732,
-          "sha256": "a84e71e2591506889f6fc859855fbe29fc7e2f005f676498002a08f5317e9028",
+          "sha256": "d75defde9d8400b580d72e46c178760b9159416ddb7aa2d840b3dafe78400fd3",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-fbneo-content-pair-json-8a6cac9a6b42",
+          "artifactId": "emulatorjs-fbneo-fbneo-content-pair-json-7d3a389a1c05",
           "member": null
         },
         {
           "path": "assets/4.2.3/data/cores/fbneo-wasm.data",
-          "sizeBytes": 9222797,
-          "sha256": "09ba11c609c45b17c0116d8cd3e8450756f4447811aa929d58052b3f7a48f2f9",
+          "sizeBytes": 9266434,
+          "sha256": "a7e443ce455e6ca4d68c59edf1680a0ce9c5dfd4a61ae50932b419cca0374194",
           "mediaType": "application/octet-stream",
-          "artifactId": "emulatorjs-fbneo-fbneo-wasm-data-7fa71498d88f",
+          "artifactId": "emulatorjs-fbneo-fbneo-wasm-data-a65f028cf0eb",
           "member": null
         },
         {
@@ -6472,9 +6472,9 @@
         {
           "path": "assets/4.2.3/data/cores/reports/fbneo.json",
           "sizeBytes": 117,
-          "sha256": "4b32e8a25dcde94c01254ddf78dd4e226acbce436f9810e53de8a99ce67cdcfe",
+          "sha256": "cebc4e094c59a75120f6b3703756068e3761567fa2d1b0f10a718ac7262bd265",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-fbneo-json-6ee3eac57770",
+          "artifactId": "emulatorjs-fbneo-fbneo-json-c3ff85def5f7",
           "member": null
         },
         {
@@ -8186,7 +8186,7 @@
           "sizeBytes": 46417,
           "sha256": "85fef85fe2c4b8c14ef25ba7e2f251580dcfa01f8be09cd9781b378cf2cd5af7",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "emulatorjs-fbneo-license-1f0b0901eeab",
+          "artifactId": "emulatorjs-fbneo-license-6522c9ddaef0",
           "member": null
         },
         {

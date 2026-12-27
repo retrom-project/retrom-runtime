@@ -4746,6 +4746,65 @@
           "url": "https://github.com/retrom-project/TabStationToo/releases/download/retrom-core-gd76ba9ff3e94-r2/pcsx2-wasm.wasm"
         }
       ]
+    },
+    {
+      "id": "dolphin",
+      "repository": "https://github.com/retrom-project/wasm-dolphin",
+      "upstreamCommit": "a907b37f3b9d9d81df68fa676adf6dc95035a1e3",
+      "adapterAbi": "dolphin-host-v1",
+      "tag": "retrom-core-ga907b37f3b9d-r1",
+      "commit": "5808b721282418b0c1d3370e744d8cafcef43a6f",
+      "metadataUrl": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/rpg-runtime-release.json",
+      "assets": [
+        {
+          "filename": "LICENSE",
+          "output": "licenses/dolphin/LICENSE",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 34770,
+          "sha256": "23fe49c45c7cafa040f6ff0936a87f0d668b2d1235a3e14a04bec2563f1d11fd",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/LICENSE"
+        },
+        {
+          "filename": "dolphin-audio-worklet.mjs",
+          "output": "runtime/dolphin/dolphin-audio-worklet.mjs",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 4321,
+          "sha256": "5161e6f9fa0d6b145de17540c3ebd2a7d645c0180f91ababb8cfb2d203f8a42b",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/dolphin-audio-worklet.mjs"
+        },
+        {
+          "filename": "dolphin-core-upstream.js",
+          "output": "runtime/dolphin/dolphin-core-upstream.js",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 268623,
+          "sha256": "71f713fddb2966ee6b169012dd932a240cfc52c1c9ed3da5c9e0db0b11207d41",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/dolphin-core-upstream.js"
+        },
+        {
+          "filename": "dolphin-core-upstream.wasm",
+          "output": "runtime/dolphin/dolphin-core-upstream.wasm",
+          "maxSizeBytes": 67108864,
+          "sizeBytes": 13441484,
+          "sha256": "6c3e7be94382d22a5f74420957b7d39d1f7cbbeaecde0ed7c05c34d37077965e",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/dolphin-core-upstream.wasm"
+        },
+        {
+          "filename": "dolphin-retrom.mjs",
+          "output": "runtime/dolphin/dolphin-retrom.mjs",
+          "maxSizeBytes": 1048576,
+          "sizeBytes": 43416,
+          "sha256": "8072a6ad09a2a743fe466dabcdf8567018844f8a2a00d63df594728aa2ec30f2",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/dolphin-retrom.mjs"
+        },
+        {
+          "filename": "dolphin-worker.mjs",
+          "output": "runtime/dolphin/dolphin-worker.mjs",
+          "maxSizeBytes": 4194304,
+          "sizeBytes": 989415,
+          "sha256": "c9cc3579129d3bb35b4e60add968d40bf294ccb8800de665185b25c59a982a4a",
+          "url": "https://github.com/retrom-project/wasm-dolphin/releases/download/retrom-core-ga907b37f3b9d-r1/dolphin-worker.mjs"
+        }
+      ]
     }
   ],
   "developmentInputs": [],

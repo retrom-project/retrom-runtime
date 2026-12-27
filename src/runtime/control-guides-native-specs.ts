@@ -220,6 +220,38 @@ export const nativeConsoleAndComputerSpecs: Readonly<Record<string, NativeGuideS
       touchScheme("移动端提供专属 PSP 虚拟手柄（含摇杆、× / ○ / □ / △、L / R）。", [{action: "PSP 虚拟手柄", keys: ["十字键", "模拟摇杆", "× ○ □ △", "L / R"]}]),
     ],
   },
+  dolphin: {
+    summary: "Nintendo GameCube（Dolphin）完整手柄布局，支持主摇杆、C 摇杆、十字键、A/B/X/Y 与模拟 L/R/Z 键。",
+    schemes: [
+      keyboardScheme("键盘默认映射 GameCube 主摇杆、C 摇杆、十字键、动作键与肩键。", [
+        {title: "方向与摇杆", bindings: [
+          {action: "主模拟摇杆", keys: ["W", "A", "S", "D"]},
+          {action: "C 摇杆", keys: ["I", "J", "K", "L"]},
+          {action: "十字键", keys: ["↑", "↓", "←", "→"]},
+          {action: "Start", keys: ["Enter"]},
+        ]},
+        {title: "动作与肩键", bindings: [
+          {action: "A / B / X / Y", keys: ["X", "Z", "V", "B"]},
+          {action: "L / R / Z 肩键", keys: ["Q", "E", "C"]},
+        ]},
+      ]),
+      gamepadScheme("标准手柄 1:1 映射 GameCube 双摇杆、十字键、A / B / X / Y、模拟扳机 L / R 与右肩键 Z。", [
+        {title: "摇杆与方向", bindings: [
+          {action: "主模拟摇杆 / C 摇杆", keys: ["左摇杆", "右摇杆"]},
+          {action: "十字键", keys: ["十字键"]},
+          {action: "Start", keys: ["Start / Menu"]},
+        ]},
+        {title: "动作与肩键", bindings: [
+          {action: "A / B / X / Y", keys: ["A / ×（下）", "B / ○（右）", "X / □（左）", "Y / △（上）"]},
+          {action: "模拟 L / R 扳机", keys: ["LT / L2", "RT / R2"]},
+          {action: "Z 肩键", keys: ["RB / R1"]},
+        ]},
+      ]),
+      touchScheme("建议使用键盘或标准手柄游玩 Nintendo GameCube 游戏。", [
+        {action: "标准手柄", keys: ["双摇杆", "十字键", "A B X Y", "LT RT RB"]},
+      ]),
+    ],
+  },
   pcsx2: {
     summary: "PlayStation 2（PCSX2）DualShock 2 完整布局，支持双人标准手柄与键盘映射。",
     schemes: [

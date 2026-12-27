@@ -60,6 +60,10 @@
     "displayName": "DeSmuME 2015"
   },
   {
+    "id": "dolphin",
+    "displayName": "Dolphin"
+  },
+  {
     "id": "dosbox_pure",
     "displayName": "DOSBox Pure"
   },

@@ -206,6 +206,10 @@ function mountMachineAdapter(kind: string, envelope: LaunchEnvelopeV1, target: H
     const params = parameters.psp(envelope, context.assetIndex), content = contentOptions(context);
     return import("../../psp/adapter.js").then(m => m.mountPSP(params, target, frameWindow, restorePayload, reportProgress, reportFailure, context.signal, {}, content));
   }
+  case "DOLPHIN_WEB": {
+    const params = parameters.dolphin(envelope, context.assetIndex), content = contentOptions(context);
+    return import("../../dolphin/adapter.js").then(m => m.mountDolphin(params, target, frameWindow, restorePayload, reportFailure, context.signal, undefined, content));
+  }
   case "PCSX2_WEB": {
     const params = parameters.pcsx2(envelope, context.assetIndex), content = contentOptions(context);
     return import("../../pcsx2/adapter.js").then(m => m.mountPcsx2(params, target, frameWindow, restorePayload, reportFailure, context.signal, undefined, content));

@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 118 |
-| Bound cores (`coreId`) | 125 |
-| Product bindings | 134 |
-| Bound Provider Targets | 134 |
-| Declared Provider Targets | 135 |
+| Platforms (`platformId`) | 119 |
+| Bound cores (`coreId`) | 126 |
+| Product bindings | 135 |
+| Bound Provider Targets | 135 |
+| Declared Provider Targets | 136 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 58 | 58 |
+| `retrom-runtime` | 59 | 59 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -66,6 +66,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Famicom Disk System (`fds`) | FCEUmm (`fceumm`); Nestopia UE (`nestopia`) |
 | Flash (`flash`) | Ruffle (`ruffle`) |
 | FAVORITE FVP (`fvp`) | FAVORITE FVP (rfvp) (`rfvp`) |
+| Nintendo GameCube (`gamecube`) | Dolphin (`dolphin`) |
 | Game Gear (`gamegear`) | Genesis Plus GX (`genesis_plus_gx`) |
 | Game Boy Advance (`gba`) | mGBA (`mgba`) |
 | Game Boy / Color (`gbc`) | Gambatte (`gambatte`); mGBA (`mgba`) |
@@ -248,6 +249,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | Butterscotch (`butterscotch`) | GameMaker (Butterscotch) (`butterscotch-gamemaker`) | `butterscotch` | `BUTTERSCOTCH_PROJECT` | `GAME_SAVE` |
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
 | CMVS / CVNS (cmvs-rs) (`cmvs`) | CMVS / CVNS (`cmvs`) | `cmvs` | `CMVS_PROJECT` | `GAME_SAVE` |
+| Dolphin (`dolphin`) | Dolphin (Nintendo GameCube) (`dolphin-gamecube`) | `gamecube` | `SINGLE_FILE` | `INSTANT` |
 | EKA2L1 (`eka2l1`) | Symbian S60 (EKA2L1) (`eka2l1`) | `symbian` | `SINGLE_FILE` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |

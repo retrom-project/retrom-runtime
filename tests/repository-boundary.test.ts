@@ -109,12 +109,12 @@ describe("independent package boundary", () => {
     const pcsx2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "pcsx2");
     expect(pcsx2).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/TabStationToo",
-      tag: "retrom-core-gd76ba9ff3e94-r1",
-      commit: "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+      tag: "retrom-core-gd76ba9ff3e94-r2",
+      commit: "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
       adapterAbi: "pcsx2-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "pcsx2-wasm.wasm",
-        sha256: "158dbd445493ddf4385cbfa5fd646b7636e36ec58bd4e028d07283055b0cabc6",
+        sha256: "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401",
       })]),
     }));
     const eka2l1 = sources.upstreamReleases.find((release: {id: string}) => release.id === "eka2l1");

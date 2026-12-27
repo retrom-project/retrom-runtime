@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "73003468d4ae8c42d5602c8a0b18cb643fc664c819b5099162b86131eb537ed4",
+    "providerSourcesSha256": "d9fa2b1ddadfb31840aa346a26db48135cc79a7628a4d9cee0253206bcd3fed5",
     "emulatorJsSourceCatalogSha256": "6eeb8222a66dac3e9d911765f168f8b7cd029bfb02b347c01a6c06e29f653b81"
   },
   "artifacts": [
@@ -4231,12 +4231,12 @@
       "sha256": "8db921bf05fd9166e294e7c5f0f82a02184ede91e90500a40064d83da4119702"
     },
     {
-      "id": "native-pcsx2-license-bcfc865c4c46",
+      "id": "native-pcsx2-license-fcc2e86e8050",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r1",
-        "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+        "tag": "retrom-core-gd76ba9ff3e94-r2",
+        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -4244,12 +4244,12 @@
       "sha256": "1b729a06d91d514e7a5282cfa72757b4fee2e1cf9b34d443a1cebc9d8f3c0b39"
     },
     {
-      "id": "native-pcsx2-pcsx2-retrom-mjs-0b1353988e8e",
+      "id": "native-pcsx2-pcsx2-retrom-mjs-7ecdbed70091",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r1",
-        "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+        "tag": "retrom-core-gd76ba9ff3e94-r2",
+        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
         "asset": "pcsx2-retrom.mjs"
       },
       "format": "raw",
@@ -4257,12 +4257,12 @@
       "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-data-a968ef5a8d34",
+      "id": "native-pcsx2-pcsx2-wasm-data-ed12dde4b867",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r1",
-        "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+        "tag": "retrom-core-gd76ba9ff3e94-r2",
+        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
         "asset": "pcsx2-wasm.data"
       },
       "format": "raw",
@@ -4270,12 +4270,12 @@
       "sha256": "e256125813f7d6fcceeb0157717cdec6f9677c4357957b684d5a02c504952b3c"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-js-18ff90b9670d",
+      "id": "native-pcsx2-pcsx2-wasm-js-17053404adc9",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r1",
-        "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+        "tag": "retrom-core-gd76ba9ff3e94-r2",
+        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
         "asset": "pcsx2-wasm.js"
       },
       "format": "raw",
@@ -4283,17 +4283,17 @@
       "sha256": "9414e73b407987197e2fa2164e361666c08a8f73ebb74a3e04a5e7a1d493dca6"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-wasm-bc8f7ba45d1e",
+      "id": "native-pcsx2-pcsx2-wasm-wasm-b21698fb55cd",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r1",
-        "commit": "1817ead762dc2d04cf87a6878cc8d576ba0dcea0",
+        "tag": "retrom-core-gd76ba9ff3e94-r2",
+        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
         "asset": "pcsx2-wasm.wasm"
       },
       "format": "raw",
-      "sizeBytes": 10296530,
-      "sha256": "158dbd445493ddf4385cbfa5fd646b7636e36ec58bd4e028d07283055b0cabc6"
+      "sizeBytes": 10308606,
+      "sha256": "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401"
     },
     {
       "id": "native-play-checkpoint-mjs-f397076596d6",
@@ -14631,7 +14631,7 @@
           "sizeBytes": 60136,
           "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-pcsx2-pcsx2-retrom-mjs-0b1353988e8e",
+          "artifactId": "native-pcsx2-pcsx2-retrom-mjs-7ecdbed70091",
           "member": null
         },
         {
@@ -14639,7 +14639,7 @@
           "sizeBytes": 4386111,
           "sha256": "e256125813f7d6fcceeb0157717cdec6f9677c4357957b684d5a02c504952b3c",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-pcsx2-pcsx2-wasm-data-a968ef5a8d34",
+          "artifactId": "native-pcsx2-pcsx2-wasm-data-ed12dde4b867",
           "member": null
         },
         {
@@ -14647,15 +14647,15 @@
           "sizeBytes": 220888,
           "sha256": "9414e73b407987197e2fa2164e361666c08a8f73ebb74a3e04a5e7a1d493dca6",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-pcsx2-pcsx2-wasm-js-18ff90b9670d",
+          "artifactId": "native-pcsx2-pcsx2-wasm-js-17053404adc9",
           "member": null
         },
         {
           "path": "assets/pcsx2/pcsx2-wasm.wasm",
-          "sizeBytes": 10296530,
-          "sha256": "158dbd445493ddf4385cbfa5fd646b7636e36ec58bd4e028d07283055b0cabc6",
+          "sizeBytes": 10308606,
+          "sha256": "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401",
           "mediaType": "application/wasm",
-          "artifactId": "native-pcsx2-pcsx2-wasm-wasm-bc8f7ba45d1e",
+          "artifactId": "native-pcsx2-pcsx2-wasm-wasm-b21698fb55cd",
           "member": null
         },
         {
@@ -18367,7 +18367,7 @@
           "sizeBytes": 345045,
           "sha256": "1b729a06d91d514e7a5282cfa72757b4fee2e1cf9b34d443a1cebc9d8f3c0b39",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-pcsx2-license-bcfc865c4c46",
+          "artifactId": "native-pcsx2-license-fcc2e86e8050",
           "member": null
         },
         {

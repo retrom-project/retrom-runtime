@@ -12,7 +12,7 @@ import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, contentEntryExtensions, cueContentReferences,
+  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, contentEntryExtensions, cueContentReferences, gdiContentReferences,
   patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
@@ -106,7 +106,9 @@ export async function prepareHostInput(input, signal) {
   }
   let prepared = withCapabilities;
   if (config.content.kind === "SINGLE_FILE" && config.content.entryFile.toLowerCase().endsWith(".cue")) {
-    prepared = {...withCapabilities, cueFiles: await cueFiles(input, config.content.entryFile)};
+    prepared = {...withCapabilities, cueFiles: await discSheetFiles(input, config.content.entryFile, "cue")};
+  } else if (config.content.kind === "SINGLE_FILE" && config.content.entryFile.toLowerCase().endsWith(".gdi")) {
+    prepared = {...withCapabilities, gdiFiles: await discSheetFiles(input, config.content.entryFile, "gdi")};
   }
   prepared = await prepareFirmwareEvidence(prepared, config, coreId);
   if (target.contentRequirements?.kind === "FLYCAST_CARTRIDGE") {
@@ -313,7 +315,7 @@ async function prepareFirmwareEvidence(input, config, coreId) {
   if (config.content.kind !== "SINGLE_FILE") {return input;}
   if (coreId === "mednafen_psx_hw") {
     if (config.content.entryFile.toLowerCase().endsWith(".cue") && !input.cueFiles) {
-      input = {...input, cueFiles: await cueFiles(input, config.content.entryFile)};
+      input = {...input, cueFiles: await discSheetFiles(input, config.content.entryFile, "cue")};
     }
     return {...input, firmwareEvidence: {psxRegion: await psxRegion(input, config.content.entryFile)}};
   }
@@ -354,12 +356,13 @@ async function psxRegion(input, entry) {
   } finally {await handle.close();}
 }
 
-async function cueFiles(input, entry) {
+async function discSheetFiles(input, entry, kind) {
   const file = input.files.find(item => item.logicalKey === entry);
-  const references = await cueReferences(input, file);
+  const references = await discSheetReferences(input, file, kind);
+  const missingCode = kind === "gdi" ? "RUNTIME_GDI_TRACK_MISSING" : "RUNTIME_CUE_TRACK_MISSING";
   return [...new Set(references.map(reference => {
     const matches = input.files.filter(item => item.logicalKey.toLowerCase() === reference.logicalKey.toLowerCase());
-    if (matches.length !== 1) {throw new Error("RUNTIME_CUE_TRACK_MISSING");}
+    if (matches.length !== 1) {throw new Error(missingCode);}
     return matches[0].logicalKey;
   }))];
 }
@@ -382,9 +385,12 @@ export async function discoverContentDependencies(input) {
     }
     return {files: [], trees};
   }
-  if (directory && contentEntryExtensions(directory.platformId, directory.defaultCoreId).includes("cue")) {
-    for (const file of input.files.filter(file => file.logicalKey.toLowerCase().endsWith(".cue"))) {
-      found.push(...await cueReferences(input, file));
+  const entryExtensions = directory ? contentEntryExtensions(directory.platformId, directory.defaultCoreId) : [];
+  for (const kind of ["cue", "gdi"]) {
+    if (entryExtensions.includes(kind)) {
+      for (const file of input.files.filter(file => file.logicalKey.toLowerCase().endsWith(`.${kind}`))) {
+        found.push(...await discSheetReferences(input, file, kind));
+      }
     }
   }
   if (directory?.platformId === "arcade" && directory.defaultCoreId === "mame_arcade") {
@@ -408,8 +414,9 @@ export async function discoverContentDependencies(input) {
   return {files: found.filter((file, index) => found.findIndex(other => other.logicalKey === file.logicalKey) === index)};
 }
 
-async function cueReferences(input, file) {
-  if (!file || file.sizeBytes > 1024 * 1024) {throw new Error("RUNTIME_CUE_INVALID");}
+async function discSheetReferences(input, file, kind) {
+  const invalidCode = kind === "gdi" ? "RUNTIME_GDI_INVALID" : "RUNTIME_CUE_INVALID";
+  if (!file || file.sizeBytes > 1024 * 1024) {throw new Error(invalidCode);}
   const handle = await openContent(requireLocator(input, file));
   let bytes;
   try {
@@ -420,7 +427,8 @@ async function cueReferences(input, file) {
     if (bytesRead !== bytes.length) {throw new Error("RUNTIME_CONTENT_CHANGED");}
   } finally {await handle.close();}
   if (bytes.length !== file.sizeBytes || sha256(bytes) !== file.sha256) {throw new Error("RUNTIME_CONTENT_CHANGED");}
-  return cueContentReferences(bytes, file.logicalKey, input.files.map(item => item.logicalKey));
+  const parse = kind === "gdi" ? gdiContentReferences : cueContentReferences;
+  return parse(bytes, file.logicalKey, input.files.map(item => item.logicalKey));
 }
 
 /** Stream an ordinary, deterministic STORE ZIP without retaining the project bytes in memory. */

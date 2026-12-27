@@ -194,15 +194,17 @@ function singleFileContent(input: ConfigureRequest): RuntimeContent {
   const extensions = new Set(resolved.flatMap(({declaration, target}) =>
     target.inputs.some(item => item.role === "game-files")
       ? declaration.extensions
-      : declaration.extensions.filter(ext => ext !== "cue")));
+      : declaration.extensions.filter(ext => ext !== "cue" && ext !== "gdi")));
   if (resolved.some(({target}) => target.contentRequirements?.kind === "FLYCAST_CARTRIDGE")) {
     const parents = new Set(input.files.flatMap(file => Object.values(input.flycastCatalogs ?? {})
       .flatMap(catalog => catalog.filter(machine => machine.name === archiveName(file) && machine.parent).map(machine => machine.parent!))));
     return {kind: "SINGLE_FILE", entryFile: chooseFile(input, name => name.endsWith(".zip") &&
       !parents.has(name.split("/").at(-1)!.slice(0, -4))).logicalKey};
   }
-  const cue = extensions.has("cue") && input.files.some(file => /\.cue$/iu.test(file.name));
-  return {kind: "SINGLE_FILE", entryFile: chooseFile(input, name => cue ? name.endsWith(".cue")
+  const sheets = ["cue", "gdi"].filter(ext => extensions.has(ext) &&
+    input.files.some(file => file.name.toLowerCase().endsWith(`.${ext}`)));
+  return {kind: "SINGLE_FILE", entryFile: chooseFile(input, name => sheets.length
+    ? sheets.some(ext => name.endsWith(`.${ext}`))
     : extensions.has(name.slice(name.lastIndexOf(".") + 1))).logicalKey};
 }
 function flycastParents(input: ConfigureRequest, entryFile: string) {

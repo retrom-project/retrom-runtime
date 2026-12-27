@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/flycast-wasm",
-  "tag": "retrom-core-1.0-r6",
-  "commit": "4cb4ea287cef7f57d1a7720956a1f6cba870cc0d",
+  "tag": "retrom-core-1.0-r7",
+  "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
   "adapterAbi": "emulatorjs-flycast-state-v1",
   "files": [
     {
@@ -12,13 +12,13 @@
     },
     {
       "filename": "flycast-rom-requirements.json",
-      "sha256": "4c72c87d92fd2d4f0473669be08c9cc01446d506d30f27303204261e2276aa87",
+      "sha256": "80513f7dd02bd7133c24adb697dbfbedf298730ab205e6753122ed4945431ffa",
       "sizeBytes": 258676
     },
     {
       "filename": "flycast-wasm.data",
-      "sha256": "44f7e789285fe2d1408357e3d49b64c47d2d2519bfee4b6225ddb7a0a2591894",
-      "sizeBytes": 3550635
+      "sha256": "df3dd61d4178409e5057448fd00dd2c26cdab5ba6e7e57cb3fd56a6ac85b7931",
+      "sizeBytes": 3514251
     },
     {
       "filename": "flycast.json",

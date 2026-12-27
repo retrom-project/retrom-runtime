@@ -643,18 +643,18 @@
     },
     {
       "id": "emulatorjs-fork-flycast",
-      "version": "retrom-core-1.0-r6",
+      "version": "retrom-core-1.0-r7",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/flycast-wasm",
-          "tag": "retrom-core-1.0-r6",
-          "commit": "4cb4ea287cef7f57d1a7720956a1f6cba870cc0d",
+          "tag": "retrom-core-1.0-r7",
+          "commit": "1e2501d57d6a7612d51464b09bf8f0c3afa9bca6",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 883,
-        "sha256": "dc4ddfedb098d98acf324a1d309b2eec99af0b37e75fd8849ec13e8d058161f1"
+        "sha256": "9dd9b15bd73cfe0fcbaa36828406697b4e71fab2a128bb7f1314a602d548d723"
       }
     },
     {

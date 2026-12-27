@@ -41,7 +41,7 @@ const identities = {
   virtualjaguar: {repository: "https://github.com/retrom-project/virtualjaguar-libretro", baseline: "3.6.1", license: "LICENSE"},
   flycast: {repository: "https://github.com/retrom-project/flycast-wasm", baseline: "1.0", license: "LICENSE",
     adapterAbi: "emulatorjs-flycast-state-v1", resources: ["flycast-rom-requirements.json"], report: "flycast.json"},
-  fbneo: {repository: "https://github.com/retrom-project/FBNeo", baseline: "g6e7b7ea6c61a", license: "LICENSE",
+  fbneo: {repository: "https://github.com/retrom-project/FBNeo", baseline: "g32958a89abd6", license: "LICENSE",
     adapterAbi: "emulatorjs-content-result-v1", resources: ["fbneo-arcade.dat", "fbneo-content-pair.json"], report: "fbneo.json"},
   fbalpha: {repository: "https://github.com/retrom-project/fbalpha", baseline: "gb25b724ba204", license: "LICENSE",
     adapterAbi: "emulatorjs-content-result-v1", resources: ["fbalpha-arcade.dat", "fbalpha-content-pair.json"], report: "fbalpha.json"},

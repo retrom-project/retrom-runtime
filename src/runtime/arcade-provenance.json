@@ -29,9 +29,9 @@
   },
   {
     "coreId": "fbneo",
-    "sha256": "b7192ff1aa025b8281979d96e12c8cf82e4df43a3afb81af6b668a4a7bbb90f9",
-    "source": "https://github.com/retrom-project/retrom-runtime/releases/tag/v0.62.0",
-    "providerBundleSha256": "215b5f7f7bb4cd4b929bfd66dcbf0cb04b01650e19367eef296e27fccda6ab23",
+    "sha256": "6b858c4d133a6ea13f05ff659532be7012f03c8ce5672ef51a50b73db6974e52",
+    "source": "https://github.com/retrom-project/FBNeo/releases/tag/retrom-core-g32958a89abd6-r1",
+    "commit": "0d1b0c1d0f24338701166a5aa0d37e88eb41f662",
     "assetPath": "assets/4.2.3/data/cores/fbneo-arcade.dat"
   },
   {

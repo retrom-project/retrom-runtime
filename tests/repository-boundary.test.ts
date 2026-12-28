@@ -137,12 +137,12 @@ describe("independent package boundary", () => {
     const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");
     expect(livenyan).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/livenyan",
-      tag: "retrom-core-g7b898829e69c-r2",
-      commit: "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+      tag: "retrom-core-g7b898829e69c-r3",
+      commit: "f3b9159121095164cf0d4c6a34d217aba89e8855",
       adapterAbi: "livenyan-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "livenyan_bg.wasm",
-        sha256: "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
+        sha256: "64b413181d98916805bdaa6b22e07e7b0ab1910b09d95186d8105b482549cc46",
       })]),
     }));
     const unpublished = {id: "unreleased_fixture", repository: "https://github.com/retrom-project/test-core",

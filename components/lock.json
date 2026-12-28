@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "4e41c973acc3e43251054b3124f16c9e73010f54d6a71a14138ea2189a5d333a",
+    "providerSourcesSha256": "55790a635c468ae5b695b5a9da586ff0cd129cf0e54d99c27d639dcf37e4fc5b",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -3659,12 +3659,12 @@
       "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330"
     },
     {
-      "id": "native-livenyan-audio-worklet-mjs-0747289cd052",
+      "id": "native-livenyan-audio-worklet-mjs-c9c41106af40",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "audio-worklet.mjs"
       },
       "format": "raw",
@@ -3672,12 +3672,12 @@
       "sha256": "3a4e1b5083b6b9cf9da434a12a5a52bf9ce13e7b06798d39109e73b775d93813"
     },
     {
-      "id": "native-livenyan-font-ofl-txt-f0a3da2ad7fd",
+      "id": "native-livenyan-font-ofl-txt-2582a5bdda07",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -3685,12 +3685,12 @@
       "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
     },
     {
-      "id": "native-livenyan-font-ttf-878397ab3cc8",
+      "id": "native-livenyan-font-ttf-9994b4349f9b",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -3698,12 +3698,12 @@
       "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
     },
     {
-      "id": "native-livenyan-license-59ac665d4b2c",
+      "id": "native-livenyan-license-ae8f2959163e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -3711,69 +3711,69 @@
       "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
     },
     {
-      "id": "native-livenyan-livenyan-bg-wasm-bc20aad3518a",
+      "id": "native-livenyan-livenyan-bg-wasm-c010160f8e7b",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "livenyan_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 3195568,
-      "sha256": "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29"
+      "sizeBytes": 3346280,
+      "sha256": "64b413181d98916805bdaa6b22e07e7b0ab1910b09d95186d8105b482549cc46"
     },
     {
-      "id": "native-livenyan-livenyan-mjs-df108fbf6b05",
+      "id": "native-livenyan-livenyan-mjs-703911c9f80d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "livenyan.mjs"
       },
       "format": "raw",
-      "sizeBytes": 18144,
-      "sha256": "cf2252f894c01a27c5030e95ded6f9ef5ea7e53fb67bf6edbbd0844b0e3d5307"
+      "sizeBytes": 19280,
+      "sha256": "03d89e87df6d9070e2dbde2f5929ed062fdc7a1b0cb9a4d8df7f308ceab33bbc"
     },
     {
-      "id": "native-livenyan-livenyan-source-tar-gz-9019848adbf5",
+      "id": "native-livenyan-livenyan-source-tar-gz-2cef4873d6bb",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "livenyan-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 6370298,
-      "sha256": "0696e0ab1a7cfc6a1593710bb088450772d040c3121e2033614c2020efe0baf6"
+      "sizeBytes": 6444281,
+      "sha256": "a5d36c315e2c9effa658ce0c99ea1315d337402bb9ff0f6526d6f728f7391547"
     },
     {
-      "id": "native-livenyan-livenyan-worker-mjs-6dc3badfa905",
+      "id": "native-livenyan-livenyan-worker-mjs-8a915f9cb3ce",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "livenyan-worker.mjs"
       },
       "format": "raw",
-      "sizeBytes": 22118,
-      "sha256": "34ba22bfc87f3cc237e79dd50a0b21826c3af77bf6b3ee8a812e0905ef7af62c"
+      "sizeBytes": 22650,
+      "sha256": "92b6840a422d8f563c52247430d7edf15f219b250e07c410826fe30972f727e9"
     },
     {
-      "id": "native-livenyan-third-party-notices-md-99822f845d5d",
+      "id": "native-livenyan-third-party-notices-md-fe4ea4e5e035",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/livenyan",
-        "tag": "retrom-core-g7b898829e69c-r2",
-        "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+        "tag": "retrom-core-g7b898829e69c-r3",
+        "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
-      "sizeBytes": 232326,
-      "sha256": "9ed91c302e6701f079b3b6102b78f6d7d125947acd31a410588e79264b28e9f5"
+      "sizeBytes": 232429,
+      "sha256": "d3d7eba9e7707ef789e06181795bb423066cfa4315ed6bc2f78e2ef24cd6cc21"
     },
     {
       "id": "native-love-license-690960d9a16c",
@@ -13821,7 +13821,7 @@
           "sizeBytes": 1421,
           "sha256": "3a4e1b5083b6b9cf9da434a12a5a52bf9ce13e7b06798d39109e73b775d93813",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-livenyan-audio-worklet-mjs-0747289cd052",
+          "artifactId": "native-livenyan-audio-worklet-mjs-c9c41106af40",
           "member": null
         },
         {
@@ -13829,31 +13829,31 @@
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-livenyan-font-ttf-878397ab3cc8",
+          "artifactId": "native-livenyan-font-ttf-9994b4349f9b",
           "member": null
         },
         {
           "path": "assets/livenyan/livenyan-worker.mjs",
-          "sizeBytes": 22118,
-          "sha256": "34ba22bfc87f3cc237e79dd50a0b21826c3af77bf6b3ee8a812e0905ef7af62c",
+          "sizeBytes": 22650,
+          "sha256": "92b6840a422d8f563c52247430d7edf15f219b250e07c410826fe30972f727e9",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-livenyan-livenyan-worker-mjs-6dc3badfa905",
+          "artifactId": "native-livenyan-livenyan-worker-mjs-8a915f9cb3ce",
           "member": null
         },
         {
           "path": "assets/livenyan/livenyan.mjs",
-          "sizeBytes": 18144,
-          "sha256": "cf2252f894c01a27c5030e95ded6f9ef5ea7e53fb67bf6edbbd0844b0e3d5307",
+          "sizeBytes": 19280,
+          "sha256": "03d89e87df6d9070e2dbde2f5929ed062fdc7a1b0cb9a4d8df7f308ceab33bbc",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-livenyan-livenyan-mjs-df108fbf6b05",
+          "artifactId": "native-livenyan-livenyan-mjs-703911c9f80d",
           "member": null
         },
         {
           "path": "assets/livenyan/livenyan_bg.wasm",
-          "sizeBytes": 3195568,
-          "sha256": "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
+          "sizeBytes": 3346280,
+          "sha256": "64b413181d98916805bdaa6b22e07e7b0ab1910b09d95186d8105b482549cc46",
           "mediaType": "application/wasm",
-          "artifactId": "native-livenyan-livenyan-bg-wasm-bc20aad3518a",
+          "artifactId": "native-livenyan-livenyan-bg-wasm-c010160f8e7b",
           "member": null
         },
         {
@@ -18389,7 +18389,7 @@
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-livenyan-font-ofl-txt-f0a3da2ad7fd",
+          "artifactId": "native-livenyan-font-ofl-txt-2582a5bdda07",
           "member": null
         },
         {
@@ -18397,23 +18397,23 @@
           "sizeBytes": 35149,
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-livenyan-license-59ac665d4b2c",
+          "artifactId": "native-livenyan-license-ae8f2959163e",
           "member": null
         },
         {
           "path": "licenses/livenyan/THIRD-PARTY-NOTICES.md",
-          "sizeBytes": 232326,
-          "sha256": "9ed91c302e6701f079b3b6102b78f6d7d125947acd31a410588e79264b28e9f5",
+          "sizeBytes": 232429,
+          "sha256": "d3d7eba9e7707ef789e06181795bb423066cfa4315ed6bc2f78e2ef24cd6cc21",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-livenyan-third-party-notices-md-99822f845d5d",
+          "artifactId": "native-livenyan-third-party-notices-md-fe4ea4e5e035",
           "member": null
         },
         {
           "path": "licenses/livenyan/livenyan-source.tar.gz",
-          "sizeBytes": 6370298,
-          "sha256": "0696e0ab1a7cfc6a1593710bb088450772d040c3121e2033614c2020efe0baf6",
+          "sizeBytes": 6444281,
+          "sha256": "a5d36c315e2c9effa658ce0c99ea1315d337402bb9ff0f6526d6f728f7391547",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-livenyan-livenyan-source-tar-gz-9019848adbf5",
+          "artifactId": "native-livenyan-livenyan-source-tar-gz-2cef4873d6bb",
           "member": null
         },
         {

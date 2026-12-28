@@ -1427,18 +1427,18 @@
     },
     {
       "id": "native-livenyan",
-      "version": "retrom-core-g7b898829e69c-r2",
+      "version": "retrom-core-g7b898829e69c-r3",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/livenyan",
-          "tag": "retrom-core-g7b898829e69c-r2",
-          "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+          "tag": "retrom-core-g7b898829e69c-r3",
+          "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1972,
-        "sha256": "5a5ab84b8eaa90a51b4d251a821e5bd8ca6b1856ce02b7a5c80ca2d1afd2f31d"
+        "sha256": "e952f646256b4c18a3edb466d528a054fc58f321f544429005047e8a310fccad"
       }
     },
     {

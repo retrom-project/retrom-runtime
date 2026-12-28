@@ -3566,11 +3566,11 @@
       "id": "renpy_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/renpy-web",
-      "tag": "v0.3.0",
-      "commit": "74ec3cea74c3b9ddb71711944b23a1ae6bdc7d22",
+      "tag": "v0.4.0",
+      "commit": "471aa1d6867d5d15feba0167cf6877fe8a0276e2",
       "adapterAbi": "renpy-web-v1",
       "metadataFilename": "renpy-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/renpy-web/releases/download/v0.3.0/renpy-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/renpy-web/releases/download/v0.4.0/renpy-web-release.json",
       "assets": [
         {
           "filename": "renpy-web-LICENSE.txt",
@@ -3578,15 +3578,15 @@
           "sizeBytes": 6653,
           "output": "licenses/renpy_web/renpy-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.3.0/renpy-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.4.0/renpy-web-LICENSE.txt"
         },
         {
           "filename": "renpy-web.tar.gz",
-          "sha256": "a1882d3c388717fe869796b044963c1a24acd8d177079794f553bbcacd0f8283",
-          "sizeBytes": 31712460,
+          "sha256": "f6c8775be60f92b9bcd4cb73501bb2caf67347c2cedd690ac5f09ac22807d969",
+          "sizeBytes": 31719126,
           "output": "runtime/renpy_web/renpy-web.tar.gz",
           "maxSizeBytes": 67108864,
-          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.3.0/renpy-web.tar.gz"
+          "url": "https://github.com/retrom-project/renpy-web/releases/download/v0.4.0/renpy-web.tar.gz"
         }
       ],
       "distribution": {

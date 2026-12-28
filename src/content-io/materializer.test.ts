@@ -174,3 +174,144 @@ it("materializes ranged BLOB movies in 2 MiB windows and reuses fetched window b
   expect(localSpy).toHaveBeenCalledTimes(2);
   await result.release();
 });
+
+it("retries transient mid-body stream drops on whole CORE_ASSET BYTES materialization", async () => {
+  const bytes = Uint8Array.from({length: 524288}, (_, i) => i % 251);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const object: BlockObject = {
+    key: "d".repeat(64),
+    state: {generation: crypto.randomUUID(), revoked: false, pinnedEtag: null},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: digest},
+      sizeBytes: bytes.length,
+      url: "https://example.test/assets/renpy.data",
+      purpose: "CORE_ASSET",
+      transport: "WHOLE_ALLOWED",
+      etagPolicy: "NONE_FULL_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const pool = new BlockPool(0);
+  const store = new ContentStoreManager("https://example.test", pool.credits);
+  const wait = vi.fn(async () => {});
+  const materializer = new ContentMaterializer(pool, store, wait);
+  owners.push({pool, store, materializer});
+
+  let call = 0;
+  const fetcher = vi.fn(async () => {
+    call++;
+    const body = call <= 2
+      ? new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(bytes.subarray(0, 65536));
+            controller.error(new TypeError("network reset mid-body"));
+          },
+        })
+      : Uint8Array.from(bytes);
+    const resp = new Response(body, {status: 200, headers: {"Content-Length": String(bytes.length)}});
+    Object.defineProperty(resp, "url", {value: object.source.url});
+    return resp;
+  });
+  vi.stubGlobal("fetch", fetcher);
+
+  const result = await materializer.prepare(object, {kind: "BYTES", maxBytes: bytes.length});
+  expect(result.kind).toBe("BYTES");
+  if (result.kind !== "BYTES") {throw new Error("bad kind");}
+  expect(result.bytes).toEqual(bytes);
+  expect(result.receipt.localSha256).toBe(digest);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(wait).toHaveBeenCalledTimes(2);
+});
+
+it("materializes up to 3 CORE_ASSET BYTES files concurrently without serializing on the game gate", async () => {
+  const pool = new BlockPool(0);
+  const store = new ContentStoreManager("https://example.test", pool.credits);
+  const materializer = new ContentMaterializer(pool, store, async () => {});
+  owners.push({pool, store, materializer});
+
+  const payload = Uint8Array.from([1, 2, 3, 4]);
+  const digest = createHash("sha256").update(payload).digest("hex");
+  const makeCore = (name: string): BlockObject => ({
+    key: createHash("sha256").update(name).digest("hex"),
+    state: {generation: crypto.randomUUID(), revoked: false, pinnedEtag: null},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: digest},
+      sizeBytes: payload.length,
+      url: `https://example.test/assets/${name}`,
+      purpose: "CORE_ASSET",
+      transport: "WHOLE_ALLOWED",
+      etagPolicy: "NONE_FULL_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  });
+
+  let inFlight = 0;
+  let peakInFlight = 0;
+  const gates = [deferred(), deferred(), deferred()];
+  let callIndex = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const idx = callIndex++;
+    inFlight++;
+    peakInFlight = Math.max(peakInFlight, inFlight);
+    await gates[Math.min(idx, gates.length - 1)]!.promise;
+    inFlight--;
+    const resp = new Response(Uint8Array.from(payload), {status: 200, headers: {"Content-Length": String(payload.length)}});
+    Object.defineProperty(resp, "url", {value: url});
+    return resp;
+  }));
+
+  const pending = Promise.all([
+    materializer.prepare(makeCore("renpy.wasm"), {kind: "BYTES", maxBytes: 16}),
+    materializer.prepare(makeCore("renpy.data"), {kind: "BYTES", maxBytes: 16}),
+    materializer.prepare(makeCore("engine8.zip"), {kind: "BYTES", maxBytes: 16}),
+  ]);
+  await vi.waitFor(() => expect(peakInFlight).toBe(3));
+  for (const g of gates) {g.resolve();}
+  const results = await pending;
+  expect(results).toHaveLength(3);
+  expect(peakInFlight).toBe(3);
+});
+
+it("serializes concurrent CORE_ASSET BYTES materializations that share the same object key", async () => {
+  const pool = new BlockPool(0);
+  const store = new ContentStoreManager("https://example.test", pool.credits);
+  const materializer = new ContentMaterializer(pool, store, async () => {});
+  owners.push({pool, store, materializer});
+
+  const payload = Uint8Array.from([7, 8, 9, 10]);
+  const digest = createHash("sha256").update(payload).digest("hex");
+  const sharedKey = createHash("sha256").update("shared").digest("hex");
+  const makeDuplicate = (name: string): BlockObject => ({
+    key: sharedKey,
+    state: {generation: "same-gen", revoked: false, pinnedEtag: null},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: digest},
+      sizeBytes: payload.length,
+      url: `https://example.test/assets/${name}`,
+      purpose: "CORE_ASSET",
+      transport: "WHOLE_ALLOWED",
+      etagPolicy: "NONE_FULL_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  });
+
+  let inFlight = 0;
+  let peakInFlight = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    inFlight++;
+    peakInFlight = Math.max(peakInFlight, inFlight);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    inFlight--;
+    const resp = new Response(Uint8Array.from(payload), {status: 200, headers: {"Content-Length": String(payload.length)}});
+    Object.defineProperty(resp, "url", {value: url});
+    return resp;
+  }));
+
+  const [a, b] = await Promise.all([
+    materializer.prepare(makeDuplicate("a.wasm"), {kind: "BYTES", maxBytes: 16}),
+    materializer.prepare(makeDuplicate("b.wasm"), {kind: "BYTES", maxBytes: 16}),
+  ]);
+  expect(a.kind === "BYTES" && a.bytes).toEqual(payload);
+  expect(b.kind === "BYTES" && b.bytes).toEqual(payload);
+  expect(peakInFlight).toBe(1);
+});

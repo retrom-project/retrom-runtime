@@ -21,6 +21,7 @@ import {
   readRootInitialHashes,
   requireJspi,
 } from "./runtime-host.js";
+import {createRenpyStartupWatchdog, type RenpyStartupWatchdog} from "./startup-watchdog.js";
 
 export type RenpyParameters = {
   projectIndexURL: string;
@@ -63,7 +64,7 @@ type RenpyHostWindow = Window & Record<string, unknown> & {
   gameExtractAndRun?: () => void;
   __retromGetManifestJson?: () => string;
   __retromGetTextHookJson?: () => string | null;
-  __retromFetchRange?: (relpath: string, offset: number, length: number, outPath: string) => number;
+  __retromFetchRange?: (relpath: string, offset: number, length: number, outPath: string, background?: boolean) => number;
   __retromFetchStatus?: (id: number) => number;
   __retromFetchError?: (id: number) => string;
   __retromLastError?: () => string;
@@ -189,6 +190,7 @@ export async function mountRenpy(
     };
     let nextReqId = 1;
     let lastError = "";
+    let startupWatchdog: RenpyStartupWatchdog | null = null;
 
     host.__retromGetManifestJson = () => manifestJson;
     host.__retromGetTextHookJson = () => textHookJson;
@@ -204,7 +206,7 @@ export async function mountRenpy(
       reqStates.delete(id);
       return err;
     };
-    host.__retromFetchRange = (relpath, offset, length, outPath) => {
+    host.__retromFetchRange = (relpath, offset, length, outPath, background = false) => {
       if (stopped) {lastError = "RENPY_RUNTIME_STOPPED"; return -1;}
       try {
         const fs = getFs();
@@ -212,7 +214,7 @@ export async function mountRenpy(
         if (syncBytes !== null && fs) {
           try {fs.unlink(outPath);} catch { /* ignore */ }
           fs.writeFile(outPath, syncBytes, {canOwn: true});
-          if (!ready && pacer.needsStartupYield()) {
+          if (!background && !ready && pacer.needsStartupYield()) {
             const id = nextReqId++;
             const state = {status: 0, error: ""};
             reqStates.set(id, state);
@@ -234,7 +236,10 @@ export async function mountRenpy(
       const id = nextReqId++;
       const state = {status: 0, error: ""};
       reqStates.set(id, state);
-      pacer.setPendingFetches(1);
+      if (!background) {
+        pacer.setPendingFetches(1);
+        startupWatchdog?.enterTransfer();
+      }
       void content.readRange(relpath, offset, length)
         .then(bytes => {
           const fs = getFs();
@@ -249,8 +254,11 @@ export async function mountRenpy(
           state.status = -1;
         })
         .finally(() => {
-          pacer.setPendingFetches(-1);
-          notifyFetchWaiters();
+          if (!background) {
+            startupWatchdog?.leaveTransfer();
+            pacer.setPendingFetches(-1);
+            notifyFetchWaiters();
+          }
         });
       return id;
     };
@@ -321,11 +329,12 @@ export async function mountRenpy(
         if (settled) {return;}
         settled = true;
         rejectReady = null;
-        frameWindow.clearTimeout(overallTimer);
+        startupWatchdog?.stop();
+        startupWatchdog = null;
         if (err) {reject(err);} else {resolve();}
       };
       rejectReady = done;
-      const overallTimer = frameWindow.setTimeout(() => done(new Error("RENPY_STARTUP_TIMEOUT")), readyTimeoutMs);
+      startupWatchdog = createRenpyStartupWatchdog(frameWindow, readyTimeoutMs, () => done(new Error("RENPY_STARTUP_TIMEOUT")));
       signal.addEventListener("abort", () => done(new Error("RENPY_STARTUP_ABORTED")), {once: true});
 
       host.presplashEnd = () => {

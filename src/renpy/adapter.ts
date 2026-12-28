@@ -21,6 +21,7 @@ import {
   readRootInitialHashes,
   requireJspi,
 } from "./runtime-host.js";
+import {createRenpyStartupWatchdog, type RenpyStartupWatchdog} from "./startup-watchdog.js";
 
 export type RenpyParameters = {
   projectIndexURL: string;
@@ -189,6 +190,7 @@ export async function mountRenpy(
     };
     let nextReqId = 1;
     let lastError = "";
+    let startupWatchdog: RenpyStartupWatchdog | null = null;
 
     host.__retromGetManifestJson = () => manifestJson;
     host.__retromGetTextHookJson = () => textHookJson;
@@ -235,6 +237,7 @@ export async function mountRenpy(
       const state = {status: 0, error: ""};
       reqStates.set(id, state);
       pacer.setPendingFetches(1);
+      startupWatchdog?.enterTransfer();
       void content.readRange(relpath, offset, length)
         .then(bytes => {
           const fs = getFs();
@@ -249,6 +252,7 @@ export async function mountRenpy(
           state.status = -1;
         })
         .finally(() => {
+          startupWatchdog?.leaveTransfer();
           pacer.setPendingFetches(-1);
           notifyFetchWaiters();
         });
@@ -321,11 +325,12 @@ export async function mountRenpy(
         if (settled) {return;}
         settled = true;
         rejectReady = null;
-        frameWindow.clearTimeout(overallTimer);
+        startupWatchdog?.stop();
+        startupWatchdog = null;
         if (err) {reject(err);} else {resolve();}
       };
       rejectReady = done;
-      const overallTimer = frameWindow.setTimeout(() => done(new Error("RENPY_STARTUP_TIMEOUT")), readyTimeoutMs);
+      startupWatchdog = createRenpyStartupWatchdog(frameWindow, readyTimeoutMs, () => done(new Error("RENPY_STARTUP_TIMEOUT")));
       signal.addEventListener("abort", () => done(new Error("RENPY_STARTUP_ABORTED")), {once: true});
 
       host.presplashEnd = () => {

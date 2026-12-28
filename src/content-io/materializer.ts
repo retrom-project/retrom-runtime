@@ -2,13 +2,14 @@ import {ReadAccounting, type ReadOrigin} from "./read-accounting.js";
 import {createRequiredSink,sinkOperation} from "./sink-operations.js";
 import type {MaterializationReceiptV1, MaterializeRequestV1, MaterializeResultV1, MaterializeSinkV1} from "../../contracts/content-io/v1/content-io.js";
 import {PersistentBlobSink, BlobReplayRequired} from "./blob-sink.js";
-import {checkSignal, combineSignals} from "./abort.js";
+import {checkSignal, combineSignals, delay} from "./abort.js";
 import {BlockPool, type BlockObject} from "./block-pool.js";
 import {createContentHasher, hashBytes} from "./bounded-stream.js";
 import {ContentIOError, fail} from "./errors.js";
 import {MAX_FETCH_BYTES} from "./fetch-policy.js";
 import {SerialGate} from "./gate.js";
 import {fetchWholeStream} from "./http.js";
+import {transientNetworkError} from "./network-wait.js";
 import {ContentProgress, type PreparationProgress} from "./progress.js";
 import {BlobSink, BytesSink, type ResultSink} from "./sinks.js";
 import {BLOCK_BYTES, integer} from "./source.js";
@@ -17,16 +18,24 @@ import {completeBacking, completedBacking} from "./store/complete.js";
 import type {PersistentBacking} from "./store/backing.js";
 /** A failed cached delivery must verify any replacement downloaded from the server. */
 class CachedReplayRequired extends ContentIOError {constructor() {super("CACHE_UNAVAILABLE");}}
+const MAX_TRANSIENT_RETRIES = 4;
+const CORE_ASSET_CONCURRENCY = 3;
 export class ContentMaterializer {
   private readonly gate = new SerialGate();
+  private readonly coreGate = new SerialGate(CORE_ASSET_CONCURRENCY);
   private readonly controller = new AbortController();
   private materializedBytes = 0;
   private readyBytes = 0;
   private readonly accounting = new ReadAccounting();
   private wholeRestartCount = 0;
   private readonly materializedBytesByKind = {BYTES: 0, BLOB: 0, SINK: 0};
-  constructor(private readonly pool: BlockPool, private readonly store: ContentStoreManager) {}
-  get stats() {return {...this.gate.stats, ...this.accounting.counts, readyBytes: this.readyBytes, materializedBytes: this.materializedBytes, materializedBytesByKind: {...this.materializedBytesByKind}, wholeRestartCount: this.wholeRestartCount};}
+  constructor(private readonly pool: BlockPool, private readonly store: ContentStoreManager,
+    private readonly wait: typeof delay = delay) {}
+  get stats() {
+    const active = this.gate.stats.active + this.coreGate.stats.active;
+    const queued = this.gate.stats.queued + this.coreGate.stats.queued;
+    return {active, queued, ...this.accounting.counts, readyBytes: this.readyBytes, materializedBytes: this.materializedBytes, materializedBytesByKind: {...this.materializedBytesByKind}, wholeRestartCount: this.wholeRestartCount};
+  }
   close(): void {this.controller.abort();}
   async prepare(object: BlockObject, request: MaterializeRequestV1, signal?: AbortSignal,
     report: (progress: PreparationProgress) => void = () => {}, restart: () => Promise<void> = async () => {}): Promise<MaterializeResultV1> {
@@ -34,24 +43,39 @@ export class ContentMaterializer {
     if (!integer(request.maxBytes) || object.source.sizeBytes > request.maxBytes) {fail("BOUNDS");}
     const combined = combineSignals([this.controller.signal, ...(signal ? [signal] : [])]);
     const releaseStorageBudget = this.store.materializing();
+    const activeGate = object.source.purpose === "CORE_ASSET" && request.kind === "BYTES" ? this.coreGate : this.gate;
     let release: (() => void) | undefined;
     try {
-      release = await this.gate.acquire(combined.signal);
+      release = await activeGate.acquire(combined.signal);
       await this.store.prepare(object, combined.signal); this.pool.check(object); checkSignal(combined.signal);
       const progress = new ContentProgress(object.source.sizeBytes, () => this.store.stats.networkBytes, progress => {this.readyBytes = progress.readyBytes; report(progress);});
       progress.start();
-      try {
-        try {return await this.run(object, request, combined.signal, progress);}
-        catch (error) {
-          if (!(error instanceof CachedReplayRequired) && (!(error instanceof BlobReplayRequired) || request.kind !== "BLOB")) {throw error;}
-          return await this.run(object, request, combined.signal, progress, "BLOCKS");
-        }
-      } catch (error) {
-        if (!this.canRestart(object,error)) {throw error;}
-        await restart(); checkSignal(combined.signal); this.wholeRestartCount++; progress.restart();
-        return await this.run(object, request, combined.signal, progress, "WHOLE");
-      }
+      return await this.runWithRetries(object, request, combined.signal, progress, restart);
     } finally {release?.(); releaseStorageBudget(); combined.dispose();}
+  }
+  private async runWithRetries(object: BlockObject, request: MaterializeRequestV1, signal: AbortSignal,
+    progress: ContentProgress, restart: () => Promise<void>): Promise<MaterializeResultV1> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.runWithCacheRecovery(object, request, signal, progress);
+      } catch (error) {
+        if (this.canRestart(object, error)) {
+          await restart(); checkSignal(signal); this.wholeRestartCount++; progress.restart();
+          return await this.run(object, request, signal, progress, "WHOLE");
+        }
+        if (request.kind === "SINK" || signal.aborted || !transientNetworkError(error) || attempt >= MAX_TRANSIENT_RETRIES) {throw error;}
+        await this.wait(Math.min(500 * 2 ** attempt, 4000), signal);
+        this.pool.check(object); checkSignal(signal);
+      }
+    }
+  }
+  private async runWithCacheRecovery(object: BlockObject, request: MaterializeRequestV1, signal: AbortSignal,
+    progress: ContentProgress): Promise<MaterializeResultV1> {
+    try {return await this.run(object, request, signal, progress);}
+    catch (error) {
+      if (!(error instanceof CachedReplayRequired) && (!(error instanceof BlobReplayRequired) || request.kind !== "BLOB")) {throw error;}
+      return await this.run(object, request, signal, progress, "BLOCKS");
+    }
   }
   private async run(object: BlockObject, request: MaterializeRequestV1, signal: AbortSignal, progress: ContentProgress, recovery?: "BLOCKS" | "WHOLE"): Promise<MaterializeResultV1> {
     const verified = await this.validation(object, request, signal, recovery);
@@ -127,7 +151,7 @@ export class ContentMaterializer {
           }
           return {bytes: new Uint8Array(0), release: () => {}};
         } finally {release?.(); combined.dispose();}
-      }, () => {}, {signal, priority: "MATERIALIZE", whole: true});
+      }, () => {}, {signal, priority: "MATERIALIZE", whole: object.source.purpose !== "CORE_ASSET"});
       return;
     }
     await this.blocks(object, signal, consume);

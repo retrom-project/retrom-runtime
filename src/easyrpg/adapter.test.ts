@@ -528,6 +528,61 @@ describe("EasyRPG adapter cleanup", () => {
     expect(withoutPriority.open).toHaveBeenCalledTimes(1);
     expect(withoutPriority.files.has("/retrom-font.ttf")).toBe(false);
   });
+
+  it("virtualizes frameWindow devicePixelRatio to 1 during EasyRPG lifecycle and restores it on exit", async () => {
+    const originalDpr = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+    Object.defineProperty(window, "devicePixelRatio", {configurable: true, get: () => 2});
+    try {
+      const target = document.createElement("div");
+      document.body.append(target);
+      let dprAtScriptLoad = 0;
+      let dprAtCreate = 0;
+      const createPlayer = vi.fn().mockImplementation(async () => {
+        dprAtCreate = window.devicePixelRatio;
+        return {
+          FS: rpgSaveFileSystem().fs, canvas: document.createElement("canvas"), runtimeFileSystemReady: true,
+          initApi: vi.fn(), pauseMainLoop: vi.fn(), resumeMainLoop: vi.fn(),
+          api: {runtimeState: () => JSON.stringify({engine: "RPG2000", ready: true, canCheckpoint: true, frameCount: 1})},
+        };
+      });
+      Object.defineProperty(window, "createEasyRpgPlayer", {configurable: true, value: createPlayer});
+      const mounting = mountEasyRpg(easyConfig("RPG2000"), target, window, null, {
+        signal: new AbortController().signal, reportExitRequested: () => {},
+      });
+      await vi.waitFor(() => expect(document.head.querySelector("script[data-rpg-runtime=easyrpg]")).not.toBeNull());
+      dprAtScriptLoad = window.devicePixelRatio;
+      document.head.querySelector("script[data-rpg-runtime=easyrpg]")?.dispatchEvent(new Event("load"));
+      const mounted = await mounting;
+      expect(dprAtScriptLoad).toBe(1);
+      expect(dprAtCreate).toBe(1);
+      expect(window.devicePixelRatio).toBe(1);
+      await mounted.exit();
+      expect(window.devicePixelRatio).toBe(2);
+    } finally {
+      if (originalDpr) {Object.defineProperty(window, "devicePixelRatio", originalDpr);}
+      else {Reflect.deleteProperty(window, "devicePixelRatio");}
+    }
+  });
+
+  it("restores frameWindow devicePixelRatio when EasyRPG mount fails", async () => {
+    const originalDpr = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+    Object.defineProperty(window, "devicePixelRatio", {configurable: true, get: () => 2});
+    try {
+      const target = document.createElement("div");
+      document.body.append(target);
+      const mounting = mountEasyRpg(easyConfig("RPG2000"), target, window, null, {
+        signal: new AbortController().signal, reportExitRequested: () => {},
+      });
+      await vi.waitFor(() => expect(document.head.querySelector("script[data-rpg-runtime=easyrpg]")).not.toBeNull());
+      expect(window.devicePixelRatio).toBe(1);
+      document.head.querySelector("script[data-rpg-runtime=easyrpg]")?.dispatchEvent(new Event("error"));
+      await expect(mounting).rejects.toThrow("RPG_RUNTIME_ARTIFACT_UNAVAILABLE");
+      expect(window.devicePixelRatio).toBe(2);
+    } finally {
+      if (originalDpr) {Object.defineProperty(window, "devicePixelRatio", originalDpr);}
+      else {Reflect.deleteProperty(window, "devicePixelRatio");}
+    }
+  });
 });
 
 function easyConfig(generation: "RPG2000" | "RPG2003" = "RPG2000"): EasyRpgParameters {

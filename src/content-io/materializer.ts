@@ -7,7 +7,7 @@ import {BlockPool, type BlockObject} from "./block-pool.js";
 import {createContentHasher, hashBytes} from "./bounded-stream.js";
 import {ContentIOError, fail} from "./errors.js";
 import {MAX_FETCH_BYTES} from "./fetch-policy.js";
-import {SerialGate} from "./gate.js";
+import {KeyedGate, SerialGate} from "./gate.js";
 import {fetchWholeStream} from "./http.js";
 import {transientNetworkError} from "./network-wait.js";
 import {ContentProgress, type PreparationProgress} from "./progress.js";
@@ -22,7 +22,7 @@ const MAX_TRANSIENT_RETRIES = 4;
 const CORE_ASSET_CONCURRENCY = 3;
 export class ContentMaterializer {
   private readonly gate = new SerialGate();
-  private readonly coreGate = new SerialGate(CORE_ASSET_CONCURRENCY);
+  private readonly coreGate = new KeyedGate(CORE_ASSET_CONCURRENCY);
   private readonly controller = new AbortController();
   private materializedBytes = 0;
   private readyBytes = 0;
@@ -43,10 +43,11 @@ export class ContentMaterializer {
     if (!integer(request.maxBytes) || object.source.sizeBytes > request.maxBytes) {fail("BOUNDS");}
     const combined = combineSignals([this.controller.signal, ...(signal ? [signal] : [])]);
     const releaseStorageBudget = this.store.materializing();
-    const activeGate = object.source.purpose === "CORE_ASSET" && request.kind === "BYTES" ? this.coreGate : this.gate;
     let release: (() => void) | undefined;
     try {
-      release = await activeGate.acquire(combined.signal);
+      release = object.source.purpose === "CORE_ASSET" && request.kind === "BYTES"
+        ? await this.coreGate.acquire(object.key, combined.signal)
+        : await this.gate.acquire(combined.signal);
       await this.store.prepare(object, combined.signal); this.pool.check(object); checkSignal(combined.signal);
       const progress = new ContentProgress(object.source.sizeBytes, () => this.store.stats.networkBytes, progress => {this.readyBytes = progress.readyBytes; report(progress);});
       progress.start();

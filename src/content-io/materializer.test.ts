@@ -271,3 +271,47 @@ it("materializes up to 3 CORE_ASSET BYTES files concurrently without serializing
   expect(results).toHaveLength(3);
   expect(peakInFlight).toBe(3);
 });
+
+it("serializes concurrent CORE_ASSET BYTES materializations that share the same object key", async () => {
+  const pool = new BlockPool(0);
+  const store = new ContentStoreManager("https://example.test", pool.credits);
+  const materializer = new ContentMaterializer(pool, store, async () => {});
+  owners.push({pool, store, materializer});
+
+  const payload = Uint8Array.from([7, 8, 9, 10]);
+  const digest = createHash("sha256").update(payload).digest("hex");
+  const sharedKey = createHash("sha256").update("shared").digest("hex");
+  const makeDuplicate = (name: string): BlockObject => ({
+    key: sharedKey,
+    state: {generation: "same-gen", revoked: false, pinnedEtag: null},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: digest},
+      sizeBytes: payload.length,
+      url: `https://example.test/assets/${name}`,
+      purpose: "CORE_ASSET",
+      transport: "WHOLE_ALLOWED",
+      etagPolicy: "NONE_FULL_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  });
+
+  let inFlight = 0;
+  let peakInFlight = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    inFlight++;
+    peakInFlight = Math.max(peakInFlight, inFlight);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    inFlight--;
+    const resp = new Response(Uint8Array.from(payload), {status: 200, headers: {"Content-Length": String(payload.length)}});
+    Object.defineProperty(resp, "url", {value: url});
+    return resp;
+  }));
+
+  const [a, b] = await Promise.all([
+    materializer.prepare(makeDuplicate("a.wasm"), {kind: "BYTES", maxBytes: 16}),
+    materializer.prepare(makeDuplicate("b.wasm"), {kind: "BYTES", maxBytes: 16}),
+  ]);
+  expect(a.kind === "BYTES" && a.bytes).toEqual(payload);
+  expect(b.kind === "BYTES" && b.bytes).toEqual(payload);
+  expect(peakInFlight).toBe(1);
+});

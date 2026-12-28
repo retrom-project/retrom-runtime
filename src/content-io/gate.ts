@@ -23,3 +23,38 @@ export class SerialGate {
     });
   }
 }
+/** Serializes identical object keys while bounding overall concurrency across distinct keys. */
+export class KeyedGate {
+  private readonly shared: SerialGate;
+  private readonly keys = new Map<string, SerialGate>();
+  constructor(maxActive: number) {this.shared = new SerialGate(maxActive);}
+  get stats() {
+    let queued = this.shared.stats.queued;
+    for (const gate of this.keys.values()) {queued += gate.stats.queued;}
+    return {active: this.shared.stats.active, queued};
+  }
+  async acquire(key: string, signal?: AbortSignal): Promise<() => void> {
+    let keyGate = this.keys.get(key);
+    if (!keyGate) {keyGate = new SerialGate(1); this.keys.set(key, keyGate);}
+    const cleanup = () => {
+      if (this.keys.get(key) === keyGate && keyGate.stats.active === 0 && keyGate.stats.queued === 0) {this.keys.delete(key);}
+    };
+    let releaseKey: (() => void) | undefined;
+    try {
+      releaseKey = await keyGate.acquire(signal);
+      const releaseShared = await this.shared.acquire(signal);
+      let released = false;
+      return () => {
+        if (released) {return;}
+        released = true;
+        releaseShared();
+        releaseKey?.();
+        cleanup();
+      };
+    } catch (error) {
+      releaseKey?.();
+      cleanup();
+      throw error;
+    }
+  }
+}

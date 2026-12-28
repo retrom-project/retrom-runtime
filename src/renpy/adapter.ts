@@ -64,7 +64,7 @@ type RenpyHostWindow = Window & Record<string, unknown> & {
   gameExtractAndRun?: () => void;
   __retromGetManifestJson?: () => string;
   __retromGetTextHookJson?: () => string | null;
-  __retromFetchRange?: (relpath: string, offset: number, length: number, outPath: string) => number;
+  __retromFetchRange?: (relpath: string, offset: number, length: number, outPath: string, background?: boolean) => number;
   __retromFetchStatus?: (id: number) => number;
   __retromFetchError?: (id: number) => string;
   __retromLastError?: () => string;
@@ -206,7 +206,7 @@ export async function mountRenpy(
       reqStates.delete(id);
       return err;
     };
-    host.__retromFetchRange = (relpath, offset, length, outPath) => {
+    host.__retromFetchRange = (relpath, offset, length, outPath, background = false) => {
       if (stopped) {lastError = "RENPY_RUNTIME_STOPPED"; return -1;}
       try {
         const fs = getFs();
@@ -214,7 +214,7 @@ export async function mountRenpy(
         if (syncBytes !== null && fs) {
           try {fs.unlink(outPath);} catch { /* ignore */ }
           fs.writeFile(outPath, syncBytes, {canOwn: true});
-          if (!ready && pacer.needsStartupYield()) {
+          if (!background && !ready && pacer.needsStartupYield()) {
             const id = nextReqId++;
             const state = {status: 0, error: ""};
             reqStates.set(id, state);
@@ -236,8 +236,10 @@ export async function mountRenpy(
       const id = nextReqId++;
       const state = {status: 0, error: ""};
       reqStates.set(id, state);
-      pacer.setPendingFetches(1);
-      startupWatchdog?.enterTransfer();
+      if (!background) {
+        pacer.setPendingFetches(1);
+        startupWatchdog?.enterTransfer();
+      }
       void content.readRange(relpath, offset, length)
         .then(bytes => {
           const fs = getFs();
@@ -252,9 +254,11 @@ export async function mountRenpy(
           state.status = -1;
         })
         .finally(() => {
-          startupWatchdog?.leaveTransfer();
-          pacer.setPendingFetches(-1);
-          notifyFetchWaiters();
+          if (!background) {
+            startupWatchdog?.leaveTransfer();
+            pacer.setPendingFetches(-1);
+            notifyFetchWaiters();
+          }
         });
       return id;
     };

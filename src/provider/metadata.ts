@@ -41,16 +41,7 @@ export async function boundedJson(response: Response, maximum: number, signal?: 
     chunks.push(decoder.decode()); return JSON.parse(chunks.join("")) as unknown;
   } finally {void reader.cancel().catch(() => {}); reader.releaseLock();}
 }
-async function fetchMetadataAttempt(url: string | URL, maximum: number, signal?: AbortSignal): Promise<unknown> {
-  const scope = requestScope(signal, 20000);
-  let response: Response;
-  try {
-    response = await abortable(fetch(url, {credentials: "same-origin", redirect: "error", signal: scope.signal}), scope.signal);
-  } catch (error) {
-    checkSignal(signal);
-    if (error instanceof ContentIOError) {throw error;}
-    throw new RetryableMetadataError(error);
-  } finally {scope.dispose();}
+async function parseMetadataResponse(response: Response, maximum: number, signal?: AbortSignal): Promise<unknown> {
   if (!response.redirected && RETRYABLE_METADATA_STATUSES.has(response.status)) {
     await response.body?.cancel().catch(() => {});
     throw new RetryableMetadataError(new Error("METADATA_UNAVAILABLE"));
@@ -66,12 +57,22 @@ export async function fetchMetadataJson(url: string | URL, maximum: number, sign
   }
   let parsed: unknown;
   for (let attempt = 0; ; attempt++) {
+    const scope = requestScope(signal, 20000);
     try {
-      parsed = await fetchMetadataAttempt(url, maximum, signal);
+      let response: Response;
+      try {
+        response = await abortable(fetch(url, {credentials: "same-origin", redirect: "error", signal: scope.signal}), scope.signal);
+      } catch (error) {
+        checkSignal(signal);
+        if (error instanceof ContentIOError) {throw error;}
+        throw new RetryableMetadataError(error);
+      } finally {scope.dispose();}
+      parsed = await parseMetadataResponse(response, maximum, signal);
       break;
     } catch (error) {
-      if (!(error instanceof RetryableMetadataError)) {throw error;}
-      if (attempt >= MAX_METADATA_RETRIES) {throw error.original;}
+      if (!(error instanceof RetryableMetadataError) || attempt >= MAX_METADATA_RETRIES) {
+        throw error instanceof RetryableMetadataError ? error.original : error;
+      }
       await wait(Math.min(250 * 2 ** attempt, 1000), signal);
       checkSignal(signal);
     }

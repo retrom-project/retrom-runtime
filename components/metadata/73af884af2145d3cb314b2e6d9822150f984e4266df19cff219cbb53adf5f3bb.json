@@ -6,22 +6,22 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+  "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
   "files": [
     {
       "filename": "yuris.mjs",
-      "sha256": "34821c4999b8002d341927080d441bd85018559b9bd047ef323cb28a62ca9049",
-      "sizeBytes": 8778
+      "sha256": "82356f28ca509f794d3f318ff6cea9cf151164826f6f119cde410c2655d525f8",
+      "sizeBytes": 9396
     },
     {
       "filename": "yuris-worker.mjs",
-      "sha256": "95160c1ca921ff6f35d393d09817b427a38cad81f231de82670ebed4b3b2ad8b",
-      "sizeBytes": 45594
+      "sha256": "dca8193c6cf69c6f4f3405064902f6163e5600e36b954dc91c195150f0a361cc",
+      "sizeBytes": 46029
     },
     {
       "filename": "yuris_bg.wasm",
-      "sha256": "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6",
-      "sizeBytes": 11211334
+      "sha256": "35e6c7d81e11cc77cf5e0e956a9f3e602f1dc5e216800d3911a59e1c67970a4d",
+      "sizeBytes": 11209741
     },
     {
       "filename": "audio-worklet.mjs",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "yuris-source.tar.gz",
-    "sha256": "dbae8e0185c5359a5c9d8daa4f1f799cf63029b3754bbf1ec4bb234399efee82",
-    "sizeBytes": 3282529
+    "sha256": "f8f4b3e1579c571e94d8400e202e9458cfa8239d18d2d0e54519798bcc77833c",
+    "sizeBytes": 3284284
   },
   "sourceCommits": {
     "engine": "da50d4837839de0980cebd4ec13c6c35f5756b21"
   },
-  "sourceTreeSha256": "0b77381932f082299b62b847dcbd334f0b41b9f80230d868bf78af2467549d6c",
-  "tag": "retrom-core-v0.5.9-r4"
+  "sourceTreeSha256": "e082b1c7954ca8448b61aba7e76562d7e5f1039ca8b14fc5c6f161a7d3a4082d",
+  "tag": "retrom-core-v0.5.9-r5"
 }

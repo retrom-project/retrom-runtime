@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "8243291fb14ec2fc0cebc3b5e0f214e338ba50ac7200968e7ba269090ced3638",
+    "providerSourcesSha256": "6f2be61fb4c688383962249d215f7c8c0fb2eb2c64b59cf7a59ea7b8228a91fd",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -4608,12 +4608,12 @@
       "sha256": "f6c8775be60f92b9bcd4cb73501bb2caf67347c2cedd690ac5f09ac22807d969"
     },
     {
-      "id": "native-rfvp-audio-worklet-mjs-306434f1b1e3",
+      "id": "native-rfvp-audio-worklet-mjs-ee7412c902b6",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "audio-worklet.mjs"
       },
       "format": "raw",
@@ -4621,12 +4621,12 @@
       "sha256": "4f189a039afb2c2550c2aecf941ee20e5a85874779b134a742dc0454f2010e94"
     },
     {
-      "id": "native-rfvp-font-ofl-txt-14e2498ba752",
+      "id": "native-rfvp-font-ofl-txt-3b8dbc07dc53",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -4634,12 +4634,12 @@
       "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
     },
     {
-      "id": "native-rfvp-font-ttf-1cbba1b92c14",
+      "id": "native-rfvp-font-ttf-dc7e1bac6d9a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -4647,12 +4647,12 @@
       "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
     },
     {
-      "id": "native-rfvp-license-mpl-2-0-59a873f86ea2",
+      "id": "native-rfvp-license-mpl-2-0-fba1f83bd15c",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "LICENSE-MPL-2.0"
       },
       "format": "raw",
@@ -4660,64 +4660,64 @@
       "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
     },
     {
-      "id": "native-rfvp-rfvp-bg-wasm-f824d3a3e1b4",
+      "id": "native-rfvp-rfvp-bg-wasm-d72ff868f2b6",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "rfvp_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 5899784,
-      "sha256": "c5f1d0a65949056a37085abedf747903f708ba46ea563261506204ec991c73d2"
+      "sizeBytes": 5898674,
+      "sha256": "2fb959be14b8be98d7f2912cb5c7b922cd9e97a74b0b70f4c39ba48c70035f84"
     },
     {
-      "id": "native-rfvp-rfvp-mjs-9005abb60e08",
+      "id": "native-rfvp-rfvp-mjs-5e1de0383d70",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "rfvp.mjs"
       },
       "format": "raw",
-      "sizeBytes": 7897,
-      "sha256": "1652c3cdd4154ab35e1dc6739dab548e55d86521426caf220e8d93a6630f21a6"
+      "sizeBytes": 8316,
+      "sha256": "4bd66ee78a91b6b194edb75d4175c07ce71e49cdcfcba432be58de7ef3aa0578"
     },
     {
-      "id": "native-rfvp-rfvp-source-tar-gz-bfd2d95ed246",
+      "id": "native-rfvp-rfvp-source-tar-gz-bcc028127100",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "rfvp-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 1666465,
-      "sha256": "ea7e74dacccebe8f5634afb69efabd054e8b5cb07910164e15a232c4b5aed9ce"
+      "sizeBytes": 1668482,
+      "sha256": "8e0dc5a4f448b30a7836e3389dc449712060221c1a47f9761608cf39ee60dc64"
     },
     {
-      "id": "native-rfvp-rfvp-worker-mjs-090f91a51cc1",
+      "id": "native-rfvp-rfvp-worker-mjs-4694497c1608",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "rfvp-worker.mjs"
       },
       "format": "raw",
-      "sizeBytes": 59917,
-      "sha256": "5c1cb048d06a21dcc762e8b99fa316087e4dcd8833cf16faac42bd22a62b4e96"
+      "sizeBytes": 60355,
+      "sha256": "dc3fe5275684ecfe3a18d2e702dded914fa19d1c54aa6fbf67a276559ee1eafc"
     },
     {
-      "id": "native-rfvp-third-party-notices-md-e6b406981843",
+      "id": "native-rfvp-third-party-notices-md-d8f286967acd",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/rfvp",
-        "tag": "retrom-core-g1f0c2795f26e-r3",
-        "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+        "tag": "retrom-core-g1f0c2795f26e-r4",
+        "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -5778,12 +5778,12 @@
       "sha256": "a11cbef2902ca4eeb26b58f41443290ff2b227c499dd2cdbaf137fe081aced3e"
     },
     {
-      "id": "native-yuris-audio-worklet-mjs-a4e1ae60c5f8",
+      "id": "native-yuris-audio-worklet-mjs-c15dcf926d6f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "audio-worklet.mjs"
       },
       "format": "raw",
@@ -5791,12 +5791,12 @@
       "sha256": "19c58b1713f9739774709cc9b6ce0088c417c38cba786c4f6d5cc3abefcfffee"
     },
     {
-      "id": "native-yuris-font-ofl-txt-b93144f5c158",
+      "id": "native-yuris-font-ofl-txt-7da1f368679d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -5804,12 +5804,12 @@
       "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
     },
     {
-      "id": "native-yuris-font-ttf-142dacf732e9",
+      "id": "native-yuris-font-ttf-cc0a24765c6f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -5817,12 +5817,12 @@
       "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
     },
     {
-      "id": "native-yuris-license-ddc8842bf01c",
+      "id": "native-yuris-license-f4d9e1b52068",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -5830,12 +5830,12 @@
       "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
     },
     {
-      "id": "native-yuris-third-party-notices-md-f0aa390c93b5",
+      "id": "native-yuris-third-party-notices-md-c9150eb153b8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -5843,56 +5843,56 @@
       "sha256": "39516057c500e36ac4956df0f2b43893e2e2eebbbf763ef82df2b141167b7e56"
     },
     {
-      "id": "native-yuris-yuris-bg-wasm-11b4268335a0",
+      "id": "native-yuris-yuris-bg-wasm-2bcfa78554a1",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "yuris_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 11211334,
-      "sha256": "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6"
+      "sizeBytes": 11209741,
+      "sha256": "35e6c7d81e11cc77cf5e0e956a9f3e602f1dc5e216800d3911a59e1c67970a4d"
     },
     {
-      "id": "native-yuris-yuris-mjs-b5c9b1f1201a",
+      "id": "native-yuris-yuris-mjs-5e4b7b2508b4",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "yuris.mjs"
       },
       "format": "raw",
-      "sizeBytes": 8778,
-      "sha256": "34821c4999b8002d341927080d441bd85018559b9bd047ef323cb28a62ca9049"
+      "sizeBytes": 9396,
+      "sha256": "82356f28ca509f794d3f318ff6cea9cf151164826f6f119cde410c2655d525f8"
     },
     {
-      "id": "native-yuris-yuris-source-tar-gz-b9e6734e56aa",
+      "id": "native-yuris-yuris-source-tar-gz-5a471f3ee5be",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "yuris-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 3282529,
-      "sha256": "dbae8e0185c5359a5c9d8daa4f1f799cf63029b3754bbf1ec4bb234399efee82"
+      "sizeBytes": 3284284,
+      "sha256": "f8f4b3e1579c571e94d8400e202e9458cfa8239d18d2d0e54519798bcc77833c"
     },
     {
-      "id": "native-yuris-yuris-worker-mjs-6c9ce050e6c3",
+      "id": "native-yuris-yuris-worker-mjs-c3e9b51b850a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/yuris-kernel",
-        "tag": "retrom-core-v0.5.9-r4",
-        "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+        "tag": "retrom-core-v0.5.9-r5",
+        "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
         "asset": "yuris-worker.mjs"
       },
       "format": "raw",
-      "sizeBytes": 45594,
-      "sha256": "95160c1ca921ff6f35d393d09817b427a38cad81f231de82670ebed4b3b2ad8b"
+      "sizeBytes": 46029,
+      "sha256": "dca8193c6cf69c6f4f3405064902f6163e5600e36b954dc91c195150f0a361cc"
     }
   ],
   "providers": [
@@ -15037,7 +15037,7 @@
           "sizeBytes": 1294,
           "sha256": "4f189a039afb2c2550c2aecf941ee20e5a85874779b134a742dc0454f2010e94",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-rfvp-audio-worklet-mjs-306434f1b1e3",
+          "artifactId": "native-rfvp-audio-worklet-mjs-ee7412c902b6",
           "member": null
         },
         {
@@ -15045,31 +15045,31 @@
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-rfvp-font-ttf-1cbba1b92c14",
+          "artifactId": "native-rfvp-font-ttf-dc7e1bac6d9a",
           "member": null
         },
         {
           "path": "assets/rfvp/rfvp-worker.mjs",
-          "sizeBytes": 59917,
-          "sha256": "5c1cb048d06a21dcc762e8b99fa316087e4dcd8833cf16faac42bd22a62b4e96",
+          "sizeBytes": 60355,
+          "sha256": "dc3fe5275684ecfe3a18d2e702dded914fa19d1c54aa6fbf67a276559ee1eafc",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-rfvp-rfvp-worker-mjs-090f91a51cc1",
+          "artifactId": "native-rfvp-rfvp-worker-mjs-4694497c1608",
           "member": null
         },
         {
           "path": "assets/rfvp/rfvp.mjs",
-          "sizeBytes": 7897,
-          "sha256": "1652c3cdd4154ab35e1dc6739dab548e55d86521426caf220e8d93a6630f21a6",
+          "sizeBytes": 8316,
+          "sha256": "4bd66ee78a91b6b194edb75d4175c07ce71e49cdcfcba432be58de7ef3aa0578",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-rfvp-rfvp-mjs-9005abb60e08",
+          "artifactId": "native-rfvp-rfvp-mjs-5e1de0383d70",
           "member": null
         },
         {
           "path": "assets/rfvp/rfvp_bg.wasm",
-          "sizeBytes": 5899784,
-          "sha256": "c5f1d0a65949056a37085abedf747903f708ba46ea563261506204ec991c73d2",
+          "sizeBytes": 5898674,
+          "sha256": "2fb959be14b8be98d7f2912cb5c7b922cd9e97a74b0b70f4c39ba48c70035f84",
           "mediaType": "application/wasm",
-          "artifactId": "native-rfvp-rfvp-bg-wasm-f824d3a3e1b4",
+          "artifactId": "native-rfvp-rfvp-bg-wasm-d72ff868f2b6",
           "member": null
         },
         {
@@ -17901,7 +17901,7 @@
           "sizeBytes": 1299,
           "sha256": "19c58b1713f9739774709cc9b6ce0088c417c38cba786c4f6d5cc3abefcfffee",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-yuris-audio-worklet-mjs-a4e1ae60c5f8",
+          "artifactId": "native-yuris-audio-worklet-mjs-c15dcf926d6f",
           "member": null
         },
         {
@@ -17909,31 +17909,31 @@
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-yuris-font-ttf-142dacf732e9",
+          "artifactId": "native-yuris-font-ttf-cc0a24765c6f",
           "member": null
         },
         {
           "path": "assets/yuris/yuris-worker.mjs",
-          "sizeBytes": 45594,
-          "sha256": "95160c1ca921ff6f35d393d09817b427a38cad81f231de82670ebed4b3b2ad8b",
+          "sizeBytes": 46029,
+          "sha256": "dca8193c6cf69c6f4f3405064902f6163e5600e36b954dc91c195150f0a361cc",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-yuris-yuris-worker-mjs-6c9ce050e6c3",
+          "artifactId": "native-yuris-yuris-worker-mjs-c3e9b51b850a",
           "member": null
         },
         {
           "path": "assets/yuris/yuris.mjs",
-          "sizeBytes": 8778,
-          "sha256": "34821c4999b8002d341927080d441bd85018559b9bd047ef323cb28a62ca9049",
+          "sizeBytes": 9396,
+          "sha256": "82356f28ca509f794d3f318ff6cea9cf151164826f6f119cde410c2655d525f8",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-yuris-yuris-mjs-b5c9b1f1201a",
+          "artifactId": "native-yuris-yuris-mjs-5e4b7b2508b4",
           "member": null
         },
         {
           "path": "assets/yuris/yuris_bg.wasm",
-          "sizeBytes": 11211334,
-          "sha256": "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6",
+          "sizeBytes": 11209741,
+          "sha256": "35e6c7d81e11cc77cf5e0e956a9f3e602f1dc5e216800d3911a59e1c67970a4d",
           "mediaType": "application/wasm",
-          "artifactId": "native-yuris-yuris-bg-wasm-11b4268335a0",
+          "artifactId": "native-yuris-yuris-bg-wasm-2bcfa78554a1",
           "member": null
         },
         {
@@ -18613,7 +18613,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-rfvp-font-ofl-txt-14e2498ba752",
+          "artifactId": "native-rfvp-font-ofl-txt-3b8dbc07dc53",
           "member": null
         },
         {
@@ -18621,7 +18621,7 @@
           "sizeBytes": 16725,
           "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-rfvp-license-mpl-2-0-59a873f86ea2",
+          "artifactId": "native-rfvp-license-mpl-2-0-fba1f83bd15c",
           "member": null
         },
         {
@@ -18629,15 +18629,15 @@
           "sizeBytes": 20505,
           "sha256": "d0c4a3d019beec227d21726fb9c68b1c2ecf5459dc1536f6842213bc37ee4e95",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-rfvp-third-party-notices-md-e6b406981843",
+          "artifactId": "native-rfvp-third-party-notices-md-d8f286967acd",
           "member": null
         },
         {
           "path": "licenses/rfvp/rfvp-source.tar.gz",
-          "sizeBytes": 1666465,
-          "sha256": "ea7e74dacccebe8f5634afb69efabd054e8b5cb07910164e15a232c4b5aed9ce",
+          "sizeBytes": 1668482,
+          "sha256": "8e0dc5a4f448b30a7836e3389dc449712060221c1a47f9761608cf39ee60dc64",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-rfvp-rfvp-source-tar-gz-bfd2d95ed246",
+          "artifactId": "native-rfvp-rfvp-source-tar-gz-bcc028127100",
           "member": null
         },
         {
@@ -19165,7 +19165,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-yuris-font-ofl-txt-b93144f5c158",
+          "artifactId": "native-yuris-font-ofl-txt-7da1f368679d",
           "member": null
         },
         {
@@ -19173,7 +19173,7 @@
           "sizeBytes": 35149,
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-yuris-license-ddc8842bf01c",
+          "artifactId": "native-yuris-license-f4d9e1b52068",
           "member": null
         },
         {
@@ -19181,15 +19181,15 @@
           "sizeBytes": 58475,
           "sha256": "39516057c500e36ac4956df0f2b43893e2e2eebbbf763ef82df2b141167b7e56",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-yuris-third-party-notices-md-f0aa390c93b5",
+          "artifactId": "native-yuris-third-party-notices-md-c9150eb153b8",
           "member": null
         },
         {
           "path": "licenses/yuris/yuris-source.tar.gz",
-          "sizeBytes": 3282529,
-          "sha256": "dbae8e0185c5359a5c9d8daa4f1f799cf63029b3754bbf1ec4bb234399efee82",
+          "sizeBytes": 3284284,
+          "sha256": "f8f4b3e1579c571e94d8400e202e9458cfa8239d18d2d0e54519798bcc77833c",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-yuris-yuris-source-tar-gz-b9e6734e56aa",
+          "artifactId": "native-yuris-yuris-source-tar-gz-5a471f3ee5be",
           "member": null
         }
       ]

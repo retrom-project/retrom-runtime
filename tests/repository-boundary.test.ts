@@ -196,9 +196,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "rfvp", repository: "https://github.com/retrom-project/rfvp",
-        tag: "retrom-core-g1f0c2795f26e-r3", commit: "6b6f249c69f800f374c157702b75e4c797c79db8",
+        tag: "retrom-core-g1f0c2795f26e-r4", commit: "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
         adapterAbi: "rfvp-host-v1", wasm: "rfvp_bg.wasm",
-        wasmSha: "c5f1d0a65949056a37085abedf747903f708ba46ea563261506204ec991c73d2",
+        wasmSha: "2fb959be14b8be98d7f2912cb5c7b922cd9e97a74b0b70f4c39ba48c70035f84",
       },
       {
         id: "ai5", repository: "https://github.com/retrom-project/ai5-sdl2",
@@ -253,12 +253,12 @@ describe("independent package boundary", () => {
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
     expect(yuris).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/yuris-kernel",
-      tag: "retrom-core-v0.5.9-r4",
-      commit: "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+      tag: "retrom-core-v0.5.9-r5",
+      commit: "074754d69c44e2a5a0b7b838cfd9045019c24512",
       adapterAbi: "yuris-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "yuris_bg.wasm",
-        sha256: "a27e5c5c0c39185708562d2cce149fe86ff86124926a77540d24cee03f7b7df6",
+        sha256: "35e6c7d81e11cc77cf5e0e956a9f3e602f1dc5e216800d3911a59e1c67970a4d",
       })]),
     }));
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");

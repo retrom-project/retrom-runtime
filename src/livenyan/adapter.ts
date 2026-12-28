@@ -2,6 +2,12 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {
+  createLazyCoreAssetLoader,
+  generalMidiSoundfontAssetPath,
+  generalMidiSoundfontMaxBytes,
+  resolveSharedCoreAssetUrl,
+} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeLivenyanSave, encodeLivenyanSave, livenyanSaveFormat} from "./checkpoint.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "./encodings.js";
@@ -38,41 +44,65 @@ export async function mountLivenyan(
 ) {
   const overlayRoot = parameters.overlayRoot ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
-  const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
-  return mountFileSaveCore({
-    parameters,
-    target,
-    frameWindow,
-    restore,
+  const soundfontLoader = createLazyCoreAssetLoader(
+    () => resolveSharedCoreAssetUrl(
+      content,
+      parameters.runtimeBaseURL,
+      generalMidiSoundfontAssetPath,
+      "../xsystem35/soundfont.sf2",
+    ),
+    generalMidiSoundfontAssetPath,
+    generalMidiSoundfontMaxBytes,
     content,
-    reportExit,
-    identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
-    project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID", {
-      overlayRoots,
-      allowedMetadataPrefixes: [livenyanDerivedMediaDir],
-    }),
-    abi: "livenyan-host-v1",
-    prefix: "LIVENYAN",
-    displayName: "LiveMaker (livenyan)",
-    assetDirectory: "assets/livenyan/",
-    entry: "livenyan.mjs",
-    registration: "retromLivenyan",
-    assets: [...livenyanBrowserAssets],
-    assetArguments: {
-      wasmURL: "livenyan_bg.wasm",
-      workerURL: "livenyan-worker.mjs",
-      audioWorkletURL: "audio-worklet.mjs",
-      fontURL: "font.ttf",
-    },
-    coreOptions: {
-      textEncoding: parameters.textEncoding,
-      overlayRoots,
-      overlayFontPath: parameters.overlayFontPath ?? null,
-      textCodepagePath: parameters.textCodepagePath ?? null,
-      derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
-      ...(textHook ? {textHook} : {}),
-    },
-    gamepadProtocol: "pointer",
-    codec: {format: livenyanSaveFormat, encode: encodeLivenyanSave, decode: decodeLivenyanSave},
-  });
+  );
+  try {
+    const textHook = (await loadOptionalTextHook(content, parameters.translation, overlayRoot))?.binary;
+    const mounted = await mountFileSaveCore({
+      parameters,
+      target,
+      frameWindow,
+      restore,
+      content,
+      reportExit,
+      identity: overlayRoot ? `${parameters.contentDigest}:${overlayRoot}` : parameters.contentDigest,
+      project: new IndexedProjectContent(content, "LIVENYAN_PROJECT_INDEX_INVALID", {
+        overlayRoots,
+        allowedMetadataPrefixes: [livenyanDerivedMediaDir],
+      }),
+      abi: "livenyan-host-v1",
+      prefix: "LIVENYAN",
+      displayName: "LiveMaker (livenyan)",
+      assetDirectory: "assets/livenyan/",
+      entry: "livenyan.mjs",
+      registration: "retromLivenyan",
+      assets: [...livenyanBrowserAssets],
+      assetArguments: {
+        wasmURL: "livenyan_bg.wasm",
+        workerURL: "livenyan-worker.mjs",
+        audioWorkletURL: "audio-worklet.mjs",
+        fontURL: "font.ttf",
+      },
+      coreOptions: {
+        textEncoding: parameters.textEncoding,
+        overlayRoots,
+        overlayFontPath: parameters.overlayFontPath ?? null,
+        textCodepagePath: parameters.textCodepagePath ?? null,
+        derivedMediaManifestPath: livenyanDerivedMediaManifestPath,
+        ...(textHook ? {textHook} : {}),
+        loadSoundfont: soundfontLoader.load,
+      },
+      gamepadProtocol: "pointer",
+      codec: {format: livenyanSaveFormat, encode: encodeLivenyanSave, decode: decodeLivenyanSave},
+    });
+    return {
+      ...mounted,
+      exit: async () => {
+        soundfontLoader.abort();
+        await mounted.exit();
+      },
+    };
+  } catch (error) {
+    soundfontLoader.abort();
+    throw error;
+  }
 }

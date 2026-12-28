@@ -1,7 +1,6 @@
-import {ContentIOError} from "../content-io/errors.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
-import {loadCoreAsset} from "../provider/core-assets.js";
+import {createLazyCoreAssetLoader, resolveCoreAssetUrl} from "../provider/lazy-core-asset.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
@@ -36,33 +35,6 @@ const wolfLazyAssets = new Set([wolfFontAsset, wolfSoundfontAsset, wolfOgvDecode
 export const wolfBrowserAssets: readonly string[] = distribution.browser;
 export const wolfStartupAssets: readonly string[] = wolfBrowserAssets.filter(name => !wolfLazyAssets.has(name));
 
-function createLazyCoreAssetLoader(
-  runtimeBaseURL: string,
-  assetName: string,
-  assetPath: string,
-  maxBytes: number,
-  content: AdapterContentOptions,
-): {load: () => Promise<Uint8Array>; abort: () => void} {
-  const abortController = new AbortController();
-  let pending: Promise<Uint8Array> | null = null;
-  const load = async (): Promise<Uint8Array> => {
-    if (abortController.signal.aborted) {throw new ContentIOError("ABORTED");}
-    if (!pending) {
-      const url = new URL(assetName, new URL(runtimeBaseURL, location.href)).href;
-      const activeSignal = content.signal
-        ? AbortSignal.any([abortController.signal, content.signal])
-        : abortController.signal;
-      const request = loadCoreAsset(content, url, assetPath, maxBytes, activeSignal);
-      pending = request;
-      void request.catch(() => {if (pending === request) {pending = null;}});
-    }
-    const bytes = await pending;
-    if (abortController.signal.aborted) {throw new ContentIOError("ABORTED");}
-    return bytes.slice();
-  };
-  return {load, abort: () => abortController.abort()};
-}
-
 export async function mountWolf(
   parameters: WolfParameters,
   target: HTMLElement,
@@ -75,13 +47,22 @@ export async function mountWolf(
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
   const fontLoader = createLazyCoreAssetLoader(
-    parameters.runtimeBaseURL, wolfFontAsset, wolfFontPath, wolfFontMaxBytes, content,
+    () => resolveCoreAssetUrl(parameters.runtimeBaseURL, wolfFontAsset),
+    wolfFontPath,
+    wolfFontMaxBytes,
+    content,
   );
   const soundfontLoader = createLazyCoreAssetLoader(
-    parameters.runtimeBaseURL, wolfSoundfontAsset, wolfSoundfontPath, wolfSoundfontMaxBytes, content,
+    () => resolveCoreAssetUrl(parameters.runtimeBaseURL, wolfSoundfontAsset),
+    wolfSoundfontPath,
+    wolfSoundfontMaxBytes,
+    content,
   );
   const ogvDecoderLoader = createLazyCoreAssetLoader(
-    parameters.runtimeBaseURL, wolfOgvDecoderAsset, wolfOgvDecoderPath, wolfOgvDecoderMaxBytes, content,
+    () => resolveCoreAssetUrl(parameters.runtimeBaseURL, wolfOgvDecoderAsset),
+    wolfOgvDecoderPath,
+    wolfOgvDecoderMaxBytes,
+    content,
   );
   const abortLazyLoaders = () => {
     fontLoader.abort();

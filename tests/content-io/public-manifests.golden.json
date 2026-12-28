@@ -10873,7 +10873,8 @@
           "assets/livenyan/font.ttf",
           "assets/livenyan/livenyan-worker.mjs",
           "assets/livenyan/livenyan.mjs",
-          "assets/livenyan/livenyan_bg.wasm"
+          "assets/livenyan/livenyan_bg.wasm",
+          "assets/xsystem35/soundfont.sf2"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",

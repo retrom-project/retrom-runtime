@@ -175,13 +175,25 @@ export class RuntimeGamepadFilter {
   setRemoteGamepads(provider: (() => readonly (Gamepad | null)[]) | null) {this.remoteGamepads = provider;}
 
   source(physical: readonly (GamepadSnapshot | null)[], nowMs = 0): (Gamepad | null)[] {
+    return this.buildSource(physical, nowMs).gamepads;
+  }
+
+  private buildSource(physical: readonly (GamepadSnapshot | null)[], nowMs: number) {
     this.touch?.observePhysical(physical);
     const remote = this.remoteGamepads?.() ?? null;
+    const remotePorts = new Set(this.router.getRemoteOwnedPorts());
+    if (remote) {
+      for (let port = 0; port < remote.length; port++) {
+        if (remote[port]) {remotePorts.add(port);}
+      }
+    }
     if (this.router.hasCustomState()) {
-      return this.router.route(physical, this.touch?.current() ?? null, remote, nowMs);
+      return {gamepads: this.router.route(physical, this.touch?.current() ?? null, remote, nowMs), remotePorts};
     }
     const local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical;
-    if (!remote || remote.every((pad) => pad === null)) {return [...local] as (Gamepad | null)[];}
+    if (!remote || remote.every((pad) => pad === null)) {
+      return {gamepads: [...local] as (Gamepad | null)[], remotePorts};
+    }
     const merged: (Gamepad | null)[] = [...local] as (Gamepad | null)[];
     for (let port = 0; port < remote.length; port++) {
       const pad = remote[port];
@@ -189,20 +201,20 @@ export class RuntimeGamepadFilter {
       while (merged.length <= port) {merged.push(null);}
       merged[port] = pad;
     }
-    return merged;
+    return {gamepads: merged, remotePorts};
   }
 
-  filter(physical: readonly (GamepadSnapshot | null)[], nowMs: number): (Gamepad | null)[] {
-    const gamepads = this.source(physical, nowMs);
-    if (!this.policy) {return [...gamepads] as (Gamepad | null)[];}
-    const remoteOwned = new Set(this.router.getRemoteOwnedPorts());
-    if (this.policy.suppressInput) {
+  filter(physical: readonly (GamepadSnapshot | null)[], nowMs: number, forceSuppressLocal = false): (Gamepad | null)[] {
+    const {gamepads, remotePorts} = this.buildSource(physical, nowMs);
+    if (forceSuppressLocal || this.policy?.suppressInput) {
+      this.detector.reset();
       return gamepads.map((gamepad, port) => {
         if (!gamepad) {return null;}
-        return remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad);
+        return remotePorts.has(port) ? gamepad : zeroGamepad(gamepad);
       });
     }
-    const targetLogicalIndex = this.resolveActiveLogicalIndex(physical, remoteOwned);
+    if (!this.policy) {return [...gamepads] as (Gamepad | null)[];}
+    const targetLogicalIndex = this.resolveActiveLogicalIndex(physical, remotePorts);
     const active = targetLogicalIndex === null ? null :
       gamepads.find((gamepad) => gamepad?.index === targetLogicalIndex) ?? null;
     if (!active) {this.detector.reset(); return [...gamepads] as (Gamepad | null)[];}
@@ -210,7 +222,7 @@ export class RuntimeGamepadFilter {
     if (output.openMenu) {
       return gamepads.map((gamepad, port) => {
         if (!gamepad) {return null;}
-        return remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad);
+        return remotePorts.has(port) ? gamepad : zeroGamepad(gamepad);
       });
     }
     return gamepads.map((gamepad) => {
@@ -246,9 +258,10 @@ export function installRuntimeGamepadFilter(runtimeWindow: Window, filter: Runti
   const previousRaw = rawGamepadSources.get(gamepadNavigator);
   const rawSource = previousRaw ?? (() => Array.from(nativeGetGamepads.call(gamepadNavigator)));
   const source = previousSource ?? rawSource;
+  const isWindowUnfocused = createWindowFocusGuard(runtimeWindow);
   const filteredGetGamepads = () => {
     const raw = Array.from(nativeGetGamepads.call(gamepadNavigator));
-    const filtered = filter.filter(raw, runtimeWindow.performance.now());
+    const filtered = filter.filter(raw, runtimeWindow.performance.now(), isWindowUnfocused());
     const observer = inputObserver(runtimeWindow);
     try {
       if (observer) {
@@ -281,6 +294,31 @@ export function installRuntimeGamepadFilter(runtimeWindow: Window, filter: Runti
     if (previousRaw) {rawGamepadSources.set(gamepadNavigator, previousRaw);}
     else {rawGamepadSources.delete(gamepadNavigator);}
   };
+}
+
+function resolveFocusDocument(runtimeWindow: Window): Document | null {
+  try {
+    const topDoc = runtimeWindow.top?.document;
+    if (topDoc) {return topDoc;}
+  } catch { /* Cross-origin isolated iframe falls back to its own document. */ }
+  return runtimeWindow.document ?? null;
+}
+
+function createWindowFocusGuard(runtimeWindow: Window) {
+  let focusObserved = false;
+  const check = () => {
+    const doc = resolveFocusDocument(runtimeWindow);
+    if (!doc) {return false;}
+    if (doc.visibilityState === "hidden") {return true;}
+    if (typeof doc.hasFocus !== "function") {return false;}
+    if (doc.hasFocus()) {
+      focusObserved = true;
+      return false;
+    }
+    return focusObserved;
+  };
+  check();
+  return check;
 }
 
 function pressed(button: GamepadButton | undefined) {return Boolean(button && (button.pressed || button.value >= 0.5));}

@@ -91,4 +91,41 @@ describe("RuntimeGamepadFilter shared Provider input", () => {
     cleanup();
     expect(Object.getOwnPropertyDescriptor(navigator, "getGamepads")).toEqual(descriptor);
   });
+
+  it("synchronously suppresses local pads when window loses focus or hides while preserving remote pads", () => {
+    let focused = true;
+    let visibility: DocumentVisibilityState = "visible";
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    const localPad = pad(0, {0: 1, 1: 1});
+    const remoteP2 = pad(1, {0: 1}) as unknown as Gamepad;
+    Object.defineProperty(navigator, "getGamepads", {configurable: true, value: () => [localPad]});
+    const samplePressed = () => {
+      const [p0, p1] = navigator.getGamepads();
+      return {
+        p0b0: p0!.buttons[0]!.pressed,
+        p0b1: p0!.buttons[1]!.pressed,
+        p0Axes: p0!.axes,
+        p1b0: p1!.buttons[0]!.pressed,
+      };
+    };
+
+    const runtimeFilter = new RuntimeGamepadFilter(null);
+    runtimeFilter.setRemoteGamepads(() => [null, remoteP2]);
+    const cleanup = installRuntimeGamepadFilter(window, runtimeFilter);
+    try {
+      expect(samplePressed()).toEqual({p0b0: true, p0b1: true, p0Axes: [0.25, -0.75, 0, 1], p1b0: true});
+
+      focused = false;
+      expect(samplePressed()).toEqual({p0b0: false, p0b1: false, p0Axes: [0, 0, 0, 0], p1b0: true});
+
+      focused = true;
+      expect(samplePressed()).toEqual({p0b0: true, p0b1: true, p0Axes: [0.25, -0.75, 0, 1], p1b0: true});
+
+      visibility = "hidden";
+      expect(samplePressed()).toEqual({p0b0: false, p0b1: false, p0Axes: [0, 0, 0, 0], p1b0: true});
+    } finally {
+      cleanup();
+    }
+  });
 });

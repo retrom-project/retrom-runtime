@@ -119,4 +119,16 @@ describe("GamepadPortRouter", () => {
     expect(output[0]?.buttons[0]?.pressed).toBe(false);
     expect(output[1]?.buttons[0]?.pressed).toBe(true);
   });
+
+  it("preserves live remote pads during suppression even before remoteOwnedPorts is populated", () => {
+    const filter = new RuntimeGamepadFilter({activeGamepadIndex: 0, suppressInput: true});
+    const remoteP2 = makePad(1, {id: "Remote P2", pressed: [0, 1]}) as unknown as Gamepad;
+    filter.setRemoteGamepads(() => [null, remoteP2]);
+
+    const output = filter.filter([makePad(0, {pressed: [0, 1]})], 100);
+    expect(output[0]?.buttons[0]?.pressed).toBe(false);
+    expect(output[0]?.buttons[1]?.pressed).toBe(false);
+    expect(output[1]?.buttons[0]?.pressed).toBe(true);
+    expect(output[1]?.buttons[1]?.pressed).toBe(true);
+  });
 });

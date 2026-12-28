@@ -895,13 +895,19 @@
       this.remoteGamepads = provider;
     }
     source(physical, nowMs = 0) {
+      return this.buildSource(physical, nowMs).gamepads;
+    }
+    buildSource(physical, nowMs) {
       this.touch?.observePhysical(physical);
-      let remote = this.remoteGamepads?.() ?? null;
+      let remote = this.remoteGamepads?.() ?? null, remotePorts = new Set(this.router.getRemoteOwnedPorts());
+      if (remote)
+        for (let port = 0; port < remote.length; port++)
+          remote[port] && remotePorts.add(port);
       if (this.router.hasCustomState())
-        return this.router.route(physical, this.touch?.current() ?? null, remote, nowMs);
+        return { gamepads: this.router.route(physical, this.touch?.current() ?? null, remote, nowMs), remotePorts };
       let local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical;
       if (!remote || remote.every((pad) => pad === null))
-        return [...local];
+        return { gamepads: [...local], remotePorts };
       let merged = [...local];
       for (let port = 0; port < remote.length; port++) {
         let pad = remote[port];
@@ -911,20 +917,19 @@
           merged[port] = pad;
         }
       }
-      return merged;
+      return { gamepads: merged, remotePorts };
     }
-    filter(physical, nowMs) {
-      let gamepads = this.source(physical, nowMs);
+    filter(physical, nowMs, forceSuppressLocal = !1) {
+      let { gamepads, remotePorts } = this.buildSource(physical, nowMs);
+      if (forceSuppressLocal || this.policy?.suppressInput)
+        return this.detector.reset(), gamepads.map((gamepad, port) => gamepad ? remotePorts.has(port) ? gamepad : zeroGamepad(gamepad) : null);
       if (!this.policy)
         return [...gamepads];
-      let remoteOwned = new Set(this.router.getRemoteOwnedPorts());
-      if (this.policy.suppressInput)
-        return gamepads.map((gamepad, port) => gamepad ? remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad) : null);
-      let targetLogicalIndex = this.resolveActiveLogicalIndex(physical, remoteOwned), active = targetLogicalIndex === null ? null : gamepads.find((gamepad) => gamepad?.index === targetLogicalIndex) ?? null;
+      let targetLogicalIndex = this.resolveActiveLogicalIndex(physical, remotePorts), active = targetLogicalIndex === null ? null : gamepads.find((gamepad) => gamepad?.index === targetLogicalIndex) ?? null;
       if (!active)
         return this.detector.reset(), [...gamepads];
       let output = this.detector.update(pressed(active.buttons[8]), pressed(active.buttons[9]), nowMs);
-      return output.openMenu ? gamepads.map((gamepad, port) => gamepad ? remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad) : null) : gamepads.map((gamepad) => {
+      return output.openMenu ? gamepads.map((gamepad, port) => gamepad ? remotePorts.has(port) ? gamepad : zeroGamepad(gamepad) : null) : gamepads.map((gamepad) => {
         if (!gamepad || gamepad.index !== targetLogicalIndex)
           return gamepad;
         let buttons = [...gamepad.buttons];
@@ -948,8 +953,8 @@
     let nativeGetGamepads = gamepadNavigator.getGamepads;
     if (typeof nativeGetGamepads != "function")
       throw new Error("PLAYER_INPUT_FILTER_UNAVAILABLE");
-    let previousSource = gamepadSources.get(gamepadNavigator), previousRaw = rawGamepadSources.get(gamepadNavigator), rawSource = previousRaw ?? (() => Array.from(nativeGetGamepads.call(gamepadNavigator))), source = previousSource ?? rawSource, filteredGetGamepads = () => {
-      let raw = Array.from(nativeGetGamepads.call(gamepadNavigator)), filtered = filter.filter(raw, runtimeWindow.performance.now()), observer = inputObserver(runtimeWindow);
+    let previousSource = gamepadSources.get(gamepadNavigator), previousRaw = rawGamepadSources.get(gamepadNavigator), rawSource = previousRaw ?? (() => Array.from(nativeGetGamepads.call(gamepadNavigator))), source = previousSource ?? rawSource, isWindowUnfocused = createWindowFocusGuard(runtimeWindow), filteredGetGamepads = () => {
+      let raw = Array.from(nativeGetGamepads.call(gamepadNavigator)), filtered = filter.filter(raw, runtimeWindow.performance.now(), isWindowUnfocused()), observer = inputObserver(runtimeWindow);
       try {
         if (observer)
           for (let pad of raw.slice(0, 4)) {
@@ -980,6 +985,22 @@
     }), gamepadSources.set(gamepadNavigator, () => filter.source(source(), runtimeWindow.performance.now())), rawGamepadSources.set(gamepadNavigator, rawSource), () => {
       gamepadNavigator.getGamepads === filteredGetGamepads && (ownDescriptor ? Object.defineProperty(gamepadNavigator, "getGamepads", ownDescriptor) : Reflect.deleteProperty(gamepadNavigator, "getGamepads"), previousSource ? gamepadSources.set(gamepadNavigator, previousSource) : gamepadSources.delete(gamepadNavigator), previousRaw ? rawGamepadSources.set(gamepadNavigator, previousRaw) : rawGamepadSources.delete(gamepadNavigator));
     };
+  }
+  function resolveFocusDocument(runtimeWindow) {
+    try {
+      let topDoc = runtimeWindow.top?.document;
+      if (topDoc)
+        return topDoc;
+    } catch {
+    }
+    return runtimeWindow.document ?? null;
+  }
+  function createWindowFocusGuard(runtimeWindow) {
+    let focusObserved = !1, check = () => {
+      let doc = resolveFocusDocument(runtimeWindow);
+      return doc ? doc.visibilityState === "hidden" ? !0 : typeof doc.hasFocus != "function" ? !1 : doc.hasFocus() ? (focusObserved = !0, !1) : focusObserved : !1;
+    };
+    return check(), check;
   }
   function pressed(button) {
     return !!(button && (button.pressed || button.value >= 0.5));

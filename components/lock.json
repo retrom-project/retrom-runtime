@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "55790a635c468ae5b695b5a9da586ff0cd129cf0e54d99c27d639dcf37e4fc5b",
+    "providerSourcesSha256": "8243291fb14ec2fc0cebc3b5e0f214e338ba50ac7200968e7ba269090ced3638",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -4582,12 +4582,12 @@
       "sha256": "cc6d987b8534b0423e127725b7fb6abdeefbb96e1b7900943bfde26814c150d7"
     },
     {
-      "id": "native-renpy-web-renpy-web-license-txt-0f7383fc2ec4",
+      "id": "native-renpy-web-renpy-web-license-txt-17d24c67cf03",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/renpy-web",
-        "tag": "v0.3.0",
-        "commit": "74ec3cea74c3b9ddb71711944b23a1ae6bdc7d22",
+        "tag": "v0.4.0",
+        "commit": "471aa1d6867d5d15feba0167cf6877fe8a0276e2",
         "asset": "renpy-web-LICENSE.txt"
       },
       "format": "raw",
@@ -4595,17 +4595,17 @@
       "sha256": "c1132fcacb2d66073278ea1449a96be51b5217cd34f95f2200b49a41f9ada29c"
     },
     {
-      "id": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+      "id": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/renpy-web",
-        "tag": "v0.3.0",
-        "commit": "74ec3cea74c3b9ddb71711944b23a1ae6bdc7d22",
+        "tag": "v0.4.0",
+        "commit": "471aa1d6867d5d15feba0167cf6877fe8a0276e2",
         "asset": "renpy-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 31712460,
-      "sha256": "a1882d3c388717fe869796b044963c1a24acd8d177079794f553bbcacd0f8283"
+      "sizeBytes": 31719126,
+      "sha256": "f6c8775be60f92b9bcd4cb73501bb2caf67347c2cedd690ac5f09ac22807d969"
     },
     {
       "id": "native-rfvp-audio-worklet-mjs-306434f1b1e3",
@@ -14946,10 +14946,10 @@
         },
         {
           "path": "assets/renpy_web/renpy7/engine7.zip",
-          "sizeBytes": 10732352,
-          "sha256": "683548de9ae463677b0348d40e13f0bffa1cb9a264eb4c75389c638bbc2e04e9",
+          "sizeBytes": 10736115,
+          "sha256": "d285e137b97e49a0f0fbcd36a33c44e437732f80b933506e41379680ae02fc34",
           "mediaType": "application/zip",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/engine7.zip"
         },
         {
@@ -14957,7 +14957,7 @@
           "sizeBytes": 336245,
           "sha256": "175d441e69220c3bfebb39d905dc76f9858fcf6677773de45f749473e578ac88",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/index.js"
         },
         {
@@ -14965,7 +14965,7 @@
           "sizeBytes": 13875234,
           "sha256": "7042bc4306daac4c634ea7bb6c0448abc2a4ea741bd171f693c7c8b67f3ca68f",
           "mediaType": "application/wasm",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/index.wasm"
         },
         {
@@ -14973,7 +14973,7 @@
           "sizeBytes": 46925,
           "sha256": "650a6e277a8b03dbadfb28b0a6ce7adc1163e4152cf69d903528cc2031ba31c4",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/pyapp-data.js"
         },
         {
@@ -14981,7 +14981,7 @@
           "sizeBytes": 1982255,
           "sha256": "5bd2bab123919bc942f97803a830fb88fd93058d2159c4c757a7fbb3a1ca1d9e",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/pyapp.data"
         },
         {
@@ -14989,7 +14989,7 @@
           "sizeBytes": 26576,
           "sha256": "ee667ad4ee044b9dac244f2b9852d3734a1987ec60e6580d48b6f3bb59fcfef7",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/pythonhome-data.js"
         },
         {
@@ -14997,15 +14997,15 @@
           "sizeBytes": 1493625,
           "sha256": "863714234890debfbb26c08aab8133d25a0c16ad0a01140ffafa1660909ed190",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy7/pythonhome.data"
         },
         {
           "path": "assets/renpy_web/renpy8/engine8.zip",
-          "sizeBytes": 4494022,
-          "sha256": "ea986b6433853f754c450403abd7dad6f0a947ae45336c19242bd93ab5791aac",
+          "sizeBytes": 4497785,
+          "sha256": "171d9ec0cdb00c921fb758b47045981c87c2c7ca101033d86a64bd173051c72f",
           "mediaType": "application/zip",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy8/engine8.zip"
         },
         {
@@ -15013,7 +15013,7 @@
           "sizeBytes": 13992445,
           "sha256": "5877172904f1c73b25fcc7010babf1e2a030894b423f1c5fbdd4c0f837e4c363",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy8/renpy.data"
         },
         {
@@ -15021,7 +15021,7 @@
           "sizeBytes": 381147,
           "sha256": "92d2c3a763bffbcd50cfab234d2d198933562fcc46694850fcd430817defe0cd",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy8/renpy.js"
         },
         {
@@ -15029,7 +15029,7 @@
           "sizeBytes": 23894229,
           "sha256": "704e9a9e5fea4183d4e090141133136a60d2724f2f58675a8a303906ce9c67bb",
           "mediaType": "application/wasm",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "renpy8/renpy.wasm"
         },
         {
@@ -18589,15 +18589,15 @@
           "sizeBytes": 6653,
           "sha256": "c1132fcacb2d66073278ea1449a96be51b5217cd34f95f2200b49a41f9ada29c",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "LICENSE"
         },
         {
           "path": "licenses/renpy_web/distribution/build.json",
           "sizeBytes": 1895,
-          "sha256": "01fef8546b3f328715f6af6e3b02986982eb7f643b128e91efeece3fb10831cb",
+          "sha256": "3c0ab1ac80872c7c5ed6bd7fefda5ac5f62f688e26c0c0024a7dd5aa76b86b01",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-tar-gz-b71f35783894",
+          "artifactId": "native-renpy-web-renpy-web-tar-gz-42e53dfd3732",
           "member": "build.json"
         },
         {
@@ -18605,7 +18605,7 @@
           "sizeBytes": 6653,
           "sha256": "c1132fcacb2d66073278ea1449a96be51b5217cd34f95f2200b49a41f9ada29c",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-renpy-web-renpy-web-license-txt-0f7383fc2ec4",
+          "artifactId": "native-renpy-web-renpy-web-license-txt-17d24c67cf03",
           "member": null
         },
         {

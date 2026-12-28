@@ -1651,18 +1651,18 @@
     },
     {
       "id": "native-renpy_web",
-      "version": "v0.3.0",
+      "version": "v0.4.0",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/renpy-web",
-          "tag": "v0.3.0",
-          "commit": "74ec3cea74c3b9ddb71711944b23a1ae6bdc7d22",
+          "tag": "v0.4.0",
+          "commit": "471aa1d6867d5d15feba0167cf6877fe8a0276e2",
           "asset": "renpy-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1052,
-        "sha256": "f19a3e295134a77cbc99d2b3015ba8c580330a21d6745da2e9f8fb36f0990e5b"
+        "sha256": "766187e334e35a8c3199577ac72a6b8a815f1748f40c6ea6cc12fc9d689809ae"
       }
     },
     {

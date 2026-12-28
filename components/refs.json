@@ -1667,18 +1667,18 @@
     },
     {
       "id": "native-rfvp",
-      "version": "retrom-core-g1f0c2795f26e-r3",
+      "version": "retrom-core-g1f0c2795f26e-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/rfvp",
-          "tag": "retrom-core-g1f0c2795f26e-r3",
-          "commit": "6b6f249c69f800f374c157702b75e4c797c79db8",
+          "tag": "retrom-core-g1f0c2795f26e-r4",
+          "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1954,
-        "sha256": "c3d4fb0ce68fc92f2b085dc47d01a7d052b0b90b4b66056e82acf49f43767406"
+        "sha256": "ae61f834596af2fc892dd82fe94f18d81027b3b1397c5d86ca5f5ca2a364f713"
       }
     },
     {
@@ -1923,18 +1923,18 @@
     },
     {
       "id": "native-yuris",
-      "version": "retrom-core-v0.5.9-r4",
+      "version": "retrom-core-v0.5.9-r5",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/yuris-kernel",
-          "tag": "retrom-core-v0.5.9-r4",
-          "commit": "bdeb39b8008b579d38eb83f674d591db71cb1dab",
+          "tag": "retrom-core-v0.5.9-r5",
+          "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1952,
-        "sha256": "b7bafe8e827c009a05d04037f305a33cfd917662ddcb9cef69af3d8d644af9de"
+        "sha256": "73af884af2145d3cb314b2e6d9822150f984e4266df19cff219cbb53adf5f3bb"
       }
     }
   ]

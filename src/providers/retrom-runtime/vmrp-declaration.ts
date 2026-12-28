@@ -26,7 +26,7 @@ export const vmrpAdapter = defineAdapter({
 });
 
 export const vmrpTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "vmrp",
   displayName: "Mythroad (VMRP)",
   adapterId: "vmrp-web",

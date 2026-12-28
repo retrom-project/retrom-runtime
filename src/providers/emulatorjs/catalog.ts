@@ -209,8 +209,8 @@ const cores: readonly CoreSource[] = [
   core("yabause", "4.2.3", "yabause-wasm.data", 984832, "83813b6627184250ece4628737952212cf437c45966f989d1f98333b50db8a21", "f2cdde5acad790bb7685933d8f38a739025faa2d6eaee02e1f94a48f9dcf850b", {artifactFlavor: "OVERRIDE", coreBundleVersion: "retrom-core-g7b612a6b63dc-r1", contentKinds: ["SINGLE_FILE"]}),
 ] as const;
 
-function hostKeyboardShortcuts(targetId: string): ("PAUSE" | "MENU")[] {
-  return ["atari800", "atari800-xegs", "hatarib", "theodore"].includes(targetId) ? ["MENU"] : ["PAUSE", "MENU"];
+function hostKeyboardShortcuts(): ("PAUSE" | "MENU")[] {
+  return ["MENU"];
 }
 
 const targets = cores.map((entry) => {
@@ -256,7 +256,7 @@ const targets = cores.map((entry) => {
   ...romSetDeclaration(targetId),
   contentMembers: emulatorContentMembers(entry.id),
   inputFilter: true,
-  hostKeyboardShortcuts: hostKeyboardShortcuts(targetId),
+  hostKeyboardShortcuts: hostKeyboardShortcuts(),
   nativeSettings: !["daphne", "dosbox_pure"].includes(entry.id),
   targetOptionsSchema: targetOptionsSchema(entry.id),
   requiresThreads: entry.requiresThreads,

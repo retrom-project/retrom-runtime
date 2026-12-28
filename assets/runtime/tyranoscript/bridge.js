@@ -71,6 +71,354 @@
     return observers.get(window2);
   }
 
+  // src/provider/input-mapping.ts
+  var CANONICAL_ACTIONS = [
+    "dpad_up",
+    "dpad_down",
+    "dpad_left",
+    "dpad_right",
+    "south",
+    "east",
+    "west",
+    "north",
+    "l1",
+    "r1",
+    "l2",
+    "r2",
+    "l3",
+    "r3",
+    "select",
+    "start",
+    "lstick_up",
+    "lstick_down",
+    "lstick_left",
+    "lstick_right",
+    "rstick_up",
+    "rstick_down",
+    "rstick_left",
+    "rstick_right"
+  ], CANONICAL_ACTION_SET = new Set(CANONICAL_ACTIONS), ACTION_TO_STANDARD_BUTTON = {
+    south: 0,
+    east: 1,
+    west: 2,
+    north: 3,
+    l1: 4,
+    r1: 5,
+    l2: 6,
+    r2: 7,
+    select: 8,
+    start: 9,
+    l3: 10,
+    r3: 11,
+    dpad_up: 12,
+    dpad_down: 13,
+    dpad_left: 14,
+    dpad_right: 15
+  }, ACTION_TO_STANDARD_AXIS = {
+    lstick_left: { axis: 0, dir: -1 },
+    lstick_right: { axis: 0, dir: 1 },
+    lstick_up: { axis: 1, dir: -1 },
+    lstick_down: { axis: 1, dir: 1 },
+    rstick_left: { axis: 2, dir: -1 },
+    rstick_right: { axis: 2, dir: 1 },
+    rstick_up: { axis: 3, dir: -1 },
+    rstick_down: { axis: 3, dir: 1 }
+  };
+  var KEY_CODE_PATTERN = /^[A-Za-z0-9_]{1,32}$/u, MAX_KEYS_PER_ACTION = 4, MAX_GAMEPAD_SOURCES_PER_ACTION = 2;
+  function validGamepadSource(value) {
+    return isRecord(value) ? value.kind === "button" ? Object.keys(value).length === 2 && typeof value.index == "number" && Number.isInteger(value.index) && value.index >= 0 && value.index <= 16 : value.kind === "axis" ? Object.keys(value).length === 3 && typeof value.index == "number" && Number.isInteger(value.index) && value.index >= 0 && value.index <= 3 && (value.dir === -1 || value.dir === 1) : !1 : !1;
+  }
+  function validPortMapping(value) {
+    if (!isRecord(value))
+      return !1;
+    for (let key of Object.keys(value))
+      if (key !== "keyboard" && key !== "gamepad")
+        return !1;
+    return !(value.keyboard !== void 0 && !validKeyboardMap(value.keyboard) || value.gamepad !== void 0 && !validGamepadMap(value.gamepad));
+  }
+  function validKeyboardMap(value) {
+    if (!isRecord(value))
+      return !1;
+    for (let [action, codes] of Object.entries(value))
+      if (!CANONICAL_ACTION_SET.has(action) || !Array.isArray(codes) || codes.length > MAX_KEYS_PER_ACTION || !codes.every((code) => typeof code == "string" && KEY_CODE_PATTERN.test(code)))
+        return !1;
+    return !0;
+  }
+  function validGamepadMap(value) {
+    if (!isRecord(value))
+      return !1;
+    for (let [action, sources] of Object.entries(value))
+      if (!CANONICAL_ACTION_SET.has(action) || !Array.isArray(sources) || sources.length > MAX_GAMEPAD_SOURCES_PER_ACTION || !sources.every(validGamepadSource))
+        return !1;
+    return !0;
+  }
+  function validInputMapping(value) {
+    if (!isRecord(value) || Object.keys(value).length !== 1 || !isRecord(value.ports))
+      return !1;
+    for (let [portKey, portMapping] of Object.entries(value.ports))
+      if (!["0", "1", "2", "3"].includes(portKey) || portMapping !== void 0 && !validPortMapping(portMapping))
+        return !1;
+    return !0;
+  }
+  function validPortRouting(value) {
+    if (!isRecord(value))
+      return !1;
+    for (let key of Object.keys(value))
+      if (key !== "gamepadAssignments" && key !== "remoteOwnedPorts")
+        return !1;
+    return !(value.gamepadAssignments !== void 0 && !validGamepadAssignments(value.gamepadAssignments) || value.remoteOwnedPorts !== void 0 && !validRemoteOwnedPorts(value.remoteOwnedPorts));
+  }
+  function validGamepadAssignments(value) {
+    if (!isRecord(value))
+      return !1;
+    for (let [portKey, target] of Object.entries(value))
+      if (!["0", "1", "2", "3"].includes(portKey) || target != null && target !== "auto" && !(typeof target == "number" && Number.isInteger(target) && target >= 0 && target <= 255))
+        return !1;
+    return !0;
+  }
+  function validRemoteOwnedPorts(value) {
+    return Array.isArray(value) && value.length <= 4 && value.every((port) => typeof port == "number" && Number.isInteger(port) && port >= 0 && port <= 3);
+  }
+  function cloneInputMapping(mapping) {
+    if (!mapping)
+      return null;
+    let ports = {};
+    for (let port of [0, 1, 2, 3]) {
+      let entry = mapping.ports[port];
+      if (!entry)
+        continue;
+      let keyboard = {};
+      if (entry.keyboard)
+        for (let [action, codes] of Object.entries(entry.keyboard))
+          codes && (keyboard[action] = [...codes]);
+      let gamepad = {};
+      if (entry.gamepad)
+        for (let [action, sources] of Object.entries(entry.gamepad))
+          sources && (gamepad[action] = sources.map((s) => ({ ...s })));
+      ports[port] = {
+        ...entry.keyboard ? { keyboard } : {},
+        ...entry.gamepad ? { gamepad } : {}
+      };
+    }
+    return { ports };
+  }
+  function clonePortRouting(routing) {
+    return routing ? {
+      ...routing.gamepadAssignments ? { gamepadAssignments: { ...routing.gamepadAssignments } } : {},
+      ...routing.remoteOwnedPorts ? { remoteOwnedPorts: [...new Set(routing.remoteOwnedPorts)].sort((a, b) => a - b) } : {}
+    } : null;
+  }
+  function isRecord(value) {
+    return value !== null && typeof value == "object" && !Array.isArray(value);
+  }
+
+  // src/provider/gamepad-routing.ts
+  var BUTTON_COUNT = 17, AXIS_COUNT = 4, BUTTON_PRESS_THRESHOLD = 0.5, AXIS_AS_BUTTON_THRESHOLD = 0.5, AXIS_DEADZONE = 0.05, AXIS_PAIRS = [
+    ["lstick_left", "lstick_right", 0],
+    ["lstick_up", "lstick_down", 1],
+    ["rstick_left", "rstick_right", 2],
+    ["rstick_up", "rstick_down", 3]
+  ], BUTTON_ACTIONS = Object.entries(
+    ACTION_TO_STANDARD_BUTTON
+  ).map(([action, index]) => [action, index]), GamepadPortRouter = class {
+    inputMapping = null;
+    portRouting = null;
+    virtualKeyboardPads = null;
+    suppressRemoteSlots = !1;
+    previousPadMeta = /* @__PURE__ */ new Map();
+    pendingNeutralPorts = /* @__PURE__ */ new Set();
+    constructor(options) {
+      this.suppressRemoteSlots = options?.suppressRemoteSlots === !0;
+    }
+    setInputMapping(mapping) {
+      this.inputMapping = cloneInputMapping(mapping);
+      for (let port of this.previousPadMeta.keys())
+        this.pendingNeutralPorts.add(port);
+    }
+    setPortRouting(routing) {
+      this.portRouting = clonePortRouting(routing);
+      for (let port of this.previousPadMeta.keys())
+        this.pendingNeutralPorts.add(port);
+    }
+    setVirtualKeyboardPads(provider) {
+      this.virtualKeyboardPads = provider;
+    }
+    getRemoteOwnedPorts() {
+      return [...this.portRouting?.remoteOwnedPorts ?? []];
+    }
+    hasCustomState() {
+      return this.inputMapping !== null || this.portRouting !== null || this.virtualKeyboardPads !== null;
+    }
+    inspect(physical) {
+      let connected = connectedPhysicalPads(physical), { portGamepads, remoteOwned } = this.resolveAssignments(connected), assignedByIndex = /* @__PURE__ */ new Map();
+      return portGamepads.forEach((padIndex, port) => {
+        padIndex !== null && assignedByIndex.set(padIndex, port);
+      }), {
+        gamepads: connected.map((pad) => ({
+          index: pad.index,
+          id: pad.id,
+          mapping: pad.mapping,
+          assignedPort: assignedByIndex.get(pad.index) ?? null
+        })),
+        portGamepads,
+        remoteOwnedPorts: [...remoteOwned].sort((a, b) => a - b)
+      };
+    }
+    route(physical, touchPad, remotePads, nowMs) {
+      let connected = connectedPhysicalPads(physical), byPhysicalIndex = new Map(connected.map((pad) => [pad.index, pad])), { portGamepads, remoteOwned } = this.resolveAssignments(connected), keyboardPads = this.virtualKeyboardPads?.() ?? [], output = [null, null, null, null];
+      for (let port = 0; port < 4; port += 1) {
+        if (remoteOwned.has(port)) {
+          output[port] = this.suppressRemoteSlots ? null : remotePads?.[port] ?? null, this.trackPortOutput(port, output[port]);
+          continue;
+        }
+        let remoteOverlay = this.suppressRemoteSlots ? null : remotePads?.[port] ?? null;
+        if (remoteOverlay) {
+          output[port] = remoteOverlay, this.trackPortOutput(port, output[port]);
+          continue;
+        }
+        let assignedIndex = portGamepads[port], physicalPad = assignedIndex !== null ? byPhysicalIndex.get(assignedIndex) ?? null : null, portMapping = this.inputMapping?.ports[port], remappedPhysical = physicalPad ? remapPhysicalPad(physicalPad, port, portMapping) : null, virtualTouch = port === 0 ? touchPad : null, virtualKey = keyboardPads[port] ?? null, merged = mergePortSources(port, remappedPhysical, virtualTouch, virtualKey, nowMs);
+        output[port] = this.applyNeutralTransition(port, merged, nowMs);
+      }
+      return output;
+    }
+    resolveAssignments(connected) {
+      let remoteOwned = new Set(this.portRouting?.remoteOwnedPorts ?? []), configured = this.portRouting?.gamepadAssignments ?? {}, portGamepads = [null, null, null, null], claimed = /* @__PURE__ */ new Set(), availableIndices = new Set(connected.map((pad) => pad.index));
+      for (let port = 0; port < 4; port += 1) {
+        if (remoteOwned.has(port))
+          continue;
+        let explicit = configured[port];
+        typeof explicit == "number" && availableIndices.has(explicit) && !claimed.has(explicit) && (portGamepads[port] = explicit, claimed.add(explicit));
+      }
+      let remaining = connected.filter((pad) => !claimed.has(pad.index)), cursor = 0;
+      for (let port = 0; port < 4; port += 1) {
+        if (remoteOwned.has(port) || portGamepads[port] !== null)
+          continue;
+        let explicit = configured[port];
+        explicit === null || typeof explicit == "number" || cursor < remaining.length && (portGamepads[port] = remaining[cursor].index, cursor += 1);
+      }
+      return { portGamepads, remoteOwned };
+    }
+    trackPortOutput(port, pad) {
+      this.pendingNeutralPorts.delete(port), pad ? this.previousPadMeta.set(port, { id: pad.id, mapping: pad.mapping }) : this.previousPadMeta.delete(port);
+    }
+    applyNeutralTransition(port, next, nowMs) {
+      let previous = this.previousPadMeta.get(port);
+      return this.pendingNeutralPorts.delete(port) && previous ? (next || this.previousPadMeta.delete(port), buildNeutralGamepad(port, previous.id, previous.mapping, nowMs)) : !next && previous ? (this.previousPadMeta.delete(port), buildNeutralGamepad(port, previous.id, previous.mapping, nowMs)) : (next && this.previousPadMeta.set(port, { id: next.id, mapping: next.mapping }), next);
+    }
+  };
+  function connectedPhysicalPads(physical) {
+    return physical.filter((pad) => !!(pad && pad.connected));
+  }
+  function readSourceValue(pad, source) {
+    if (source.kind === "button") {
+      let button = pad.buttons[source.index];
+      if (!button)
+        return { pressed: !1, value: 0 };
+      let isPressed = !!(button.pressed || button.value >= BUTTON_PRESS_THRESHOLD), value = Number.isFinite(button.value) ? Math.max(0, Math.min(1, button.value)) : isPressed ? 1 : 0;
+      return { pressed: isPressed, value: isPressed ? Math.max(value, 0.5) : value };
+    }
+    let raw = pad.axes[source.index] ?? 0, directional = Number.isFinite(raw) ? raw * source.dir : 0;
+    if (directional <= AXIS_DEADZONE)
+      return { pressed: !1, value: 0 };
+    let clamped = Math.min(1, directional);
+    return { pressed: clamped >= AXIS_AS_BUTTON_THRESHOLD, value: clamped };
+  }
+  function evaluateSources(pad, sources) {
+    let pressed3 = !1, value = 0;
+    for (let source of sources) {
+      let sample = readSourceValue(pad, source);
+      sample.pressed && (pressed3 = !0), sample.value > value && (value = sample.value);
+    }
+    return { pressed: pressed3, value };
+  }
+  function remapPhysicalPad(pad, port, portMapping) {
+    let gamepadMap = portMapping?.gamepad;
+    if (!gamepadMap || Object.keys(gamepadMap).length === 0)
+      return cloneToLogicalPort(pad, port);
+    let buttons = Array.from({ length: Math.max(BUTTON_COUNT, pad.buttons.length) }, (_, index) => {
+      let src = pad.buttons[index];
+      return src ? { pressed: src.pressed, touched: src.touched, value: src.value } : { pressed: !1, touched: !1, value: 0 };
+    });
+    for (let [action, btnIndex] of BUTTON_ACTIONS) {
+      if (!Object.hasOwn(gamepadMap, action))
+        continue;
+      let sample = evaluateSources(pad, gamepadMap[action] ?? []);
+      buttons[btnIndex] = { pressed: sample.pressed, touched: sample.pressed || sample.value > 0, value: sample.value };
+    }
+    let axes = Array.from({ length: Math.max(AXIS_COUNT, pad.axes.length) }, (_, index) => pad.axes[index] ?? 0);
+    for (let [negAction, posAction, axisIndex] of AXIS_PAIRS) {
+      let hasNeg = Object.hasOwn(gamepadMap, negAction), hasPos = Object.hasOwn(gamepadMap, posAction);
+      if (!hasNeg && !hasPos)
+        continue;
+      let negDefault = ACTION_TO_STANDARD_AXIS[negAction], posDefault = ACTION_TO_STANDARD_AXIS[posAction], negMag = hasNeg ? evaluateSources(pad, gamepadMap[negAction] ?? []).value : readSourceValue(pad, { kind: "axis", index: negDefault.axis, dir: negDefault.dir }).value, posMag = hasPos ? evaluateSources(pad, gamepadMap[posAction] ?? []).value : readSourceValue(pad, { kind: "axis", index: posDefault.axis, dir: posDefault.dir }).value;
+      axes[axisIndex] = Math.max(-1, Math.min(1, posMag - negMag));
+    }
+    return {
+      axes,
+      buttons,
+      connected: !0,
+      id: pad.id,
+      index: port,
+      mapping: pad.mapping || "standard",
+      timestamp: pad.timestamp
+    };
+  }
+  function cloneToLogicalPort(pad, port) {
+    return {
+      axes: [...pad.axes],
+      buttons: pad.buttons.map(({ pressed: pressed3, touched, value }) => ({ pressed: pressed3, touched, value })),
+      connected: pad.connected,
+      id: pad.id,
+      index: port,
+      mapping: pad.mapping,
+      timestamp: pad.timestamp
+    };
+  }
+  function mergeButton(active, index) {
+    let pressed3 = !1, touched = !1, value = 0;
+    for (let pad of active) {
+      let btn = pad.buttons[index];
+      btn && ((btn.pressed || btn.value >= BUTTON_PRESS_THRESHOLD) && (pressed3 = !0), btn.touched && (touched = !0), Number.isFinite(btn.value) && btn.value > value && (value = btn.value));
+    }
+    return { pressed: pressed3, touched: touched || pressed3, value: pressed3 ? Math.max(value, 0.5) : value };
+  }
+  function mergeAxis(active, index) {
+    let best = 0;
+    for (let pad of active) {
+      let candidate = pad.axes[index] ?? 0;
+      Number.isFinite(candidate) && Math.abs(candidate) > Math.abs(best) && (best = candidate);
+    }
+    return Math.max(-1, Math.min(1, best));
+  }
+  function mergePortSources(port, physical, touch, keyboard, nowMs) {
+    let active = [physical, touch, keyboard].filter((item) => item !== null);
+    if (active.length === 0)
+      return null;
+    if (active.length === 1 && physical)
+      return physical;
+    let primary = physical ?? active[0], buttonLength = Math.max(BUTTON_COUNT, ...active.map((pad) => pad.buttons.length)), axisLength = Math.max(AXIS_COUNT, ...active.map((pad) => pad.axes.length)), buttons = Array.from({ length: buttonLength }, (_, i) => mergeButton(active, i));
+    return {
+      axes: Array.from({ length: axisLength }, (_, i) => mergeAxis(active, i)),
+      buttons,
+      connected: !0,
+      id: primary.id,
+      index: port,
+      mapping: "standard",
+      timestamp: Math.max(nowMs, ...active.map((pad) => pad.timestamp || 0))
+    };
+  }
+  function buildNeutralGamepad(port, id, mapping, nowMs) {
+    return {
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: BUTTON_COUNT }, () => ({ pressed: !1, touched: !1, value: 0 })),
+      connected: !0,
+      id,
+      index: port,
+      mapping: mapping || "standard",
+      timestamp: nowMs
+    };
+  }
+
   // src/provider/touch-gamepad-layout.ts
   var standardFaces = [
     { index: 0, label: "A", slot: "bottom" },
@@ -442,7 +790,7 @@
   }
 
   // src/provider/gamepad-filter.ts
-  var gamepadSources = /* @__PURE__ */ new WeakMap();
+  var gamepadSources = /* @__PURE__ */ new WeakMap(), rawGamepadSources = /* @__PURE__ */ new WeakMap();
   function captureGamepadSource(runtimeWindow) {
     let navigator = runtimeWindow.navigator, getGamepads = navigator.getGamepads;
     return gamepadSources.get(navigator) ?? (() => Array.from(getGamepads?.call(navigator) ?? []));
@@ -516,14 +864,27 @@
     }
   }, RuntimeGamepadFilter = class {
     detector = new ChordDetector();
+    router;
     policy;
     touch = null;
     remoteGamepads = null;
-    constructor(policy) {
-      this.policy = policy ? { ...policy } : null;
+    constructor(policy, options) {
+      this.policy = policy ? { ...policy } : null, this.router = new GamepadPortRouter(options);
     }
     setPolicy(policy) {
       (policy?.activeGamepadIndex !== this.policy?.activeGamepadIndex || policy?.suppressInput !== this.policy?.suppressInput) && this.detector.reset(), this.policy = policy ? { ...policy } : null;
+    }
+    setInputMapping(mapping) {
+      this.router.setInputMapping(mapping);
+    }
+    setPortRouting(routing) {
+      this.router.setPortRouting(routing);
+    }
+    setVirtualKeyboardPads(provider) {
+      this.router.setVirtualKeyboardPads(provider);
+    }
+    getPortRoutingState(physical) {
+      return this.router.inspect(physical);
     }
     /** The on-screen pad joins before the host policy, so suppression and chords cover it too. */
     setTouchGamepad(touch) {
@@ -533,9 +894,12 @@
     setRemoteGamepads(provider) {
       this.remoteGamepads = provider;
     }
-    source(physical) {
+    source(physical, nowMs = 0) {
       this.touch?.observePhysical(physical);
-      let local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical, remote = this.remoteGamepads?.();
+      let remote = this.remoteGamepads?.() ?? null;
+      if (this.router.hasCustomState())
+        return this.router.route(physical, this.touch?.current() ?? null, remote, nowMs);
+      let local = this.touch ? mergeTouchGamepad(physical, this.touch.current()) : physical;
       if (!remote || remote.every((pad) => pad === null))
         return [...local];
       let merged = [...local];
@@ -550,21 +914,31 @@
       return merged;
     }
     filter(physical, nowMs) {
-      let gamepads = this.source(physical);
+      let gamepads = this.source(physical, nowMs);
       if (!this.policy)
         return [...gamepads];
+      let remoteOwned = new Set(this.router.getRemoteOwnedPorts());
       if (this.policy.suppressInput)
-        return gamepads.map((gamepad) => gamepad ? zeroGamepad(gamepad) : null);
-      let active = this.policy.activeGamepadIndex === null ? null : gamepads.find((gamepad) => gamepad?.index === this.policy?.activeGamepadIndex) ?? null;
+        return gamepads.map((gamepad, port) => gamepad ? remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad) : null);
+      let targetLogicalIndex = this.resolveActiveLogicalIndex(physical, remoteOwned), active = targetLogicalIndex === null ? null : gamepads.find((gamepad) => gamepad?.index === targetLogicalIndex) ?? null;
       if (!active)
         return this.detector.reset(), [...gamepads];
       let output = this.detector.update(pressed(active.buttons[8]), pressed(active.buttons[9]), nowMs);
-      return output.openMenu ? gamepads.map((gamepad) => gamepad ? zeroGamepad(gamepad) : null) : gamepads.map((gamepad) => {
-        if (!gamepad || gamepad.index !== this.policy?.activeGamepadIndex)
+      return output.openMenu ? gamepads.map((gamepad, port) => gamepad ? remoteOwned.has(port) ? gamepad : zeroGamepad(gamepad) : null) : gamepads.map((gamepad) => {
+        if (!gamepad || gamepad.index !== targetLogicalIndex)
           return gamepad;
         let buttons = [...gamepad.buttons];
         return buttons[8] = filteredButton(buttons[8], output.select), buttons[9] = filteredButton(buttons[9], output.start), cloneGamepad(gamepad, buttons, gamepad.axes);
       });
+    }
+    resolveActiveLogicalIndex(physical, remoteOwned) {
+      let requested = this.policy?.activeGamepadIndex ?? null;
+      if (requested === null)
+        return null;
+      if (!this.router.hasCustomState())
+        return remoteOwned.has(requested) ? null : requested;
+      let mappedPort = this.router.inspect(physical).portGamepads.indexOf(requested);
+      return mappedPort >= 0 && !remoteOwned.has(mappedPort) ? mappedPort : null;
     }
   };
   function installRuntimeGamepadFilter(runtimeWindow, filter) {
@@ -574,7 +948,7 @@
     let nativeGetGamepads = gamepadNavigator.getGamepads;
     if (typeof nativeGetGamepads != "function")
       throw new Error("PLAYER_INPUT_FILTER_UNAVAILABLE");
-    let previousSource = gamepadSources.get(gamepadNavigator), source = previousSource ?? (() => Array.from(nativeGetGamepads.call(gamepadNavigator))), filteredGetGamepads = () => {
+    let previousSource = gamepadSources.get(gamepadNavigator), previousRaw = rawGamepadSources.get(gamepadNavigator), rawSource = previousRaw ?? (() => Array.from(nativeGetGamepads.call(gamepadNavigator))), source = previousSource ?? rawSource, filteredGetGamepads = () => {
       let raw = Array.from(nativeGetGamepads.call(gamepadNavigator)), filtered = filter.filter(raw, runtimeWindow.performance.now()), observer = inputObserver(runtimeWindow);
       try {
         if (observer)
@@ -603,8 +977,8 @@
       enumerable: ownDescriptor?.enumerable ?? !1,
       value: filteredGetGamepads,
       writable: !0
-    }), gamepadSources.set(gamepadNavigator, () => filter.source(source())), () => {
-      gamepadNavigator.getGamepads === filteredGetGamepads && (ownDescriptor ? Object.defineProperty(gamepadNavigator, "getGamepads", ownDescriptor) : Reflect.deleteProperty(gamepadNavigator, "getGamepads"), previousSource ? gamepadSources.set(gamepadNavigator, previousSource) : gamepadSources.delete(gamepadNavigator));
+    }), gamepadSources.set(gamepadNavigator, () => filter.source(source(), runtimeWindow.performance.now())), rawGamepadSources.set(gamepadNavigator, rawSource), () => {
+      gamepadNavigator.getGamepads === filteredGetGamepads && (ownDescriptor ? Object.defineProperty(gamepadNavigator, "getGamepads", ownDescriptor) : Reflect.deleteProperty(gamepadNavigator, "getGamepads"), previousSource ? gamepadSources.set(gamepadNavigator, previousSource) : gamepadSources.delete(gamepadNavigator), previousRaw ? rawGamepadSources.set(gamepadNavigator, previousRaw) : rawGamepadSources.delete(gamepadNavigator));
     };
   }
   function pressed(button) {
@@ -905,7 +1279,7 @@
   // src/provider/isolated-input.ts
   function createIsolatedInputFilter(runtimeWindow) {
     let reportShortcut = () => {
-    }, shortcuts = new RuntimeHostShortcuts(["MENU", "PAUSE"], (shortcut) => reportShortcut(shortcut), () => !0);
+    }, shortcuts = new RuntimeHostShortcuts(["MENU"], (shortcut) => reportShortcut(shortcut), () => !0);
     shortcuts.bind(runtimeWindow);
     let filter = new RuntimeGamepadFilter(null), cleanup = null, touch = null, cursor = null, inputPolicy = null, paused = !1, suppressed = !1, refreshTouch = () => {
       touch?.setSuspended(paused || suppressed), cursor?.setSuspended(paused || suppressed || !touch?.getState().enabled);
@@ -939,13 +1313,23 @@
       setPaused(value) {
         paused = value, refreshTouch();
       },
+      setInputMapping(mapping) {
+        if (mapping !== null && !validInputMapping(mapping))
+          throw new Error("PLAYER_INPUT_MAPPING_INVALID");
+        filter.setInputMapping(mapping), cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
+      },
+      setPortRouting(routing) {
+        if (routing !== null && !validPortRouting(routing))
+          throw new Error("PLAYER_PORT_ROUTING_INVALID");
+        filter.setPortRouting(routing), cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
+      },
       set(policy) {
         if (policy !== null && (typeof policy != "object" || Array.isArray(policy) || Object.keys(policy).sort().join(",") !== "activeGamepadIndex,suppressInput") || !validInputFilterPolicy(policy))
           throw new Error("PLAYER_INPUT_FILTER_INVALID");
         shortcuts.setSuppressed(policy?.suppressInput === !0), inputPolicy = policy, suppressed = policy?.suppressInput === !0, refreshTouch(), filter.setPolicy(policy), cursor?.setInputPolicy(policy), cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
       },
       stop() {
-        cursor?.dispose(), cursor = null, touch?.cleanup(), touch = null, filter.setTouchGamepad(null), shortcuts.stop(), cleanup?.(), cleanup = null, filter.setPolicy(null);
+        cursor?.dispose(), cursor = null, touch?.cleanup(), touch = null, filter.setTouchGamepad(null), filter.setInputMapping(null), filter.setPortRouting(null), shortcuts.stop(), cleanup?.(), cleanup = null, filter.setPolicy(null);
       }
     };
   }
@@ -2554,6 +2938,14 @@
           case "SET_INPUT_FILTER":
             if (!ownKeys(message.body, ["policy"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
             inputFilter.set(message.body.policy), send(requestId, "SET_INPUT_FILTER_RESULT", {});
+            break;
+          case "SET_INPUT_MAPPING":
+            if (!ownKeys(message.body, ["mapping"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+            inputFilter.setInputMapping(message.body.mapping), send(requestId, "SET_INPUT_MAPPING_RESULT", {});
+            break;
+          case "SET_PORT_ROUTING":
+            if (!ownKeys(message.body, ["routing"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+            inputFilter.setPortRouting(message.body.routing), send(requestId, "SET_PORT_ROUTING_RESULT", {});
             break;
           case "SET_TEXT_HOOK":
             if (!ownKeys(message.body, ["textHook"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");

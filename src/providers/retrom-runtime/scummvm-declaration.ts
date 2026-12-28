@@ -22,7 +22,7 @@ export const scummvmAdapter = defineAdapter({id: "scummvm-web", kind: "SCUMMVM_W
   checkpoint: {writeFormat: "scummvm-save-bundle-v1", readFormats: ["scummvm-save-bundle-v1"], semantics: "GAME_SAVE"},
 });
 export const scummvmTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "scummvm", displayName: "ScummVM", adapterId: scummvmAdapter.id,
   checkpointMaxBytes: 64 * 1024 * 1024, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: false,
   contentIO: {game: rangePolicy("ASYNC", limits.indexedFile, {})},

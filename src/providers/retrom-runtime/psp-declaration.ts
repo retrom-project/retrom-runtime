@@ -8,7 +8,7 @@ export const pspAdapter = defineAdapter({id: "ppsspp-web", kind: "PPSSPP_WEB", a
 });
 
 export const pspTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "ppsspp", displayName: "PPSSPP (PSP)", adapterId: pspAdapter.id,
   checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
   contentIO: {game: rangePolicy("SYNC_WORKER", limits.signedDisc, {contentLengthPolicy: "REQUIRED_EXACT"})},

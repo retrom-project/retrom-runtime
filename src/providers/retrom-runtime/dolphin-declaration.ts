@@ -9,7 +9,7 @@ export const dolphinAdapter = defineAdapter({
 });
 
 export const dolphinTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "dolphin-gamecube", displayName: "Dolphin (Nintendo GameCube)", adapterId: dolphinAdapter.id,
   checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
   contentIO: {

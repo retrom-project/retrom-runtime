@@ -4,7 +4,7 @@ import type {
   RuntimeCheckpoint,
   RuntimeLoadProgress,
 } from "./contract.js";
-import type {RuntimeAudioDiagnosticsV1, RuntimeNetworkDiagnosticsV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeRenderResolutionV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeTouchGamepadV1, RuntimeTouchStickV1} from "./provider/module-api.js";
+import type {RuntimeAudioDiagnosticsV1, RuntimeNetworkDiagnosticsV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeRenderResolutionV1, RuntimeVideoModeV1, RuntimeInputDiagnosticsV1, RuntimeGameEditorV1, RuntimeInputFilterPolicyV1, RuntimeInputMappingV1, RuntimePortRoutingV1, RuntimeTouchGamepadV1, RuntimeTouchStickV1} from "./provider/module-api.js";
 import type {TouchGamepadLayoutOptions} from "./provider/touch-gamepad-layout.js";
 
 import type {GamepadCursor} from "./provider/gamepad-cursor.js";
@@ -32,6 +32,8 @@ export type MountedRuntimeAdapter = {
   getDiagnosticSnapshot?(): Promise<Record<string, unknown> | null> | Record<string, unknown> | null;
   /** Isolated adapters deliver policy to their own realm through the control channel. */
   setInputFilter?(policy: RuntimeInputFilterPolicyV1 | null): Promise<void>;
+  setInputMapping?(mapping: RuntimeInputMappingV1 | null): Promise<void>;
+  setPortRouting?(routing: RuntimePortRoutingV1 | null): Promise<void>;
   setHostShortcutPolicy?(policy: RuntimeHostShortcutPolicyV1 | null, report: (shortcut: RuntimeHostShortcutV1) => void): Promise<void>;
   gameEditor?: RuntimeGameEditorV1;
   pause(): Promise<void>;

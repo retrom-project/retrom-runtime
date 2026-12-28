@@ -7,7 +7,7 @@ export const gbeAdapter = defineAdapter({id: "gbe-pokemini-web", kind: "GBE_POKE
   checkpoint: {semantics: "INSTANT", writeFormat: "gbe-pokemini-state-v1", readFormats: ["gbe-pokemini-state-v1"]},
 });
 export const gbeTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "gbe-pokemini", displayName: "Pokémon Mini (GBE+)", adapterId: gbeAdapter.id,
   checkpointMaxBytes: 1024 * 1024, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: false,
   contentIO: {game: eagerPolicy(limits.gbeRom), external: eagerPolicy(limits.firmwareFile)},

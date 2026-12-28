@@ -92,6 +92,14 @@ export async function mountTyranoScript(
       const reply = await channel.request("SET_INPUT_FILTER", {policy}, 5_000);
       if (reply.type !== "SET_INPUT_FILTER_RESULT") {throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");}
     },
+    setInputMapping: async (mapping) => {
+      const reply = await channel.request("SET_INPUT_MAPPING", {mapping}, 5_000);
+      if (reply.type !== "SET_INPUT_MAPPING_RESULT") {throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");}
+    },
+    setPortRouting: async (routing) => {
+      const reply = await channel.request("SET_PORT_ROUTING", {routing}, 5_000);
+      if (reply.type !== "SET_PORT_ROUTING_RESULT") {throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");}
+    },
     pause: async () => {await channel.request("PAUSE", {});},
     resume: async () => {await channel.request("RESUME", {});},
     screenshot: () => channel.screenshot(),
@@ -187,7 +195,7 @@ class TyranoScriptChannel {
     const operation = this.requestTail.then(async () => {
       if (nonce !== this.nonce) {throw new Error("TYRANOSCRIPT_RUNTIME_RELOADED");}
       const reply = await this.sendRequest(type, body, timeoutMs);
-      if (["SET_HOST_SHORTCUT_POLICY", "SET_INPUT_FILTER", "SET_TEXT_HOOK", "SET_TOUCH_GAMEPAD", "SET_VIDEO_MODE", "SET_VOLUME", "PAUSE", "RESUME"].includes(type)) {
+      if (["SET_HOST_SHORTCUT_POLICY", "SET_INPUT_FILTER", "SET_INPUT_MAPPING", "SET_PORT_ROUTING", "SET_TEXT_HOOK", "SET_TOUCH_GAMEPAD", "SET_VIDEO_MODE", "SET_VOLUME", "PAUSE", "RESUME"].includes(type)) {
         if (type === "PAUSE" || type === "RESUME") {this.controls.delete(type === "PAUSE" ? "RESUME" : "PAUSE");}
         this.controls.set(type, body);
       }

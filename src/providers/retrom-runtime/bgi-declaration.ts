@@ -11,7 +11,7 @@ export const bgiAdapter = defineAdapter({id: "ethornell-web", kind: "BGI_WEB", a
 export const bgiTarget = defineTarget({id: "bgi", displayName: "BGI / Ethornell", adapterId: bgiAdapter.id,
   assetPaths: files, coreAssetPaths: files, checkpointMaxBytes: 128 * 1024 * 1024,
   frameMode: "SAME_ORIGIN_BLANK", implementation: {}, inputFilter: true,
-  hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: true,
+  hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: true,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
   contentIO: {game: rangePolicy("SYNC_WORKER", contentLimits.indexedFile), ...optionalTranslationContentIO()},
   fetchPolicy: largeArchiveFetchPolicy,

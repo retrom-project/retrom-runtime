@@ -36,8 +36,5 @@ export function hostShortcutEntries(
   if (shortcuts?.includes("MENU")) {
     entries.push({action: "打开游戏菜单", keys: ["Esc"]});
   }
-  if (shortcuts?.includes("PAUSE")) {
-    entries.push({action: "暂停 / 继续", keys: ["P"]});
-  }
   return entries;
 }

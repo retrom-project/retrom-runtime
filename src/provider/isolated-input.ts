@@ -1,6 +1,13 @@
 import {RuntimeHostShortcuts} from "./host-shortcuts.js";
-import type {RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeInputFilterPolicyV1} from "./module-api.js";
+import type {
+  RuntimeHostShortcutPolicyV1,
+  RuntimeHostShortcutV1,
+  RuntimeInputFilterPolicyV1,
+  RuntimeInputMappingV1,
+  RuntimePortRoutingV1,
+} from "./module-api.js";
 import {installRuntimeGamepadFilter, RuntimeGamepadFilter, validInputFilterPolicy} from "./gamepad-filter.js";
+import {validInputMapping, validPortRouting} from "./input-mapping.js";
 import {installTouchGamepad, type TouchGamepad} from "./touch-gamepad.js";
 import {installGamepadCursor, type GamepadCursor} from "./gamepad-cursor.js";
 import type {TouchGamepadOptions} from "./touch-gamepad-layout.js";
@@ -8,7 +15,7 @@ import type {TouchGamepadOptions} from "./touch-gamepad-layout.js";
 /** Runs inside the isolated game realm; the parent sends policy, never cross-origin DOM access. */
 export function createIsolatedInputFilter(runtimeWindow: Window) {
   let reportShortcut: (shortcut: RuntimeHostShortcutV1) => void = () => undefined;
-  const shortcuts = new RuntimeHostShortcuts(["MENU", "PAUSE"], shortcut => reportShortcut(shortcut), () => true);
+  const shortcuts = new RuntimeHostShortcuts(["MENU"], shortcut => reportShortcut(shortcut), () => true);
   shortcuts.bind(runtimeWindow);
   const filter = new RuntimeGamepadFilter(null);
   let cleanup: (() => void) | null = null;
@@ -41,6 +48,16 @@ export function createIsolatedInputFilter(runtimeWindow: Window) {
       refreshTouch();
     },
     setPaused(value: boolean) {paused = value; refreshTouch();},
+    setInputMapping(mapping: RuntimeInputMappingV1 | null) {
+      if (mapping !== null && !validInputMapping(mapping)) {throw new Error("PLAYER_INPUT_MAPPING_INVALID");}
+      filter.setInputMapping(mapping);
+      cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
+    },
+    setPortRouting(routing: RuntimePortRoutingV1 | null) {
+      if (routing !== null && !validPortRouting(routing)) {throw new Error("PLAYER_PORT_ROUTING_INVALID");}
+      filter.setPortRouting(routing);
+      cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
+    },
     set(policy: RuntimeInputFilterPolicyV1 | null) {
       if (policy !== null && (typeof policy !== "object" || Array.isArray(policy) ||
         Object.keys(policy).sort().join(",") !== "activeGamepadIndex,suppressInput") || !validInputFilterPolicy(policy)) {
@@ -56,6 +73,7 @@ export function createIsolatedInputFilter(runtimeWindow: Window) {
     stop() {
       cursor?.dispose(); cursor = null;
       touch?.cleanup(); touch = null; filter.setTouchGamepad(null);
+      filter.setInputMapping(null); filter.setPortRouting(null);
       shortcuts.stop(); cleanup?.(); cleanup = null; filter.setPolicy(null);
     },
   };

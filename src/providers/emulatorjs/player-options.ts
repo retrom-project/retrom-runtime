@@ -6,9 +6,21 @@ import {emulatorVirtualControls} from "./virtual-controls.js";
 import {optionalResource} from "./resources.js";
 import {retromShaders} from "./shaders.js";
 
-export function configurePlayerOptions(win: EjsWindow, implementation: EmulatorImplementation, envelope: LaunchEnvelopeV1, gameURL: string) {
+export function configurePlayerOptions(
+  win: EjsWindow,
+  implementation: EmulatorImplementation,
+  envelope: LaunchEnvelopeV1,
+  gameURL: string,
+  options?: {clearKeyboard?: boolean},
+) {
   const core = implementation.runtimeCore;
-  win.EJS_defaultControls = createRetromDefaultControls(core, gameURL);
+  const defaults = createRetromDefaultControls(core, gameURL);
+  if (options?.clearKeyboard) {
+    for (const player of Object.values(defaults)) {
+      for (const control of Object.values(player)) {control.value = "";}
+    }
+  }
+  win.EJS_defaultControls = defaults;
   win.EJS_VirtualGamepadSettings = emulatorVirtualControls(core);
   win.EJS_defaultOptions = {...implementation.defaultOptions,
     ...emulatorPointerOptions(core), ...(core === "theodore" ? thomsonOptions(envelope.targetOptions) : {}),

@@ -379,7 +379,7 @@ function target(
     id,
     implementation,
     inputFilter: true,
-    hostKeyboardShortcuts: ["PAUSE", "MENU"],
+    hostKeyboardShortcuts: ["MENU"],
     inputs: [{cardinality: "ONE", kind: resourceKind, optional: false, role: "game"}],
     contentIO: {game: runtimeGamePolicy(id)},
     nativeSettings: false,

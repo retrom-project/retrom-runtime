@@ -55,7 +55,6 @@ describe("runtimeCatalog controlGuide declarations", () => {
     expect(padActions.find((item) => item.action.startsWith("B 键"))?.keys).toEqual(["B / ○（右）"]);
     expect(fceumm!.controlGuide!.hostShortcuts).toEqual([
       {action: "打开游戏菜单", keys: ["Esc"]},
-      {action: "暂停 / 继续", keys: ["P"]},
     ]);
   });
 

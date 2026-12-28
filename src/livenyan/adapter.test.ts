@@ -1,16 +1,19 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {mountLivenyan, livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./adapter.js";
+import {mountLivenyan, livenyanBrowserAssets, livenyanDerivedMediaDir, livenyanDerivedMediaManifestPath} from "./adapter.js";
+import {loadCoreAsset} from "../provider/core-assets.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {rangePolicy} from "../provider/content-policies.js";
+import {livemakerTarget} from "../providers/retrom-runtime/livenyan-declaration.js";
 import {createVnTranslationDocument, shortOriginalHash} from "../translation/schema.js";
 import {decodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {encodeLivenyanSave, livenyanSaveFormat, type LivenyanSnapshot} from "./checkpoint.js";
 import type {AdapterContentOptions, AdapterContentSession} from "../provider/content-inputs.js";
 
+vi.mock("../provider/core-assets.js", () => ({loadCoreAsset: vi.fn()}));
 vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
 vi.mock("../provider/indexed-project-content.js", () => ({IndexedProjectContent: vi.fn()}));
-afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.replaceChildren();});
+afterEach(() => {vi.clearAllMocks(); vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.replaceChildren();});
 
 const parameters = {
   contentDigest: "a".repeat(64),
@@ -76,7 +79,7 @@ function fixture(exportExtra?: {screenshot?: Blob | "UNCHANGED"; screenshotUncha
   const mount = (restore: Uint8Array | null = null, extra?: Partial<typeof parameters & {overlayRoot?: string | null; overlayFontPath?: string | null; textCodepagePath?: string | null}>) =>
     mountLivenyan({...parameters, ...extra}, document.body, window, restore, content, reportExit);
   return {
-    game, create, closeContent, closeModule, mount, reportExit,
+    game, create, closeContent, closeModule, content, mount, reportExit,
     triggerExit: () => triggerExit?.(),
     setRevision: (value: string) => {revision = value;},
     setAcknowledged: (value: string) => {acknowledged = value;},
@@ -237,4 +240,61 @@ it("compiles optional translation blob to RTXTTHK1 textHook and yields when over
     expect(f2.create.mock.calls[0]?.[0]?.textHook).toBeUndefined();
     expect(c2.open).not.toHaveBeenCalled();
   } finally {await a2.exit();}
+});
+
+it("declares shared soundfont.sf2 in assetPaths without eager boot fetch, lazily loads on demand, retries on error, and aborts on exit", async () => {
+  expect(livenyanBrowserAssets).not.toContain("soundfont.sf2");
+  expect(livemakerTarget.assetPaths).toContain("assets/xsystem35/soundfont.sf2");
+  expect(livemakerTarget.coreAssetPaths).not.toContain("assets/xsystem35/soundfont.sf2");
+
+  const f = fixture();
+  f.content.runtimeBaseURL = "http://localhost/provider/";
+  const adapter = await f.mount();
+  const loadSoundfont = f.create.mock.calls[0]?.[0]?.loadSoundfont as () => Promise<Uint8Array>;
+  expect(typeof loadSoundfont).toBe("function");
+  expect(loadCoreAsset).not.toHaveBeenCalled();
+
+  vi.mocked(loadCoreAsset).mockRejectedValueOnce(new Error("CONTENT_IO_NETWORK_FAILED"));
+  await expect(loadSoundfont()).rejects.toThrow("CONTENT_IO_NETWORK_FAILED");
+  expect(loadCoreAsset).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(loadCoreAsset).mock.calls[0]?.slice(0, 4)).toEqual([
+    f.content,
+    "http://localhost/provider/assets/xsystem35/soundfont.sf2",
+    "assets/xsystem35/soundfont.sf2",
+    32 * 1024 * 1024,
+  ]);
+
+  const sf2 = Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0x73, 0x66, 0x62, 0x6b);
+  vi.mocked(loadCoreAsset).mockResolvedValueOnce(sf2);
+  const first = await loadSoundfont();
+  const second = await loadSoundfont();
+  expect(loadCoreAsset).toHaveBeenCalledTimes(2);
+  expect(Array.from(first)).toEqual(Array.from(sf2));
+  expect(Array.from(second)).toEqual(Array.from(sf2));
+  first[0] = 0;
+  expect(second[0]).toBe(0x52);
+
+  const signalPassed = vi.mocked(loadCoreAsset).mock.calls[1]?.[4];
+  expect(signalPassed?.aborted).toBe(false);
+  await adapter.exit();
+  expect(signalPassed?.aborted).toBe(true);
+  await expect(loadSoundfont()).rejects.toThrow("CONTENT_IO_ABORTED");
+});
+
+it("resolves lazy soundfont URL relative to runtimeBaseURL when content.runtimeBaseURL is omitted", async () => {
+  const f = fixture();
+  const adapter = await f.mount(null, {runtimeBaseURL: "http://localhost/provider/assets/livenyan/"});
+  try {
+    const loadSoundfont = f.create.mock.calls[0]?.[0]?.loadSoundfont as () => Promise<Uint8Array>;
+    const sf2 = Uint8Array.of(0x52, 0x49, 0x46, 0x46);
+    vi.mocked(loadCoreAsset).mockResolvedValueOnce(sf2);
+    const bytes = await loadSoundfont();
+    expect(Array.from(bytes)).toEqual(Array.from(sf2));
+    expect(vi.mocked(loadCoreAsset).mock.calls[0]?.slice(0, 4)).toEqual([
+      f.content,
+      "http://localhost/provider/assets/xsystem35/soundfont.sf2",
+      "assets/xsystem35/soundfont.sf2",
+      32 * 1024 * 1024,
+    ]);
+  } finally {await adapter.exit();}
 });

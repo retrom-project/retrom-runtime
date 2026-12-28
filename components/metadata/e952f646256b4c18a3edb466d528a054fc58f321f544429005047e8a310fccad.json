@@ -6,22 +6,22 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "dc3438b3bd3f4f5394cfc160db201bd867ac816f",
+  "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
   "files": [
     {
       "filename": "livenyan.mjs",
-      "sha256": "cf2252f894c01a27c5030e95ded6f9ef5ea7e53fb67bf6edbbd0844b0e3d5307",
-      "sizeBytes": 18144
+      "sha256": "03d89e87df6d9070e2dbde2f5929ed062fdc7a1b0cb9a4d8df7f308ceab33bbc",
+      "sizeBytes": 19280
     },
     {
       "filename": "livenyan-worker.mjs",
-      "sha256": "34ba22bfc87f3cc237e79dd50a0b21826c3af77bf6b3ee8a812e0905ef7af62c",
-      "sizeBytes": 22118
+      "sha256": "92b6840a422d8f563c52247430d7edf15f219b250e07c410826fe30972f727e9",
+      "sizeBytes": 22650
     },
     {
       "filename": "livenyan_bg.wasm",
-      "sha256": "b8d67ad071ed4668c6d12ce5f9307d60e7a89dacb8bf4370b726366be0a4ef29",
-      "sizeBytes": 3195568
+      "sha256": "64b413181d98916805bdaa6b22e07e7b0ab1910b09d95186d8105b482549cc46",
+      "sizeBytes": 3346280
     },
     {
       "filename": "audio-worklet.mjs",
@@ -45,20 +45,20 @@
     },
     {
       "filename": "THIRD-PARTY-NOTICES.md",
-      "sha256": "9ed91c302e6701f079b3b6102b78f6d7d125947acd31a410588e79264b28e9f5",
-      "sizeBytes": 232326
+      "sha256": "d3d7eba9e7707ef789e06181795bb423066cfa4315ed6bc2f78e2ef24cd6cc21",
+      "sizeBytes": 232429
     }
   ],
   "repository": "https://github.com/retrom-project/livenyan",
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "livenyan-source.tar.gz",
-    "sha256": "0696e0ab1a7cfc6a1593710bb088450772d040c3121e2033614c2020efe0baf6",
-    "sizeBytes": 6370298
+    "sha256": "a5d36c315e2c9effa658ce0c99ea1315d337402bb9ff0f6526d6f728f7391547",
+    "sizeBytes": 6444281
   },
   "sourceCommits": {
     "engine": "7b898829e69c9ab5e03df41d65057b57085738d5"
   },
-  "sourceTreeSha256": "ab7b5c8844dcfe14c83cf11db27d908768396dfcf6f1dd34c5004e7b30736e35",
-  "tag": "retrom-core-g7b898829e69c-r2"
+  "sourceTreeSha256": "62e3f1e948044660c0f7aedb834e46b734ba56726f212b9033b2e475ee8a4eab",
+  "tag": "retrom-core-g7b898829e69c-r3"
 }

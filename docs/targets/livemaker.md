@@ -16,7 +16,9 @@ and holds its lease until exit. A new launch reuses content identity across chan
 
 Chrome must provide cross-origin isolation, `SharedArrayBuffer`, module workers and
 `AudioWorklet`. Rendering outputs original game resolution (`videoModes: ["original", "smooth"]`),
-and LiveMaker audio streams to `AudioWorklet`.
+and LiveMaker audio streams to `AudioWorklet`. General MIDI synthesis lazily loads the verified
+shared `soundfont.sf2` (`TimGM6mb.sf2`) via Content I/O only on demand so games without `.mid`/`.midi`
+tracks incur zero SoundFont download at startup.
 
 Runtime options:
 - `textEncoding`: `auto` (default), `sjis`, `gbk`, or `utf8`.

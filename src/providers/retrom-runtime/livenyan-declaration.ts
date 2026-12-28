@@ -2,6 +2,7 @@ import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
+import {generalMidiSoundfontAssetPath} from "../../provider/lazy-core-asset.js";
 import {livenyanBrowserAssets, livenyanTextEncodings} from "../../livenyan/adapter.js";
 import {livenyanSaveFormat, livenyanSaveMaximum} from "../../livenyan/checkpoint.js";
 
@@ -31,7 +32,7 @@ export const livemakerTarget = defineTarget({
   id: "livemaker",
   displayName: "LiveMaker (livenyan)",
   adapterId: livenyanAdapter.id,
-  assetPaths: files,
+  assetPaths: [...files, generalMidiSoundfontAssetPath],
   coreAssetPaths: files,
   checkpointMaxBytes: livenyanSaveMaximum,
   frameMode: "SAME_ORIGIN_BLANK",

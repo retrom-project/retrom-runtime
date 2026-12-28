@@ -108,6 +108,14 @@ export async function mountNativeRpg(
       const reply = await channel.request("SET_INPUT_FILTER", {policy}, 5_000);
       if (reply.type !== "SET_INPUT_FILTER_RESULT") {throw new Error("RPG_RUNTIME_CONTROL_UNAVAILABLE");}
     },
+    setInputMapping: async (mapping) => {
+      const reply = await channel.request("SET_INPUT_MAPPING", {mapping}, 5_000);
+      if (reply.type !== "SET_INPUT_MAPPING_RESULT") {throw new Error("RPG_RUNTIME_CONTROL_UNAVAILABLE");}
+    },
+    setPortRouting: async (routing) => {
+      const reply = await channel.request("SET_PORT_ROUTING", {routing}, 5_000);
+      if (reply.type !== "SET_PORT_ROUTING_RESULT") {throw new Error("RPG_RUNTIME_CONTROL_UNAVAILABLE");}
+    },
     pause: async () => {await channel.request("PAUSE", {}, 5_000);},
     resume: async () => {await channel.request("RESUME", {}, 5_000);},
     screenshot: () => channel.screenshot(),

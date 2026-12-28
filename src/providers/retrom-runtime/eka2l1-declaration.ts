@@ -28,7 +28,7 @@ export const eka2l1Adapter = defineAdapter({
 });
 
 export const eka2l1Target = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "eka2l1",
   displayName: "Symbian S60 (EKA2L1)",
   adapterId: "eka2l1-web",

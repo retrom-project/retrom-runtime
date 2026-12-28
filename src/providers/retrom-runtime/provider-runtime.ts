@@ -20,17 +20,17 @@ import type {RuntimeCheckpoint} from "../../contract.js";
 import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1, RuntimeCheckpointV1, RuntimeCheckpointRequestV1, RuntimeFinalSnapshotV1,
   RuntimeEventV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
+  RuntimeInputMappingV1, RuntimePortRoutingSnapshotV1, RuntimePortRoutingV1,
   RuntimeRenderResolutionV1, RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {resolveRenderResolutionMode} from "../../provider/render-resolution.js";
 import {
   capabilityError, contractError, isAbort, isUint8Array, providerDiagnosticCode, stableError,
-  validCheckpointScreenshot, validInputFilterPolicy, validNativeSave, validProgress, validScreenshotImage,
+  validCheckpointScreenshot, validNativeSave, validProgress, validScreenshotImage,
 } from "./runtime-guards.js";
 import {focusRuntimeInput} from "../../provider/input-focus.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
-import {RuntimeGamepadFilter, installRuntimeGamepadFilter} from "../../provider/gamepad-filter.js";
-import {installTouchGamepad, type TouchGamepad} from "../../provider/touch-gamepad.js";
+import {NativePlayerInput} from "./player-input.js";
 import {installRuntimeFrameSurface, type RuntimeFrameSurface} from "./frame-surface.js";
 import {mountTargetAdapter} from "./target-adapter.js";
 
@@ -62,13 +62,9 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   private readonly audioDiagnostics = new RuntimeAudioDiagnosticsController();
   private readonly videoFilter = new CanvasVideoFilterController();
   private readonly hostShortcuts: RuntimeHostShortcuts;
+  private readonly input: NativePlayerInput;
   private shortcutPolicy: RuntimeHostShortcutPolicyV1 | null = null;
   private runtimeWindow: Window | null = null;
-  private inputFilter: RuntimeGamepadFilter | null = null;
-  private touchGamepad: TouchGamepad | null = null;
-  private cleanupTouchInputFilter: (() => void) | null = null;
-  private inputPolicy: RuntimeInputFilterPolicyV1 | null = null;
-  private cleanupInputFilter: (() => void) | null = null;
   private frameSurface: RuntimeFrameSurface | null = null;
   private cleanupCoreFetch: (() => void) | null = null;
 
@@ -79,6 +75,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   ) {
     this.hostShortcuts = new RuntimeHostShortcuts(this.getInputCapabilities().hostShortcuts,
       shortcut => this.emit({type: "HOST_SHORTCUT", shortcut}), () => this.state === "RUNNING" || this.state === "PAUSED");
+    this.input = new NativePlayerInput(envelope.runtime.targetId, host.inputMapping, host.portRouting);
     this.startup = new StartupTasks(event => this.emit(event), host.signal);
     host.signal.addEventListener("abort", this.abort, {once: true});
   }
@@ -97,17 +94,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.assertActive();
       const runtimeWindow = frame?.contentWindow as Window | undefined ?? window;
       this.runtimeWindow = runtimeWindow;
-      if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
-        this.audioDiagnostics.observe(runtimeWindow);
-        this.networkDiagnostics.observeWindow(runtimeWindow);
-        this.hostShortcuts.bind(runtimeWindow);
-      }
-      const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
-        ? (this.frameSurface = installRuntimeFrameSurface(runtimeWindow, () => this.adapter?.getCanvas() ?? null,
-          () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null,
-          this.envelope.runtime.capabilities.videoModes.includes("pixel") ? "pixelated" : "auto")).target
-        : target;
-      this.installInputFilter(runtimeWindow, frameMode);
+      const runtimeTarget = this.prepareRuntimeWindow(target, runtimeWindow, frameMode);
       const declaration = retromRuntimeProviderDefinition.targets.find((entry) => entry.id === this.envelope.runtime.targetId);
       if (!declaration) {throw contractError();}
       this.assertActive();
@@ -149,7 +136,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       }
       this.adapter = adapter;
       this.startupSession = null;
-      this.installTouchGamepad(adapter, runtimeWindow, frameMode);
+      this.input.installTouchGamepad(adapter, runtimeWindow, frameMode, this.host.touchGamepadEnabled ?? true, this.touchStickMode, this.state);
       await this.applyMountedInputPolicy(adapter, frameMode);
       this.frameSurface?.refresh();
       this.startup.completePreparations();
@@ -164,45 +151,34 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     }
   }
 
+  private prepareRuntimeWindow(target: HTMLElement, runtimeWindow: Window, frameMode: string): HTMLElement {
+    if (frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
+      this.audioDiagnostics.observe(runtimeWindow);
+      this.networkDiagnostics.observeWindow(runtimeWindow);
+      this.hostShortcuts.bind(runtimeWindow);
+    }
+    const runtimeTarget = frameMode === "SAME_ORIGIN_BLANK"
+      ? (this.frameSurface = installRuntimeFrameSurface(runtimeWindow, () => this.adapter?.getCanvas() ?? null,
+        () => this.adapter?.canvasLayout === "CORE", () => this.adapter?.getDisplayAspectRatio?.() ?? null,
+        this.envelope.runtime.capabilities.videoModes.includes("pixel") ? "pixelated" : "auto")).target
+      : target;
+    this.input.install(runtimeWindow, frameMode);
+    return runtimeTarget;
+  }
+
   private focusMountedInput(adapter: MountedRuntimeAdapter, frameMode: string) {
-    if (frameMode === "ISOLATED_ORIGIN_RESOURCE" || this.inputPolicy?.suppressInput) {return;}
+    if (frameMode === "ISOLATED_ORIGIN_RESOURCE" || this.input.suppressed) {return;}
     focusRuntimeInput(adapter.getCanvas(), this.runtimeWindow);
   }
 
   private async applyMountedInputPolicy(adapter: MountedRuntimeAdapter, frameMode: string) {
-    adapter.gamepadCursor?.setInputPolicy(this.inputPolicy);
-    if ((frameMode === "ISOLATED_ORIGIN_RESOURCE" || adapter.setInputFilter) && this.inputPolicy !== null) {
-      if (!adapter.setInputFilter) {throw contractError();}
-      await adapter.setInputFilter(this.inputPolicy);
-      this.assertActive();
-    }
+    await this.input.applyMounted(adapter, frameMode);
+    this.assertActive();
     if (frameMode === "ISOLATED_ORIGIN_RESOURCE" && this.shortcutPolicy !== null) {
       if (!adapter.setHostShortcutPolicy) {throw contractError();}
       await adapter.setHostShortcutPolicy(this.shortcutPolicy, this.reportHostShortcut);
       this.assertActive();
     }
-  }
-
-  /** The on-screen pad feeds the same-origin gamepad filter; isolated realms own their own input. */
-  private installTouchGamepad(adapter: MountedRuntimeAdapter, runtimeWindow: Window, frameMode: string) {
-    if (!adapter.touchGamepad || frameMode !== "SAME_ORIGIN_BLANK" || !this.inputFilter) {return;}
-    const {inputWindow = runtimeWindow, ...settings} = adapter.touchGamepad === true ? {} : adapter.touchGamepad;
-    if (inputWindow !== runtimeWindow) {
-      this.cleanupTouchInputFilter = installRuntimeGamepadFilter(inputWindow, this.inputFilter);
-    }
-    this.touchGamepad = installTouchGamepad(inputWindow, {
-      ...settings, enabled: this.host.touchGamepadEnabled ?? true, stickMode: this.touchStickMode,
-    });
-    this.inputFilter.setTouchGamepad(this.touchGamepad);
-    this.suspendTouchGamepad();
-  }
-
-  private installInputFilter(runtimeWindow: Window, frameMode: string) {
-    if (frameMode !== "SAME_ORIGIN_BLANK") {return;}
-    if (frameMode === "SAME_ORIGIN_BLANK" && typeof runtimeWindow.navigator.getGamepads === "function") {
-      this.inputFilter ??= new RuntimeGamepadFilter(this.inputPolicy);
-    }
-    if (this.inputFilter) {this.cleanupInputFilter = installRuntimeGamepadFilter(runtimeWindow, this.inputFilter);}
   }
 
   private async loadRestore() {
@@ -310,10 +286,10 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   getCheckpointAvailability() {return this.refreshAvailability();}
   getCanvas() {return this.adapter?.getCanvas() ?? null;}
   getGamepadCursor() {return this.adapter?.gamepadCursor ?? null;}
-  getTouchGamepad() {return this.touchGamepad ?? this.adapter?.getTouchGamepad?.() ?? null;}
+  getTouchGamepad() {return this.input.getTouchGamepad() ?? this.adapter?.getTouchGamepad?.() ?? null;}
   /** The stick mode applies to whichever touch pad this launch renders and stays fixed until the next launch. */
   getTouchStick() {
-    if (this.touchGamepad) {return {getState: () => ({mode: this.touchStickMode})};}
+    if (this.input.getTouchGamepad()) {return {getState: () => ({mode: this.touchStickMode})};}
     return this.adapter?.getTouchStick?.() ?? null;
   }
   private get touchStickMode() {return this.host.touchStickMode ?? "FLOATING";}
@@ -386,25 +362,25 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   async setInputFilter(policy: RuntimeInputFilterPolicyV1 | null) {
     this.requireCapability("inputFilter");
     this.assertActive();
-    if (!validInputFilterPolicy(policy)) {throw contractError();}
     this.hostShortcuts.setSuppressed(policy?.suppressInput === true);
-    this.inputPolicy = policy ? {...policy} : null;
-    this.suspendTouchGamepad();
-    this.adapter?.gamepadCursor?.setInputPolicy(policy);
-    if (this.adapter?.setInputFilter) {
-      await this.adapter.setInputFilter(this.inputPolicy);
-      this.assertActive();
-    }
-    if (this.envelope.runtime.capabilities.frameMode === "ISOLATED_ORIGIN_RESOURCE") {
-      if (this.adapter && !this.adapter.setInputFilter) {throw contractError();}
-      return;
-    }
-    if (this.inputFilter) {this.inputFilter.setPolicy(policy);}
-    else {this.inputFilter = new RuntimeGamepadFilter(policy);}
-    if (this.runtimeWindow && !this.cleanupInputFilter) {
-      try {this.cleanupInputFilter = installRuntimeGamepadFilter(this.runtimeWindow, this.inputFilter);}
-      catch (error) {throw contractError(error);}
-    }
+    await this.input.setInputFilter(policy, this.adapter, this.envelope.runtime.capabilities.frameMode, this.state);
+    this.assertActive();
+  }
+
+  async setInputMapping(mapping: RuntimeInputMappingV1 | null) {
+    this.assertActive();
+    await this.input.setInputMapping(mapping, this.adapter, this.envelope.runtime.capabilities.frameMode);
+    this.assertActive();
+  }
+
+  async setPortRouting(routing: RuntimePortRoutingV1 | null) {
+    this.assertActive();
+    await this.input.setPortRouting(routing, this.adapter, this.envelope.runtime.capabilities.frameMode);
+    this.assertActive();
+  }
+
+  getPortRoutingState(): RuntimePortRoutingSnapshotV1 {
+    return this.input.getPortRoutingState();
   }
 
   startInputDiagnostics() {
@@ -503,13 +479,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     try {await adapter?.exit();} catch (error) {failure = error;}
     finally {
       this.host.signal.removeEventListener("abort", this.abort);
-      this.multiplayer.dispose(() => this.inputFilter?.setRemoteGamepads(null));
-      this.cleanupInputFilter?.();
-      this.cleanupTouchInputFilter?.(); this.cleanupTouchInputFilter = null;
-      this.cleanupInputFilter = null;
-      this.inputFilter = null;
-      this.touchGamepad?.cleanup();
-      this.touchGamepad = null;
+      this.multiplayer.dispose(() => this.input.detachRemoteGamepad());
+      this.input.dispose();
       this.frameSurface?.cleanup();
       this.frameSurface = null;
       this.videoFilter.dispose();
@@ -554,11 +525,7 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   }
 
   private attachRemoteGamepad(provider: () => readonly (Gamepad | null)[]) {
-    this.inputFilter ??= new RuntimeGamepadFilter(this.inputPolicy);
-    this.inputFilter.setRemoteGamepads(provider);
-    if (!this.runtimeWindow || this.cleanupInputFilter) {return true;}
-    try {this.cleanupInputFilter = installRuntimeGamepadFilter(this.runtimeWindow, this.inputFilter); return true;}
-    catch {this.inputFilter.setRemoteGamepads(null); return false;}
+    return this.input.attachRemoteGamepad(provider);
   }
 
   private stopping() {return this.state === "EXITING" || this.state === "EXITED" || this.state === "FAILED";}
@@ -612,17 +579,12 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
     if (next === this.state) {return;}
     const previous = this.state;
     this.state = next;
-    if (next === "CHECKPOINTING") {this.touchGamepad?.releaseAll();}
+    if (next === "CHECKPOINTING") {this.input.releaseTouchGamepad();}
+    this.input.setPaused(next !== "RUNNING");
     this.adapter?.gamepadCursor?.setSuspended(next !== "RUNNING");
-    this.suspendTouchGamepad();
+    this.input.suspendTouchGamepad(next);
     this.emit({type: "STATE_CHANGED", previous, state: next});
   }
 
   private emit(event: RuntimeEventV1) {for (const listener of this.listeners) {listener(event);}}
-
-  private suspendTouchGamepad() {
-    // Background native-save exports retain the previous visibility, including a paused game's hidden pad.
-    if (this.state === "CHECKPOINTING" && !this.inputPolicy?.suppressInput) {return;}
-    this.touchGamepad?.setSuspended(this.state !== "RUNNING" || this.inputPolicy?.suppressInput === true);
-  }
 }

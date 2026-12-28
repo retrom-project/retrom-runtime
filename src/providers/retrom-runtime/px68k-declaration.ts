@@ -6,7 +6,7 @@ export const px68kAdapter = defineAdapter({id: "px68k-web", kind: "PX68K_WEB", a
   capabilities: {checkpoint: true, frameCounter: true, pause: true, screenshot: true, standardGamepad: true, volume: true},
   checkpoint: {semantics: "INSTANT", writeFormat: "px68k-state-v1", readFormats: ["px68k-state-v1"]}});
 export const px68kTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "px68k", displayName: "Sharp X68000 (PX68K)", adapterId: "px68k-web",
   coreAssetPaths: ["assets/px68k/px68k-retrom.mjs", "assets/px68k/px68k-retrom.wasm"],
   assetPaths: ["assets/px68k/px68k-retrom.mjs", "assets/px68k/px68k-retrom.wasm"],

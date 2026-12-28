@@ -36,7 +36,7 @@ export const cmvsTarget = defineTarget({
   frameMode: "SAME_ORIGIN_BLANK",
   implementation: {},
   inputFilter: true,
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   nativeSettings: false,
   requiresThreads: true,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],

@@ -1,4 +1,5 @@
 import {isRenderResolution} from "./render-resolution.js";
+import {validInputMapping, validPortRouting} from "./input-mapping.js";
 import {contentLimits} from "../content-io/limits.js";
 import type { ProviderDefinition, TargetOptionsPropertySchema, TargetOptionsSchema } from "./declarations.js";
 import { parseCanonicalJSON } from "./canonical-json.js";
@@ -72,8 +73,14 @@ export function validateRuntimeHost(value: unknown): RuntimeHostV1 {
   return value as RuntimeHostV1;
 }
 
+function validHostInputPreferences(host: Record<string, unknown> | null) {
+  return (host?.inputMapping === undefined || validInputMapping(host.inputMapping)) &&
+    (host?.portRouting === undefined || validPortRouting(host.portRouting));
+}
+
 function validHostPreferences(host: Record<string, unknown> | null) {
-  return (host?.touchGamepadEnabled === undefined || typeof host.touchGamepadEnabled === "boolean") &&
+  return validHostInputPreferences(host) &&
+    (host?.touchGamepadEnabled === undefined || typeof host.touchGamepadEnabled === "boolean") &&
     (host?.touchStickMode === undefined || host.touchStickMode === "FIXED" || host.touchStickMode === "FLOATING") &&
     (host?.renderResolution === undefined || isRenderResolution(host.renderResolution)) &&
     (host?.contentLoading === undefined || host.contentLoading === "ON_DEMAND" || host.contentLoading === "PRELOAD") &&

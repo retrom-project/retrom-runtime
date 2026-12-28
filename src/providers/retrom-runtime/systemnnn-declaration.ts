@@ -46,7 +46,7 @@ export const systemnnnTarget = defineTarget({
   coreAssetPaths: [...systemnnnAssetFiles],
   checkpointMaxBytes: 128 * 1024 * 1024,
   frameMode: "SAME_ORIGIN_BLANK",
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   implementation: {},
   inputFilter: true,
   nativeSettings: false,

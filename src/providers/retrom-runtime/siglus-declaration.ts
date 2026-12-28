@@ -22,7 +22,7 @@ function siglusFamilyTarget(
     coreAssetPaths: ["assets/siglus/siglus.mjs", "assets/siglus/siglus_bg.wasm"],
     checkpointMaxBytes: 128 * 1024 * 1024,
     frameMode: "SAME_ORIGIN_BLANK", implementation: {}, inputFilter: true,
-    hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: false,
+    hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,
     inputs: supportsTranslation
       ? [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput]
       : [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}],

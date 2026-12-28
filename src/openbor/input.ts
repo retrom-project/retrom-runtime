@@ -17,7 +17,8 @@ export function installInput(realm: Window, setKeys: (keys: number[]) => void) {
   const focus = () => {focused = true;};
   const tick = () => {
     if (stopped) {return;}
-    const pad = [...realm.navigator.getGamepads?.() ?? []].find((value) => value?.connected && value.mapping === "standard") ?? null;
+    const first = realm.navigator.getGamepads?.()?.[0] ?? null;
+    const pad = first?.connected && first.mapping === "standard" ? first : null;
     setKeys(paused || !focused || realm.document.hidden ? [] : [...gamepadKeys(pad)]);
     frame = realm.requestAnimationFrame(tick);
   };

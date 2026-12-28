@@ -705,6 +705,12 @@ export function installRpgRuntimeNativeBridge(global, inputFilter) {
     case "SET_INPUT_FILTER":
       if (!ownKeys(message.body, ["policy"])) throw new Error("RPG_NATIVE_MESSAGE_INVALID");
       inputFilter.set(message.body.policy); return {type: "SET_INPUT_FILTER_RESULT", body: {}};
+    case "SET_INPUT_MAPPING":
+      if (!ownKeys(message.body, ["mapping"])) throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+      inputFilter.setInputMapping(message.body.mapping); return {type: "SET_INPUT_MAPPING_RESULT", body: {}};
+    case "SET_PORT_ROUTING":
+      if (!ownKeys(message.body, ["routing"])) throw new Error("RPG_NATIVE_MESSAGE_INVALID");
+      inputFilter.setPortRouting(message.body.routing); return {type: "SET_PORT_ROUTING_RESULT", body: {}};
     case "SET_VOLUME": setVolume(message.body.value); return { type: "SET_VOLUME_RESULT", body: {} };
     case "EDITOR_CATEGORIES": return {type: "EDITOR_CATEGORIES_RESULT",
       body: {categories: EDITOR_CATEGORIES.map((category) =>

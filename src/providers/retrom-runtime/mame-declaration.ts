@@ -10,7 +10,7 @@ export const mameAdapter = defineAdapter({id: "mame-dylink", kind: "MAME_DYLINK"
   checkpoint: {semantics: "INSTANT", writeFormat: checkpointFormat, readFormats: [checkpointFormat]},
 });
 export const mameAppleTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "mame-apple2", displayName: "Apple II+ (MAME)", adapterId: mameAdapter.id,
   checkpointMaxBytes: checkpointLimit, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: false,
   contentIO: {game: eagerPolicy(143360), external: eagerPolicy(2048)},

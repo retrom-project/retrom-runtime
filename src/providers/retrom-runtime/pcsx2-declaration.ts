@@ -9,7 +9,7 @@ export const pcsx2Adapter = defineAdapter({
 });
 
 export const pcsx2Target = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "pcsx2-ps2", displayName: "PCSX2 (PlayStation 2)", adapterId: pcsx2Adapter.id,
   checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
   contentIO: {

@@ -25,6 +25,7 @@ import {EmulatorMultiplayerController} from "./multiplayer-input.js";
 import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1,
   RuntimeCheckpointV1, RuntimeHostShortcutPolicyV1, RuntimeEventV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
+  RuntimeInputMappingV1, RuntimePortRoutingSnapshotV1, RuntimePortRoutingV1,
   RuntimeStateV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {PlayerRuntimeError} from "../../provider/errors.js";
@@ -48,6 +49,7 @@ import {installSupermodelState} from "./supermodel-state.js";
 import {installSupermodelRestore} from "./supermodel-restore.js";
 import {emulatorControlScheme} from "./default-controls.js";
 import {configurePlayerOptions} from "./player-options.js";
+import {hasKeyboardMapping} from "../../provider/input-mapping.js";
 import {installDigitalJoysticks} from "./digital-joystick.js";
 import {installFloatingStick} from "./floating-stick.js";
 import {initializeEmulatorJsGamepads} from "./startup-gamepads.js";
@@ -59,21 +61,15 @@ import {restoreEmulatorCheckpoint} from "./restore-checkpoint.js";
 import {readPspCheckpoint} from "./psp-state.js";
 import {installPspRestoreObserver} from "./psp-restore.js";
 import {createEmulatorJsSurface} from "./surface.js";
-
 import {encodeStoredCheckpoint} from "../../provider/checkpoint-storage.js";
 import {installEmulatorJsOutputViewport} from "./output-viewport.js";
 import {acknowledgeLutroStoredSave, installLutroNativeRestore, LutroNativeSaveTracker} from "./lutro-native-save.js";
-
 import {configuredGlobals, type EjsInstance, type EjsWindow} from "./emulator-instance.js";
 
 /** Cores whose games take taps on an emulated touch screen. */
 const touchScreenCores = new Set(["azahar", "desmume", "desmume2015", "melonds"]);
 
-export async function createEmulatorJsPlayer(
-  envelope: LaunchEnvelopeV1,
-  host: RuntimeHostV1,
-  assetIndex: AssetIndexV1,
-): Promise<PlayerRuntimeV1> {
+export async function createEmulatorJsPlayer(envelope: LaunchEnvelopeV1, host: RuntimeHostV1, assetIndex: AssetIndexV1): Promise<PlayerRuntimeV1> {
   return new EmulatorJsPlayer(envelope, host, assetIndex);
 }
 
@@ -135,7 +131,9 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
   private readonly hostAbort = () => {this.contentOwner.force(); void this.exit();};
   constructor(private readonly envelope: LaunchEnvelopeV1, private readonly host: RuntimeHostV1, private readonly assetIndex: AssetIndexV1) {
-    this.input = new EmulatorPlayerInput(envelope, host.signal, () => this.state, event => this.emit(event));
+    this.input = new EmulatorPlayerInput(envelope, host.signal, () => this.state, event => this.emit(event), () => this.instance);
+    if (host.inputMapping) {this.input.setInputMapping(host.inputMapping);}
+    if (host.portRouting) {this.input.setPortRouting(host.portRouting);}
     this.startup = new StartupTasks(event => this.emit(event), host.signal);
     const target = requireEmulatorImplementation(envelope.runtime.targetId, assetIndex);
     this.implementation = target.implementation; this.capabilities = envelope.runtime.capabilities;
@@ -143,8 +141,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
 
   mount(target: HTMLElement) {
     if (this.mountPromise || this.state !== "CREATED") {return Promise.reject(contractError());}
-    this.mountPromise = this.performMount(target);
-    return this.mountPromise;
+    return this.mountPromise = this.performMount(target);
   }
 
   async pause() {
@@ -155,7 +152,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const toggle = instance.gameManager?.toggleMainLoop;
     if (!toggle) {throw contractError();}
     if (this.discRange) {await this.discRange.idle();}
-    this.digitalJoysticks?.release(); this.floatingStick?.release(); this.multiplayer.releaseAll();
+    this.digitalJoysticks?.release(); this.floatingStick?.release(); this.input.releaseKeys(); this.multiplayer.releaseAll();
     if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, false);}
     instance.paused = true;
     this.transition("PAUSED");
@@ -255,6 +252,9 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.input.setInputFilter(policy);
     if (policy === null) {this.stopInputDiagnostics();}
   }
+  async setInputMapping(mapping: RuntimeInputMappingV1 | null) {this.input.setInputMapping(mapping);}
+  async setPortRouting(routing: RuntimePortRoutingV1 | null) {this.input.setPortRouting(routing);}
+  getPortRoutingState(): RuntimePortRoutingSnapshotV1 {return this.input.getPortRoutingState();}
   startInputDiagnostics() {
     this.inputDiagnostics?.stop();
     return this.inputDiagnostics = startEmulatorInputDiagnostics(this.runtimeWindow, this.instance, () => this.getCanvas());
@@ -411,7 +411,9 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     disableEmulatorDownloadCache(runtimeWindow, this.implementation.release);
     runtimeWindow.EJS_disableLocalStorage = true;
     runtimeWindow.EJS_Buttons = {exitEmulation: false};
-    configurePlayerOptions(runtimeWindow, this.implementation, this.envelope, gameURL);
+    configurePlayerOptions(runtimeWindow, this.implementation, this.envelope, gameURL,
+      {clearKeyboard: hasKeyboardMapping(this.host.inputMapping)});
+    this.input.configureCore(this.implementation.runtimeCore, gameURL);
 
     const checkpointMaximum = this.envelope.runtime.checkpoint?.maxBytes ?? 0;
     runtimeWindow.EJS_ready = () => {
@@ -428,7 +430,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.startupObserver?.deadline.initialize();
       this.cleanupStartupDownloads = installStartupDownloads(instance, this.implementation.release, this.startup,
         runtimeWindow.XMLHttpRequest, this.envelope.resources);
-      this.cleanupGamepadIndex = initializeEmulatorJsGamepads(instance, this.implementation.runtimeCore);
+      this.cleanupGamepadIndex = initializeEmulatorJsGamepads(instance, this.implementation.runtimeCore, () => this.input.hasCustomMappingOrRouting());
+      this.input.onReady();
       if (asyncRangeCore(this.implementation.runtimeCore) && this.discRange) {installAsyncRangeStartup(instance, this.discRange);}
       if (mountRangeFS(this.implementation.runtimeCore, seekable, false, !!this.daphneProject) && this.discRange) {
         try {this.cleanupSeekableFS = registerSeekableContentFS(instance, this.discRange,
@@ -536,27 +539,21 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       for (const timer of this.startupTimers) {this.runtimeWindow.clearTimeout(timer);}
     }
     this.startupTimers.clear();
-    this.loader?.remove();
-    this.loader = null;
+    this.loader?.remove(); this.loader = null;
     this.cleanupSurface();
     this.cleanupStateRestore?.(); this.cleanupStateRestore = null;
     this.supermodelRestore = null; this.cleanupSupermodelState?.(); this.cleanupSupermodelState = null;
     this.cleanupDeferredStart?.(); this.cleanupDeferredStart = null;
     this.dosboxCompatibility?.cleanup(); this.dosboxCompatibility = null;
     this.stopInputDiagnostics(); this.multiplayer.dispose(); this.audioDiagnostics.dispose(); this.networkDiagnostics.dispose();
-    this.cleanupRetroArchConfig();
-    this.cleanupRetroArchConfig = () => undefined;
+    this.cleanupRetroArchConfig(); this.cleanupRetroArchConfig = () => undefined;
     this.input.stop();
     this.cleanupGamepadIndex?.(); this.cleanupGamepadIndex = null;
     this.pspRestore?.cleanup(); this.pspRestore = null;
-    this.cleanupArchiveWorker?.();
-    this.cleanupArchiveWorker = null;
+    this.cleanupArchiveWorker?.(); this.cleanupArchiveWorker = null;
     this.coreAssets?.close(); this.coreAssets = null;
-    if (this.runtimeWindow) {
-      for (const name of configuredGlobals) {Reflect.deleteProperty(this.runtimeWindow, name);}
-    }
-    this.instance = null;
-    this.runtimeWindow = null;
+    if (this.runtimeWindow) {for (const name of configuredGlobals) {Reflect.deleteProperty(this.runtimeWindow, name);}}
+    this.instance = null; this.runtimeWindow = null;
     if (!preserveFailure) {this.transition("EXITED");}
     this.listeners.clear();
   }
@@ -588,14 +585,11 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.cleanupDaphneProject?.(); this.cleanupDaphneProject = null;
     this.lutroNativeSave?.stop(); this.lutroNativeSave = null;
     this.cleanupSeekableFS?.(); this.cleanupSeekableFS = null;
-    this.videoModeController?.cleanup();
-    this.videoModeController = null;
+    this.videoModeController?.cleanup(); this.videoModeController = null;
     this.cleanupBIOS?.(); this.cleanupBIOS = undefined;
     this.cleanupFlycast?.(); this.cleanupFlycast = null;
-    this.cleanupFrameStyle?.();
-    this.cleanupFrameStyle = null;
-    this.outputViewport?.cleanup();
-    this.outputViewport = null;
+    this.cleanupFrameStyle?.(); this.cleanupFrameStyle = null;
+    this.outputViewport?.cleanup(); this.outputViewport = null;
   }
 
   private fail(code: string, error?: unknown) {

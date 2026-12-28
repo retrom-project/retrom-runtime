@@ -148,7 +148,7 @@ export function createRetromDefaultControls(core = "", gameUrl = ""): EmulatorDe
     for (let control = 0; control < controlCount; control += 1) {
       // NeoCD shoulder/stick clicks are native multi-button macros; leave them unbound.
       const macro = core === "neocd" && control >= 10 && control <= 15;
-      const value2 = (player === 0 || core === "o2em" && player === 1) && !macro ? gamepad[control] : undefined;
+      const value2 = !macro ? gamepad[control] : undefined;
       controls[control] = {
         value: keyboard[control] ?? "",
         ...(value2 ? {value2} : {}),

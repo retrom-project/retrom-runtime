@@ -83,7 +83,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     frameMode: "SAME_ORIGIN_BLANK",
     implementation: {},
     inputFilter: true,
-    hostKeyboardShortcuts: ["PAUSE", "MENU"],
+    hostKeyboardShortcuts: ["MENU"],
     nativeSettings: false,
     requiresThreads: true,
     inputs: [

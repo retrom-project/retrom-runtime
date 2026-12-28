@@ -8,7 +8,7 @@ export const playAdapter = defineAdapter({id: "play-web", kind: "PLAY_WEB", abi:
 });
 
 export const playTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "play-ps2", displayName: "Play! (PlayStation 2)", adapterId: playAdapter.id,
   checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
   contentIO: {game: rangePolicy("POLLING", limits.indexedFile)},

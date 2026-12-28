@@ -76,12 +76,17 @@ it.each(["native","tyranoscript"] as const)("%s accepts shortcut policy only thr
   await b.request("SET_INPUT_FILTER",{policy:{activeGamepadIndex:null,suppressInput:true}});
   expect(b.key("KeyM").defaultPrevented).toBe(false);
   await b.request("SET_INPUT_FILTER",{policy:null});
-  await b.request("SET_HOST_SHORTCUT_POLICY",{policy:{menu:"Escape",pause:true}});
+  expect((await b.request("SET_HOST_SHORTCUT_POLICY",{policy:{menu:"Escape",pause:true}})).type).toBe("ERROR");
+  expect((await b.request("SET_HOST_SHORTCUT_POLICY",{policy:{menu:"Escape",pause:false}})).type).toBe("SET_HOST_SHORTCUT_POLICY_RESULT");
   expect(b.key("KeyM").defaultPrevented).toBe(false);
   expect(b.key("Escape").defaultPrevented).toBe(true);
-  expect(b.key("KeyP").defaultPrevented).toBe(true);
-  expect(b.replies.filter(reply=>reply.type==="HOST_SHORTCUT").map(reply=>reply.body.shortcut)).toEqual(["MENU","MENU","PAUSE"]);
+  expect(b.key("KeyP").defaultPrevented).toBe(false);
+  expect(b.replies.filter(reply=>reply.type==="HOST_SHORTCUT").map(reply=>reply.body.shortcut)).toEqual(["MENU","MENU"]);
+  expect((await b.request("SET_INPUT_MAPPING",{mapping:{ports:{0:{gamepad:{south:[{kind:"button",index:1}]}}}}})).type)
+    .toBe("SET_INPUT_MAPPING_RESULT");
+  expect((await b.request("SET_PORT_ROUTING",{routing:{gamepadAssignments:{0:0}}})).type)
+    .toBe("SET_PORT_ROUTING_RESULT");
   await b.request("CLEANUP",{});
   expect(b.key("Escape").defaultPrevented).toBe(false);
-  expect(b.replies.filter(reply=>reply.type==="HOST_SHORTCUT")).toHaveLength(3);
+  expect(b.replies.filter(reply=>reply.type==="HOST_SHORTCUT")).toHaveLength(2);
 });

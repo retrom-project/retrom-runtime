@@ -8,7 +8,7 @@ import {dosCheckpointAvailability} from "./dosbox-range.js";
 it.each(["atari800", "atari800-xegs", "hatarib", "theodore", "fceumm"])(
   "declares shortcut ownership for %s inside the Provider", (targetId) => {
     expect(providerInputCapabilities(emulatorJsProviderDefinition, targetId)).toEqual({
-      hostShortcuts: targetId === "fceumm" ? ["PAUSE", "MENU"] : ["MENU"],
+      hostShortcuts: ["MENU"],
     });
   },
 );

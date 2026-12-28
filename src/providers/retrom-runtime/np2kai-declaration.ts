@@ -7,7 +7,7 @@ export const np2kaiAdapter = defineAdapter({id: "np2kai-web", kind: "NP2KAI_WEB"
   checkpoint: {semantics: "INSTANT", writeFormat: "np2kai-state-v1", readFormats: ["np2kai-state-v1"]},
 });
 export const np2kaiTarget = defineTarget({
-  hostKeyboardShortcuts: ["PAUSE", "MENU"],
+  hostKeyboardShortcuts: ["MENU"],
   id: "np2kai-pc98", displayName: "PC-98 (Neko Project II Kai)", adapterId: np2kaiAdapter.id,
   checkpointMaxBytes: 402653184, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: false,
   contentIO: {game: rangePolicy("ASYNC", limits.np2kaiDisk, {writes: "SESSION_OVERLAY"})},

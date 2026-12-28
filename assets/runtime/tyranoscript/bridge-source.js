@@ -1221,6 +1221,16 @@ export function installTyranoScriptBridge(global, inputFilter) {
                     inputFilter.set(message.body.policy);
                     send(requestId, "SET_INPUT_FILTER_RESULT", {});
                     break;
+                case "SET_INPUT_MAPPING":
+                    if (!ownKeys(message.body, ["mapping"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+                    inputFilter.setInputMapping(message.body.mapping);
+                    send(requestId, "SET_INPUT_MAPPING_RESULT", {});
+                    break;
+                case "SET_PORT_ROUTING":
+                    if (!ownKeys(message.body, ["routing"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
+                    inputFilter.setPortRouting(message.body.routing);
+                    send(requestId, "SET_PORT_ROUTING_RESULT", {});
+                    break;
                 case "SET_TEXT_HOOK":
                     if (!ownKeys(message.body, ["textHook"])) throw new Error("TYRANOSCRIPT_PROTOCOL_INVALID");
                     textHook.set(message.body.textHook);

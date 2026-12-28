@@ -23,7 +23,7 @@ function nativeVn(core: NativeVnCore, id: string, displayName: string) {
   const target = defineTarget({
     id, displayName, adapterId: adapter.id, assetPaths: assets, coreAssetPaths: assets,
     checkpointMaxBytes: 128 * 1024 * 1024, frameMode: "SAME_ORIGIN_BLANK", implementation: {},
-    inputFilter: true, hostKeyboardShortcuts: ["PAUSE", "MENU"], nativeSettings: false, requiresThreads: false,
+    inputFilter: true, hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,
     inputs: [
       {cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"},
       {cardinality: "ONE", kind: "ROM_BLOB", optional: true, role: "translation"},

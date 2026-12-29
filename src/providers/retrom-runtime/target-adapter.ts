@@ -53,6 +53,7 @@ const vnAdapterMounters: Readonly<Record<string, VnMounter>> = {
   CATSYSTEM2_WEB: (e, t, fw, r, c, exit, ctx) => {const p = parameters.catsystem2(e, ctx.storageOwner); return import("../../catsystem2/adapter.js").then(m => m.mountCatSystem2(p, t, fw, r, c, exit));},
   CMVS_WEB: (e, t, fw, r, c, exit) => {const p = parameters.cmvs(e); return import("../../cmvs/adapter.js").then(m => m.mountCmvs(p, t, fw, r, c, exit));},
   LIVEMAKER_WEB: (e, t, fw, r, c, exit) => {const p = parameters.livenyan(e); return import("../../livenyan/adapter.js").then(m => m.mountLivenyan(p, t, fw, r, c, exit));},
+  QLIE_WEB: (e, t, fw, r, c, exit) => {const p = parameters.qlie(e); return import("../../qlie/adapter.js").then(m => m.mountQlie(p, t, fw, r, c, exit));},
   REALLIVE_WEB: (e, t, fw, r, c, exit) => {const p = parameters.reallive(e); return import("../../siglus/reallive-adapter.js").then(m => m.mountRealLive(p, t, fw, r, c, exit));},
   RENPY_WEB: (e, t, fw, r, c, exit) => {const p = parameters.renpy(e); return import("../../renpy/adapter.js").then(m => m.mountRenpy(p, t, fw, r, c, exit));},
   RFVP_WEB: (e, t, fw, r, c, exit) => {const p = parameters.fvp(e); return import("../../fvp/adapter.js").then(m => m.mountFvp(p, t, fw, r, c, exit));},

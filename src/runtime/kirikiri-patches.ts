@@ -1,5 +1,5 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
@@ -7,6 +7,7 @@ import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
+import {qlieTextEncodings, type QlieTextEncoding} from "../qlie/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import {ai5TextEncodings, type Ai5TextEncoding} from "../ai5/adapter.js";
 import {yurisTextEncodings, type YurisTextEncoding} from "../yuris/adapter.js";
@@ -35,10 +36,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "ai5win" | "yuris" | "reallive";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "ai5" | "yuris" | "siglus";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "ai5win" | "yuris" | "reallive";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "ai5" | "yuris" | "siglus";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
   encodings?: readonly E[];
   encodingOption?: "textEncoding" | "nls";
   fontExtensions?: readonly string[];
@@ -105,8 +106,12 @@ const realliveOverlaySpec: OverlayPatchSpec<RealLiveNls> = {
   platformId: "reallive", contentKind: "REALLIVE_PROJECT", coreId: "siglus", manifestKind: "REALLIVE_RESOURCE_PATCH",
   encodings: realliveNlsOptions, encodingOption: "nls", fontExtensions: ["ttf", "otf"], resolveProjectRoot: () => "",
 };
+const qlieOverlaySpec: OverlayPatchSpec<QlieTextEncoding> = {
+  platformId: "qlie", contentKind: "QLIE_PROJECT", coreId: "qlie", manifestKind: "QLIE_RESOURCE_PATCH",
+  encodings: qlieTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: input => qlieProjectRoot(input.files),
+};
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -188,6 +193,10 @@ export function livemakerPatchLaunches(input: Input & {configuration: RuntimeCon
   return overlayPatchLaunches(livemakerOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for QLIE projects with verified `.retrom/launches/` manifests. */
+export const qliePatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult =>
+  overlayPatchLaunches(qlieOverlaySpec, input);
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -258,6 +267,10 @@ export function defaultWolfPatchOptions(input: Input & {launch?: string}): {text
 export function defaultLivemakerPatchOptions(input: Input & {launch?: string}): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   return defaultOverlayPatchOptions(livemakerOverlaySpec, input);
 }
+
+/** QLIE import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export const defaultQliePatchOptions = (input: Input & {launch?: string}) =>
+  defaultOverlayPatchOptions(qlieOverlaySpec, input);
 
 /** AI5WIN import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultAi5winPatchOptions(input: Input & {launch?: string}): {textEncoding: Ai5TextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {

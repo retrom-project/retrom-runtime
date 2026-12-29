@@ -15,7 +15,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, parseRuntimeConfiguration, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, parseRuntimeConfiguration, qlieProjectRoot, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements, type FirmwareEvidence} from "./bios.js";
@@ -241,6 +241,7 @@ const overlayValidationSpecs: Readonly<Record<string, OverlayValidationSpec>> = 
   "rpgmaker-mv": {coreId: "rpgmaker", contentKind: "RPG_MAKER_PROJECT", resolveRoot: entryDirRoot},
   "rpgmaker-mz": {coreId: "rpgmaker", contentKind: "RPG_MAKER_PROJECT", resolveRoot: entryDirRoot},
   livemaker: {coreId: "livenyan", contentKind: "LIVEMAKER_PROJECT", resolveRoot: (_c, files) => livemakerProjectRoot(files), textCodepageBytes: livenyanTextCodepageBytes},
+  qlie: {coreId: "qlie", contentKind: "QLIE_PROJECT", resolveRoot: (_c, files) => qlieProjectRoot(files)},
   ai5: {coreId: "ai5", contentKind: "AI5WIN_PROJECT", resolveRoot: () => "", textCodepageBytes: catSystem2TextCodepageBytes},
   yuris: {coreId: "yuris", contentKind: "YURIS_PROJECT", resolveRoot: () => ""},
   reallive: {coreId: "siglus", contentKind: "REALLIVE_PROJECT", resolveRoot: () => ""},
@@ -418,6 +419,7 @@ function gameProjectRoot(content: RuntimeConfiguration["content"], files: readon
     if (content.kind === "SHIINA_PROJECT") {return shiinaProjectRoot(files);}
     if (content.kind === "WOLF_PROJECT") {return wolfProjectRoot(files);}
     if (content.kind === "LIVEMAKER_PROJECT") {return livemakerProjectRoot(files);}
+    if (content.kind === "QLIE_PROJECT") {return qlieProjectRoot(files);}
     return "";
   }
   return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)

@@ -109,8 +109,8 @@ describe("independent package boundary", () => {
     const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");
     expect(dolphin).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/wasm-dolphin",
-      tag: "retrom-core-ga907b37f3b9d-r2",
-      commit: "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+      tag: "retrom-core-ga907b37f3b9d-r3",
+      commit: "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
       adapterAbi: "dolphin-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "dolphin-core-upstream.wasm",
@@ -120,12 +120,12 @@ describe("independent package boundary", () => {
     const pcsx2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "pcsx2");
     expect(pcsx2).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/TabStationToo",
-      tag: "retrom-core-gd76ba9ff3e94-r2",
-      commit: "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+      tag: "retrom-core-gd76ba9ff3e94-r3",
+      commit: "543f85c4c2da2011ceca23cf6438efa07c92824c",
       adapterAbi: "pcsx2-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "pcsx2-wasm.wasm",
-        sha256: "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401",
+        sha256: "0f61ad95c1832fc1a183c26cbbadd7da231472393f18eddf7cc92f8b98e7791e",
       })]),
     }));
     const eka2l1 = sources.upstreamReleases.find((release: {id: string}) => release.id === "eka2l1");
@@ -299,16 +299,16 @@ describe("independent package boundary", () => {
     }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r5",
-      commit: "aeaad344e61506e298c50a234a270255a2d87535", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r6",
+      commit: "d47dd1c4264b7e22262028041c7c6622d2afa523", adapterAbi: "siglus-host-v1",
       assets: expect.arrayContaining([
         expect.objectContaining({
           filename: "siglus.mjs",
-          sha256: "786cd1ab5ce3c94f4c5ccf82d02489a73039b1e9e1785b8cdf3250137161838e",
+          sha256: "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e",
         }),
         expect.objectContaining({
           filename: "siglus_bg.wasm",
-          sha256: "ad25816e6dcb2c8ba352c18320a7c99b43f4063b9990c37dd615fd0d8feaa48b",
+          sha256: "3ecd09acb5a79453524e7590faff734d1dc8d7fc905e37b0079d1bb1d5fcc4a9",
         }),
       ]),
     }));

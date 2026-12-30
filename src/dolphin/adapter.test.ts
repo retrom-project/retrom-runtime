@@ -80,6 +80,47 @@ describe("Dolphin GameCube adapter", () => {
     await expect(adapter.setVideoMode?.("pixel")).rejects.toThrow("DOLPHIN_RUNTIME_EXITED");
   });
 
+  it("reports 16:9 aspect ratio and forwards wiiController options for Nintendo Wii", async () => {
+    const target = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    const core = {
+      canvas,
+      checkpoint: vi.fn(async () => new Uint8Array([1])),
+      frameCount: () => 1,
+      pause: vi.fn(),
+      resume: vi.fn(),
+      screenshot: vi.fn(async () => new Blob([new Uint8Array([9])], {type: "image/png"})),
+      setVolume: vi.fn(),
+      setVideoMode: vi.fn(),
+      stop: vi.fn(),
+    };
+    const create = vi.fn(async (_options: unknown) => core);
+    const loader = async () => ({
+      module: {
+        RETROM_DOLPHIN_ABI: "dolphin-host-v1",
+        contentAbi,
+        contractSha256,
+        RETROM_DOLPHIN_CHECKPOINT_MAX_BYTES: 268435456,
+        createRetromDolphin: create,
+      },
+      assets: {},
+      close: vi.fn(),
+    });
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "dolphin-wii");
+    owners.push(owner);
+    const wiiConfig = {
+      ...config,
+      options: {renderer: "webgpu" as const, system: "wii" as const, wiiController: "wiimote-nunchuk" as const},
+    };
+    const adapter = await mountDolphin(wiiConfig, target, window, null, vi.fn(), undefined, loader, {
+      contentSession: owner.session,
+      assetIndex: {},
+    });
+    expect(create.mock.calls[0]?.[0]).toMatchObject({options: wiiConfig.options});
+    expect(adapter.getDisplayAspectRatio?.()).toBeCloseTo(16 / 9, 6);
+    await adapter.exit();
+  });
+
   it("rejects incompatible core ABI and invalid restore payload sizes", async () => {
     await expect(mountDolphin(config, document.createElement("div"), window, new Uint8Array(0), vi.fn()))
       .rejects.toThrow("DOLPHIN_RUNTIME_CONFIG_INVALID");

@@ -38,7 +38,7 @@ export async function mountDolphin(
   });
   return {
     ...session,
-    getDisplayAspectRatio: () => 4 / 3,
+    getDisplayAspectRatio: () => (config.options.system === "wii" ? 16 / 9 : 4 / 3),
     setVideoMode: async (mode) => {
       if (!session.getCanvas() || !activeCore) {throw new Error("DOLPHIN_RUNTIME_EXITED");}
       activeCore.setVideoMode(mode);

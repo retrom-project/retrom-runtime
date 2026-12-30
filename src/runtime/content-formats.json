@@ -168,6 +168,8 @@
         "gcz",
         "iso",
         "rvz",
+        "wad",
+        "wbfs",
         "wia"
       ],
       "source": "runtime-owned adapter input formats"

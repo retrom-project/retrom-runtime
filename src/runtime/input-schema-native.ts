@@ -410,6 +410,7 @@ export function nativeInputSchema(coreId: string, engine?: string): InputSchemaV
 
 const nativeTargetToCore: Readonly<Record<string, {coreId: string; engine?: string}>> = {
   "dolphin-gamecube": {coreId: "dolphin"},
+  "dolphin-wii": {coreId: "dolphin"},
   "apple2-apple2js": {coreId: "apple2js"},
   "bbc-jsbeeb": {coreId: "jsbeeb"},
   "butterscotch-gamemaker": {coreId: "butterscotch"},

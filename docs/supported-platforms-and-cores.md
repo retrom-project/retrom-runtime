@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 119 |
+| Platforms (`platformId`) | 120 |
 | Bound cores (`coreId`) | 126 |
-| Product bindings | 135 |
-| Bound Provider Targets | 135 |
-| Declared Provider Targets | 136 |
+| Product bindings | 136 |
+| Bound Provider Targets | 136 |
+| Declared Provider Targets | 137 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 59 | 59 |
+| `retrom-runtime` | 60 | 60 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -139,6 +139,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Commodore VIC-20 (`vic20`) | VICE xvic (`vice_xvic`) |
 | Virtual Boy (`virtualboy`) | Beetle VB (`beetle_vb`) |
 | WASM-4 (`wasm4`) | WASM-4 (`wasm4`) |
+| Nintendo Wii (`wii`) | Dolphin (`dolphin`) |
 | WOLF RPG Editor (`wolf`) | WOLF RPG Editor (wolf-web) (`wolf_web`) |
 | WonderSwan / Color (`wonderswan`) | Beetle WonderSwan (`mednafen_wswan`) |
 | Sharp X68000 (`x68000`) | PX68K (`px68k`) |
@@ -250,6 +251,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | CatSystem2 Web (`catsystem2_web`) | CatSystem2 (`catsystem2`) | `catsystem2` | `CATSYSTEM2_PROJECT` | `GAME_SAVE` |
 | CMVS / CVNS (cmvs-rs) (`cmvs`) | CMVS / CVNS (`cmvs`) | `cmvs` | `CMVS_PROJECT` | `GAME_SAVE` |
 | Dolphin (`dolphin`) | Dolphin (Nintendo GameCube) (`dolphin-gamecube`) | `gamecube` | `SINGLE_FILE` | `INSTANT` |
+| Dolphin (`dolphin`) | Dolphin (Nintendo Wii) (`dolphin-wii`) | `wii` | `SINGLE_FILE` | `INSTANT` |
 | EKA2L1 (`eka2l1`) | Symbian S60 (EKA2L1) (`eka2l1`) | `symbian` | `SINGLE_FILE` | `GAME_SAVE` |
 | FAKE-08 (`fake08`) | PICO-8 (FAKE-08) (`fake08`) | `pico8` | `SINGLE_FILE` | `INSTANT` |
 | Ruffle (`ruffle`) | Flash (Ruffle) (`flash-ruffle`) | `flash` | `SINGLE_FILE` | `GAME_SAVE` |

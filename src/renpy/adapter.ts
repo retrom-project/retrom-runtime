@@ -4,6 +4,7 @@ import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/tran
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
 import {hashBytes} from "../runtime/identity.js";
 import {RenpyContent, type RenpyEngineAssets} from "./content.js";
+import {attachRenpyDerivedMediaBridge, detachRenpyDerivedMediaBridge, type RenpyDerivedMediaHost} from "./media.js";
 import {resolveRenpyEngine, type RenpyEngineOption} from "./engine-detect.js";
 import {installRenpyInput} from "./input.js";
 import {
@@ -48,7 +49,7 @@ type RenpyEmscriptenModule = {
   ccall?: (ident: string, returnType: string, argTypes: string[], args: unknown[], opts?: {async?: boolean}) => unknown;
 };
 
-type RenpyHostWindow = Window & Record<string, unknown> & {
+type RenpyHostWindow = Window & Record<string, unknown> & RenpyDerivedMediaHost & {
   FS?: EmscriptenFS & {syncfs?: (populate: boolean, cb?: (err: unknown) => void) => void};
   Module?: Partial<RenpyEmscriptenModule>;
   DEFAULT_GAME_FILENAME?: string;
@@ -165,6 +166,7 @@ export async function mountRenpy(
     for (const script of scripts) {script.remove();}
     scripts.length = 0;
     delete host.__retromGetTextHookJson;
+    detachRenpyDerivedMediaBridge(host);
     surface.remove();
     await content.close();
   })();
@@ -179,9 +181,10 @@ export async function mountRenpy(
       manifest,
       (path, maxBytes) => content.readRange(path, 0, maxBytes),
     );
-    const [assets, compiledHook] = await Promise.all([
+    const [assets, compiledHook, derivedMedia] = await Promise.all([
       content.loadEngineAssets(parameters.runtimeBaseURL, engine),
       loadOptionalTextHook(contentOptions, parameters.translation, null, signal),
+      content.loadDerivedMedia(),
     ]);
     const textHookJson = compiledHook ? JSON.stringify(compiledHook.json) : null;
     scriptPrefetch = new RenpyScriptPrefetcher(
@@ -206,6 +209,7 @@ export async function mountRenpy(
 
     host.__retromGetManifestJson = () => manifestJson;
     host.__retromGetTextHookJson = () => textHookJson;
+    attachRenpyDerivedMediaBridge(host, derivedMedia);
     host.__retromLastError = () => lastError;
     host.__retromFetchStatus = id => {
       const st = reqStates.get(id);

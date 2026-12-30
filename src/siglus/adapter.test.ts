@@ -1,7 +1,11 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {mountSiglus} from "./adapter.js";
 import {SiglusContent} from "./content.js";
+import {eagerPolicy} from "../provider/content-policies.js";
 import {loadCoreModule} from "../provider/core-module.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
+import {panCjkFallbackFontAssetPath} from "../provider/translation-hook.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {encodeSiglusSave, siglusSaveFormat, type SiglusSnapshot} from "./checkpoint.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 
@@ -21,7 +25,7 @@ function fixture() {
   const create = vi.fn(async (_options: unknown) => game), closeModule = vi.fn(), closeContent = vi.fn(async () => {});
   vi.mocked(SiglusContent).mockImplementation(function () {return {project: vi.fn(async () => []), read: vi.fn(), close: closeContent} as unknown as SiglusContent;});
   vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: "siglus-host-v1", create},
-    assets: {"siglus_bg.wasm": "blob:verified-wasm"}, close: closeModule});
+    assets: {"siglus_bg.wasm": "blob:verified-wasm", "font.ttf": "blob:verified-font"}, close: closeModule});
   vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
   const content = {assetIndex: {}, contentSession: {}, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions;
@@ -32,7 +36,7 @@ function fixture() {
 it("imports authorized native progress before initialization and exposes explicit in-game capture/load semantics", async () => {
   const f = fixture(), adapter = await f.mount(encodeSiglusSave(snapshot(), snapshot().scope));
   try {
-    expect(f.create.mock.calls[0]?.[0]).toMatchObject({restore: snapshot(), wasmURL: "blob:verified-wasm"});
+    expect(f.create.mock.calls[0]?.[0]).toMatchObject({restore: snapshot(), wasmURL: "blob:verified-wasm", fontURL: "blob:verified-font"});
     expect(adapter.getCheckpointAvailability()).toMatchObject({available: true, save: {capture: "IN_GAME", restore: "IN_GAME"}});
     await adapter.pause(); await adapter.resume();
     expect(f.game.pause).toHaveBeenCalledOnce(); expect(f.game.resume).toHaveBeenCalledOnce();
@@ -73,4 +77,59 @@ it("cancels Content I/O before awaiting a core suspended inside a read", async (
   try {expect(f.closeContent).toHaveBeenCalledOnce();}
   finally {resume(); await exit;}
   expect(f.game.close).toHaveBeenCalledOnce(); expect(f.closeModule).toHaveBeenCalledOnce();
+});
+
+it("selects shared slim VN CJK font by default and switches to Pan-CJK fallback only for Ext-CJK fontPriority translations", async () => {
+  const runWithHook = async (hookJson?: {fontPriority: boolean; extCjk: boolean; byText: Record<string, string>}) => {
+    fixture();
+    const hookBytes = hookJson ? encodeRetromTextHookBinary({version: 1, speakers: {}, byId: {}, ...hookJson}) : null;
+    const open = vi.fn(async (source: {url: string}) => ({
+      id: source.url,
+      abi: "content-io-v1" as const,
+      sizeBytes: hookBytes?.byteLength ?? 0,
+      readInto: vi.fn(),
+      tryReadInto: () => null,
+      stream: async function* () {if (hookBytes) {yield hookBytes;}},
+      close: vi.fn(async () => {}),
+    }));
+    const materialize = vi.fn(async (id: string) => ({
+      kind: "BYTES" as const,
+      bytes: hookBytes!,
+      receipt: {
+        objectKey: id,
+        storageGeneration: "g",
+        sizeBytes: hookBytes!.byteLength,
+        localSha256: "e".repeat(64),
+        assurance: "EXPECTED_SHA256" as const,
+        pinnedEtag: null,
+      },
+    }));
+    const content = {
+      assetIndex: {[panCjkFallbackFontAssetPath]: {sha256: "f".repeat(64), sizeBytes: 16_000_000}},
+      contentSession: {open, materialize, closeFile: vi.fn(), inputPolicy: () => eagerPolicy(64 * 1024 * 1024)},
+      onFailure: vi.fn(),
+      signal: new AbortController().signal,
+    } as unknown as AdapterContentOptions;
+    vi.mocked(loadCoreModule).mockClear();
+    const adapter = await mountSiglus(
+      hookBytes ? {...parameters, translation: {url: "http://localhost/tr.rthk", sha256: "e".repeat(64), sizeBytes: hookBytes.byteLength}} : parameters,
+      document.body, window, null, content, vi.fn(),
+    );
+    const call = vi.mocked(loadCoreModule).mock.calls.at(-1)?.[0];
+    await adapter.exit();
+    return call;
+  };
+
+  const defaultCall = await runWithHook();
+  expect(defaultCall?.files).toContain("font.ttf");
+  expect(defaultCall?.sharedAssets).toEqual(sharedVnCjkFontAsset);
+
+  const bmpCall = await runWithHook({fontPriority: true, extCjk: false, byText: {"開始": "开始"}});
+  expect(bmpCall?.sharedAssets).toEqual(sharedVnCjkFontAsset);
+
+  const extNoPriorityCall = await runWithHook({fontPriority: false, extCjk: true, byText: {"開始": "开始𠮷"}});
+  expect(extNoPriorityCall?.sharedAssets).toEqual(sharedVnCjkFontAsset);
+
+  const extPriorityCall = await runWithHook({fontPriority: true, extCjk: true, byText: {"開始": "开始𠮷"}});
+  expect(extPriorityCall?.sharedAssets).toEqual({"font.ttf": panCjkFallbackFontAssetPath});
 });

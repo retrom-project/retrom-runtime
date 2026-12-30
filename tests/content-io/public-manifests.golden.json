@@ -9175,6 +9175,7 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ons/cjk-font.otf",
           "assets/siglus/siglus.mjs",
           "assets/siglus/siglus_bg.wasm"
         ],
@@ -11646,6 +11647,8 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
+          "assets/ons/cjk-font.otf",
           "assets/siglus/siglus.mjs",
           "assets/siglus/siglus_bg.wasm"
         ],
@@ -12888,6 +12891,8 @@
       {
         "assetPaths": [
           "assets/content-io/worker.mjs",
+          "assets/ethornell/font.ttf",
+          "assets/ons/cjk-font.otf",
           "assets/siglus/siglus.mjs",
           "assets/siglus/siglus_bg.wasm"
         ],

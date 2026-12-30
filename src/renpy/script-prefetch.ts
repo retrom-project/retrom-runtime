@@ -117,20 +117,42 @@ export class RenpyScriptPrefetcher {
 }
 
 /**
- * Generates the Python 2.7 extraction snippet for Ren'Py 7 `game.zip`.
+ * Generates the Python 2.7 initialization snippet for chunked Ren'Py 7 `game.zip` extraction.
  * Skips extracting the 8.1 MiB bundled NotoSansSC fallback font unless a TextHook is active.
  */
-export function buildRenpy7ExtractScript(includeBundledCjkFont: boolean): string {
-  if (includeBundledCjkFont) {
-    return "import zipfile\nz = zipfile.ZipFile('game.zip', 'r')\nz.extractall('.')\nz.close()\n";
-  }
+export function buildRenpy7ExtractInitScript(includeBundledCjkFont: boolean): string {
+  const listExpr = includeBundledCjkFont
+    ? "_retrom_ez.infolist()"
+    : `[_m for _m in _retrom_ez.infolist() if _m.filename != '${BUNDLED_RENPY7_CJK_FONT}']`;
   return [
     "import zipfile",
-    "z = zipfile.ZipFile('game.zip', 'r')",
-    "for _m in z.infolist():",
-    ` if _m.filename != '${BUNDLED_RENPY7_CJK_FONT}':`,
-    "  z.extract(_m, '.')",
-    "z.close()",
+    "_retrom_ez = zipfile.ZipFile('game.zip', 'r')",
+    `_retrom_em = ${listExpr}`,
+    "_retrom_ei = 0",
+    "",
+  ].join("\n");
+}
+
+/**
+ * Generates a time-sliced extraction step (~40ms) for Ren'Py 7 `game.zip` so unpacking
+ * never freezes the shared browser main thread. Unlinks `/game.zip` when complete.
+ */
+export function buildRenpy7ExtractStepScript(sliceSeconds = 0.04): string {
+  return [
+    "import os, time",
+    `_retrom_et = time.time() + ${sliceSeconds}`,
+    "while _retrom_ei < len(_retrom_em):",
+    " _retrom_ez.extract(_retrom_em[_retrom_ei], '.')",
+    " _retrom_ei += 1",
+    " if time.time() >= _retrom_et:",
+    "  break",
+    "if _retrom_ei >= len(_retrom_em):",
+    " _retrom_ez.close()",
+    " del _retrom_ez, _retrom_em, _retrom_ei, _retrom_et",
+    " try:",
+    "  os.unlink('/game.zip')",
+    " except OSError:",
+    "  pass",
     "",
   ].join("\n");
 }

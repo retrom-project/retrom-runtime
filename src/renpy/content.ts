@@ -9,7 +9,15 @@ import {fetchMetadataJson, indexByteBudget} from "../provider/metadata.js";
 import {projectContentSource} from "../provider/preload-sources.js";
 import {parseProjectIndex} from "../provider/project-index.js";
 import {contentHash} from "../runtime/identity.js";
+import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import type {RenpyManifestEntry, ResolvedRenpyEngine} from "./engine-detect.js";
+import {
+  loadRenpyDerivedMedia,
+  renpyDerivedMediaDir,
+  type PreparedRenpyMovie,
+  type RenpyDerivedMediaFile,
+  type RenpyDerivedMediaRegistry,
+} from "./media.js";
 
 const maximumFiles = 100_000;
 const engineAssetMaxBytes = 64 * 1024 * 1024;
@@ -46,7 +54,10 @@ export class RenpyContent {
   private readonly signal: AbortSignal;
   private readonly readers = new Set<LazyContentReader>();
   private readonly files = new Map<string, FileHandle>();
+  private readonly derivedFiles = new Map<string, RenpyDerivedMediaFile>();
+  private readonly movieReleases = new Set<() => Promise<void>>();
   private readonly urls = new Set<string>();
+  private derivedMedia: RenpyDerivedMediaRegistry | null = null;
   private manifestList: RenpyManifestEntry[] = [];
   private closing?: Promise<void>;
 
@@ -115,12 +126,61 @@ export class RenpyContent {
           return bytes;
         },
       };
+      if (file.path.startsWith(renpyDerivedMediaDir)) {
+        this.derivedFiles.set(file.path, {
+          size: file.sizeBytes,
+          sha256: file.sha256,
+          read: (offset, length) => handle.readRange(offset, length),
+          movieBlob: mime => this.materializeDerivedMovie(source, file.sha256, mime),
+        });
+        continue;
+      }
+      if (file.path.startsWith(".retrom/") || file.path.includes("/.retrom/")) {
+        continue;
+      }
       this.files.set(file.path, handle);
       entries.push({path: file.path, size: file.sizeBytes});
     }
     checkSignal(signal);
     this.manifestList = entries;
     return entries;
+  }
+
+  async loadDerivedMedia(): Promise<RenpyDerivedMediaRegistry | null> {
+    this.derivedMedia = await loadRenpyDerivedMedia(this.derivedFiles, this.signal);
+    return this.derivedMedia;
+  }
+
+  private async materializeDerivedMovie(
+    source: ContentSourceV1,
+    expectedSha256: string,
+    mime: string,
+  ): Promise<PreparedRenpyMovie> {
+    const {contentSession} = this.options;
+    const signal = this.signal;
+    const reader = await contentSession.open(source, contentSession.inputPolicy("game", "movie"), signal);
+    try {
+      const result = await contentSession.materialize(reader.id, {kind: "BLOB", maxBytes: source.sizeBytes}, signal);
+      if (result.kind !== "BLOB") {throw new ContentIOError("INTERNAL");}
+      if (signal.aborted || result.blob.size !== source.sizeBytes || result.receipt.localSha256 !== expectedSha256) {
+        await result.release();
+        checkSignal(signal);
+        throw new ContentIOError("CHECKSUM_MISMATCH");
+      }
+      const url = URL.createObjectURL(result.blob.slice(0, result.blob.size, mime));
+      let releaseTask: Promise<void> | undefined;
+      const release = () => releaseTask ??= (async () => {
+        URL.revokeObjectURL(url);
+        try {await result.release();} finally {this.movieReleases.delete(release);}
+      })();
+      this.movieReleases.add(release);
+      return {
+        url,
+        release: () => {void release().catch(error => this.options.onFailure?.(error as Error));},
+      };
+    } finally {
+      await reader.close();
+    }
   }
 
   tryReadSync(path: string, offset: number, length: number): Uint8Array | null {
@@ -199,10 +259,16 @@ export class RenpyContent {
   }
 
   private async closeAll() {
+    this.derivedMedia?.close();
+    this.derivedMedia = null;
     for (const url of this.urls) {URL.revokeObjectURL(url);}
     this.urls.clear();
-    const results = await Promise.allSettled([...this.readers].map(reader => reader.close()));
+    const results = await Promise.allSettled([
+      ...[...this.readers].map(reader => reader.close()),
+      ...[...this.movieReleases].map(release => release()),
+    ]);
     this.readers.clear();
+    this.movieReleases.clear();
     const failure = results.find(result => result.status === "rejected");
     if (failure) {throw failure.reason;}
   }

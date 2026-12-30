@@ -1,7 +1,7 @@
 import {spawn, spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createReadStream, createWriteStream} from "node:fs";
-import {mkdir, open, rm, stat} from "node:fs/promises";
+import {copyFile, mkdir, open, rm, stat} from "node:fs/promises";
 import {availableParallelism} from "node:os";
 import {dirname, join} from "node:path";
 import {clearTimeout, setTimeout} from "node:timers";
@@ -152,7 +152,85 @@ export function hasLegacyVideoHeader(header) {
   // RIFF AVI
   if (header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
       header[8] === 0x41 && header[9] === 0x56 && header[10] === 0x49 && header[11] === 0x20) {return true;}
+  // Flash Video (FLV)
+  if (header[0] === 0x46 && header[1] === 0x4c && header[2] === 0x56 && header[3] === 0x01) {return true;}
   return false;
+}
+
+function readEbmlVint(buf, pos, keepMarker) {
+  if (pos >= buf.length) {return null;}
+  const first = buf[pos];
+  if (first === 0) {return null;}
+  let len = 1;
+  let mask = 0x80;
+  while ((first & mask) === 0 && len < 8) {mask >>= 1; len++;}
+  if ((first & mask) === 0 || pos + len > buf.length) {return null;}
+  let value = keepMarker ? first : (first & (mask - 1));
+  for (let i = 1; i < len; i++) {value = value * 256 + buf[pos + i];}
+  return {value, next: pos + len};
+}
+
+/** Detect EBML Matroska (.mkv) container whose DocType is "matroska" (excluding browser-native "webm"). */
+export function hasMatroskaVideoHeader(header) {
+  if (header.length < 20 ||
+      header[0] !== 0x1a || header[1] !== 0x45 || header[2] !== 0xdf || header[3] !== 0xa3) {
+    return false;
+  }
+  const ebmlSize = readEbmlVint(header, 4, false);
+  if (!ebmlSize || ebmlSize.value <= 0) {return false;}
+  const limit = Math.min(header.length, ebmlSize.next + ebmlSize.value);
+  let pos = ebmlSize.next;
+  while (pos < limit) {
+    const id = readEbmlVint(header, pos, true);
+    if (!id) {return false;}
+    const size = readEbmlVint(header, id.next, false);
+    if (!size || size.next + size.value > limit) {return false;}
+    if (id.value === 0x4282) {
+      const docType = Buffer.from(header.subarray(size.next, size.next + size.value))
+        .toString("ascii")
+        .replace(/\0+$/u, "")
+        .toLowerCase();
+      return docType === "matroska";
+    }
+    pos = size.next + size.value;
+  }
+  return false;
+}
+
+export async function prepareLooseClipInput(clip, index, tempRoot, signal) {
+  if (clip.locator.offset === 0) {
+    const info = await stat(clip.locator.path);
+    if (info.size === clip.locator.sizeBytes) {
+      const {sizeBytes, sha256} = await hashAndSizeFile(clip.locator.path, signal);
+      if (sizeBytes !== clip.file.sizeBytes || sha256 !== clip.file.sha256) {
+        throw new Error("RUNTIME_CONTENT_CHANGED");
+      }
+      return {inputPath: clip.locator.path, tempInput: null, sourceSize: sizeBytes, sourceSha256: sha256};
+    }
+  }
+  const tempInput = join(tempRoot, `src-${index}.bin`);
+  const {sizeBytes, sha256} = await extractLocatorRangeToFile(clip.locator, 0, clip.size, tempInput, signal, {hash: true});
+  if (sizeBytes !== clip.file.sizeBytes || sha256 !== clip.file.sha256) {
+    await rm(tempInput, {force: true});
+    throw new Error("RUNTIME_CONTENT_CHANGED");
+  }
+  return {inputPath: tempInput, tempInput, sourceSize: sizeBytes, sourceSha256: sha256};
+}
+
+export async function deduplicateClipTranscode(cache, sourceKey, outPath, signal, execute) {
+  const existing = cache.get(sourceKey);
+  if (existing) {
+    const primary = await existing;
+    signal?.throwIfAborted();
+    await mkdir(dirname(outPath), {recursive: true});
+    await copyFile(primary.outPath, outPath);
+    await fsyncFile(outPath);
+    return primary;
+  }
+  const pending = (async () => ({...(await execute()), outPath}))();
+  pending.catch(() => {});
+  cache.set(sourceKey, pending);
+  return pending;
 }
 
 export function resolveFfmpegBinary() {

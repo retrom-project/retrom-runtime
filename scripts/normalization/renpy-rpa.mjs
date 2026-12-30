@@ -1,14 +1,22 @@
+import {createHash} from "node:crypto";
+import {createWriteStream} from "node:fs";
+import {mkdir, rm} from "node:fs/promises";
+import {dirname} from "node:path";
 import {deflateSync, inflateSync} from "node:zlib";
 import {contentStream, openContent} from "../runtime-host-content.mjs";
 import {requireLocator, safePath} from "../runtime-archive-input.mjs";
+import {readLocatorRange} from "./artemis-pfs.mjs";
+import {EXTRACT_CHUNK_BYTES} from "./media-transcode.mjs";
 import {normalizationDestination} from "./output.mjs";
 
 const HEADER_BYTES = 34;
+const RPA2_HEADER_BYTES = 25;
 const STANDARD_MAGIC = "RPA-3.0 ";
 const MAX_INDEX_COMPRESSED = 64 * 1024 * 1024;
 const MAX_INDEX_EXPANDED = 64 * 1024 * 1024;
 const MAX_INDEX_ENTRIES = 200_000;
 const HEADER_RE = /^([\x20-\x7e]{8})([0-9a-fA-F]{16}) ([0-9a-fA-F]{8})\n$/u;
+const RPA2_HEADER_RE = /^RPA-2\.0 ([0-9a-fA-F]{16})\n$/u;
 
 function fail(code = "RUNTIME_RENPY_RPA_INVALID") {
   throw new Error(code);
@@ -218,6 +226,29 @@ function validateOrder(entries, indexOffset, swapped) {
   return {ok: true, minOffset: spans.length ? spans[0][0] : BigInt(HEADER_BYTES)};
 }
 
+async function readZlibPickleIndex(handle, fileSize, headerBytes, indexOffset, signal) {
+  if (indexOffset < BigInt(headerBytes) || indexOffset >= fileSize) {return null;}
+  const compressedLen = Number(fileSize - indexOffset);
+  if (compressedLen < 2 || compressedLen > MAX_INDEX_COMPRESSED) {return null;}
+  // Quick check for zlib header before allocating full index buffer
+  const zhead = Buffer.alloc(2);
+  const zr = await handle.read(zhead, 0, 2, Number(indexOffset));
+  if (zr.bytesRead !== 2 || (zhead[0] & 0x0f) !== 8 || ((zhead[0] << 8) | zhead[1]) % 31 !== 0) {return null;}
+  const compressed = Buffer.alloc(compressedLen);
+  let read = 0;
+  while (read < compressedLen) {
+    signal?.throwIfAborted();
+    const res = await handle.read(compressed, read, compressedLen - read, Number(indexOffset) + read);
+    if (!res.bytesRead) {return null;}
+    read += res.bytesRead;
+  }
+  try {
+    return decodeRpaPickle(inflateSync(compressed, {maxOutputLength: MAX_INDEX_EXPANDED}));
+  } catch {
+    return null;
+  }
+}
+
 async function probeRpaArchive(context, file) {
   if (file.sizeBytes < HEADER_BYTES + 8) {return null;}
   const locator = requireLocator(context, file);
@@ -233,26 +264,8 @@ async function probeRpaArchive(context, file) {
     const isRpaExt = /\.rpa$/iu.test(file.logicalKey);
     const indexOffset = BigInt(`0x${offsetHex}`);
     const key = BigInt(`0x${keyHex}`);
-    const fileSize = BigInt(file.sizeBytes);
-    if (indexOffset < BigInt(HEADER_BYTES) || indexOffset >= fileSize) {return null;}
-    const compressedLen = Number(fileSize - indexOffset);
-    if (compressedLen < 2 || compressedLen > MAX_INDEX_COMPRESSED) {return null;}
-    // Quick check for zlib header before allocating full index buffer
-    const zhead = Buffer.alloc(2);
-    const zr = await handle.read(zhead, 0, 2, Number(indexOffset));
-    if (zr.bytesRead !== 2 || (zhead[0] & 0x0f) !== 8 || ((zhead[0] << 8) | zhead[1]) % 31 !== 0) {return null;}
-    const compressed = Buffer.alloc(compressedLen);
-    let read = 0;
-    while (read < compressedLen) {
-      context.signal?.throwIfAborted();
-      const res = await handle.read(compressed, read, compressedLen - read, Number(indexOffset) + read);
-      if (!res.bytesRead) {return null;}
-      read += res.bytesRead;
-    }
-    let inflated;
-    try {inflated = inflateSync(compressed, {maxOutputLength: MAX_INDEX_EXPANDED});} catch {return null;}
-    let parsed;
-    try {parsed = decodeRpaPickle(inflated);} catch {return null;}
+    const parsed = await readZlibPickleIndex(handle, BigInt(file.sizeBytes), HEADER_BYTES, indexOffset, context.signal);
+    if (!parsed) {return null;}
     const entries = parseIndexRows(parsed, key);
     if (!entries) {return null;}
     const std = validateOrder(entries, indexOffset, false);
@@ -314,6 +327,116 @@ async function convert(context, plan) {
   })();
   const output = await normalizationDestination(context, targetKey, stream);
   return {files: [output], summary: {archiveCount: 1, verifiedEntries: entries.length}};
+}
+
+export async function readRpaArchiveIndex(context, file) {
+  if (file.sizeBytes < RPA2_HEADER_BYTES + 2) {return null;}
+  const locator = requireLocator(context, file);
+  const handle = await openContent(locator);
+  try {
+    const probeLen = Math.min(HEADER_BYTES, file.sizeBytes);
+    const headerBuf = Buffer.alloc(probeLen);
+    const {bytesRead} = await handle.read(headerBuf, 0, probeLen, 0);
+    if (bytesRead < RPA2_HEADER_BYTES) {return null;}
+    const headerStr = headerBuf.subarray(0, bytesRead).toString("latin1");
+    let headerBytes = HEADER_BYTES;
+    let indexOffset = 0n;
+    let key = 0n;
+    const match3 = bytesRead >= HEADER_BYTES ? HEADER_RE.exec(headerStr.slice(0, HEADER_BYTES)) : null;
+    if (match3 && match3[1] === STANDARD_MAGIC) {
+      indexOffset = BigInt(`0x${match3[2]}`);
+      key = BigInt(`0x${match3[3]}`);
+    } else {
+      const match2 = RPA2_HEADER_RE.exec(headerStr.slice(0, RPA2_HEADER_BYTES));
+      if (!match2) {return null;}
+      headerBytes = RPA2_HEADER_BYTES;
+      indexOffset = BigInt(`0x${match2[1]}`);
+    }
+    const parsed = await readZlibPickleIndex(handle, BigInt(file.sizeBytes), headerBytes, indexOffset, context.signal);
+    if (!parsed) {return null;}
+    const rawEntries = parseIndexRows(parsed, key);
+    if (!rawEntries) {return null;}
+    const entries = [];
+    for (const [name, rows] of rawEntries) {
+      const segments = [];
+      let totalSize = 0;
+      let valid = true;
+      for (const [offsetBig, dlenBig, prefix] of rows) {
+        const bodyBig = dlenBig - BigInt(prefix.length);
+        if (offsetBig < BigInt(headerBytes) || dlenBig < 0n || bodyBig < 0n || offsetBig + bodyBig > indexOffset ||
+            offsetBig > BigInt(Number.MAX_SAFE_INTEGER) || dlenBig > BigInt(Number.MAX_SAFE_INTEGER)) {
+          valid = false;
+          break;
+        }
+        segments.push({offset: Number(offsetBig), bodyLen: Number(bodyBig), prefix});
+        totalSize += Number(dlenBig);
+      }
+      if (!valid) {return null;}
+      entries.push({name, totalSize, segments});
+    }
+    return {locator, entries};
+  } finally {
+    await handle.close();
+  }
+}
+
+export async function readRpaEntryHead(locator, segments, limit, signal) {
+  const parts = [];
+  let remaining = limit;
+  for (const seg of segments) {
+    if (remaining <= 0) {break;}
+    signal?.throwIfAborted();
+    if (seg.prefix.length > 0) {
+      const take = Math.min(remaining, seg.prefix.length);
+      parts.push(seg.prefix.subarray(0, take));
+      remaining -= take;
+    }
+    if (remaining > 0 && seg.bodyLen > 0) {
+      const take = Math.min(remaining, seg.bodyLen);
+      parts.push(await readLocatorRange(locator, seg.offset, take));
+      remaining -= take;
+    }
+  }
+  return Buffer.concat(parts);
+}
+
+export async function extractRpaEntryToFile(locator, segments, destPath, signal) {
+  await mkdir(dirname(destPath), {recursive: true});
+  const writer = createWriteStream(destPath, {flags: "wx", mode: 0o600});
+  const hasher = createHash("sha256");
+  let sizeBytes = 0;
+  const writeChunk = async chunk => {
+    if (!chunk.length) {return;}
+    hasher.update(chunk);
+    sizeBytes += chunk.length;
+    if (!writer.write(chunk)) {
+      await new Promise((resolve, reject) => {
+        writer.once("drain", resolve);
+        writer.once("error", reject);
+      });
+    }
+  };
+  try {
+    for (const seg of segments) {
+      signal?.throwIfAborted();
+      if (seg.prefix.length > 0) {await writeChunk(seg.prefix);}
+      let pos = 0;
+      while (pos < seg.bodyLen) {
+        signal?.throwIfAborted();
+        const take = Math.min(EXTRACT_CHUNK_BYTES, seg.bodyLen - pos);
+        const chunk = await readLocatorRange(locator, seg.offset + pos, take);
+        if (chunk.length !== take) {throw new Error("RUNTIME_RENPY_RPA_INVALID");}
+        await writeChunk(chunk);
+        pos += chunk.length;
+      }
+    }
+    await new Promise((resolve, reject) => writer.end(err => err ? reject(err) : resolve()));
+    return {sizeBytes, sha256: hasher.digest("hex")};
+  } catch (err) {
+    writer.destroy();
+    await rm(destPath, {force: true});
+    throw err;
+  }
 }
 
 export const renpyCustomRpa = Object.freeze({

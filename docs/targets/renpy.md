@@ -18,6 +18,12 @@
 - Background `persistent` / `auto-*.save` writes are throttled to prevent frequent server uploads, while normal exit and explicit exports flush the latest complete state.
 - Save screenshots prefer the embedded `screenshot.png` from the player's newly written `.save` archive with a `preserveDrawingBuffer` WebGL canvas fallback.
 
+## Legacy video transcoding
+
+- During import normalization, the `renpy-media` resource normalizer inspects loose `game/**` files and `.rpa` archive entries (`RPA-2.0` / `RPA-3.0`, including prefixed entries and custom RPAs normalized in `phase: "container"`) by file header.
+- Browser-unsupported legacy video containers (`RIFF AVI`, `ASF/WMV`, `MPEG-1/2`, `Ogg Theora`, `FLV`, and EBML `matroska` — explicitly excluding browser-native `webm`) are transcoded to browser-compatible H.264/AAC MP4 clips under `.retrom/media/renpy/` with a verified `manifest.json`, while preserving all original files untouched.
+- At runtime, `.retrom/` stays hidden from Ren'Py's Python VFS, `manifest.json` loads in parallel with engine assets (adding no startup work when absent), and transcoded MP4s materialize lazily on playback via `ON_OPEN` `BLOB` URLs with SHA-256 verification and a bounded 4-item LRU cache.
+
 ## Input
 
 - Standard mouse and keyboard input work natively.

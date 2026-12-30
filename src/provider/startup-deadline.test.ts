@@ -1,5 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {StartupDeadline} from "./startup-deadline.js";
+import {StartupActivity} from "./startup-watchdog.js";
 import {observeStartupNetwork} from "./startup-network.js";
 import {installCoreAssetFetch} from "./core-asset-fetch.js";
 import {StartupTasks} from "./startup.js";
@@ -174,4 +175,25 @@ it("pauses both transfer and initialization timers while networkWaiting is activ
   deadline.setNetworkWaiting(false);
   await vi.advanceTimersByTimeAsync(30_000);
   expect(fail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({code: "PLAYER_CORE_INITIALIZATION_TIMEOUT"}));
+});
+
+it("resets idle deadline when observed StartupActivity reports byte progress and still fails when stalled", async () => {
+  vi.useFakeTimers();
+  const fail = vi.fn(), deadline = new StartupDeadline(window, new AbortController().signal, fail, 30_000);
+  const activity = new StartupActivity();
+  const unsubscribe = deadline.observeActivity(activity);
+  try {
+    for (let step = 0; step < 3; step++) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      activity.touch();
+    }
+    expect(fail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(fail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({code: "PLAYER_RESOURCE_IDLE_TIMEOUT"}));
+  } finally {
+    unsubscribe();
+    deadline.stop();
+  }
 });

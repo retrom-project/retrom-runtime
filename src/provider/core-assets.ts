@@ -12,5 +12,8 @@ export async function loadCoreAsset(content: AdapterContentOptions, url: string,
     throw new ContentIOError("SOURCE_INVALID");
   }
   return materializeFileBytes(content.contentSession, {...identity, url: new URL(url, globalThis.location?.href).href},
-    eagerPolicy(maximum), "CORE_ASSET", signal, report);
+    eagerPolicy(maximum), "CORE_ASSET", signal, progress => {
+      content.startupActivity?.touch();
+      report?.(progress);
+    });
 }

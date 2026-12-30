@@ -1,4 +1,5 @@
 import {PlayerRuntimeError} from "./errors.js";
+import type {StartupActivity} from "./startup-watchdog.js";
 
 export type StartupTransfer = {progress(loadedBytes: number): void; complete(): void; fail(cause?: unknown): void};
 
@@ -22,6 +23,25 @@ export class StartupDeadline {
   get isNetworkWaiting(): boolean {return this.networkWaiting;}
 
   initialize(): void {this.initialized = true; this.arm();}
+
+  /** Reset the active idle timer when out-of-band Content I/O transfers report byte progress. */
+  touch(): void {
+    if (this.stopped || this.networkWaiting || this.transfers.size > 0) {return;}
+    this.arm();
+  }
+
+  /** Keep the deadline synchronized with Content I/O NetworkWait state and byte progress ticks. */
+  observeActivity(activity?: StartupActivity): () => void {
+    if (!activity) {return () => {};}
+    let lastProgress = activity.snapshot.progress;
+    return activity.subscribe(snapshot => {
+      this.setNetworkWaiting(snapshot.networkWaiting);
+      if (snapshot.progress > lastProgress) {
+        lastProgress = snapshot.progress;
+        this.touch();
+      }
+    });
+  }
 
   setNetworkWaiting(waiting: boolean): void {
     if (this.stopped || this.networkWaiting === waiting) {return;}

@@ -99,9 +99,7 @@ function createRuffleStartupGuard(frameWindow: Window, signal?: AbortSignal, con
   void failure.catch(() => {});
   const deadline = new StartupDeadline(frameWindow, activeSignal, error => {rejectFailure(error); controller.abort(error);}, 60_000);
   const cleanupNetwork = observeStartupNetwork(frameWindow, deadline, content?.startup);
-  const unsubscribe = content?.startupActivity?.subscribe(() => {
-    deadline.setNetworkWaiting(content.startupActivity!.isNetworkWaiting);
-  });
+  const unsubscribe = deadline.observeActivity(content?.startupActivity);
   return {
     deadline,
     failure,

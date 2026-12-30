@@ -32,7 +32,8 @@ export class BlockPool {
   constructor(l1Bytes = 0, private readonly load: BlockLoader = (object, index, signal, progress) =>
     fetchRangeBlock(object.source, object.state, index, signal, 15000, {progress}),
     private readonly failure: (object: BlockObject, error: ContentIOError) => void = () => {},
-    private readonly prepare: (object: BlockObject, signal?: AbortSignal) => Promise<void> = async () => {}, private readonly windows?: WindowSource) {
+    private readonly prepare: (object: BlockObject, signal?: AbortSignal) => Promise<void> = async () => {}, private readonly windows?: WindowSource,
+    private readonly now: () => number = () => performance.now()) {
     if (l1Bytes !== 0 && l1Bytes !== 2 * 1024 * 1024) {fail("CAPACITY_EXCEEDED");}
     this.cache = new ByteLRU(16 * 1024 * 1024 - l1Bytes);
   }
@@ -103,7 +104,7 @@ export class BlockPool {
     const window = priority === "MATERIALIZE"
       ? fetchWindow(object.source.sizeBytes, index, {
         smallFileThresholdBytes: Math.min(this.windows.policy.smallFileThresholdBytes, RESUMABLE_BLOCK_THRESHOLD_BYTES),
-        networkWindowBytes: MAX_FETCH_BYTES,
+        networkWindowBytes: Math.min(MAX_FETCH_BYTES, this.adaptive.maxFetchBytes),
       })
       : this.adaptive.planDemand(this.genKey(object), object.source.sizeBytes, index, this.windows.policy, block => this.blockUnavailable(object, block));
     const taskKey = this.taskKey(object, index, window);
@@ -217,7 +218,9 @@ export class BlockPool {
     try {
       this.check(object); checkSignal(signal);
       const cached = window ? null : this.cache.get(key), origins: ReadOrigin[] = [];
+      const startedAt = window ? this.now() : 0;
       const bytes = window ? await this.windows!.load(object, window, signal, origins, progress) : cached ?? await this.load(object, index, signal, progress);
+      if (window) {this.recordWindowTransfer(bytes.byteLength, origins, this.now() - startedAt);}
       this.check(object); checkSignal(signal);
       if (object.state.generation !== generation) {throw new StorageGenerationChanged();}
       if (bytes.byteLength !== (window?.length ?? range.length)) {fail("LENGTH_MISMATCH");}
@@ -228,6 +231,13 @@ export class BlockPool {
     } finally {
       this.unregisterWindowBlocks(object, taskKey, window);
     }
+  }
+  private recordWindowTransfer(totalBytes: number, origins: readonly ReadOrigin[], durationMs: number): void {
+    if (durationMs <= 0 || totalBytes <= 0) {return;}
+    const networkBytes = origins.length === 0
+      ? totalBytes
+      : origins.reduce((sum, origin, n) => sum + (origin === "NETWORK" ? Math.min(BLOCK_BYTES, totalBytes - n * BLOCK_BYTES) : 0), 0);
+    if (networkBytes > 0) {this.adaptive.recordTransfer(networkBytes, durationMs);}
   }
   private storeAcquiredBlocks(object: BlockObject, key: string, bytes: Uint8Array<ArrayBuffer>, window: FetchWindow | undefined, cached: boolean): void {
     if (window) {

@@ -6,17 +6,17 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+  "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
   "files": [
     {
       "filename": "siglus.mjs",
-      "sha256": "786cd1ab5ce3c94f4c5ccf82d02489a73039b1e9e1785b8cdf3250137161838e",
-      "sizeBytes": 114443
+      "sha256": "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e",
+      "sizeBytes": 115553
     },
     {
       "filename": "siglus_bg.wasm",
-      "sha256": "ad25816e6dcb2c8ba352c18320a7c99b43f4063b9990c37dd615fd0d8feaa48b",
-      "sizeBytes": 32276573
+      "sha256": "3ecd09acb5a79453524e7590faff734d1dc8d7fc905e37b0079d1bb1d5fcc4a9",
+      "sizeBytes": 14519352
     },
     {
       "filename": "LICENSE-MPL-2.0",
@@ -30,8 +30,8 @@
     },
     {
       "filename": "THIRD-PARTY-NOTICES.md",
-      "sha256": "aa20f4e518129363af4a89630e51977f287c306fff4370abc290e51f4c43f67f",
-      "sizeBytes": 757473
+      "sha256": "d5f51c38d582d9d8a4558a4c2ccf865dcf3dde566f34bd8fbd661f4f13b0e745",
+      "sizeBytes": 757645
     },
     {
       "filename": "WGPU-LICENSE-MIT",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "siglus-source.tar.gz",
-    "sha256": "e03abb238060ba8cbc56f78b2b22646e732ad85e8ab160648fe2661762b6ae68",
-    "sizeBytes": 177202109
+    "sha256": "0ade26d81164763ae95438593351c155879eaf1182e911aef3940e20217243e9",
+    "sizeBytes": 177241945
   },
   "sourceCommits": {
     "engine": "88f9cee3c65061c90e42f3d39bbc4e804644903f"
   },
-  "sourceTreeSha256": "49ff83024d53f2a252e8f88f158a5e98946900d5ba539adb6e6154f088374f44",
-  "tag": "retrom-core-g88f9cee3c650-r5"
+  "sourceTreeSha256": "727bf94ed4b98c24b6a9dec491d7a2967139d812351d65413e3e4cd60f1bb23d",
+  "tag": "retrom-core-g88f9cee3c650-r6"
 }

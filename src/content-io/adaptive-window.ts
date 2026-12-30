@@ -3,6 +3,11 @@ import {BLOCK_BYTES} from "./source.js";
 
 const MAX_STREAMS_PER_OBJECT = 4;
 const MAX_BLOCKS = MAX_FETCH_BYTES / BLOCK_BYTES;
+export const SLOW_THROUGHPUT_BYTES_PER_SEC = 75 * 1024;
+export const LOW_THROUGHPUT_BYTES_PER_SEC = 150 * 1024;
+export const MEDIUM_THROUGHPUT_BYTES_PER_SEC = 400 * 1024;
+const SAMPLE_THROUGHPUT_CAP_BYTES_PER_SEC = 1024 * 1024;
+const MIN_THROUGHPUT_SAMPLE_BYTES = 16 * 1024;
 
 type SequentialStream = {
   runStart: number;
@@ -15,12 +20,23 @@ type SequentialStream = {
   prefetchedBlocks: number;
 };
 
-/** Scales sequential demand windows from baseBlocks up to MAX_FETCH_BYTES (2 MiB). */
-export function adaptiveWindowBlocks(runBlocks: number, baseBlocks: number): number {
-  if (baseBlocks >= MAX_BLOCKS || runBlocks < 4) {return baseBlocks;}
-  if (runBlocks < 6) {return Math.min(MAX_BLOCKS, Math.max(baseBlocks * 2, 2));}
-  if (runBlocks < 8) {return Math.min(MAX_BLOCKS, Math.max(baseBlocks * 4, 4));}
+/** Maps measured network throughput to a HoL-safe maximum fetch window in 256 KiB blocks. */
+export function throughputWindowBlocks(bytesPerSec: number | null): number {
+  if (bytesPerSec === null || !Number.isFinite(bytesPerSec)) {return MAX_BLOCKS;}
+  if (bytesPerSec < SLOW_THROUGHPUT_BYTES_PER_SEC) {return 1;}
+  if (bytesPerSec < LOW_THROUGHPUT_BYTES_PER_SEC) {return 2;}
+  if (bytesPerSec < MEDIUM_THROUGHPUT_BYTES_PER_SEC) {return 4;}
   return MAX_BLOCKS;
+}
+
+/** Scales sequential demand windows from baseBlocks up to maxBlocks (default MAX_FETCH_BYTES = 2 MiB). */
+export function adaptiveWindowBlocks(runBlocks: number, baseBlocks: number, maxBlocks = MAX_BLOCKS): number {
+  const cap = Math.max(1, Math.min(MAX_BLOCKS, maxBlocks));
+  const effectiveBase = Math.min(baseBlocks, cap);
+  if (effectiveBase >= cap || runBlocks < 4) {return effectiveBase;}
+  if (runBlocks < 6) {return Math.min(cap, Math.max(effectiveBase * 2, 2));}
+  if (runBlocks < 8) {return Math.min(cap, Math.max(effectiveBase * 4, 4));}
+  return cap;
 }
 
 function buildSpanWindow(sizeBytes: number, firstBlock: number, targetBlocks: number,
@@ -45,6 +61,30 @@ function buildSpanWindow(sizeBytes: number, firstBlock: number, targetBlocks: nu
  */
 export class AdaptiveWindowTracker {
   private readonly streams = new Map<string, SequentialStream[]>();
+  private ewmaBytesPerSec: number | null = null;
+
+  /** Current HoL-safe maximum fetch window in 256 KiB blocks based on measured network throughput. */
+  get maxBlocks(): number {
+    return throughputWindowBlocks(this.ewmaBytesPerSec);
+  }
+
+  /** Current HoL-safe maximum fetch window in bytes. */
+  get maxFetchBytes(): number {
+    return this.maxBlocks * BLOCK_BYTES;
+  }
+
+  /** Records a completed network transfer so Slow 3G links cap window sizes before starving concurrent reads. */
+  recordTransfer(networkBytes: number, durationMs: number): void {
+    if (!Number.isFinite(networkBytes) || networkBytes < MIN_THROUGHPUT_SAMPLE_BYTES ||
+      !Number.isFinite(durationMs) || durationMs <= 0) {return;}
+    const sample = Math.min(SAMPLE_THROUGHPUT_CAP_BYTES_PER_SEC, (networkBytes * 1000) / durationMs);
+    if (this.ewmaBytesPerSec === null) {
+      this.ewmaBytesPerSec = sample;
+    } else {
+      const alpha = sample < this.ewmaBytesPerSec ? 0.75 : 0.4;
+      this.ewmaBytesPerSec = this.ewmaBytesPerSec * (1 - alpha) + sample * alpha;
+    }
+  }
 
   deletePrefix(prefix: string): void {
     for (const key of this.streams.keys()) {
@@ -54,6 +94,7 @@ export class AdaptiveWindowTracker {
 
   clear(): void {
     this.streams.clear();
+    this.ewmaBytesPerSec = null;
   }
 
   recordTouch(genKey: string, index: number, baseBlocks: number, joined?: FetchWindow): void {
@@ -91,11 +132,13 @@ export class AdaptiveWindowTracker {
     if (sizeBytes <= policy.smallFileThresholdBytes) {
       return fetchWindow(sizeBytes, index, policy);
     }
-    const baseBlocks = policy.networkWindowBytes / BLOCK_BYTES;
+    const maxBlocks = this.maxBlocks;
+    const cappedPolicy = this.effectivePolicy(policy, maxBlocks);
+    const baseBlocks = cappedPolicy.networkWindowBytes / BLOCK_BYTES;
     const list = this.listFor(genKey);
     const stream = this.findAndPromote(list, index);
     if (!stream) {
-      const window = fetchWindow(sizeBytes, index, policy);
+      const window = fetchWindow(sizeBytes, index, cappedPolicy);
       this.pushStream(list, {
         runStart: index, runEnd: index + 1,
         windowStart: window.firstBlock, windowEnd: window.firstBlock + window.blockCount, windowBlocks: baseBlocks,
@@ -104,10 +147,10 @@ export class AdaptiveWindowTracker {
       return window;
     }
     stream.runEnd = Math.max(stream.runEnd, index + 1);
-    const targetBlocks = adaptiveWindowBlocks(stream.runEnd - stream.runStart, baseBlocks);
+    const targetBlocks = adaptiveWindowBlocks(stream.runEnd - stream.runStart, baseBlocks, maxBlocks);
     const window = targetBlocks > baseBlocks
       ? buildSpanWindow(sizeBytes, index, targetBlocks, isUnavailable)!
-      : fetchWindow(sizeBytes, index, policy);
+      : fetchWindow(sizeBytes, index, cappedPolicy);
     stream.windowStart = window.firstBlock;
     stream.windowEnd = Math.max(stream.windowEnd, window.firstBlock + window.blockCount);
     stream.windowBlocks = targetBlocks;
@@ -117,17 +160,19 @@ export class AdaptiveWindowTracker {
   planPrefetch(genKey: string, sizeBytes: number, index: number, policy: FetchPolicy, readEnd: number,
     isUnavailable: (block: number) => boolean): FetchWindow | undefined {
     if (sizeBytes <= policy.smallFileThresholdBytes) {return undefined;}
-    const baseBlocks = policy.networkWindowBytes / BLOCK_BYTES;
+    const maxBlocks = this.maxBlocks;
+    const cappedPolicy = this.effectivePolicy(policy, maxBlocks);
+    const baseBlocks = cappedPolicy.networkWindowBytes / BLOCK_BYTES;
     const list = this.streams.get(genKey);
     const stream = list?.find(entry => index >= entry.windowStart && index < entry.windowEnd);
     if (!stream) {
-      return baseBlocks === 1 ? undefined : nextFetchWindow(sizeBytes, index, policy, readEnd);
+      return baseBlocks === 1 ? undefined : nextFetchWindow(sizeBytes, index, cappedPolicy, readEnd);
     }
     const runBlocks = stream.runEnd - stream.runStart;
-    const targetBlocks = adaptiveWindowBlocks(runBlocks, baseBlocks);
-    if (targetBlocks <= baseBlocks && stream.windowBlocks <= baseBlocks) {
+    const targetBlocks = adaptiveWindowBlocks(runBlocks, baseBlocks, maxBlocks);
+    if (targetBlocks <= baseBlocks && Math.min(stream.windowBlocks, maxBlocks) <= baseBlocks) {
       if (baseBlocks === 1 && runBlocks < 2) {return undefined;}
-      return nextFetchWindow(sizeBytes, index, policy, readEnd);
+      return nextFetchWindow(sizeBytes, index, cappedPolicy, readEnd);
     }
     const currentStartBytes = stream.windowStart * BLOCK_BYTES;
     const currentEndBytes = Math.min(sizeBytes, stream.windowEnd * BLOCK_BYTES);
@@ -135,6 +180,12 @@ export class AdaptiveWindowTracker {
       return undefined;
     }
     return buildSpanWindow(sizeBytes, stream.windowEnd, targetBlocks, isUnavailable, true);
+  }
+
+  private effectivePolicy(policy: FetchPolicy, maxBlocks: number): FetchPolicy {
+    const maxBytes = maxBlocks * BLOCK_BYTES;
+    if (policy.networkWindowBytes <= maxBytes) {return policy;}
+    return {smallFileThresholdBytes: policy.smallFileThresholdBytes, networkWindowBytes: maxBytes};
   }
 
   recordPrefetch(genKey: string, index: number, window: FetchWindow): void {

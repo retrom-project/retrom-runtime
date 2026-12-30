@@ -99,7 +99,10 @@ async function startPcsx2(
   signal?.throwIfAborted();
   const gamePolicy = content.contentSession.inputPolicy("game");
   const reader = await content.contentSession.open(fileContentSource(config.disc, gamePolicy), gamePolicy, signal);
+  const abortReader = () => {void reader.close().catch(() => {});};
+  signal?.addEventListener("abort", abortReader, {once: true});
   try {
+    signal?.throwIfAborted();
     const core = await module.createRetromPcsx2({
       disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes},
       bios,
@@ -116,5 +119,7 @@ async function startPcsx2(
   } catch (error) {
     await reader.close();
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", abortReader);
   }
 }

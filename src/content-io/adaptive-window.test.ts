@@ -255,3 +255,119 @@ it("does not falsely expand concurrent strided window reads when intermediate bl
   const ranges = load.mock.calls.map(([, w]) => `${w.firstBlock}-${w.firstBlock + w.blockCount}`);
   expect(ranges.filter(r => r !== "12-15").sort()).toEqual(["0-3", "3-6", "6-9", "9-12"]);
 });
+
+it("caps sequential demand, prefetch, and materialization windows on Slow 3G (<150 KiB/s) and recovers when link speeds up", async () => {
+  let clockMs = 1000;
+  let msPerBlock = 5120; // 256 KiB / 5.12s = 50 KiB/s (Slow 3G)
+  const load = vi.fn<WindowSource["load"]>(async (object, window, signal, origins) => {
+    clockMs += window.blockCount * msPerBlock;
+    for (let n = 0; n < window.blockCount; n++) {origins?.push("NETWORK");}
+    return generated(object, window, signal);
+  });
+  const object: BlockObject = {
+    key: "slow-3g-game",
+    state: {generation: "one", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: "d".repeat(64)},
+      sizeBytes: 64 * B,
+      url: "https://example.test/slow-3g",
+      purpose: "GAME",
+      transport: "RANGE_REQUIRED",
+      etagPolicy: "EXPECTED_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const pool = new BlockPool(0, undefined, vi.fn(), undefined, {
+    policy: {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: B, networkWindowBytes: B},
+    local: async () => null,
+    load,
+  }, () => clockMs);
+  pools.push(pool);
+  const reader = new RangeReader("slow", object, pool);
+
+  // Under 50 KiB/s Slow 3G, 12 sequential blocks stay capped at 256 KiB (never scaling to 2 MiB).
+  await reader.readInto(0, new Uint8Array(12 * B));
+  await tick();
+  const slowLengths = load.mock.calls.map(([, w]) => w.length);
+  expect(slowLengths.length).toBeGreaterThanOrEqual(12);
+  expect(Math.max(...slowLengths)).toBe(B);
+
+  // Even MATERIALIZE priority respects the Slow 3G cap instead of issuing 2 MiB HoL-blocking windows.
+  const beforeMat = load.mock.calls.length;
+  await pool.copy(object, 20, 0, new Uint8Array(B), () => pool.check(object), {priority: "MATERIALIZE"});
+  expect(load.mock.calls.slice(beforeMat).map(([, w]) => w.length)).toEqual([B]);
+
+  // At 100 KiB/s (marginal 3G, <150 KiB/s), cap relaxes to 512 KiB (2 blocks) and never hits 1–2 MiB.
+  msPerBlock = 2560; // 256 KiB / 2.56s = 100 KiB/s
+  const beforeMed = load.mock.calls.length;
+  await reader.readInto(24 * B, new Uint8Array(12 * B));
+  await tick();
+  const medLengths = load.mock.calls.slice(beforeMed).map(([, w]) => w.length);
+  expect(medLengths).toContain(2 * B);
+  expect(Math.max(...medLengths)).toBe(2 * B);
+
+  // When the network recovers to broadband (2.5 MiB/s), sequential windows ramp back up to 2 MiB.
+  msPerBlock = 100; // 256 KiB / 0.1s = 2560 KiB/s
+  const beforeFast = load.mock.calls.length;
+  await reader.readInto(40 * B, new Uint8Array(20 * B));
+  await tick();
+  const fastLengths = load.mock.calls.slice(beforeFast).map(([, w]) => w.length);
+  expect(fastLengths).toContain(MAX_FETCH_BYTES);
+});
+
+it("reacts rapidly when throughput drops from Gigabit LAN to Slow 3G and ignores local cache hits", async () => {
+  let clockMs = 1000;
+  let msPerBlock = 5; // ~50 MiB/s LAN
+  let origin: "NETWORK" | "PERSISTENT" = "NETWORK";
+  const load = vi.fn<WindowSource["load"]>(async (object, window, signal, origins) => {
+    clockMs += window.blockCount * msPerBlock;
+    for (let n = 0; n < window.blockCount; n++) {origins?.push(origin);}
+    return generated(object, window, signal);
+  });
+  const object: BlockObject = {
+    key: "drop-game",
+    state: {generation: "one", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: "e".repeat(64)},
+      sizeBytes: 64 * B,
+      url: "https://example.test/drop",
+      purpose: "GAME",
+      transport: "RANGE_REQUIRED",
+      etagPolicy: "EXPECTED_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const pool = new BlockPool(0, undefined, vi.fn(), undefined, {
+    policy: {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: B, networkWindowBytes: MAX_FETCH_BYTES},
+    local: async () => null,
+    load,
+  }, () => clockMs);
+  pools.push(pool);
+  const reader = new RangeReader("drop", object, pool);
+
+  // Warm up on 50 MiB/s LAN (full 2 MiB windows).
+  await reader.readInto(0, new Uint8Array(8 * B));
+  await tick();
+  expect(load.mock.calls[0]?.[1].length).toBe(MAX_FETCH_BYTES);
+
+  // Sudden drop to Slow 3G (50 KiB/s): within 2 slow windows the cap must drop to <= 512 KiB.
+  msPerBlock = 5120;
+  const beforeDrop = load.mock.calls.length;
+  await reader.readInto(16 * B, new Uint8Array(12 * B));
+  await tick();
+  const dropLengths = load.mock.calls.slice(beforeDrop).map(([, w]) => w.length);
+  expect(dropLengths.at(-1)).toBeLessThanOrEqual(2 * B);
+
+  // Fast PERSISTENT cache hits must NOT fool the throughput cap into expanding back to 2 MiB.
+  origin = "PERSISTENT";
+  msPerBlock = 1;
+  await reader.readInto(32 * B, new Uint8Array(4 * B));
+  await tick();
+  origin = "NETWORK";
+  msPerBlock = 5120;
+  const afterLocal = load.mock.calls.length;
+  await reader.readInto(40 * B, new Uint8Array(4 * B));
+  await tick();
+  const afterLocalLengths = load.mock.calls.slice(afterLocal).map(([, w]) => w.length);
+  expect(Math.max(...afterLocalLengths)).toBeLessThanOrEqual(2 * B);
+});

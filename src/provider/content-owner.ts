@@ -40,7 +40,8 @@ export class ProviderContentOwner {
         const sources = await preloadSources(target, envelope, index, context, this.controller.signal);
         this.preload = new ProviderContentPreload();
         await withStartupTask(startup, "GAME_CONTENT", task => this.preload!.prepare(sources, context, runtimeBaseURL, index, this.controller.signal,
-          (loaded, total) => {task?.progress(loaded, total); report(loaded, total);}, this.preloadStats));
+          (loaded, total) => {task?.progress(loaded, total); report(loaded, total);}, this.preloadStats,
+          state => {if (!this.stopped) {this.network(state);}}));
       }
       session = await withStartupTask(startup, "ENVIRONMENT", () => bootstrapContentSession({runtimeBaseURL, assetIndex: index, storageOrigin: location.origin,
         allowedOrigins: [...origins], ...(target.fetchPolicy ? {fetchPolicy: target.fetchPolicy} : {}), signal: this.controller.signal, onFailure: this.failure, onDiagnostic: this.diagnostic,

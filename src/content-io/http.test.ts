@@ -278,3 +278,93 @@ it("sends pinned identity ETag via If-Match on subsequent whole reads after a Ra
   }
   expect(chunks).toEqual([new Uint8Array([17])]);
 });
+it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for INDEX_ENTRY project files when unpinned without poisoning pinnedEtag", async (encoding) => {
+  const payload = new Uint8Array([123, 34, 97, 34, 58, 49, 125]); // {"a":1}
+  const projectSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "data/System.json"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "WHOLE_ALLOWED",
+  });
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+  const compressedFetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_url, init) => {
+    expect(new Headers(init?.headers).get("Range")).toBeNull();
+    expect(new Headers(init?.headers).get("If-Match")).toBeNull();
+    return response({"Content-Encoding": encoding, "Content-Length": "3", ETag: variantEtag}, 200, payload);
+  });
+
+  // Works for both fetchWholeWindow (WindowLoader small files) and fetchWholeStream (ContentMaterializer).
+  const windowState = state();
+  const windowChunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(projectSource, windowState, undefined, {fetch: compressedFetch})) {
+    windowChunks.push(chunk);
+  }
+  expect(Buffer.concat(windowChunks)).toEqual(Buffer.from(payload));
+  expect(windowState.pinnedEtag).toBeNull();
+
+  const streamState = state();
+  expect(await hashStream(fetchWholeStream(projectSource, streamState, undefined, {fetch: compressedFetch})))
+    .toMatchObject({sizeBytes: payload.byteLength});
+  expect(streamState.pinnedEtag).toBeNull();
+
+  // Subsequent identity Range read on the same object still succeeds and pins the identity ETag cleanly.
+  const rangeSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "data/System.json"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "RANGE_REQUIRED",
+  });
+  const rangeBytes = await read(
+    response({ETag: etag, "Content-Range": `bytes 0-${payload.byteLength - 1}/${payload.byteLength}`, "Content-Length": String(payload.byteLength)}, 206, payload),
+    rangeSource,
+    windowState,
+  );
+  expect(rangeBytes).toEqual(payload);
+  expect(windowState.pinnedEtag).toBe(etag);
+});
+
+it.each(["br", "gzip"])("enforces strong ETag, exact decoded length, unpinned state, and rejects compressed Range for %s INDEX_ENTRY", async (encoding) => {
+  const payload = new Uint8Array([1, 2, 3, 4]);
+  const projectSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "js/main.js"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "WHOLE_ALLOWED",
+  });
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+
+  // Missing or weak ETag must fail with IDENTITY_CHANGED before reading body.
+  for (const badEtag of [null, `W/${variantEtag}`]) {
+    const res = response({"Content-Encoding": encoding, "Content-Length": "2", ETag: badEtag}, 200, payload);
+    const getReader = vi.spyOn(res.body!, "getReader");
+    await expect(hashStream(fetchWholeStream(projectSource, state(), undefined, {fetch: async () => res})))
+      .rejects.toThrow("CONTENT_IO_IDENTITY_CHANGED");
+    expect(getReader).not.toHaveBeenCalled();
+  }
+
+  // Decoded byte length mismatch (short or long) must fail with LENGTH_MISMATCH.
+  for (const badBody of [new Uint8Array([1, 2]), new Uint8Array([1, 2, 3, 4, 5])]) {
+    await expect(hashStream(fetchWholeStream(projectSource, state(), undefined, {
+      fetch: async () => response({"Content-Encoding": encoding, "Content-Length": "2", ETag: variantEtag}, 200, badBody),
+    }))).rejects.toThrow("CONTENT_IO_LENGTH_MISMATCH");
+  }
+
+  // Already-pinned INDEX_ENTRY sent If-Match and must reject compressed responses.
+  const pinned = {...state(), pinnedEtag: etag};
+  await expect(hashStream(fetchWholeStream(projectSource, pinned, undefined, {
+    fetch: async () => response({"Content-Encoding": encoding, "Content-Length": "2", ETag: variantEtag}, 200, payload),
+  }))).rejects.toThrow("CONTENT_IO_RANGE_INVALID");
+
+  // Compressed 206 Range responses on INDEX_ENTRY must ALWAYS be rejected as RANGE_INVALID.
+  const rangeSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "js/main.js"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "RANGE_REQUIRED",
+  });
+  await expect(read(
+    response({"Content-Encoding": encoding, "Content-Range": `bytes 0-${payload.byteLength - 1}/${payload.byteLength}`, "Content-Length": "2", ETag: variantEtag}, 206, payload),
+    rangeSource,
+    state(),
+  )).rejects.toThrow("CONTENT_IO_RANGE_INVALID");
+});

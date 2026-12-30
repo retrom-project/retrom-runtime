@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget, type TargetDeclaration} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
-import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
+import {sharedVnCjkFontAssetPath} from "../../provider/lazy-core-asset.js";
+import {optionalTranslationContentIO, optionalTranslationInput, panCjkFallbackFontAssetPath} from "../../provider/translation-hook.js";
 import {contentLimits} from "../../content-io/limits.js";
 
 function siglusFamilyAdapter(id: string, kind: "SIGLUS_WEB" | "REALLIVE_WEB" | "AVG32_WEB", format: string) {
@@ -16,10 +17,15 @@ function siglusFamilyTarget(
   targetOptionsSchema: NonNullable<TargetDeclaration["targetOptionsSchema"]>,
   supportsTranslation = false,
 ) {
+  const coreAssetPaths = ["assets/siglus/siglus.mjs", "assets/siglus/siglus_bg.wasm"];
   return defineTarget({
     id, displayName, adapterId,
-    assetPaths: ["assets/siglus/siglus.mjs", "assets/siglus/siglus_bg.wasm"],
-    coreAssetPaths: ["assets/siglus/siglus.mjs", "assets/siglus/siglus_bg.wasm"],
+    assetPaths: [
+      ...coreAssetPaths,
+      sharedVnCjkFontAssetPath,
+      ...(supportsTranslation ? [panCjkFallbackFontAssetPath] : []),
+    ],
+    coreAssetPaths,
     checkpointMaxBytes: 128 * 1024 * 1024,
     frameMode: "SAME_ORIGIN_BLANK", implementation: {}, inputFilter: true,
     hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,

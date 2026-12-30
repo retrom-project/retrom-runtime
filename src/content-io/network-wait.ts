@@ -3,13 +3,14 @@ import {ContentIOError, errorNumbers} from "./errors.js";
 
 export type ContentNetworkState = "WAITING" | "RESTORED";
 type Dependencies = {wait: (ms: number, signal?: AbortSignal) => Promise<void>; online: (listener: () => void) => () => void};
+export function listenOnline(listener: () => void): () => void {
+  if (typeof globalThis.addEventListener !== "function") {return () => {};}
+  globalThis.addEventListener("online", listener);
+  return () => globalThis.removeEventListener("online", listener);
+}
 const defaults: Dependencies = {
   wait: delay,
-  online: listener => {
-    if (typeof globalThis.addEventListener !== "function") {return () => {};}
-    globalThis.addEventListener("online", listener);
-    return () => globalThis.removeEventListener("online", listener);
-  },
+  online: listenOnline,
 };
 /** Backoff between attempts while the network is unavailable; an `online` event retries at once. */
 export const networkRetryDelaysMs = Object.freeze([1000, 2000, 4000, 8000]);

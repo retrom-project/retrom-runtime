@@ -3,6 +3,7 @@ import {checkSignal} from "./abort.js";
 import {BlockPool, type BlockObject} from "./block-pool.js";
 import {fail} from "./errors.js";
 import {ContentMaterializer} from "./materializer.js";
+import {NetworkWait, transientNetworkError, type ContentNetworkState} from "./network-wait.js";
 import {contentObjectKey, validateSource, type SourceContext} from "./source.js";
 import {ContentStoreManager} from "./store/manager.js";
 import {completeBacking, completedBacking} from "./store/complete.js";
@@ -17,10 +18,14 @@ export class ContentPreloader {
   private readonly pool: BlockPool;
   private readonly store: ContentStoreManager;
   private readonly materializer: ContentMaterializer;
+  private readonly network: NetworkWait;
+  private readonly reachabilityTokens = new Map<string, object>();
   private completedCacheBytes = 0;
   private started = false;
 
-  constructor(private readonly context: SourceContext) {
+  constructor(private readonly context: SourceContext, onNetwork: (state: ContentNetworkState) => void = () => {},
+    network?: NetworkWait) {
+    this.network = network ?? new NetworkWait(onNetwork);
     this.pool = new BlockPool(0, (object, index, signal) => this.store.read(object, index, signal),
       undefined, (object, signal) => this.store.prepare(object, signal), {
         policy: DEFAULT_FETCH_POLICY,
@@ -29,8 +34,25 @@ export class ContentPreloader {
       });
     // Required persistence waits for bounded disk work; optional demand caching keeps its fast fallback.
     this.store = new ContentStoreManager(context.storageOrigin, this.pool.credits, undefined, undefined, "REQUIRED");
+    this.store.reachability = (objectKey, reachable) => {
+      if (!reachable) {
+        if (!this.reachabilityTokens.has(objectKey)) {
+          const token = {};
+          this.reachabilityTokens.set(objectKey, token);
+          this.network.enter(token);
+        }
+      } else if (!this.materializer.networkWaiting(objectKey)) {
+        const token = this.reachabilityTokens.get(objectKey);
+        if (token) {this.reachabilityTokens.delete(objectKey); this.network.leave(token, true);}
+      }
+    };
     const windows = new WindowLoader(this.store, this.pool.cache, (object, index) => this.pool.key(object, index));
-    this.materializer = new ContentMaterializer(this.pool, this.store);
+    this.materializer = new ContentMaterializer(this.pool, this.store, undefined, this.network, (objectKey, waiting) => {
+      if (!waiting) {
+        const token = this.reachabilityTokens.get(objectKey);
+        if (token) {this.reachabilityTokens.delete(objectKey); this.network.leave(token, true);}
+      }
+    });
   }
 
   async prepare(inputs: readonly ContentSourceV1[], report: (loaded: number, total: number) => void): Promise<void> {
@@ -121,17 +143,34 @@ export class ContentPreloader {
       report(object.source.sizeBytes);
       return;
     }
-    await this.materializer.prepare(object, {
-      kind: "SINK", maxBytes: object.source.sizeBytes,
-      createSink: async () => ({
-        write: async () => {if (!this.store.persistent(object)) {fail("CACHE_UNAVAILABLE");}},
-        abort: async () => {},
-        commit: async receipt => {
-          const backing = this.store.persistent(object);
-          if (!backing || !await completeBacking(backing, receipt, this.pool.credits, signal)) {fail("CACHE_UNAVAILABLE");}
-          checkSignal(signal);
-        },
-      }),
-    }, signal, progress => report(progress.readyBytes));
+    const token = {};
+    let waited = false;
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await this.materializer.prepare(object, {
+            kind: "SINK", maxBytes: object.source.sizeBytes,
+            createSink: async () => ({
+              write: async () => {if (!this.store.persistent(object)) {fail("CACHE_UNAVAILABLE");}},
+              abort: async () => {},
+              commit: async receipt => {
+                const backing = this.store.persistent(object);
+                if (!backing || !await completeBacking(backing, receipt, this.pool.credits, signal)) {fail("CACHE_UNAVAILABLE");}
+                checkSignal(signal);
+              },
+            }),
+          }, signal, progress => report(progress.readyBytes));
+          if (waited) {this.network.leave(token, true); waited = false;}
+          return;
+        } catch (error) {
+          if (signal.aborted || !transientNetworkError(error)) {throw error;}
+          const waitAttempt = waited ? attempt : 0;
+          waited = true;
+          await this.network.wait(token, waitAttempt, signal);
+        }
+      }
+    } finally {
+      if (waited) {this.network.leave(token, false);}
+    }
   }
 }

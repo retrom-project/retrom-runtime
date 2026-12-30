@@ -1,4 +1,4 @@
-import {rangePolicy} from "../../provider/content-policies.js";
+import {discRangeFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {filterVideoModes} from "../../provider/canvas-video-filter.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provider/declarations.js";
@@ -26,6 +26,7 @@ export const scummvmTarget = defineTarget({
   id: "scummvm", displayName: "ScummVM", adapterId: scummvmAdapter.id,
   checkpointMaxBytes: 64 * 1024 * 1024, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: false,
   contentIO: {game: rangePolicy("ASYNC", limits.indexedFile, {})},
+  fetchPolicy: discRangeFetchPolicy,
   inputs: [{role: "game", kind: "FILE_TREE", cardinality: "ONE", optional: false}],
   targetOptionsSchema: options, implementation: {}, inputFilter: true, nativeSettings: false,
   videoModes: filterVideoModes,

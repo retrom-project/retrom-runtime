@@ -1,5 +1,6 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {sharedVnCjkFontAssetPath} from "../../provider/lazy-core-asset.js";
 import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {contentLimits} from "../../content-io/limits.js";
 
@@ -28,7 +29,7 @@ export const artemisTarget = defineTarget({
   id: "artemis",
   displayName: "Artemis Engine",
   adapterId: artemisAdapter.id,
-  assetPaths: files,
+  assetPaths: [...files, sharedVnCjkFontAssetPath],
   coreAssetPaths: files,
   checkpointMaxBytes: 128 * 1024 * 1024,
   frameMode: "SAME_ORIGIN_BLANK",

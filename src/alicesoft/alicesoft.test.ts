@@ -57,13 +57,12 @@ describe.each([
       "xsystem35.js": "blob:xsystem35-js",
       "xsystem35.wasm": "blob:xsystem35-wasm",
       "font.ttf": "blob:xsystem35-font",
-      "soundfont.sf2": "blob:xsystem35-sf2",
     } as Readonly<Record<string, string>>,
     expectedCreateArgs: {
       emscriptenJsURL: "blob:xsystem35-js",
       wasmURL: "blob:xsystem35-wasm",
       fontURL: "blob:xsystem35-font",
-      soundfontURL: "blob:xsystem35-sf2",
+      loadSoundfont: expect.any(Function),
       textEncoding: "auto",
     },
   },
@@ -188,6 +187,9 @@ describe.each([
       vi.fn(),
     );
     try {
+      if (spec.name === "xsystem35") {
+        expect(vi.mocked(loadCoreModule).mock.calls[0]?.[0].files).not.toContain("soundfont.sf2");
+      }
       expect(create.mock.calls[0]?.[0]).toMatchObject({restore: snap, ...spec.expectedCreateArgs});
       expect(adapter.getCheckpointAvailability()).toMatchObject({
         available: true,
@@ -207,6 +209,10 @@ describe.each([
       expect(adapter.getCheckpointAvailability()).toMatchObject({available: false, blocker: "UNCHANGED"});
     } finally {
       await adapter.exit();
+    }
+    if (spec.name === "xsystem35") {
+      const args = create.mock.calls[0]?.[0] as {loadSoundfont?: () => Promise<Uint8Array>};
+      await expect(args.loadSoundfont?.()).rejects.toMatchObject({code: "CONTENT_IO_ABORTED"});
     }
     expect(game.close).toHaveBeenCalledOnce();
     expect(closeModule).toHaveBeenCalledOnce();

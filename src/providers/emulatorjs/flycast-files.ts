@@ -1,6 +1,6 @@
 import {ContentIOError} from "../../content-io/errors.js";
 import type {NeoCDRange} from "./neocd-range.js";
-import type {VirtualContentFile} from "./virtual-content-fs.js";
+import type {VirtualContentActivity, VirtualContentFile} from "./virtual-content-fs.js";
 
 /** Native archives and discs share a session, never a file identity or cursor. */
 export class FlycastFiles {
@@ -11,14 +11,15 @@ export class FlycastFiles {
   private readonly waiters = new Set<() => void>();
   private closing: Promise<void> | undefined;
   readonly contentFile: VirtualContentFile;
-  constructor(entry: NeoCDRange, files: ReadonlyArray<{path: string; range: NeoCDRange}>, private readonly onError: (error: Error) => void) {
+  constructor(entry: NeoCDRange, files: ReadonlyArray<{path: string; range: NeoCDRange}>,
+    private readonly onError: (error: Error) => void, private readonly activity?: VirtualContentActivity) {
     for (const file of [{path: `/${entry.filename}`, range: entry}, ...files]) {
       const path = nativePath(file.path);
       if (!path || this.files.has(path)) {throw new ContentIOError("SOURCE_INVALID");}
       this.files.set(path, file.range);
     }
     this.contentFile = {filename: entry.filename, sizeBytes: entry.sizeBytes, canSuspend: true,
-      read: (position, length) => entry.read(position, length), begin: () => this.begin(), end: () => this.end(),
+      read: (position, length) => this.observeRead(entry.read(position, length)), begin: () => this.begin(), end: () => this.end(),
       fail: error => this.fail(error), idle: () => this.idle(), quietFor: milliseconds => this.quietFor(milliseconds),
       dispose: () => this.dispose()};
   }
@@ -36,12 +37,27 @@ export class FlycastFiles {
     if (this.closing) {throw new ContentIOError("ABORTED");}
     const file = this.handles.get(handle);
     if (!file) {throw new ContentIOError("SOURCE_INVALID");}
-    return file.read(position, length);
+    return this.observeRead(file.read(position, length));
   }
-  begin() {if (this.closing) {throw new ContentIOError("ABORTED");} this.suspended++;}
+  begin() {
+    if (this.closing) {throw new ContentIOError("ABORTED");}
+    if (this.suspended++ === 0) {this.activity?.onSuspendStart?.();}
+  }
   end() {
     if (!this.suspended) {throw new ContentIOError("INTERNAL");}
-    if (--this.suspended === 0) {for (const resolve of this.waiters) {resolve();} this.waiters.clear();}
+    if (--this.suspended === 0) {
+      try {this.activity?.onSuspendEnd?.();}
+      finally {for (const resolve of this.waiters) {resolve();} this.waiters.clear();}
+    }
+  }
+  private observeRead(result: Uint8Array | Promise<Uint8Array>): Uint8Array | Promise<Uint8Array> {
+    if (result instanceof Promise) {
+      return result.then(bytes => {
+        if (bytes.byteLength > 0) {this.activity?.onReadProgress?.(bytes.byteLength);}
+        return bytes;
+      });
+    }
+    return result;
   }
   idle() {return this.suspended ? new Promise<void>(resolve => this.waiters.add(resolve)) : Promise.resolve();}
   quietFor(milliseconds: number) {

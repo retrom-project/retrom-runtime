@@ -1,5 +1,6 @@
 import {fetchCart} from "./content.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {loadCoreAsset} from "../provider/core-assets.js";
 import type { CheckpointAvailability } from "../contract.js";
 import type { MountedRuntimeAdapter, RuntimeProgressReporter } from "../internal-adapter.js";
 import type {Wasm4Parameters} from "./parameters.js";
@@ -32,6 +33,8 @@ const adapterAbi = "wasm4-state-v1";
 const checkpointFormat = "wasm4-state-v1";
 const maximumCheckpointBytes = 132144;
 const frameModuleRegistration = "__RETROM_WASM4_CORE_MODULE_V1__";
+const wasm4AssetPath = "assets/wasm4/wasm4-retrom.mjs";
+const wasm4MaxBytes = 8 * 1024 * 1024;
 
 export async function mountWasm4(
   config: Wasm4Parameters,
@@ -51,7 +54,9 @@ export async function mountWasm4(
   const moduleUrl = new URL("wasm4-retrom.mjs", runtimeBaseUrl).href;
   let module: unknown;
   try {
-    module = await loadModule(moduleUrl, frameWindow);
+    module = loadModule === defaultModuleLoader
+      ? await loadDefaultWasm4Module(moduleUrl, frameWindow, content)
+      : await loadModule(moduleUrl, frameWindow);
   } catch (error) {
     console.error("[wasm4] core module load failed", error);
     throw stableError(error);
@@ -139,7 +144,24 @@ function validCoreInstance(value: unknown, frameWindow: Window): value is Wasm4C
 
 function normalizedBase(value: string) {return value.endsWith("/") ? value : `${value}/`;}
 
+async function loadDefaultWasm4Module(url: string, frameWindow: Window, content?: AdapterContentOptions & {signal?: AbortSignal}) {
+  if (content?.assetIndex[wasm4AssetPath]) {
+    const bytes = await loadCoreAsset(content, url, wasm4AssetPath, wasm4MaxBytes, content.signal, () => {
+      content.startupActivity?.touch();
+    });
+    content.signal?.throwIfAborted();
+    const blobUrl = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}));
+    try {return await loadWasm4ScriptModule(blobUrl, frameWindow, content.signal);}
+    finally {URL.revokeObjectURL(blobUrl);}
+  }
+  return loadWasm4ScriptModule(url, frameWindow, content?.signal);
+}
+
 function defaultModuleLoader(url: string, frameWindow: Window) {
+  return loadWasm4ScriptModule(url, frameWindow);
+}
+
+function loadWasm4ScriptModule(url: string, frameWindow: Window, signal?: AbortSignal) {
   if (frameWindow === window) {
     return import(/* webpackIgnore: true */ /* @vite-ignore */ url) as Promise<unknown>;
   }
@@ -147,19 +169,23 @@ function defaultModuleLoader(url: string, frameWindow: Window) {
   const registered = frameGlobal[frameModuleRegistration];
   if (registered) {return Promise.resolve(registered);}
   return new Promise<unknown>((resolve, reject) => {
+    signal?.throwIfAborted();
     const script = frameWindow.document.createElement("script");
     script.type = "module";
     script.src = url;
-    let timeout = 0;
+    let settled = false;
+    const aborted = () => finish(new DOMException("Aborted", "AbortError"));
     const finish = (error: Error | null) => {
-      frameWindow.clearTimeout(timeout);
+      if (settled) {return;}
+      settled = true;
+      signal?.removeEventListener("abort", aborted);
       script.remove();
       const module = frameGlobal[frameModuleRegistration];
       if (error) {reject(error); return;}
       if (!module) {reject(new Error("WASM4_CORE_ABI_MISMATCH")); return;}
       resolve(module);
     };
-    timeout = frameWindow.setTimeout(() => finish(new Error("WASM4_CORE_LOAD_TIMEOUT")), 15_000);
+    signal?.addEventListener("abort", aborted, {once: true});
     script.addEventListener("load", () => finish(null), {once: true});
     script.addEventListener("error", () => finish(new Error("WASM4_CORE_LOAD_FAILED")), {once: true});
     (frameWindow.document.head ?? frameWindow.document.documentElement).append(script);

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/ppsspp",
-  "tag": "retrom-core-g2e6fd06ed6c7-r9",
-  "commit": "ec9cd851ab823f4121aa43da08a81781c549b30f",
+  "tag": "retrom-core-g2e6fd06ed6c7-r10",
+  "commit": "fdd35b2d99c6ab3cf5f2f185492294e330b912b7",
   "adapterAbi": "ppsspp-host-v4",
   "files": [
     {
@@ -12,8 +12,8 @@
     },
     {
       "filename": "ppsspp-host.mjs",
-      "sha256": "68337755d83dcbe5c6fe34f59723437a0d46d696699fa8c3992889aee67f0f50",
-      "sizeBytes": 9391
+      "sha256": "2e9ee9a26de451d28d7cb3d7e9a5b53000a4f22a948194d28b5cf6a1cad533af",
+      "sizeBytes": 9994
     },
     {
       "filename": "ppsspp.data",
@@ -27,13 +27,13 @@
     },
     {
       "filename": "ppsspp.wasm",
-      "sha256": "634750329c281f3892dcb472d88dfdf8cf6164a4c6be1b010a9f1cda12836b8c",
+      "sha256": "0ed2170e2b1167cd2aafa8ae448bd7dab413b9623901ded8d7dd69b35f9c5b4b",
       "sizeBytes": 12035453
     },
     {
       "filename": "ppsspp.worker.mjs",
-      "sha256": "35c9886fbb7e566ee3d0e50af3b5379e929b4310afdac8a0440a641b675783d9",
-      "sizeBytes": 22080
+      "sha256": "610d46fda764502e61c17a2cb06e379a90ff5a513b92be0cdfeceef466c607df",
+      "sizeBytes": 23366
     }
   ]
 }

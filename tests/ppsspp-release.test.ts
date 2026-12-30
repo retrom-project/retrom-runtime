@@ -12,8 +12,8 @@ it("[PK-06] CONTRACT/PSP pins the published ABI-v4 core and verified assets", as
     repository: "https://github.com/retrom-project/ppsspp",
     upstreamCommit: "2e6fd06ed6c77db467dea5fb3f67abd93457da20",
     adapterAbi: "ppsspp-host-v4",
-    tag: "retrom-core-g2e6fd06ed6c7-r9",
-    commit: "ec9cd851ab823f4121aa43da08a81781c549b30f",
+    tag: "retrom-core-g2e6fd06ed6c7-r10",
+    commit: "fdd35b2d99c6ab3cf5f2f185492294e330b912b7",
   });
   expect(psp.metadataUrl).toBe(`${psp.repository}/releases/download/${psp.tag}/rpg-runtime-release.json`);
   expect(psp.assets.map((asset: {filename: string}) => asset.filename).sort()).toEqual([

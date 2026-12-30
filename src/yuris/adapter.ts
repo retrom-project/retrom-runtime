@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeYurisSave, encodeYurisSave, yurisSaveFormat} from "./checkpoint.js";
 
@@ -46,6 +47,7 @@ export async function mountYuris(
     entry: "yuris.mjs",
     registration: "retromYuris",
     assets: ["yuris.mjs", "yuris-worker.mjs", "yuris_bg.wasm", "audio-worklet.mjs", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       wasmURL: "yuris_bg.wasm",
       workerURL: "yuris-worker.mjs",

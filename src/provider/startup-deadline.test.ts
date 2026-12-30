@@ -1,7 +1,11 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {StartupDeadline} from "./startup-deadline.js";
+import {StartupActivity} from "./startup-watchdog.js";
 import {observeStartupNetwork} from "./startup-network.js";
+import {installCoreAssetFetch} from "./core-asset-fetch.js";
 import {StartupTasks} from "./startup.js";
+import type {PreparationProgress} from "../content-io/progress.js";
+import {contentSessionFixture} from "../../tests/content-session-fixture.js";
 
 afterEach(() => {vi.useRealTimers(); vi.restoreAllMocks();});
 
@@ -99,4 +103,97 @@ it.each(["br", "gzip"])("reports indeterminate decoded bytes instead of compress
   ]);
   expect(fail).not.toHaveBeenCalled();
   deadline.stop(); cleanup(false);
+});
+
+it("forwards loadCoreAsset byte progress through installCoreAssetFetch to prevent 30s false idle timeouts", async () => {
+  vi.useFakeTimers();
+  const owner = contentSessionFixture(location.origin);
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const win = frame.contentWindow!;
+  const payload = new Uint8Array([0, 97, 115, 109, 1, 2, 3, 4]);
+  let resolveMaterialize!: (bytes: Uint8Array) => void;
+  let reportProgress: ((progress: PreparationProgress) => void) | undefined;
+  const openSpy = vi.spyOn(owner.session, "open").mockResolvedValue({
+    id: "core-1", abi: "content-io-v1", sizeBytes: payload.byteLength,
+    tryReadInto: () => null, readInto: async () => 0, stream: async function* () {}, close: async () => {},
+  });
+  const materializeSpy = vi.spyOn(owner.session, "materialize").mockImplementation((_id, _req, _sig, report) => {
+    reportProgress = report;
+    return new Promise(resolve => {
+      resolveMaterialize = bytes => resolve({
+        kind: "BYTES",
+        bytes,
+        receipt: {objectKey: "k", storageGeneration: "g", sizeBytes: bytes.byteLength, localSha256: "a".repeat(64), assurance: "EXPECTED_SHA256", pinnedEtag: null},
+      });
+    });
+  });
+  const stopCoreFetch = installCoreAssetFetch(win, {
+    contentSession: owner.session,
+    assetIndex: {"assets/easyrpg/easyrpg-player.wasm": {sizeBytes: payload.byteLength, sha256: "a".repeat(64)}},
+  }, "/provider/");
+  const fail = vi.fn(), emit = vi.fn(), signal = new AbortController().signal;
+  const deadline = new StartupDeadline(win, signal, fail, 30_000);
+  const tasks = new StartupTasks(emit, signal);
+  const cleanupNetwork = observeStartupNetwork(win, deadline, tasks);
+  try {
+    const fetching = win.fetch("/provider/assets/easyrpg/easyrpg-player.wasm");
+    await vi.waitFor(() => expect(reportProgress).toBeDefined());
+    for (let step = 1; step <= 3; step++) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      reportProgress!({readyBytes: step * 2, totalBytes: payload.byteLength, networkBytes: step * 2, attempt: 1, committed: false});
+    }
+    expect(fail).not.toHaveBeenCalled();
+    resolveMaterialize(payload);
+    const response = await fetching;
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(payload);
+    expect(fail).not.toHaveBeenCalled();
+    expect(emit.mock.calls.some(([event]) => event.task.progress?.loadedBytes === 6 && event.task.progress?.totalBytes === 8)).toBe(true);
+    expect(openSpy).toHaveBeenCalledOnce();
+    expect(materializeSpy).toHaveBeenCalledOnce();
+  } finally {
+    deadline.stop(); cleanupNetwork(false); stopCoreFetch(); frame.remove(); await owner.close();
+  }
+});
+
+it("pauses both transfer and initialization timers while networkWaiting is active", async () => {
+  vi.useFakeTimers();
+  const fail = vi.fn(), deadline = new StartupDeadline(window, new AbortController().signal, fail, 30_000);
+  const transfer = deadline.transfer();
+  await vi.advanceTimersByTimeAsync(20_000);
+  deadline.setNetworkWaiting(true);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(fail).not.toHaveBeenCalled();
+  deadline.setNetworkWaiting(false);
+  await vi.advanceTimersByTimeAsync(29_999);
+  expect(fail).not.toHaveBeenCalled();
+  transfer.complete();
+  deadline.initialize();
+  deadline.setNetworkWaiting(true);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(fail).not.toHaveBeenCalled();
+  deadline.setNetworkWaiting(false);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(fail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({code: "PLAYER_CORE_INITIALIZATION_TIMEOUT"}));
+});
+
+it("resets idle deadline when observed StartupActivity reports byte progress and still fails when stalled", async () => {
+  vi.useFakeTimers();
+  const fail = vi.fn(), deadline = new StartupDeadline(window, new AbortController().signal, fail, 30_000);
+  const activity = new StartupActivity();
+  const unsubscribe = deadline.observeActivity(activity);
+  try {
+    for (let step = 0; step < 3; step++) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      activity.touch();
+    }
+    expect(fail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(fail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({code: "PLAYER_RESOURCE_IDLE_TIMEOUT"}));
+  } finally {
+    unsubscribe();
+    deadline.stop();
+  }
 });

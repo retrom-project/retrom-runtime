@@ -9,6 +9,7 @@ import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js"
 import {NativeContentFiles} from "./content-files.js";
 import {mountWithNativeContent} from "./content-bridge.js";
 import type {NativeContentActivity} from "./startup-timeout.js";
+import {StartupActivity} from "../provider/startup-watchdog.js";
 
 afterEach(() => {document.body.replaceChildren(); vi.restoreAllMocks();});
 async function fixture() {
@@ -250,4 +251,56 @@ it("loads optional RTXTTHK1 translation ROM_BLOB for RPG Maker MV/MZ as a standa
     expect(openSpy).not.toHaveBeenCalled();
     expect(staticReceived).toBe(staticOverlayBytes);
   } finally {await mountedStatic.exit();}
+});
+
+it("forwards CONTENT_NETWORK WAITING/RESTORED over the content port and pauses NativeContentActivity", async () => {
+  const frame = document.createElement("iframe"); document.body.append(frame);
+  vi.spyOn(NativeContentFiles.prototype, "load").mockResolvedValue();
+  vi.spyOn(NativeContentFiles.prototype, "request").mockResolvedValue({status: 200, bytes: new Uint8Array([1, 2])});
+  vi.spyOn(NativeContentFiles.prototype, "close").mockResolvedValue();
+  const startupActivity = new StartupActivity();
+  let loading!: NativeContentActivity;
+  const mounted = await mountWithNativeContent(rpgMvEnvelope(), frame, {
+    open: vi.fn(), materialize: vi.fn(), closeFile: vi.fn(), preloaded: false,
+    inputPolicy: () => rangePolicy("ASYNC", 1024),
+  }, async activity => {loading = activity; return adapterFixture();}, undefined, undefined, startupActivity);
+  const busyStates: boolean[] = [];
+  const unsubBusy = loading.subscribe(busy => busyStates.push(busy));
+  const pair1 = new MessageChannel(), replies1: unknown[] = [];
+  pair1.port2.on("message", reply => replies1.push(reply));
+  const pair2 = new MessageChannel(), replies2: unknown[] = [];
+  pair2.port2.on("message", reply => replies2.push(reply));
+  try {
+    expect(busyStates).toEqual([false]);
+    window.dispatchEvent(new MessageEvent("message", {
+      source: frame.contentWindow, origin: "https://runtime.test",
+      data: {type: "RETROM_WEB_CONTENT_CONNECT", v: 1}, ports: [pair1.port1 as unknown as MessagePort],
+    }));
+    await vi.waitFor(() => expect(replies1).toEqual([{type: "READY", preloaded: false}]));
+
+    // Enter WAITING before first SW request, then send STAT: port immediately syncs WAITING.
+    startupActivity.setNetworkWaiting(true);
+    expect(busyStates).toEqual([false, true]);
+    pair1.port2.postMessage({id: 1, type: "STAT", path: "index.html"});
+    await vi.waitFor(() => expect(replies1).toContainEqual({type: "CONTENT_NETWORK", state: "WAITING"}));
+
+    // Transition to RESTORED broadcasts directly on the active port and unpauses loading.
+    startupActivity.setNetworkWaiting(false);
+    expect(busyStates).toEqual([false, true, false]);
+    await vi.waitFor(() => expect(replies1).toContainEqual({type: "CONTENT_NETWORK", state: "RESTORED"}));
+
+    // Reconnecting port receives current RESTORED state on its first request.
+    window.dispatchEvent(new MessageEvent("message", {
+      source: frame.contentWindow, origin: "https://runtime.test",
+      data: {type: "RETROM_WEB_CONTENT_CONNECT", v: 1}, ports: [pair2.port1 as unknown as MessagePort],
+    }));
+    await vi.waitFor(() => expect(replies2).toEqual([{type: "READY", preloaded: false}]));
+    pair2.port2.postMessage({id: 2, type: "STAT", path: "index.html"});
+    await vi.waitFor(() => expect(replies2).toContainEqual({type: "CONTENT_NETWORK", state: "RESTORED"}));
+  } finally {
+    unsubBusy();
+    pair1.port2.close();
+    pair2.port2.close();
+    await mounted.exit();
+  }
 });

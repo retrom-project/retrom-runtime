@@ -8,6 +8,8 @@ export async function startPSP(module: PSPModule, assets: Readonly<Record<string
   const session = content.contentSession, policy = session.inputPolicy("game");
   const reader = await session.open(fileContentSource(config.game, policy), policy, signal);
   let core: unknown, syncClientUrl: string | undefined;
+  const abortReader = () => {void reader.close().catch(() => {});};
+  signal?.addEventListener("abort", abortReader, {once: true});
   try {
     const channel = await session.createSyncChannel(reader.id);
     const blob = await verifiedContentAsset(new URL(content.runtimeBaseURL, location.href).href, config.assetIndex, "sync-client.mjs", signal);
@@ -18,7 +20,10 @@ export async function startPSP(module: PSPModule, assets: Readonly<Record<string
       target, assets, onFailure: reportFailure, signal});
     if (!validPSPCore(core)) {throw new Error("PPSSPP_CORE_ABI_MISMATCH");}
   } catch (error) {await reader.close(); throw error;}
-  finally {if (syncClientUrl) {URL.revokeObjectURL(syncClientUrl);}}
+  finally {
+    signal?.removeEventListener("abort", abortReader);
+    if (syncClientUrl) {URL.revokeObjectURL(syncClientUrl);}
+  }
   if (!validPSPCore(core)) {throw new Error("PPSSPP_CORE_ABI_MISMATCH");}
   return {instance: core, reader};
 }

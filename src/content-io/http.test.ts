@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {afterEach, expect, it, vi} from "vitest";
-import {fetchRangeBlock, fetchWholeStream, blockRange, type ContentObjectState} from "./http.js";
+import {fetchRangeBlock, fetchWholeStream, fetchWholeWindow, blockRange, type ContentObjectState} from "./http.js";
 import {validateSource} from "./source.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {hashStream} from "./bounded-stream.js";
@@ -159,6 +159,72 @@ it("[X-30] UNIT/stage-S03 calculates the MAX_SAFE_INTEGER tail without overflowi
   const range = blockRange(source({sizeBytes: Number.MAX_SAFE_INTEGER}), 34359738367);
   expect(range).toEqual({start: 9007199254478848, end: 9007199254740990, length: 262143});
 });
+
+it("resets Range retry budget after byte progress so a drop past 15s total elapsed still retries", async () => {
+  let now = 0;
+  const payload = new Uint8Array([1, 2, 3, 4]);
+  let calls = 0;
+  let releaseDrop!: () => void;
+  const firstChunkConsumed = new Promise<void>(resolve => {releaseDrop = resolve;});
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+    calls += 1;
+    if (calls === 1) {
+      let step = 0;
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          step += 1;
+          if (step === 1) {
+            now += 16_000;
+            controller.enqueue(new Uint8Array([1, 2]));
+            return;
+          }
+          await firstChunkConsumed;
+          now += 500;
+          controller.error(new TypeError("mid-stream tcp reset"));
+        },
+      });
+      return response({"Content-Range": "bytes 0-3/4", "Content-Length": "4"}, 206, body);
+    }
+    return response({"Content-Range": "bytes 0-3/4", "Content-Length": "4"}, 206, payload);
+  });
+  const wait = vi.fn(async (ms: number) => {now += ms;});
+  const result = await fetchRangeBlock(source({sizeBytes: 4}), state(), 0, undefined, 15000, {
+    fetch, now: () => now, wait, consumed: bytes => {if (bytes > 0) {releaseDrop();}},
+  });
+  expect(result).toEqual(payload);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(1);
+});
+
+it("retries fetchWholeWindow when the response body drops mid-stream", async () => {
+  let now = 0;
+  const payload = new Uint8Array([10, 20, 30, 40]);
+  let calls = 0;
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+    calls += 1;
+    if (calls === 1) {
+      let step = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          step += 1;
+          if (step === 1) {controller.enqueue(new Uint8Array([10, 20])); return;}
+          controller.error(new TypeError("whole body reset"));
+        },
+      });
+      return response({"Content-Length": "4"}, 200, body);
+    }
+    return response({"Content-Length": "4"}, 200, payload);
+  });
+  const wait = vi.fn(async (ms: number) => {now += ms;});
+  const input = source({sizeBytes: 4, transport: "WHOLE_ALLOWED"});
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, state(), undefined, {fetch, now: () => now, wait})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([payload]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(1);
+});
 it("[IO-14] UNIT/transport withholds every first reader until the persistent ETag CAS completes", async () => {
   let release!: () => void;
   const barrier = new Promise<void>((resolve) => {release = resolve;});
@@ -176,4 +242,39 @@ it("[IO-24] UNIT/transport retries whole headers without replaying a partial bod
   await expect(hashStream(fetchWholeStream(source({transport: "WHOLE_ALLOWED"}), state(), undefined,
     {fetch, wait: async () => {}}))).resolves.toMatchObject({sizeBytes: 1});
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for FILE_SHA256 IMMUTABLE_ASSET core files without pinning variant ETags", async (encoding) => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
+    response({"Content-Encoding": encoding, "Content-Length": "19", ETag: variantEtag}, 200, new Uint8Array([17])),
+  );
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
+  // Variant compressed ETag must not poison pinnedEtag for subsequent uncompressed Range reads.
+  expect(object.pinnedEtag).toBeNull();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+});
+it("sends pinned identity ETag via If-Match on subsequent whole reads after a Range read", async () => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+  expect(object.pinnedEtag).toBe(etag);
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_url, init) => {
+    expect(new Headers(init?.headers).get("If-Match")).toBe(etag);
+    return response({ETag: etag, "Content-Length": "1"}, 200, new Uint8Array([17]));
+  });
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
 });

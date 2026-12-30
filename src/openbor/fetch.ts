@@ -3,6 +3,7 @@ import {contentLimits} from "../content-io/limits.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {fileContentSource, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {AsyncifyRangeReader} from "../provider/asyncify-content-read.js";
+import type {StartupActivity} from "../provider/startup-watchdog.js";
 
 export type PakSource = {url: string; sizeBytes: number; sha256: string};
 export const maximumPakBytes = contentLimits.openborPak;
@@ -18,6 +19,7 @@ export class PakRangeFile implements AsyncifyRangeReader {
   constructor(
     private readonly reader: ContentReaderV1,
     private readonly onError: (error: Error) => void,
+    private readonly activity?: StartupActivity,
   ) {
     this.sizeBytes = reader.sizeBytes;
   }
@@ -59,7 +61,8 @@ export class PakRangeFile implements AsyncifyRangeReader {
     }
     const output = new Uint8Array(length);
     if (this.reader.tryReadInto(position, output) !== null) {return output;}
-    return this.reader.readInto(position, output).then(() => output);
+    const endActivity = this.activity?.begin();
+    return this.reader.readInto(position, output).then(() => output).finally(() => endActivity?.());
   }
 }
 
@@ -68,6 +71,7 @@ export async function openPakRange(
   session: AdapterContentSession | undefined,
   signal: AbortSignal | undefined,
   onError: (error: Error) => void,
+  activity?: StartupActivity,
 ): Promise<PakRangeFile> {
   if (!Number.isSafeInteger(source.sizeBytes) || source.sizeBytes < 12 || source.sizeBytes > maximumPakBytes ||
     !/^[a-f0-9]{64}$/u.test(source.sha256)) {throw new Error("OPENBOR_CONTENT_INVALID");}
@@ -86,7 +90,7 @@ export async function openPakRange(
       new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(4, true) !== 0) {
       throw new Error("OPENBOR_CONTENT_INVALID");
     }
-    return new PakRangeFile(reader, onError);
+    return new PakRangeFile(reader, onError, activity);
   } catch (error) {
     await reader.close();
     throw error;

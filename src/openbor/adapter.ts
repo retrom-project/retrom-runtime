@@ -10,6 +10,7 @@ import {installInput} from "./input.js";
 import {installCoreErrors} from "./errors.js";
 import {loadModule, type OpenBOR} from "./module.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
+import {StartupActivity} from "../provider/startup-watchdog.js";
 import {decodeSave, encodeSave, isSaveName, saveFormat, type SaveFile} from "./save.js";
 export type OpenBORParameters = {pak: PakSource; runtimeBaseUrl: string};
 export async function mountOpenBOR(config: OpenBORParameters, target: HTMLElement, realm: Window,
@@ -30,13 +31,14 @@ export async function mountOpenBOR(config: OpenBORParameters, target: HTMLElemen
     logFailure(error);
     failure(error);
   };
-  const pak = await openPakRange(config.pak, content?.contentSession, signal, reportAbort);
+  const activity = content?.startupActivity ?? new StartupActivity();
+  const pak = await openPakRange(config.pak, content?.contentSession, signal, reportAbort, activity);
   let base: URL;
   let factory: Awaited<ReturnType<typeof loadModule>>;
   try {
     signal?.throwIfAborted();
     base = new URL(config.runtimeBaseUrl, window.location.href);
-    factory = await loadModule(new URL("openbor.mjs", base).href, realm, signal);
+    factory = await loadModule(new URL("openbor.mjs", base).href, realm, signal, content);
   } catch (cause) {await pak.dispose(); throw cause;}
   const canvas = realm.document.createElement("canvas");
   canvas.id = "canvas"; canvas.setAttribute("aria-label", "openbor game");
@@ -78,7 +80,7 @@ export async function mountOpenBOR(config: OpenBORParameters, target: HTMLElemen
     input = installInput(realm, (keys) => {if (core) {core.retromKeys = keys;}});
     signal?.addEventListener("abort", abort, {once: true});
     started = true; core.callMain(["/Paks/game.pak"]);
-    await waitStartFrames(core, realm, () => error, signal);
+    await waitStartFrames(core, realm, () => error, signal, activity);
     canvas.focus();
   } catch (cause) {console.warn("OpenBOR startup failed", cause); await exit(); throw cause;}
   const active = () => {if (stopped || !core || error) {throw error ?? new Error("OPENBOR_RUNTIME_STOPPED");} return core;};
@@ -154,13 +156,17 @@ function mountPakNode(core: OpenBOR, pak: PakRangeFile, ByteArray: Uint8ArrayCon
   };
 }
 
-async function waitStartFrames(core: OpenBOR, realm: Window, getError: () => Error | undefined, signal?: AbortSignal) {
-  const deadline = performance.now() + 60_000;
+async function waitStartFrames(core: OpenBOR, realm: Window, getError: () => Error | undefined, signal?: AbortSignal, activity?: StartupActivity) {
+  let idleElapsedMs = 0;
+  let lastTick = performance.now();
   while (core.retromFrames < 2) {
     signal?.throwIfAborted();
     const currentError = getError();
     if (currentError) {throw currentError;}
-    if (performance.now() > deadline) {throw new Error("OPENBOR_START_TIMEOUT");}
+    const now = performance.now();
+    if (activity?.busy) {idleElapsedMs = 0;} else {idleElapsedMs += Math.max(0, now - lastTick);}
+    lastTick = now;
+    if (idleElapsedMs > 60_000) {throw new Error("OPENBOR_START_TIMEOUT");}
     await new Promise<void>((resolve) => realm.setTimeout(resolve, 20));
   }
 }

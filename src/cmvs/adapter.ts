@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeCmvsSave, encodeCmvsSave, cmvsSaveFormat} from "./checkpoint.js";
 
@@ -71,6 +72,7 @@ export async function mountCmvs(
     entry: "cmvs.mjs",
     registration: "retromCmvs",
     assets: ["cmvs.mjs", "cmvs-worker.mjs", "cmvs_bg.wasm", "audio-worklet.mjs", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       wasmURL: "cmvs_bg.wasm",
       workerURL: "cmvs-worker.mjs",

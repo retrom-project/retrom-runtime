@@ -17,28 +17,25 @@ import {sha256} from "../scripts/provider-sources.mjs";
 import {additionalPFBProviderCoreAssets, readPFBProviderCoreFiles} from "../scripts/pfb-provider-cores.mjs";
 
 const roots: string[] = [];
-const encodedBitmap = "src/native/bitmap-encoded.mjs";
+const primaryEntry = "src/engine.mjs";
 const source = sources.upstreamReleases.find(input => input.id === "catsystem2_web");
 const developmentSource = source ? originalCoreDevelopmentSource(source) : undefined;
 const repositoryRoot = pathToFileURL(`${process.cwd()}/`);
 afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
 
-it("declares the encoded bitmap dependency in both derived CatSystem2 target asset sets", () => {
-  const asset = `assets/catsystem2_web/${encodedBitmap}`;
-  expect(distribution.browser).toContain(encodedBitmap);
+it("declares the bundled CatSystem2 runtime files in both derived target asset sets", () => {
+  const asset = `assets/catsystem2_web/${primaryEntry}`;
+  expect(distribution.browser).toContain(primaryEntry);
+  expect(distribution.browser).toContain("src/files.mjs");
+  expect(distribution.browser).toContain("src/audio/openjtalk-worker.mjs");
+  expect(distribution.browser).toContain("src/emote/psz-worker.mjs");
+  expect(distribution.browser).toContain("src/native/hg3-prepare-worker.mjs");
+  expect(distribution.browser.length).toBeLessThanOrEqual(16);
   const coreAssets = distribution.browser.map(path => `assets/catsystem2_web/${path}`);
   expect(catsystem2Target.assetPaths.filter(path => path.startsWith("assets/catsystem2_web/"))).toEqual(coreAssets);
   expect(catsystem2Target.coreAssetPaths).toEqual(coreAssets);
   expect(catsystem2Target.assetPaths).toContain(asset);
   expect(catsystem2Target.coreAssetPaths).toContain(asset);
-});
-
-it("declares overlay mounting and bounded PE instruction parsing in the runtime distribution", () => {
-  for (const path of ["src/resource-overlays.mjs", "src/native/pe-instructions.mjs"]) {
-    expect(distribution.browser).toContain(path);
-    expect(catsystem2Target.assetPaths).toContain(`assets/catsystem2_web/${path}`);
-    expect(catsystem2Target.coreAssetPaths).toContain(`assets/catsystem2_web/${path}`);
-  }
 });
 
 it("projects CatSystem2 patch options into a manifest accepted by the strict Provider validator", () => {
@@ -54,14 +51,14 @@ async function fixture(change?: "missing" | "extra" | "digest") {
   roots.push(root);
   const input = join(root, "candidate"), stage = pathToFileURL(`${join(root, "staged")}/`);
   await mkdir(input);
-  const files: [string, Buffer][] = [...new Set([...distribution.browser, ...distribution.support, encodedBitmap])]
-    .filter(path => change !== "missing" || path !== encodedBitmap)
+  const files: [string, Buffer][] = [...new Set([...distribution.browser, ...distribution.support, primaryEntry])]
+    .filter(path => change !== "missing" || path !== primaryEntry)
     .map(path => [path, Buffer.from(`owned fixture for ${path}\n`)]);
   if (change === "extra") {files.push(["src/native/undeclared.mjs", Buffer.from("export const extra=1;\n")]);}
   const records = files.map(([path, bytes]) => ({path, size: bytes.length, sha256: sha256(bytes)}));
   if (change === "digest") {
-    const record = records.find(record => record.path === encodedBitmap);
-    if (!record) {throw new Error("ENCODED_BITMAP_NOT_DECLARED");}
+    const record = records.find(record => record.path === primaryEntry);
+    if (!record) {throw new Error("PRIMARY_ENTRY_NOT_DECLARED");}
     record.sha256 = "0".repeat(64);
   }
   files.push(["build.json", Buffer.from(JSON.stringify({format: source.adapterAbi, files: records}))]);
@@ -86,9 +83,9 @@ it("stages the complete declared CatSystem2 distribution through the strict cand
   const f = await fixture();
   const staged = await stageCoreDevelopmentInput(developmentSource, f.input, f.stage, repositoryRoot);
   expect(staged).toHaveLength(distribution.browser.length + distribution.support.length + 2);
-  expect(staged).toContain(`runtime/catsystem2_web/${encodedBitmap}`);
-  expect(await readFile(new URL(`runtime/catsystem2_web/${encodedBitmap}`, f.stage), "utf8"))
-    .toBe(`owned fixture for ${encodedBitmap}\n`);
+  expect(staged).toContain(`runtime/catsystem2_web/${primaryEntry}`);
+  expect(await readFile(new URL(`runtime/catsystem2_web/${primaryEntry}`, f.stage), "utf8"))
+    .toBe(`owned fixture for ${primaryEntry}\n`);
 });
 
 it.each(["missing", "extra", "digest"] as const)("rejects a coherent CatSystem2 candidate with a %s distribution member", async problem => {
@@ -101,11 +98,11 @@ it.each(["existing", "new"] as const)("permits a declared new core path for an %
   const f = await fixture();
   await writeFile(join(f.root, "core-inputs.json"), JSON.stringify({schemaVersion: 1,
     cores: [{id: "catsystem2_web", directory: f.input}]}));
-  const oldIndex = Object.fromEntries(distribution.browser.filter(path => path !== encodedBitmap)
+  const oldIndex = Object.fromEntries(distribution.browser.filter(path => path !== primaryEntry)
     .map(path => [`assets/catsystem2_web/${path}`, {sha256: "c".repeat(64), sizeBytes: 1}]));
   const target = {...catsystem2Target, id: targetKind === "existing" ? "catsystem2" : "new-target"};
   const allowed = additionalPFBProviderCoreAssets([target], oldIndex);
-  const asset = `assets/catsystem2_web/${encodedBitmap}`;
+  const asset = `assets/catsystem2_web/${primaryEntry}`;
   expect(allowed.has(asset)).toBe(true);
   expect(allowed.has("assets/catsystem2_web/src/native/undeclared.mjs")).toBe(false);
   expect([...allowed].some(path => Object.hasOwn(oldIndex, path))).toBe(false);

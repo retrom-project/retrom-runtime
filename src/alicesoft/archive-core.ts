@@ -66,6 +66,7 @@ export async function mountAliceSoftCore<Format extends string>(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
   coreOptions: Readonly<Record<string, unknown>> = {},
+  onDispose?: () => void,
 ) {
   const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
   return mountFileSaveCore({
@@ -85,6 +86,7 @@ export async function mountAliceSoftCore<Format extends string>(
     registration: spec.registration,
     assets: [...spec.assets],
     sharedAssets: sharedVnCjkFontAsset,
+    onDispose,
     assetArguments: spec.assetArguments,
     coreOptions: {...coreOptions, ...(textHook ? {textHook} : {})},
     gamepadProtocol: "mouse",

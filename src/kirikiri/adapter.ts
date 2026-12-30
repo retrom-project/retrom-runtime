@@ -227,7 +227,7 @@ export async function mountKirikiri2(
     vlfs.mkdir("/savedata");
     vlfs.onWriteClose = (path, data) => overlay.record(path, data);
     vlfs.onUnlink = path => overlay.record(path, null);
-    await vlfs.registerZipBlob(assets.archive, {stripPrefix: ""});
+    await vlfs.registerZipBlob(assets.archive, {stripPrefix: "", eagerDeflate: false});
     const project = await registerKirikiriProject(vlfs, config.projectIndexUrl, document.baseURI, content, config.contentDigest,
       config.overlayRoot, config.overlayArchives, scope.signal);
     const textHookOption = await optionalKirikiriTextHook(contentOptions, config, scope.signal);

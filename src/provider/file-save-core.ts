@@ -28,6 +28,7 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   assetDirectory: string; assets: string[]; entry: string; registration: string;
   assetArguments: Record<string, string>; coreOptions: Record<string, unknown>;
   sharedAssets?: Readonly<Record<string, string>>;
+  onDispose?: () => void;
   gamepadProtocol?: "mouse" | "pointer" | null;
   touchGamepad?: MountedRuntimeAdapter["touchGamepad"];
   saveDataKind?: "PROGRESS" | "STORAGE";
@@ -57,7 +58,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   const screenshot = () => game?.screenshot ? game.screenshot() : canvasPng(canvas);
   let closing: Promise<void> | undefined;
   const exit = () => closing ??= (async () => {
-    stopped = true; cursor?.dispose();
+    stopped = true; options.onDispose?.(); cursor?.dispose();
     canvas.removeEventListener("pointerdown", focusCanvas, true);
     content.signal?.removeEventListener("abort", abort);
     const results = await Promise.allSettled([project.close(), game?.close()]);

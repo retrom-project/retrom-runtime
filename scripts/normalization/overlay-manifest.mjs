@@ -1,7 +1,8 @@
 import {open} from "node:fs/promises";
-import {catSystem2ProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
+import {catSystem2ProjectRoot, qlieProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
 import {safePath} from "../runtime-archive-input.mjs";
 import {detectCatSystem2OverlayTextEncoding} from "./catsystem2-encoding.mjs";
+import {detectQlieOverlayOptions, hasIncompatibleQlieOverlayPayload} from "./qlie-encoding.mjs";
 
 const compare = (a, b) => Buffer.from(a).compare(Buffer.from(b));
 const fact = file => ({logicalKey: file.logicalKey, sizeBytes: file.sizeBytes, sha256: file.sha256});
@@ -94,6 +95,18 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     cp932FontRemapScriptExts: [],
     supportsUifCodepage: false,
     resolveRoot: () => "",
+  },
+  qlie: {
+    kind: "QLIE_RESOURCE_PATCH",
+    hasEncoding: true,
+    alwaysIsolate: true,
+    fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
+    supportsUifCodepage: false,
+    supportsGbkWrappers: true,
+    resolveRoot: (files, fallbackPrefix) => {
+      try {return qlieProjectRoot(files);} catch {return fallbackPrefix;}
+    },
   },
 });
 
@@ -238,7 +251,9 @@ export async function hasEncryptedBgiScriptOverlay(rows, readRowHead) {
   return unknownScripts >= 4 && unknownScripts > validScripts * 4;
 }
 
-export function buildOverlayManifestBytes({spec, projectRoot, overlayRoot, writtenFiles, sourceFiles, textEncoding, textCodepagePath, fontPath, label}) {
+export {detectQlieOverlayOptions, hasIncompatibleQlieOverlayPayload};
+
+export function buildOverlayManifestBytes({spec, projectRoot, overlayRoot, writtenFiles, sourceFiles, textEncoding, textCodepagePath, fontPath, gbkWrappers, label}) {
   const validSources = sourceFiles
     .filter(file => file.logicalKey.startsWith(projectRoot) && file.logicalKey.slice(projectRoot.length).split("/")[0] !== ".retrom")
     .map(fact)
@@ -253,6 +268,7 @@ export function buildOverlayManifestBytes({spec, projectRoot, overlayRoot, writt
     ...(spec.hasEncoding && textEncoding ? {textEncoding} : {}),
     ...(spec.hasEncoding && resolvedFontPath ? {fontPath: resolvedFontPath} : {}),
     ...(spec.supportsUifCodepage && textCodepagePath ? {textCodepagePath} : {}),
+    ...(spec.supportsGbkWrappers && gbkWrappers ? {gbkWrappers: true} : {}),
     ...(validSources.length ? {sourceFiles: validSources} : {}),
     resources,
   };

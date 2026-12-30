@@ -215,3 +215,50 @@ it("discovers QLIE_RESOURCE_PATCH overlay manifests, selects unique defaults, an
   });
   expect(originalPrepared.resources[0]?.files).toEqual([pack.logicalKey]);
 });
+
+it("propagates optional gbkWrappers in QLIE_RESOURCE_PATCH manifests and rejects non-boolean values", () => {
+  const pack = file("GameData/data0.pack", 128, "1".repeat(64));
+  const scriptFile = file(".retrom/patches/cn/scenario/01.s", 64, "2".repeat(64));
+  const validText = JSON.stringify({
+    kind: "QLIE_RESOURCE_PATCH",
+    version: 1,
+    overlayRoot: ".retrom/patches/cn",
+    gbkWrappers: true,
+    resources: [{logicalKey: scriptFile.logicalKey, sizeBytes: scriptFile.sizeBytes, sha256: scriptFile.sha256}],
+  });
+  const validBytes = new TextEncoder().encode(validText);
+  const validManifest = file(".retrom/launches/cn.json", validBytes.byteLength, sha256(validBytes));
+  const files = [pack, scriptFile, validManifest];
+  const evidence = {[validManifest.logicalKey]: {text: validText}};
+
+  const configured = configureRuntime({...directory, coreIds: ["qlie"], files, evidence});
+  expect(configured.cores?.qlie?.options).toEqual({
+    textEncoding: "auto",
+    overlayRoot: ".retrom/patches/cn",
+    gbkWrappers: true,
+  });
+
+  const launches = qliePatchLaunches({files, evidence, configuration: configured});
+  expect(launches.items[0]?.configuration.cores?.qlie?.options).toEqual({textEncoding: "auto"});
+  expect(launches.items[1]?.configuration.cores?.qlie?.options).toEqual({
+    textEncoding: "auto",
+    overlayRoot: ".retrom/patches/cn",
+    gbkWrappers: true,
+  });
+
+  const badText = JSON.stringify({
+    kind: "QLIE_RESOURCE_PATCH",
+    version: 1,
+    overlayRoot: ".retrom/patches/cn",
+    gbkWrappers: "yes",
+    resources: [{logicalKey: scriptFile.logicalKey, sizeBytes: scriptFile.sizeBytes, sha256: scriptFile.sha256}],
+  });
+  const badBytes = new TextEncoder().encode(badText);
+  const badManifest = file(".retrom/launches/cn.json", badBytes.byteLength, sha256(badBytes));
+  expect(() => configureRuntime({
+    ...directory,
+    coreIds: ["qlie"],
+    files: [pack, scriptFile, badManifest],
+    evidence: {[badManifest.logicalKey]: {text: badText}},
+  })).toThrow("RUNTIME_PATCH_MANIFEST_INVALID");
+});

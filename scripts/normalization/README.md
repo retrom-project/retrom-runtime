@@ -80,7 +80,7 @@ The Enigma Virtual Box adapter recognizes a PE32 or PE32+ (x86-64) TLS callback
 whose initializer reads the package configuration from the second-last section:
 the `%DEFAULT FOLDER%\` prefix (separate or inline), counted UTF-16 package masks,
 compression flag and the embedded package offset/size (across `kirikiri`,
-`artemis` and `softpal`). Masks are matched only beside the executable;
+`artemis`, `bgi`, `shiina`, `catsystem2`, `yuris`, `qlie` and `softpal`). Masks are matched only beside the executable;
 matched files without the `EVB\0` header are ignored, as the native enumerator
 does. Only header layout 3 is read: one length-prefixed preorder metadata block,
 payload offsets relative to its end, fully consumed metadata and bounded

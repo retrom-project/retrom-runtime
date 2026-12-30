@@ -133,8 +133,8 @@ async function wholeWindowAttempt(source: ContentSourceV1, state: ContentObjectS
   const response = await request(source, state, signal, dependencies, undefined, retry);
   let accepted = false;
   try {
-    validateWholeHeaders(response, source, state, signal, dependencies);
-    await validateEtag(response, source, state);
+    const decoded = validateWholeHeaders(response, source, state, signal, dependencies);
+    if (!decoded) {await validateEtag(response, source, state);}
     const body = windowBody(response, source.sizeBytes);
     let written = 0;
     for await (const chunk of iterateExact(body, source.sizeBytes, signal, undefined, dependencies.consumed, dependencies.progress)) {
@@ -153,13 +153,19 @@ export async function* fetchWholeWindow(source: ContentSourceV1, state: ContentO
   await fetchWholeWindowInto(source, state, bytes, signal, injected);
   if (bytes.byteLength > 0) {yield bytes;}
 }
-function validateWholeHeaders(response: Response, source: ContentSourceV1, _state: ContentObjectState, signal: AbortSignal, dependencies: HttpDependencies) {
+function allowsDecodedCoreAsset(response: Response, source: ContentSourceV1): boolean {
+  return source.purpose === "CORE_ASSET" &&
+    (source.etagPolicy === "NONE_FULL_SHA256" ||
+      (source.etagPolicy === "IMMUTABLE_ASSET" && source.identity.kind === "FILE_SHA256")) &&
+    ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+}
+function validateWholeHeaders(response: Response, source: ContentSourceV1, _state: ContentObjectState, signal: AbortSignal, dependencies: HttpDependencies): boolean {
   commonHeaders(response, source, signal, dependencies);
   if (response.status !== 200) {fail("RANGE_INVALID");}
-  const decoded = source.purpose === "CORE_ASSET" && source.etagPolicy === "NONE_FULL_SHA256" &&
-    ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+  const decoded = allowsDecodedCoreAsset(response, source);
   validateRepresentation(response, decoded);
   if (!decoded) {validateLength(response, source, source.sizeBytes);}
+  return decoded;
 }
 async function* wholeStream(source: ContentSourceV1, state: ContentObjectState, signal: AbortSignal | undefined,
   injected: Partial<HttpDependencies>, window: boolean): AsyncGenerator<Uint8Array<ArrayBuffer>> {
@@ -193,10 +199,9 @@ async function wholeResponse(source: ContentSourceV1, state: ContentObjectState,
       response = await request(source, state, signal, dependencies, undefined, attempt > 0);
       commonHeaders(response, source, signal, dependencies);
       if (response.status !== 200) {fail("RANGE_INVALID");}
-      const decoded = source.purpose === "CORE_ASSET" && source.etagPolicy === "NONE_FULL_SHA256" &&
-        ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+      const decoded = allowsDecodedCoreAsset(response, source);
       validateRepresentation(response, decoded);
-      await validateEtag(response, source, state);
+      if (!decoded) {await validateEtag(response, source, state);}
       // Fetch decodes HTTP compression. Content-Length describes wire bytes; the
       // bounded stream and full SHA-256 below still validate the decoded object.
       if (!decoded) {validateLength(response, source, source.sizeBytes);}

@@ -8,7 +8,21 @@ export type ScummvmModuleLoader = (url: string, frameWindow: Window, signal?: Ab
 export type ScummvmFactory = {adapterAbi: string; createScummVM(options: Record<string, unknown>): Promise<ScummvmModule>};
 
 const scummvmModuleAssetPath = "assets/scummvm/scummvm-retrom.mjs";
+const scummvmRuntimeAssetPath = "assets/scummvm/scummvm.mjs";
 const scummvmModuleMaxBytes = 8 * 1024 * 1024;
+const scummvmRuntimeMaxBytes = 16 * 1024 * 1024;
+
+function rewriteRelativeModuleImports(
+  source: string,
+  baseUrl: string,
+  overrides: Readonly<Record<string, string>>,
+): string {
+  return source.replace(
+    /(\bfrom\s*)(["'])(\.\.?\/[^"']+)\2/gu,
+    (_match, prefix: string, quote: string, specifier: string) =>
+      `${prefix}${quote}${overrides[specifier] ?? new URL(specifier, baseUrl).href}${quote}`,
+  );
+}
 
 export function validFactory(value: unknown): value is ScummvmFactory {
   return Boolean(value && typeof value === "object" && (value as ScummvmFactory).adapterAbi === "scummvm-host-v1" &&
@@ -41,13 +55,30 @@ function loadScummvmScriptModule(url: string, frameWindow: Window, signal?: Abor
 
 export const loadScummvmModule: ScummvmModuleLoader = async (url, frameWindow, signal, content) => {
   if (content?.assetIndex[scummvmModuleAssetPath]) {
-    const bytes = await loadCoreAsset(content, url, scummvmModuleAssetPath, scummvmModuleMaxBytes, signal, () => {
-      content.startupActivity?.touch();
-    });
+    const resolvedEntryUrl = new URL(url, globalThis.location?.href).href;
+    const runtimeUrl = new URL("./scummvm.mjs", resolvedEntryUrl).href;
+    const hasRuntimeAsset = Boolean(content.assetIndex[scummvmRuntimeAssetPath]);
+    const [entryBytes, runtimeBytes] = await Promise.all([
+      loadCoreAsset(content, resolvedEntryUrl, scummvmModuleAssetPath, scummvmModuleMaxBytes, signal),
+      hasRuntimeAsset
+        ? loadCoreAsset(content, runtimeUrl, scummvmRuntimeAssetPath, scummvmRuntimeMaxBytes, signal)
+        : Promise.resolve(null),
+    ]);
     signal?.throwIfAborted();
-    const blobUrl = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}));
-    try {return await loadScummvmScriptModule(blobUrl, frameWindow, signal);}
-    finally {URL.revokeObjectURL(blobUrl);}
+    const runtimeBlobUrl = runtimeBytes
+      ? URL.createObjectURL(new Blob([runtimeBytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}))
+      : null;
+    const rewrittenEntry = rewriteRelativeModuleImports(
+      new TextDecoder("utf-8", {fatal: true}).decode(entryBytes),
+      resolvedEntryUrl,
+      runtimeBlobUrl ? {"./scummvm.mjs": runtimeBlobUrl} : {},
+    );
+    const entryBlobUrl = URL.createObjectURL(new Blob([rewrittenEntry], {type: "text/javascript"}));
+    try {return await loadScummvmScriptModule(entryBlobUrl, frameWindow, signal);}
+    finally {
+      URL.revokeObjectURL(entryBlobUrl);
+      if (runtimeBlobUrl) {URL.revokeObjectURL(runtimeBlobUrl);}
+    }
   }
   return loadScummvmScriptModule(url, frameWindow, signal);
 };

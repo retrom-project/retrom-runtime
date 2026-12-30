@@ -243,3 +243,21 @@ it("[IO-24] UNIT/transport retries whole headers without replaying a partial bod
     {fetch, wait: async () => {}}))).resolves.toMatchObject({sizeBytes: 1});
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for FILE_SHA256 IMMUTABLE_ASSET core files without pinning variant ETags", async (encoding) => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
+    response({"Content-Encoding": encoding, "Content-Length": "19", ETag: variantEtag}, 200, new Uint8Array([17])),
+  );
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
+  // Variant compressed ETag must not poison pinnedEtag for subsequent uncompressed Range reads.
+  expect(object.pinnedEtag).toBeNull();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+});

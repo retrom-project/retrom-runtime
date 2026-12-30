@@ -261,3 +261,20 @@ it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for FILE_SHA256 
   const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
   expect(rangeBytes).toEqual(new Uint8Array([17]));
 });
+it("sends pinned identity ETag via If-Match on subsequent whole reads after a Range read", async () => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+  expect(object.pinnedEtag).toBe(etag);
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_url, init) => {
+    expect(new Headers(init?.headers).get("If-Match")).toBe(etag);
+    return response({ETag: etag, "Content-Length": "1"}, 200, new Uint8Array([17]));
+  });
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
+});

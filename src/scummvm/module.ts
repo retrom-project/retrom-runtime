@@ -65,18 +65,21 @@ export const loadScummvmModule: ScummvmModuleLoader = async (url, frameWindow, s
         : Promise.resolve(null),
     ]);
     signal?.throwIfAborted();
-    const runtimeBlobUrl = runtimeBytes
-      ? URL.createObjectURL(new Blob([runtimeBytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}))
-      : null;
-    const rewrittenEntry = rewriteRelativeModuleImports(
-      new TextDecoder("utf-8", {fatal: true}).decode(entryBytes),
-      resolvedEntryUrl,
-      runtimeBlobUrl ? {"./scummvm.mjs": runtimeBlobUrl} : {},
-    );
-    const entryBlobUrl = URL.createObjectURL(new Blob([rewrittenEntry], {type: "text/javascript"}));
-    try {return await loadScummvmScriptModule(entryBlobUrl, frameWindow, signal);}
-    finally {
-      URL.revokeObjectURL(entryBlobUrl);
+    let runtimeBlobUrl: string | null = null;
+    let entryBlobUrl: string | null = null;
+    try {
+      runtimeBlobUrl = runtimeBytes
+        ? URL.createObjectURL(new Blob([runtimeBytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}))
+        : null;
+      const rewrittenEntry = rewriteRelativeModuleImports(
+        new TextDecoder("utf-8", {fatal: true}).decode(entryBytes),
+        resolvedEntryUrl,
+        runtimeBlobUrl ? {"./scummvm.mjs": runtimeBlobUrl} : {},
+      );
+      entryBlobUrl = URL.createObjectURL(new Blob([rewrittenEntry], {type: "text/javascript"}));
+      return await loadScummvmScriptModule(entryBlobUrl, frameWindow, signal);
+    } finally {
+      if (entryBlobUrl) {URL.revokeObjectURL(entryBlobUrl);}
       if (runtimeBlobUrl) {URL.revokeObjectURL(runtimeBlobUrl);}
     }
   }

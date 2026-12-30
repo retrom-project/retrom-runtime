@@ -3,6 +3,10 @@ import {mountBgi} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {encodeBgiSave, bgiSaveFormat, type BgiSnapshot} from "./checkpoint.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
+import {panCjkFallbackFontAssetPath} from "../provider/translation-hook.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
+import {eagerPolicy} from "../provider/content-policies.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 
 vi.mock("../provider/core-module.js", () => ({loadCoreModule: vi.fn()}));
@@ -151,4 +155,55 @@ it("passes overlayRoots and overlayFontPath into core.create and isolates patche
       identity: parameters.contentDigest,
     });
   } finally {await origAdapter.exit();}
+});
+
+it("selects panCjkFallbackFontAssetPath (assets/ethornell/font.ttf) only for extended CJK fontPriority translations", async () => {
+  const runWithHook = async (hookJson: {fontPriority: boolean; extCjk: boolean; byText: Record<string, string>}) => {
+    fixture();
+    const hookBytes = encodeRetromTextHookBinary({version: 1, speakers: {}, byId: {}, ...hookJson});
+    const open = vi.fn(async (source: {url: string}) => ({
+      id: source.url,
+      abi: "content-io-v1" as const,
+      sizeBytes: hookBytes.byteLength,
+      readInto: vi.fn(),
+      tryReadInto: () => null,
+      stream: async function* () {yield hookBytes;},
+      close: vi.fn(async () => {}),
+    }));
+    const materialize = vi.fn(async (id: string) => ({
+      kind: "BYTES" as const,
+      bytes: hookBytes,
+      receipt: {
+        objectKey: id,
+        storageGeneration: "g",
+        sizeBytes: hookBytes.byteLength,
+        localSha256: "e".repeat(64),
+        assurance: "EXPECTED_SHA256" as const,
+        pinnedEtag: null,
+      },
+    }));
+    const content = {
+      assetIndex: {[panCjkFallbackFontAssetPath]: {sha256: "f".repeat(64), sizeBytes: 16_000_000}},
+      contentSession: {open, materialize, closeFile: vi.fn(), inputPolicy: () => eagerPolicy(64 * 1024 * 1024)},
+      onFailure: vi.fn(),
+      signal: new AbortController().signal,
+    } as unknown as AdapterContentOptions;
+    vi.mocked(loadCoreModule).mockClear();
+    const adapter = await mountBgi(
+      {...parameters, translation: {url: "http://localhost/tr.rthk", sha256: "e".repeat(64), sizeBytes: hookBytes.byteLength}},
+      document.body, window, null, content, vi.fn(),
+    );
+    const call = vi.mocked(loadCoreModule).mock.calls.at(-1)?.[0];
+    await adapter.exit();
+    return call;
+  };
+
+  const bmpCall = await runWithHook({fontPriority: true, extCjk: false, byText: {"開始": "开始"}});
+  expect(bmpCall?.sharedAssets).toEqual(sharedVnCjkFontAsset);
+
+  const extWithoutPriorityCall = await runWithHook({fontPriority: false, extCjk: true, byText: {"開始": "开始𠮷"}});
+  expect(extWithoutPriorityCall?.sharedAssets).toEqual(sharedVnCjkFontAsset);
+
+  const extPriorityCall = await runWithHook({fontPriority: true, extCjk: true, byText: {"開始": "开始𠮷"}});
+  expect(extPriorityCall?.sharedAssets).toBeUndefined();
 });

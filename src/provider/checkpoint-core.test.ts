@@ -45,3 +45,16 @@ it("closes an aborted just-created core before exposing the session", async () =
   expect(core.stop).toHaveBeenCalledOnce(); expect(reader.close).toHaveBeenCalledOnce();
   expect(options.closeModule).toHaveBeenCalledOnce();
 });
+
+it("closes the content reader concurrently so a core blocked inside a read unblocks on exit", async () => {
+  const {core, reader, options} = fixture();
+  let resume!: () => void;
+  const blockedRead = new Promise<void>(resolve => {resume = resolve;});
+  core.stop.mockImplementation(async () => {await blockedRead;});
+  reader.close.mockImplementation(async () => {resume();});
+  const session = await mountCheckpointCore(options);
+  await session.exit();
+  expect(reader.close).toHaveBeenCalledOnce();
+  expect(core.stop).toHaveBeenCalledOnce();
+  expect(options.closeModule).toHaveBeenCalledOnce();
+});

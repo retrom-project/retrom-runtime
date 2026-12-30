@@ -190,4 +190,59 @@ describe("loadScummvmModule", () => {
       frame.remove();
     }
   });
+
+  it("revokes runtimeBlobUrl if decoding entry script bytes throws", async () => {
+    const invalidUtf8 = new Uint8Array([0xff, 0xfe, 0xfd]);
+    const runtimeBytes = new TextEncoder().encode("export default async function createModule() { return {}; }");
+    const owner = contentSessionFixture(location.origin, undefined, "scummvm");
+    cleanups.push(owner.close);
+    vi.spyOn(owner.session, "open").mockImplementation(async (source) => ({
+      id: source.url,
+      abi: "content-io-v1",
+      sizeBytes: source.url.endsWith("scummvm-retrom.mjs") ? invalidUtf8.byteLength : runtimeBytes.byteLength,
+      tryReadInto: () => null,
+      readInto: async () => 0,
+      stream: async function* () {},
+      close: async () => {},
+    }));
+    vi.spyOn(owner.session, "materialize").mockImplementation(async (id) => {
+      const bytes = id.endsWith("scummvm-retrom.mjs") ? invalidUtf8 : runtimeBytes;
+      return {
+        kind: "BYTES",
+        bytes,
+        receipt: {
+          objectKey: id,
+          storageGeneration: "g",
+          sizeBytes: bytes.byteLength,
+          localSha256: "a".repeat(64),
+          assurance: "EXPECTED_SHA256",
+          pinnedEtag: null,
+        },
+      };
+    });
+    const created: string[] = [];
+    const revoked: string[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+      const u = `blob:http://localhost/leak-check-${created.length + 1}`;
+      created.push(u);
+      return u;
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url: string) => {
+      revoked.push(url);
+    });
+
+    await expect(loadScummvmModule(
+      "http://localhost/runtime/assets/scummvm/scummvm-retrom.mjs",
+      window,
+      undefined,
+      {
+        assetIndex: {
+          "assets/scummvm/scummvm-retrom.mjs": {sha256: "a".repeat(64), sizeBytes: invalidUtf8.byteLength},
+          "assets/scummvm/scummvm.mjs": {sha256: "b".repeat(64), sizeBytes: runtimeBytes.byteLength},
+        },
+        contentSession: owner.session,
+      },
+    )).rejects.toThrow();
+    expect(revoked).toEqual(created);
+  });
 });

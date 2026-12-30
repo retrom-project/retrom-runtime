@@ -7,6 +7,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {ScummvmFiles} from "./files.js";
 import {loadScummvmModule, validFactory, type ScummvmModuleLoader} from "./module.js";
 import {selectionConfig, type ScummvmParameters} from "./parameters.js";
+import {awaitWithIdleTimeout, StartupActivity} from "../provider/startup-watchdog.js";
 
 export async function mountScummvm(config: ScummvmParameters, target: HTMLElement, frameWindow: Window,
   restorePayload: Uint8Array | null, reportProgress: RuntimeProgressReporter, reportExit: RuntimeExitReporter,
@@ -95,15 +96,16 @@ export async function mountScummvm(config: ScummvmParameters, target: HTMLElemen
     frameWindow.removeEventListener("error", coreError); canvas.remove();
   };
   try {
+    const activity = content.startupActivity ?? new StartupActivity();
     const index = await fetchMetadataJson(config.projectIndexUrl, 16 * 1024 * 1024, abort.signal);
-    const game = new ScummvmFiles(index, config.contentDigest, content.contentSession, abort.signal);
+    const game = new ScummvmFiles(index, config.contentDigest, content.contentSession, abort.signal, "/game", undefined, activity);
     fileSystems.push(game);
-    const assets = await coreAssets(base, config.selection.engineId, content, abort.signal, reportProgress);
+    const assets = await coreAssets(base, config.selection.engineId, content, abort.signal, reportProgress, activity);
     fileSystems.push(assets.data);
     Object.assign(host, {files: {stat: (path: string) => source(path).stat(path), list: (path: string) => source(path).list(path),
       read: (path: string, position: number, length: number) => source(path).read(path, position, length)}});
     const source = (path: string) => path === "/data" || path.startsWith("/data/") ? assets.data : game;
-    const factory = await loader(new URL("scummvm-retrom.mjs", base).href, frameWindow);
+    const factory = await resolveScummvmFactory(loader, base, frameWindow, abort.signal, content);
     if (!validFactory(factory)) {throw new Error("SCUMMVM_CORE_ABI_MISMATCH");}
     const core = await factory.createScummVM({canvas, retromHost: host, noInitialRun: true, wasmBinary: assets.wasm,
       locateFile: (path: string) => new URL(path, base).href, onAbort: failed,
@@ -117,7 +119,7 @@ export async function mountScummvm(config: ScummvmParameters, target: HTMLElemen
     if (restore) {await bridge.restoreBaseline(restore.resumeSlot);}
     core.FS.writeFile("/scummvm.ini", selectionConfig(config.selection, restoreSlot));
     Promise.resolve(core.callMain(["--config=/scummvm.ini", "retrom-game"])).catch(failed);
-    await timed(ready.promise, 60_000, restoreSlot !== null ? "SCUMMVM_RESTORE_TIMEOUT" : "SCUMMVM_START_TIMEOUT");
+    await waitScummvmReady(ready.promise, restoreSlot !== null, frameWindow, activity, abort.signal);
   } catch (error) {requestedExit = true; bridge.paused = false; bridge.command = 2; dispose(); throw error;}
 
   const setPaused = async (value: boolean) => {
@@ -143,6 +145,15 @@ export async function mountScummvm(config: ScummvmParameters, target: HTMLElemen
   };
 }
 
+function resolveScummvmFactory(loader: ScummvmModuleLoader, base: string, frameWindow: Window,
+  signal: AbortSignal, content: AdapterContentOptions) {
+  const url = new URL("scummvm-retrom.mjs", base).href;
+  return loader === loadScummvmModule ? loadScummvmModule(url, frameWindow, signal, content) : loader(url, frameWindow);
+}
+function waitScummvmReady(ready: Promise<void>, restoring: boolean, frameWindow: Window, activity: StartupActivity, signal: AbortSignal) {
+  return awaitWithIdleTimeout(ready, 60_000, restoring ? "SCUMMVM_RESTORE_TIMEOUT" : "SCUMMVM_START_TIMEOUT",
+    {host: frameWindow, activity, signal});
+}
 function deferred() {
   let resolve!: () => void; let reject!: (error: Error) => void;
   const promise = new Promise<void>((yes, no) => {resolve = yes; reject = no;});

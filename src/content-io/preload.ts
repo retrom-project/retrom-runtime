@@ -7,7 +7,9 @@ import {contentObjectKey, validateSource, type SourceContext} from "./source.js"
 import {ContentStoreManager} from "./store/manager.js";
 import {completeBacking, completedBacking} from "./store/complete.js";
 import {WindowLoader} from "./window-loader.js";
-import {DEFAULT_FETCH_POLICY} from "./fetch-policy.js";
+import {DEFAULT_FETCH_POLICY, MAX_FETCH_BYTES} from "./fetch-policy.js";
+
+const SMALL_FILE_CONCURRENCY = 4;
 
 /** Preparation owns cache leases until the game exits, including files not opened by the core yet. */
 export class ContentPreloader {
@@ -42,13 +44,50 @@ export class ContentPreloader {
     }
     const total = [...sources.values()].reduce((sum, source) => sum + source.sizeBytes, 0);
     if (!Number.isSafeInteger(total)) {fail("BOUNDS");}
-    let loaded = 0;
-    report(loaded, total);
-    for (const [key, source] of sources) {
+    let completed = 0;
+    let reported = 0;
+    const inFlight = new Map<string, number>();
+    const emitProgress = () => {
+      let activeBytes = 0;
+      for (const value of inFlight.values()) {activeBytes += value;}
+      const next = Math.min(total, Math.max(reported, completed + activeBytes));
+      reported = next;
+      report(next, total);
+    };
+    report(0, total);
+    const small: Array<[string, ContentSourceV1]> = [];
+    const large: Array<[string, ContentSourceV1]> = [];
+    for (const entry of sources) {
+      if (entry[1].sizeBytes <= MAX_FETCH_BYTES) {small.push(entry);} else {large.push(entry);}
+    }
+    const runEntry = async ([key, source]: [string, ContentSourceV1]) => {
       const object: BlockObject = {key, source, state: {generation: crypto.randomUUID(), pinnedEtag: null, revoked: false}};
-      await this.prepareFile(object, ready => report(loaded + ready, total));
-      loaded += source.sizeBytes;
-      report(loaded, total);
+      inFlight.set(key, 0);
+      try {
+        await this.prepareFile(object, ready => {
+          inFlight.set(key, Math.min(source.sizeBytes, Math.max(0, ready)));
+          emitProgress();
+        });
+      } finally {
+        inFlight.delete(key);
+      }
+      completed += source.sizeBytes;
+      emitProgress();
+    };
+    if (small.length > 0) {
+      let cursor = 0;
+      const workerCount = Math.min(SMALL_FILE_CONCURRENCY, small.length);
+      await Promise.all(Array.from({length: workerCount}, async () => {
+        while (cursor < small.length) {
+          checkSignal(this.controller.signal);
+          const entry = small[cursor++]!;
+          await runEntry(entry);
+        }
+      }));
+    }
+    for (const entry of large) {
+      checkSignal(this.controller.signal);
+      await runEntry(entry);
     }
     // Release download buffers, but retain the store and its leases for the whole mounted runtime.
     this.materializer.close();

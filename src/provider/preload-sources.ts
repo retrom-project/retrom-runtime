@@ -6,14 +6,45 @@ import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeResourceV1} from "./module-a
 import {fileContentSource} from "./content-inputs.js";
 import {fetchMetadataJson, indexByteBudget} from "./metadata.js";
 
+const browserSandboxExcludedExtension = /\.(?:exe|dll|so|dylib|pdb|node|msi|bat|cmd|com|scr|vbs|appimage)$/iu;
+const browserSandboxExcludedExact = new Set([
+  "icudtl.dat",
+  "v8_context_snapshot.bin",
+  "snapshot_blob.bin",
+  "natives_blob.bin",
+  "resources.pak",
+  "nw.pak",
+  "nw_100_percent.pak",
+  "nw_200_percent.pak",
+  "chrome_100_percent.pak",
+  "chrome_200_percent.pak",
+  "vk_swiftshader_icd.json",
+  "debug.log",
+]);
+
+/** Exclude native desktop wrapper binaries (NW.js / Electron / Win32) that browser sandbox runtimes never execute. */
+export function isBrowserSandboxDesktopBinary(logicalPath: string): boolean {
+  const lower = logicalPath.toLowerCase();
+  if (/(?:^|\/)locales\/[^/]+\.pak(?:\.info)?$/u.test(lower)) {return true;}
+  if (/(?:^|\/)(?:swiftshader|pnacl)\//u.test(lower)) {return true;}
+  if (/(?:^|\/)[^/]+\.app\//u.test(lower)) {return true;}
+  const slash = lower.lastIndexOf("/");
+  const base = slash >= 0 ? lower.slice(slash + 1) : lower;
+  return browserSandboxExcludedExtension.test(base) || browserSandboxExcludedExact.has(base);
+}
+
 /** Resolve exactly the immutable identities used by the managed adapters, before mounting a core. */
 export async function preloadSources(target: TargetDeclaration, envelope: LaunchEnvelopeV1,
   assets: AssetIndexV1, context: SourceContext, signal: AbortSignal): Promise<ContentSourceV1[]> {
   const sources: ContentSourceV1[] = [];
+  const filterDesktopBinaries = target.frameMode === "ISOLATED_ORIGIN_RESOURCE";
   for (const resource of envelope.resources) {
     const policy = target.contentIO[resource.role];
     if (!policy || !("bridge" in policy)) {continue;}
-    sources.push(...await resourceSources(resource, policy, signal));
+    const resolved = await resourceSources(resource, policy, signal);
+    sources.push(...(filterDesktopBinaries
+      ? resolved.filter(source => source.identity.kind !== "INDEX_ENTRY" || !isBrowserSandboxDesktopBinary(source.identity.logicalPath))
+      : resolved));
   }
   for (const path of target.preloadAssetPaths ?? []) {
     const identity = assets[path];

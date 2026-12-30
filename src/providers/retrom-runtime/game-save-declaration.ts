@@ -14,6 +14,7 @@ type GameSaveArchiveCoreSpec = Readonly<{
   assetPrefix: string;
   files: readonly string[];
   extraAssetPaths?: readonly string[];
+  sharedAssetPaths?: readonly string[];
   textEncodings?: readonly string[];
   resourceOverlay?: boolean;
   textCodepage?: boolean;
@@ -31,9 +32,13 @@ const emptyOptionsSchema: TargetOptionsSchema = {
 
 /** Shared declaration factory for threaded archive-backed GAME_SAVE cores. */
 export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCoreSpec>(spec: Spec) {
-  const assetPaths = [
+  const coreAssetPaths = [
     ...spec.files.map(file => `assets/${spec.assetPrefix}/${file}`),
     ...(spec.extraAssetPaths ?? []),
+  ];
+  const assetPaths = [
+    ...coreAssetPaths,
+    ...(spec.sharedAssetPaths ?? []),
   ];
   const adapter = defineAdapter({
     id: spec.adapterId,
@@ -78,7 +83,7 @@ export function defineGameSaveArchiveCore<const Spec extends GameSaveArchiveCore
     displayName: spec.displayName,
     adapterId: adapter.id,
     assetPaths,
-    coreAssetPaths: assetPaths,
+    coreAssetPaths,
     checkpointMaxBytes: spec.checkpointMaxBytes ?? 128 * 1024 * 1024,
     frameMode: "SAME_ORIGIN_BLANK",
     implementation: {},

@@ -69,10 +69,12 @@ function fixture() {
 it("imports authorized native progress before initialization and exposes explicit in-game capture/load semantics", async () => {
   const f = fixture(), adapter = await f.mount(encodeSystemNnnSave(snapshot(), snapshot().scope));
   try {
+    expect(vi.mocked(loadCoreModule).mock.calls[0]?.[0].files).not.toContain("font.ttf");
     expect(f.create.mock.calls[0]?.[0]).toMatchObject({
       restore: snapshot(),
       wasmURL: "blob:verified-wasm",
       textEncoding: "auto",
+      loadFont: expect.any(Function),
     });
     expect(adapter.getCheckpointAvailability()).toMatchObject({
       available: true,

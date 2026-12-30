@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provider/declarations.js";
 import {archiveFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {sharedVnCjkFontAssetPath} from "../../provider/lazy-core-asset.js";
 import type {NativeVnCore} from "../../native-vn/adapter.js";
 
 function nativeVn(core: NativeVnCore, id: string, displayName: string) {
@@ -21,7 +22,7 @@ function nativeVn(core: NativeVnCore, id: string, displayName: string) {
       soundApi: {type: "string" as const, enum: ["auto", "combined", "preloaded"]}},
   };
   const target = defineTarget({
-    id, displayName, adapterId: adapter.id, assetPaths: assets, coreAssetPaths: assets,
+    id, displayName, adapterId: adapter.id, assetPaths: [...assets, sharedVnCjkFontAssetPath], coreAssetPaths: assets,
     checkpointMaxBytes: 128 * 1024 * 1024, frameMode: "SAME_ORIGIN_BLANK", implementation: {},
     inputFilter: true, hostKeyboardShortcuts: ["MENU"], nativeSettings: false, requiresThreads: false,
     inputs: [

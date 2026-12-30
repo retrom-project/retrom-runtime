@@ -26,13 +26,34 @@ export type VirtualContentActivity = {
 
 export type VirtualContentSource = VirtualContentFile | VirtualContentFiles | readonly VirtualContentMount[];
 
+export class SuspendTracker {
+  private readonly waiters = new Set<() => void>();
+  private count = 0;
+  constructor(private readonly activity?: VirtualContentActivity) {}
+  get active() {return this.count > 0;}
+  begin(closing: boolean) {
+    if (closing) {throw new ContentIOError("ABORTED");}
+    if (this.count++ === 0) {this.activity?.onSuspendStart?.();}
+  }
+  end() {
+    if (this.count === 0) {throw new ContentIOError("INTERNAL");}
+    if (--this.count === 0) {
+      try {this.activity?.onSuspendEnd?.();}
+      finally {
+        for (const resolve of this.waiters) {resolve();}
+        this.waiters.clear();
+      }
+    }
+  }
+  idle() {return this.count ? new Promise<void>(resolve => this.waiters.add(resolve)) : Promise.resolve();}
+}
+
 /** Coordinate multiple virtual Emscripten FS files under one idle/dispose/failure lifecycle. */
 export class VirtualContentFiles {
   readonly mounts: readonly VirtualContentMount[];
   readonly canSuspend: boolean;
-  private readonly waiters = new Set<() => void>();
+  private readonly tracker: SuspendTracker;
   private readonly files: VirtualContentFile[] = [];
-  private suspended = 0;
   private closing: Promise<void> | undefined;
 
   constructor(
@@ -40,6 +61,7 @@ export class VirtualContentFiles {
     private readonly onError: (error: Error) => void,
     private readonly activity?: VirtualContentActivity,
   ) {
+    this.tracker = new SuspendTracker(activity);
     const seen = new Set<string>();
     const mounts: VirtualContentMount[] = [];
     for (const entry of entries) {
@@ -58,26 +80,12 @@ export class VirtualContentFiles {
     this.canSuspend = mounts.some(mount => mount.file.canSuspend);
   }
 
-  begin() {
-    if (this.closing) {throw new ContentIOError("ABORTED");}
-    if (this.suspended++ === 0) {this.activity?.onSuspendStart?.();}
-  }
-
-  end() {
-    if (this.suspended === 0) {throw new ContentIOError("INTERNAL");}
-    if (--this.suspended === 0) {
-      try {this.activity?.onSuspendEnd?.();}
-      finally {
-        for (const resolve of this.waiters) {resolve();}
-        this.waiters.clear();
-      }
-    }
-  }
-
-  idle() {return this.suspended ? new Promise<void>(resolve => this.waiters.add(resolve)) : Promise.resolve();}
+  begin() {this.tracker.begin(Boolean(this.closing));}
+  end() {this.tracker.end();}
+  idle() {return this.tracker.idle();}
 
   quietFor(milliseconds: number) {
-    return !this.closing && this.suspended === 0 && this.files.every(file => file.quietFor?.(milliseconds) ?? true);
+    return !this.closing && !this.tracker.active && this.files.every(file => file.quietFor?.(milliseconds) ?? true);
   }
 
   fail(error: Error) {if (!this.closing) {this.onError(error);}}

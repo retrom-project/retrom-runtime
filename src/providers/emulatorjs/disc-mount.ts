@@ -12,6 +12,7 @@ import {contentFileName} from "./content-filename.js";
 import {FlycastFiles} from "./flycast-files.js";
 import {emulatorDiscRangeCores} from "../../provider/content-policies.js";
 import {optionalResource} from "./resources.js";
+import type {VirtualContentActivity} from "./virtual-content-fs.js";
 
 export function emulatorJsDisableCue(core: string): boolean {
   return ["cap32", "quasi88", "flycast", "mednafen_psx_hw"].includes(core);
@@ -22,10 +23,11 @@ export function isFlycastArcadeTarget(targetId: string) {
 }
 
 export async function mountNeoCDRange(runtimeWindow: EjsWindow, disc: {url: string; sha256: string; sizeBytes: number},
-  signal: AbortSignal, fail: (error: Error) => void, session: AdapterContentSession): Promise<ReturnType<typeof createNeoCDRange>> {
+  signal: AbortSignal, fail: (error: Error) => void, session: AdapterContentSession,
+  activity?: VirtualContentActivity): Promise<ReturnType<typeof createNeoCDRange>> {
   const policy = session.inputPolicy("game");
   const reader = await session.open(fileContentSource(disc, policy), policy, signal);
-  const range = createNeoCDRange(disc, reader, fail);
+  const range = createNeoCDRange(disc, reader, fail, activity);
   runtimeWindow.RETROM_NEOCD_RANGE = range;
   const FileConstructor = (runtimeWindow as Window & typeof globalThis).File;
   runtimeWindow.EJS_gameUrl = new FileConstructor(["RETROM_NEOCD_RANGE_V1"], range.filename);
@@ -64,7 +66,8 @@ export async function mountEagerContentFile(runtimeWindow: EjsWindow, disc: {url
 export async function mountFlycastRange(runtimeWindow: EjsWindow,
   disc: {url: string; sha256: string; sizeBytes: number}, targetId: string,
   signal: AbortSignal, fail: (error: Error) => void, session: AdapterContentSession,
-  files: ReadonlyArray<{virtualPath: string; url: string; sha256: string; sizeBytes: number}> = []) {
+  files: ReadonlyArray<{virtualPath: string; url: string; sha256: string; sizeBytes: number}> = [],
+  activity?: VirtualContentActivity) {
   const policy = session.inputPolicy("game");
   const reader = await session.open(fileContentSource(disc, policy), policy, signal);
   const range = createFlycastRange(disc, flycastContentName(disc.url, disc.sha256, targetId), reader, fail);
@@ -77,7 +80,7 @@ export async function mountFlycastRange(runtimeWindow: EjsWindow,
       const mounted = createFlycastRange(file, file.virtualPath, reader, fail);
       opened.push(mounted); dependencies.push({path: `/${file.virtualPath}`, range: mounted});
     }
-    const bridge = new FlycastFiles(range, dependencies, fail);
+    const bridge = new FlycastFiles(range, dependencies, fail, activity);
     runtimeWindow.RETROM_FLYCAST_RANGE = bridge;
     const FileConstructor = (runtimeWindow as Window & typeof globalThis).File;
     runtimeWindow.EJS_gameUrl = new FileConstructor(["RETROM_FLYCAST_RANGE_V1"], range.filename);
@@ -127,7 +130,8 @@ export function workerReadBridgeCore(core: string) {
 
 export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: LaunchEnvelopeV1, core: string,
   signal: AbortSignal, session: AdapterContentSession | null, fail: (error: Error) => void,
-  eager = false, report: (readyBytes: number, totalBytes: number) => void = () => {}) {
+  eager = false, report: (readyBytes: number, totalBytes: number) => void = () => {},
+  activity?: VirtualContentActivity) {
   if (eager) {
     const game = resource(envelope, "game", "ROM_BLOB");
     return {range: await mountEagerContentFile(runtimeWindow, game, signal, fail, requireContentSession(session), report), cleanup: null};
@@ -140,7 +144,7 @@ export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: L
   const seekable = hasSeekableGame(envelope);
   if (!seekable) {return {range: null, cleanup: null};}
   const game = resource(envelope, "game", "SEEKABLE_BLOB");
-  if (core === "neocd") {return {range: await mountNeoCDRange(runtimeWindow, game, signal, fail, requireContentSession(session)), cleanup: null};}
+  if (core === "neocd") {return {range: await mountNeoCDRange(runtimeWindow, game, signal, fail, requireContentSession(session), activity), cleanup: null};}
   if (core !== "flycast") {
     return {range: await mountSeekableContentRange(runtimeWindow, game, signal, fail, requireContentSession(session),
       core === "genesis_plus_gx"), cleanup: null};
@@ -148,6 +152,6 @@ export async function configureContentDisc(runtimeWindow: EjsWindow, envelope: L
   const cleanup = installFlycastCompatibility(runtimeWindow);
   try {
     return {range: await mountFlycastRange(runtimeWindow, game, envelope.runtime.targetId,
-      signal, fail, requireContentSession(session), optionalResource(envelope, "game-files", "EXTERNAL_FILE_SET")?.files), cleanup};
+      signal, fail, requireContentSession(session), optionalResource(envelope, "game-files", "EXTERNAL_FILE_SET")?.files, activity), cleanup};
   } catch (error) {cleanup(); throw error;}
 }

@@ -2,6 +2,12 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {
+  createLazyCoreAssetLoader,
+  resolveSharedCoreAssetUrl,
+  sharedVnCjkFontAssetPath,
+  sharedVnCjkFontMaxBytes,
+} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeSystemNnnSave, encodeSystemNnnSave, systemnnnSaveFormat} from "./checkpoint.js";
 
@@ -25,6 +31,12 @@ export async function mountSystemNnn(
   reportExit: RuntimeExitReporter,
 ) {
   const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
+  const fontLoader = createLazyCoreAssetLoader(
+    () => resolveSharedCoreAssetUrl(content, parameters.runtimeBaseURL, sharedVnCjkFontAssetPath, "../ons/cjk-font.otf"),
+    sharedVnCjkFontAssetPath,
+    sharedVnCjkFontMaxBytes,
+    content,
+  );
   return mountFileSaveCore({
     parameters,
     target,
@@ -40,15 +52,16 @@ export async function mountSystemNnn(
     assetDirectory: "assets/systemnnn/",
     entry: "systemnnn.mjs",
     registration: "retromSystemNnn",
-    assets: ["systemnnn.mjs", "systemnnn-worker.mjs", "systemnnn.wasm", "audio-worklet.mjs", "font.ttf"],
+    assets: ["systemnnn.mjs", "systemnnn-worker.mjs", "systemnnn.wasm", "audio-worklet.mjs"],
+    onDispose: fontLoader.abort,
     assetArguments: {
       wasmURL: "systemnnn.wasm",
       workerURL: "systemnnn-worker.mjs",
-      fontURL: "font.ttf",
       audioWorkletURL: "audio-worklet.mjs",
     },
     coreOptions: {
       textEncoding: parameters.textEncoding,
+      loadFont: fontLoader.load,
       ...(textHook ? {textHook} : {}),
     },
     codec: {format: systemnnnSaveFormat, encode: encodeSystemNnnSave, decode: decodeSystemNnnSave},

@@ -199,7 +199,7 @@ const targets = [
     ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm",
       "assets/butterscotch/worker.mjs"],
   ), coreAssetPaths: ["assets/butterscotch/butterscotch.mjs", "assets/butterscotch/butterscotch.wasm"],
-  videoModes: ["original", "pixel", "smooth"]}),
+  fetchPolicy: discRangeFetchPolicy, videoModes: ["original", "pixel", "smooth"]}),
   catsystem2Target,
   cmvsTarget,
   dolphinTarget,

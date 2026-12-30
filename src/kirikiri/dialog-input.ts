@@ -1,5 +1,6 @@
 import {abortable} from "../content-io/abort.js";
 import type {RuntimeInputFilterPolicyV1} from "../provider/module-api.js";
+import type {StartupActivity} from "../provider/startup-watchdog.js";
 
 export type KirikiriDialogModule = {
   onConfirmDialogChanged(active: boolean): void;
@@ -33,21 +34,32 @@ export function installKirikiriDialogInput(frameWindow: Window, changed: (active
           (policy?.activeGamepadIndex == null || pad.index === policy.activeGamepadIndex));
       } catch {return [];}
     },
-    async waitForReady(operation: Promise<void>, signal: AbortSignal, timeoutMs: number) {
+    async waitForReady(operation: Promise<void>, signal: AbortSignal, timeoutMs: number, activity?: StartupActivity) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       let remaining = timeoutMs, startedAt: number | null = null;
+      let lastProgress = activity?.snapshot.progress ?? 0;
+      let unsubscribe: (() => void) | undefined;
       const timeout = new Promise<never>((_resolve, reject) => {
         updateDeadline = () => {
           clearTimeout(timer);
           const now = frameWindow.performance.now();
-          if (startedAt !== null) {remaining -= Math.max(0, now - startedAt);}
-          startedAt = active ? null : now;
-          if (!active) {timer = setTimeout(() => reject(new Error("KIRIKIRI_RUNTIME_TIMEOUT")), Math.max(0, remaining));}
+          const currentProgress = activity?.snapshot.progress ?? 0;
+          if (currentProgress > lastProgress) {
+            lastProgress = currentProgress;
+            remaining = timeoutMs;
+            startedAt = null;
+          } else if (startedAt !== null) {
+            remaining -= Math.max(0, now - startedAt);
+          }
+          const paused = active || Boolean(activity?.busy);
+          startedAt = paused ? null : now;
+          if (!paused) {timer = setTimeout(() => reject(new Error("KIRIKIRI_RUNTIME_TIMEOUT")), Math.max(0, remaining));}
         };
-        updateDeadline();
+        if (activity) {unsubscribe = activity.subscribe(() => updateDeadline());}
+        else {updateDeadline();}
       });
       try {await abortable(Promise.race([operation, timeout]), signal);}
-      finally {clearTimeout(timer); updateDeadline = () => {};}
+      finally {clearTimeout(timer); unsubscribe?.(); updateDeadline = () => {};}
     },
   };
 }

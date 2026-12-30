@@ -149,6 +149,99 @@ it("skips async local probes when hasLocal synchronously reports a cold miss", a
   expect(load).toHaveBeenCalledTimes(1);
 });
 
+it("does not wastefully prefetch the next block on a single random 256 KiB whole-block probe when baseBlocks is 1", async () => {
+  const {reader, load} = setup(undefined, 32 * B, B);
+  for (const block of [0, 10, 20, 30]) {
+    const out = new Uint8Array(B);
+    await reader.readInto(block * B, out);
+    expect(out[0]).toBe((block + 1) & 0xff);
+  }
+  await tick();
+  expect(load).toHaveBeenCalledTimes(4);
+  expect(load.mock.calls.map(([, w]) => [w.firstBlock, w.blockCount])).toEqual([[0, 1], [10, 1], [20, 1], [30, 1]]);
+});
+
+it("still prefetches under default 5 MiB / 2 MiB policy while 512 KiB of OUTPUT credits are held", async () => {
+  const object: BlockObject = {
+    key: "iso",
+    state: {generation: "one", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: "b".repeat(64)},
+      sizeBytes: 32 * B,
+      url: "https://example.test/iso",
+      purpose: "GAME",
+      transport: "RANGE_REQUIRED",
+      etagPolicy: "EXPECTED_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  const load = vi.fn(generated);
+  const pool = new BlockPool(0, undefined, vi.fn(), undefined,
+    {policy: DEFAULT_FETCH_POLICY, local: async () => null, load});
+  pools.push(pool);
+  const reader = new RangeReader("one", object, pool);
+  const holdA = await pool.credits.reserve(B, "OUTPUT");
+  const holdB = await pool.credits.reserve(B, "OUTPUT");
+  try {
+    await reader.readInto(7 * B, new Uint8Array(1));
+    await tick();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(load.mock.calls.map(([, w]) => [w.firstBlock, w.blockCount])).toEqual([[0, 8], [8, 8]]);
+  } finally {
+    holdA();
+    holdB();
+  }
+});
+
+it("runs up to 4 concurrent whole-file loads for small files <= 2 MiB while serializing > 2 MiB whole files", async () => {
+  let inFlight = 0;
+  let peak = 0;
+  const releases: Array<() => void> = [];
+  const pool = new BlockPool(0, undefined, vi.fn(), undefined, {
+    policy: DEFAULT_FETCH_POLICY,
+    local: async () => null,
+    load: async (_object, window) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise<void>(resolve => releases.push(resolve));
+      inFlight -= 1;
+      return new Uint8Array(window.length).fill(5);
+    },
+  });
+  pools.push(pool);
+  const makeObject = (key: string, sizeBytes: number): BlockObject => ({
+    key,
+    state: {generation: "one", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "FILE_SHA256", sha256: "c".repeat(64)},
+      sizeBytes,
+      url: `https://example.test/${key}`,
+      purpose: "GAME",
+      transport: "WHOLE_ALLOWED",
+      etagPolicy: "EXPECTED_SHA256",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  });
+  const smallReads = Array.from({length: 4}, (_, i) => {
+    const obj = makeObject(`small-${i}`, 32 * 1024);
+    return new RangeReader(`r-${i}`, obj, pool).readInto(0, new Uint8Array(32 * 1024));
+  });
+  await tick();
+  expect(peak).toBe(4);
+  while (releases.length) {releases.shift()!(); await tick();}
+  await Promise.all(smallReads);
+
+  peak = 0;
+  const largeReads = Array.from({length: 2}, (_, i) => {
+    const obj = makeObject(`large-${i}`, 3 * 1024 * 1024);
+    return new RangeReader(`l-${i}`, obj, pool).readInto(0, new Uint8Array(1024));
+  });
+  await tick();
+  expect(peak).toBe(1);
+  while (releases.length) {releases.shift()!(); await tick();}
+  await Promise.all(largeReads);
+});
+
 it("does not falsely expand concurrent strided window reads when intermediate blocks were not demanded", async () => {
   const {object, pool, load} = setup(undefined, 32 * B, 3 * B);
   const readers = Array.from({length: 8}, (_, i) => new RangeReader(`r${i}`, object, pool));

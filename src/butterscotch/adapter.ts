@@ -7,6 +7,7 @@ import type {ButterscotchParameters} from "./parameters.js";
 import { prepareButterscotchProject } from "./project-store.js";
 import { createButterscotchAudio } from "./audio.js";
 import {nativeSaves} from "./native-save.js";
+import {awaitWithIdleTimeout} from "../provider/startup-watchdog.js";
 
 type HostMessage = {
   buffer?: SharedArrayBuffer;
@@ -179,7 +180,7 @@ export async function mountButterscotch(
       type: "START",
       wasmUrl,
     }, restoreBytes ? [offscreen, restoreBytes.buffer] : [offscreen]);
-    await withTimeout(ready.promise, commandTimeoutMs, "BUTTERSCOTCH_RUNTIME_TIMEOUT");
+    await awaitButterscotchReady(ready.promise, frameWindow, content);
     saves.update(await command("STATUS"));
     gamepadFrame = frameWindow.requestAnimationFrame(pollGamepadFrame);
     focusCanvas();
@@ -304,6 +305,10 @@ function deferred<T>() {
   let reject!: (reason?: unknown) => void;
   const promise = new Promise<T>((accept, decline) => {resolve = accept; reject = decline;});
   return { promise, reject, resolve };
+}
+function awaitButterscotchReady(promise: Promise<void>, frameWindow: Window, content?: AdapterContentOptions & {signal?: AbortSignal}) {
+  return awaitWithIdleTimeout(promise, commandTimeoutMs, "BUTTERSCOTCH_RUNTIME_TIMEOUT",
+    {host: frameWindow, activity: content?.startupActivity, signal: content?.signal});
 }
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, code: string) {
   return new Promise<T>((resolve, reject) => {

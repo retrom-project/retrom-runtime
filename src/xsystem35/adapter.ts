@@ -6,6 +6,12 @@ import {
   type AliceSoftTextEncoding,
   type ArchiveProjectParameters,
 } from "../alicesoft/archive-core.js";
+import {
+  createLazyCoreAssetLoader,
+  generalMidiSoundfontAssetPath,
+  generalMidiSoundfontMaxBytes,
+  resolveCoreAssetUrl,
+} from "../provider/lazy-core-asset.js";
 import {decodeXsystem35Save, encodeXsystem35Save, xsystem35SaveFormat} from "./checkpoint.js";
 
 export const xsystem35TextEncodings = aliceSoftTextEncodings;
@@ -19,12 +25,11 @@ const xsystem35MountSpec = {
   assetDirectory: "assets/xsystem35/",
   entry: "xsystem35-bridge.mjs",
   registration: "retromXsystem35",
-  assets: ["xsystem35-bridge.mjs", "xsystem35.js", "xsystem35.wasm", "font.ttf", "soundfont.sf2"],
+  assets: ["xsystem35-bridge.mjs", "xsystem35.js", "xsystem35.wasm", "font.ttf"],
   assetArguments: {
     emscriptenJsURL: "xsystem35.js",
     wasmURL: "xsystem35.wasm",
     fontURL: "font.ttf",
-    soundfontURL: "soundfont.sf2",
   },
   saveFormat: xsystem35SaveFormat,
   codec: {encode: encodeXsystem35Save, decode: decodeXsystem35Save},
@@ -38,7 +43,24 @@ export function mountXsystem35(
   content: AdapterContentOptions,
   reportExit: RuntimeExitReporter,
 ) {
-  return mountAliceSoftCore(xsystem35MountSpec, parameters, target, frameWindow, restore, content, reportExit, {
-    textEncoding: parameters.textEncoding,
-  });
+  const soundfontLoader = createLazyCoreAssetLoader(
+    () => resolveCoreAssetUrl(parameters.runtimeBaseURL, "soundfont.sf2"),
+    generalMidiSoundfontAssetPath,
+    generalMidiSoundfontMaxBytes,
+    content,
+  );
+  return mountAliceSoftCore(
+    xsystem35MountSpec,
+    parameters,
+    target,
+    frameWindow,
+    restore,
+    content,
+    reportExit,
+    {
+      textEncoding: parameters.textEncoding,
+      loadSoundfont: soundfontLoader.load,
+    },
+    soundfontLoader.abort,
+  );
 }

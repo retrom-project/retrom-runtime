@@ -1,4 +1,6 @@
 import type {AsyncifyRuntime} from "../provider/asyncify-content-read.js";
+import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {loadCoreAsset} from "../provider/core-assets.js";
 
 export type OpenBORVirtualNode = {
   usedBytes: number;
@@ -28,21 +30,40 @@ export type OpenBOR = {
 };
 
 export type Factory = (options: Record<string, unknown>) => Promise<OpenBOR>;
-export async function loadModule(url: string, realm: Window, signal?: AbortSignal): Promise<Factory> {
-  const registered = () => (realm as Window & {__RETROM_OPENBOR_MODULE_V1__?: Factory}).__RETROM_OPENBOR_MODULE_V1__;
-  await new Promise<void>((resolve, reject) => {
+const openborModuleAssetPath = "assets/openbor/openbor.mjs";
+const openborModuleMaxBytes = 8 * 1024 * 1024;
+
+function appendOpenBORModule(scriptUrl: string, realm: Window, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
     const script = realm.document.createElement("script");
-    script.type = "module"; script.src = url;
+    script.type = "module"; script.src = scriptUrl;
+    let settled = false;
     const finish = (error?: Error) => {
-      realm.clearTimeout(timer); signal?.removeEventListener("abort", aborted); script.remove();
+      if (settled) {return;}
+      settled = true;
+      signal?.removeEventListener("abort", aborted); script.remove();
       if (error) {reject(error);} else {resolve();}
     };
     const aborted = () => finish(new DOMException("Aborted", "AbortError"));
-    const timer = realm.setTimeout(() => finish(new Error("OPENBOR_CORE_LOAD_TIMEOUT")), 30_000);
     script.onload = () => finish(); script.onerror = () => finish(new Error("OPENBOR_CORE_LOAD_FAILED"));
     signal?.addEventListener("abort", aborted, {once: true});
     if (signal?.aborted) {aborted();} else {realm.document.head.append(script);}
   });
+}
+
+export async function loadModule(url: string, realm: Window, signal?: AbortSignal, content?: AdapterContentOptions): Promise<Factory> {
+  const registered = () => (realm as Window & {__RETROM_OPENBOR_MODULE_V1__?: Factory}).__RETROM_OPENBOR_MODULE_V1__;
+  if (content?.assetIndex[openborModuleAssetPath]) {
+    const bytes = await loadCoreAsset(content, url, openborModuleAssetPath, openborModuleMaxBytes, signal, () => {
+      content.startupActivity?.touch();
+    });
+    signal?.throwIfAborted();
+    const blobUrl = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type: "text/javascript"}));
+    try {await appendOpenBORModule(blobUrl, realm, signal);}
+    finally {URL.revokeObjectURL(blobUrl);}
+  } else {
+    await appendOpenBORModule(url, realm, signal);
+  }
   const factory = registered();
   if (typeof factory !== "function") {throw new Error("OPENBOR_CORE_ABI_MISMATCH");}
   return factory;

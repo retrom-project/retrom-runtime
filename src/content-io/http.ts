@@ -44,18 +44,28 @@ async function fetchRangeRegion(source: ContentSourceV1, state: ContentObjectSta
   if (source.etagPolicy === "NONE_FULL_SHA256") {fail("SOURCE_INVALID");}
   remainingMs = Math.min(remainingMs, 15000);
   const generation = state.generation;
-  const dependencies = {...defaults, ...injected}, started = dependencies.now();
+  const dependencies = {...defaults, ...injected};
+  let failureWindowStart = dependencies.now();
+  let consecutiveFailures = 0;
   const scope = requestScope(signal, Math.min(remainingMs, 15000));
   const consumed = dependencies.consumed;
-  dependencies.consumed = bytes => {if (bytes > 0) {scope.renew();} consumed?.(bytes);};
+  dependencies.consumed = bytes => {
+    if (bytes > 0) {
+      scope.renew();
+      failureWindowStart = dependencies.now();
+      consecutiveFailures = 0;
+    }
+    consumed?.(bytes);
+  };
   try {
-    for (let attempt = 0; ; attempt++) {
-      try {return await rangeAttempt(source, state, generation, range, scope.signal, dependencies, destination, attempt > 0);}
+    for (let totalAttempt = 0; ; totalAttempt++) {
+      try {return await rangeAttempt(source, state, generation, range, scope.signal, dependencies, destination, totalAttempt > 0);}
       catch (error) {
         checkSignal(scope.signal);
-        if (!(error instanceof ContentIOError) || !error.retryable || attempt >= 7) {throw error;}
-        const waitMs = error instanceof RetryResponse && error.waitMs !== null ? error.waitMs : Math.min(250 * 2 ** attempt, 2000);
-        if (waitMs >= remainingMs - (dependencies.now() - started)) {throw error;}
+        if (!(error instanceof ContentIOError) || !error.retryable || consecutiveFailures >= 7 || totalAttempt >= 15) {throw error;}
+        const waitMs = error instanceof RetryResponse && error.waitMs !== null ? error.waitMs : Math.min(250 * 2 ** consecutiveFailures, 2000);
+        if (waitMs >= remainingMs - (dependencies.now() - failureWindowStart)) {throw error;}
+        consecutiveFailures++;
         await dependencies.wait(waitMs, scope.signal);
       }
     }
@@ -88,10 +98,74 @@ export function fetchWholeStream(source: ContentSourceV1, state: ContentObjectSt
   injected: Partial<HttpDependencies> = {}): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   return wholeStream(source, state, signal, injected, false);
 }
-export function fetchWholeWindow(source: ContentSourceV1, state: ContentObjectState, signal?: AbortSignal,
+export async function fetchWholeWindowInto(source: ContentSourceV1, state: ContentObjectState,
+  destination: Uint8Array<ArrayBuffer>, signal?: AbortSignal, injected: Partial<HttpDependencies> = {}): Promise<void> {
+  if (source.transport !== "WHOLE_ALLOWED") {fail("SOURCE_INVALID");}
+  if (!integer(source.sizeBytes, 0, MAX_SMALL_FILE_BYTES) || destination.byteLength !== source.sizeBytes) {fail("BOUNDS");}
+  const dependencies = {...defaults, ...injected}, generation = state.generation;
+  let failureWindowStart = dependencies.now();
+  let consecutiveFailures = 0;
+  const scope = requestScope(signal, 15000);
+  const consumed = dependencies.consumed;
+  const attemptDeps: HttpDependencies = {...dependencies, consumed: bytes => {
+    if (bytes > 0) {scope.renew(); failureWindowStart = dependencies.now(); consecutiveFailures = 0;}
+    consumed?.(bytes);
+  }};
+  try {
+    for (let totalAttempt = 0; ; totalAttempt++) {
+      try {
+        await wholeWindowAttempt(source, state, generation, destination, scope.signal, attemptDeps, totalAttempt > 0);
+        return;
+      } catch (error) {
+        checkSignal(scope.signal);
+        if (!(error instanceof ContentIOError) || !error.retryable || consecutiveFailures >= 7 || totalAttempt >= 15) {throw error;}
+        const waitMs = error instanceof RetryResponse && error.waitMs !== null ? error.waitMs : Math.min(250 * 2 ** consecutiveFailures, 2000);
+        if (waitMs >= 15000 - (dependencies.now() - failureWindowStart)) {throw error;}
+        consecutiveFailures++;
+        await dependencies.wait(waitMs, scope.signal);
+      }
+    }
+  } finally {scope.dispose();}
+}
+async function wholeWindowAttempt(source: ContentSourceV1, state: ContentObjectState, generation: string,
+  destination: Uint8Array<ArrayBuffer>, signal: AbortSignal, dependencies: HttpDependencies, retry: boolean) {
+  validState(state, generation, signal);
+  const response = await request(source, state, signal, dependencies, undefined, retry);
+  let accepted = false;
+  try {
+    const decoded = validateWholeHeaders(response, source, state, signal, dependencies);
+    if (!decoded) {await validateEtag(response, source, state);}
+    const body = windowBody(response, source.sizeBytes);
+    let written = 0;
+    for await (const chunk of iterateExact(body, source.sizeBytes, signal, undefined, dependencies.consumed, dependencies.progress)) {
+      validState(state, generation, signal);
+      destination.set(chunk, written);
+      written += chunk.length;
+    }
+    validState(state, generation, signal);
+    accepted = true;
+  } finally {if (!accepted && !response.body?.locked) {void response.body?.cancel().catch(() => undefined);}}
+}
+export async function* fetchWholeWindow(source: ContentSourceV1, state: ContentObjectState, signal?: AbortSignal,
   injected: Partial<HttpDependencies> = {}): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   if (!integer(source.sizeBytes, 0, MAX_SMALL_FILE_BYTES)) {fail("BOUNDS");}
-  return wholeStream(source, state, signal, injected, true);
+  const bytes = new Uint8Array(source.sizeBytes);
+  await fetchWholeWindowInto(source, state, bytes, signal, injected);
+  if (bytes.byteLength > 0) {yield bytes;}
+}
+function allowsDecodedCoreAsset(response: Response, source: ContentSourceV1): boolean {
+  return source.purpose === "CORE_ASSET" &&
+    (source.etagPolicy === "NONE_FULL_SHA256" ||
+      (source.etagPolicy === "IMMUTABLE_ASSET" && source.identity.kind === "FILE_SHA256")) &&
+    ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+}
+function validateWholeHeaders(response: Response, source: ContentSourceV1, _state: ContentObjectState, signal: AbortSignal, dependencies: HttpDependencies): boolean {
+  commonHeaders(response, source, signal, dependencies);
+  if (response.status !== 200) {fail("RANGE_INVALID");}
+  const decoded = allowsDecodedCoreAsset(response, source);
+  validateRepresentation(response, decoded);
+  if (!decoded) {validateLength(response, source, source.sizeBytes);}
+  return decoded;
 }
 async function* wholeStream(source: ContentSourceV1, state: ContentObjectState, signal: AbortSignal | undefined,
   injected: Partial<HttpDependencies>, window: boolean): AsyncGenerator<Uint8Array<ArrayBuffer>> {
@@ -125,10 +199,9 @@ async function wholeResponse(source: ContentSourceV1, state: ContentObjectState,
       response = await request(source, state, signal, dependencies, undefined, attempt > 0);
       commonHeaders(response, source, signal, dependencies);
       if (response.status !== 200) {fail("RANGE_INVALID");}
-      const decoded = source.purpose === "CORE_ASSET" && source.etagPolicy === "NONE_FULL_SHA256" &&
-        ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+      const decoded = allowsDecodedCoreAsset(response, source);
       validateRepresentation(response, decoded);
-      await validateEtag(response, source, state);
+      if (!decoded) {await validateEtag(response, source, state);}
       // Fetch decodes HTTP compression. Content-Length describes wire bytes; the
       // bounded stream and full SHA-256 below still validate the decoded object.
       if (!decoded) {validateLength(response, source, source.sizeBytes);}

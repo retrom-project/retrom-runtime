@@ -4,6 +4,9 @@ import {loadCoreAsset} from "./core-assets.js";
 
 export const generalMidiSoundfontAssetPath = "assets/xsystem35/soundfont.sf2";
 export const generalMidiSoundfontMaxBytes = 32 * 1024 * 1024;
+export const sharedVnCjkFontAssetPath = "assets/ons/cjk-font.otf";
+export const sharedVnCjkFontMaxBytes = 32 * 1024 * 1024;
+export const sharedVnCjkFontAsset = {"font.ttf": sharedVnCjkFontAssetPath} as const;
 
 export type LazyCoreAssetLoader = {
   load: () => Promise<Uint8Array>;

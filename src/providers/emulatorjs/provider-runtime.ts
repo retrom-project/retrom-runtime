@@ -32,7 +32,7 @@ import {PlayerRuntimeError} from "../../provider/errors.js";
 import {providerInputCapabilities} from "../../provider/input-capabilities.js";
 import {emulatorJsProviderDefinition, type EmulatorImplementation} from "./catalog.js";
 import {installAsyncRangeStartup} from "./async-range-startup.js";
-import {registerSeekableContentFS, type VirtualContentFile, type VirtualContentFiles} from "./virtual-content-fs.js";
+import {registerSeekableContentFS, type VirtualContentActivity, type VirtualContentFile, type VirtualContentFiles} from "./virtual-content-fs.js";
 import {asyncRangeCore, configureContentDisc, emulatorJsDisableCue, gameResourceURL, hasSeekableGame, mountRangeFS, workerReadBridgeCore} from "./disc-mount.js";
 import {configureDOSContentDisc, dosCheckpointAvailability, observeDOSCheckpointAvailability} from "./dosbox-range.js";
 import {installDOSMenuInput} from "./dosbox-menu-input.js";
@@ -124,9 +124,10 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private readonly capabilities: LaunchEnvelopeV1["runtime"]["capabilities"];
   private cleanupBIOS?: () => void;
   private coreAssets: EmulatorCoreAssets | null = null;
+  private networkWaiting = false;
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
     diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); if (this.state === "MOUNTING") {this.startupObserver?.reportContentProgress(contentTransferProgressBytes(diagnostic.counts));} this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
-    state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
+    state => {this.networkWaiting = state === "WAITING"; this.networkDiagnostics.setNetworkWaiting(this.networkWaiting); this.startupObserver?.setNetworkWaiting(this.networkWaiting); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
   private readonly hostAbort = () => {this.contentOwner.force(); void this.exit();};
@@ -329,7 +330,12 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       }
       await retireEmulatorDownloadCaches(runtimeWindow.indexedDB, code => this.host.reportDiagnostic({code, message: "Obsolete EmulatorJS download cache could not be fully removed; persistent download caching remains disabled."}));
       this.checkMountActive();
-      const disc = await this.prepareContentDisc(runtimeWindow);
+      const contentActivity: VirtualContentActivity = {
+        onSuspendStart: () => {if (this.state === "MOUNTING") {this.startupObserver?.beginContentTransfer();}},
+        onSuspendEnd: () => this.startupObserver?.endContentTransfer(),
+        onReadProgress: bytes => {if (this.state === "MOUNTING") {this.startupObserver?.reportContentRead(bytes);}},
+      };
+      const disc = await this.prepareContentDisc(runtimeWindow, contentActivity);
       if (disc.range) {this.discRange = disc.range;}
       this.cleanupFlycast = disc.cleanup;
       this.checkMountActive();
@@ -340,19 +346,18 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       this.installPreloaderCompatibility(runtimeWindow);
       const external = await mountExternalVirtualContent(runtimeWindow, this.envelope, this.contentSession, this.implementation.runtimeCore,
         this.discRange, this.host.signal, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}),
-        error => this.fail(error.message, error), {
-          onSuspendStart: () => {if (this.state === "MOUNTING") {this.startupObserver?.beginContentTransfer();}},
-          onSuspendEnd: () => this.startupObserver?.endContentTransfer(),
-          onReadProgress: bytes => {if (this.state === "MOUNTING") {this.startupObserver?.reportContentRead(bytes);}},
-        });
+        error => this.fail(error.message, error), contentActivity);
       this.cleanupExternalContent = external.cleanup; this.discRange = external.content;
       this.checkMountActive();
+      const loaderSrc = await this.coreAssets.loaderUrl(this.implementation.release,
+        `${runtimeBase(this.envelope, this.implementation.release)}loader.js`);
+      this.checkMountActive();
       this.startupObserver = observeEmulatorJsStartup(runtimeWindow, this.host.signal,
-        this.implementation.runtimeCore, this.restorePayload !== null, error => this.fail(error.code, error));
+        this.implementation.runtimeCore, this.restorePayload !== null, error => this.fail(error.code, error), this.networkWaiting);
       const loader = runtimeWindow.document.createElement("script");
       loader.async = true;
       loader.dataset.retromLoader = "true";
-      loader.src = `${runtimeBase(this.envelope, this.implementation.release)}loader.js`;
+      loader.src = loaderSrc;
       runtimeWindow.document.head.append(loader);
       this.loader = loader;
       loader.addEventListener("error", () => this.fail("PLAYER_RUNTIME_LOADER_FAILED"), {once: true});
@@ -373,12 +378,12 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     }
   }
 
-  private async prepareContentDisc(runtimeWindow: EjsWindow) {
+  private async prepareContentDisc(runtimeWindow: EjsWindow, activity?: VirtualContentActivity) {
     const fail = (error: Error) => this.fail(error.message, error);
     return this.implementation.runtimeCore === "dosbox_pure"
       ? configureDOSContentDisc(runtimeWindow, this.envelope, requireContentSession(this.contentSession), this.host.signal, fail)
       : configureContentDisc(runtimeWindow, this.envelope, this.implementation.runtimeCore, this.host.signal,
-        this.contentSession, fail, false, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
+        this.contentSession, fail, false, (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}), activity);
   }
 
   private configure(runtimeWindow: EjsWindow) {

@@ -13,7 +13,10 @@ export async function mountWebMSX(config: WebMSXParameters, target: HTMLElement,
     (!restore.length || restore.length > webmsxCheckpointMaximum)) {throw new Error("WEBMSX_CONFIG_INVALID");}
   const bytes = await fetchMedia(config, progress, content?.contentSession, signal);
   signal?.throwIfAborted();
-  const module = await loader(new URL("webmsx.js", new URL(config.runtimeBaseUrl, window.location.href)).href, frameWindow, signal);
+  const moduleUrl = new URL("webmsx.js", new URL(config.runtimeBaseUrl, window.location.href)).href;
+  const module = loader === loadWebMSX
+    ? await loadWebMSX(moduleUrl, frameWindow, signal, content)
+    : await loader(moduleUrl, frameWindow, signal);
   signal?.throwIfAborted();
   const instance = await module.create({target, bytes, digest: config.contentDigest, restore}).catch((cause: unknown) => {
     // Core exceptions originate in the iframe and are not instanceof this realm's Error.

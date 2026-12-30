@@ -5,6 +5,8 @@ import {boundedLoad, loadRuffle, waitReady, type RuffleLoader} from "./player.js
 import {RuffleStorage} from "./storage.js";
 import {installGamepadCursor, type GamepadCursor} from "../provider/gamepad-cursor.js";
 import {installRuffleGamepad} from "./input.js";
+import {StartupDeadline} from "../provider/startup-deadline.js";
+import {observeStartupNetwork} from "../provider/startup-network.js";
 
 export type RuffleParameters = SwfSource & {runtimeBaseUrl: string};
 
@@ -17,7 +19,7 @@ export async function mountRuffle(config: RuffleParameters, target: HTMLElement,
   const data = await fetchSwf(config, progress, content?.contentSession, signal);
   signal?.throwIfAborted();
   const base = new URL(config.runtimeBaseUrl, window.location.href).href;
-  const player = await loader(base, frameWindow, signal);
+  const player = await resolveRufflePlayer(loader, base, frameWindow, signal, content);
   const api = player.ruffle();
   let exited = false;
   let gamepadCursor: GamepadCursor | undefined;
@@ -30,8 +32,10 @@ export async function mountRuffle(config: RuffleParameters, target: HTMLElement,
     gamepadCursor?.dispose();
     try {api.destroy();} finally {player.remove();}
   };
+  const startup = createRuffleStartupGuard(frameWindow, signal, content);
+  let startupSucceeded = false;
   try {
-    signal?.throwIfAborted();
+    startup.signal.throwIfAborted();
     if (api.hostAbi !== "ruffle-host-v1" || typeof api.getCanvas !== "function" ||
       typeof api.captureFrame !== "function" || typeof api.destroy !== "function") {throw new Error("RUFFLE_CORE_ABI_MISMATCH");}
     player.style.cssText = "display:block;width:100%;height:100%;position:relative";
@@ -49,14 +53,18 @@ export async function mountRuffle(config: RuffleParameters, target: HTMLElement,
       forceScale: true, salign: "", forceAlign: true,
       gamepadButtonMapping: {}});
     void loading.then(() => {if (exited) {api.destroy();}}, () => undefined);
-    await boundedLoad(loading, signal);
-    await waitReady(api, signal);
+    startup.deadline.initialize();
+    await Promise.race([startup.failure, boundedLoad(loading, startup.signal, content?.startupActivity, frameWindow)]);
+    await Promise.race([startup.failure, waitReady(api, startup.signal, content?.startupActivity,
+      () => startup.deadline.activeTransfers || startup.deadline.isNetworkWaiting)]);
+    startupSucceeded = true;
     const canvas = api.getCanvas();
     if (!canvas) {throw new Error("RUFFLE_SURFACE_UNAVAILABLE");}
     canvas.tabIndex = 0; canvas.focus();
     gamepadCursor = installGamepadCursor(frameWindow, canvas, {defaultEnabled: false, protocol: "pointer"});
     input = installRuffleGamepad(frameWindow, canvas);
-  } catch (error) {await exit(); throw error;}
+  } catch (error) {startup.abort(error); await exit(); throw error;}
+  finally {startup.dispose(startupSucceeded);}
 
   const active = () => {if (exited) {throw new Error("RUFFLE_RUNTIME_STOPPED");}};
   return {
@@ -76,5 +84,27 @@ export async function mountRuffle(config: RuffleParameters, target: HTMLElement,
       // The core runs in the child realm; the Host contract expects its own Blob.
       return new Blob([await blob.arrayBuffer()], {type: blob.type});
     },
+  };
+}
+
+function resolveRufflePlayer(loader: RuffleLoader, base: string, frameWindow: Window, signal?: AbortSignal, content?: AdapterContentOptions) {
+  return loader === loadRuffle ? loadRuffle(base, frameWindow, signal, content) : loader(base, frameWindow, signal);
+}
+
+function createRuffleStartupGuard(frameWindow: Window, signal?: AbortSignal, content?: AdapterContentOptions) {
+  const controller = new AbortController();
+  const activeSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+  let rejectFailure: (error: unknown) => void = () => {};
+  const failure = new Promise<never>((_resolve, reject) => {rejectFailure = reject;});
+  void failure.catch(() => {});
+  const deadline = new StartupDeadline(frameWindow, activeSignal, error => {rejectFailure(error); controller.abort(error);}, 60_000);
+  const cleanupNetwork = observeStartupNetwork(frameWindow, deadline, content?.startup);
+  const unsubscribe = deadline.observeActivity(content?.startupActivity);
+  return {
+    deadline,
+    failure,
+    signal: activeSignal,
+    abort: (error: unknown) => controller.abort(error),
+    dispose: (succeeded: boolean) => {unsubscribe?.(); deadline.stop(); cleanupNetwork(!succeeded);},
   };
 }

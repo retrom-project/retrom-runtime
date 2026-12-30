@@ -1,4 +1,4 @@
-import {rangePolicy} from "../../provider/content-policies.js";
+import {discRangeFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 
@@ -12,6 +12,7 @@ export const playTarget = defineTarget({
   id: "play-ps2", displayName: "Play! (PlayStation 2)", adapterId: playAdapter.id,
   checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
   contentIO: {game: rangePolicy("POLLING", limits.indexedFile)},
+  fetchPolicy: discRangeFetchPolicy,
   inputs: [{role: "game", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: false}],
   targetOptionsSchema: {type: "object", additionalProperties: false, properties: {}, required: []},
   implementation: {}, inputFilter: true, nativeSettings: false,

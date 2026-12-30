@@ -6,10 +6,11 @@ import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-ada
 
 import type {EasyRpgParameters} from "./parameters.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {virtualizeDevicePixelRatio} from "../provider/render-resolution.js";
 import {loadOptionalPanCjkFallbackFont, loadOptionalTextHook} from "../provider/translation-hook.js";
 import {StartupDeadline, observeStartupErrors} from "../provider/startup-deadline.js";
 import {observeStartupNetwork} from "../provider/startup-network.js";
-import type {StartupTasks} from "../provider/startup.js";
+import type {StartupTask, StartupTasks} from "../provider/startup.js";
 
 export type EasyRpgStartup = {
   signal: AbortSignal;
@@ -76,21 +77,35 @@ export async function mountEasyRpg(
   const deadline = new StartupDeadline(frameWindow, signal, error => {rejectFailure(error); controller.abort(error);}, 30_000);
   const cleanupNetwork = observeStartupNetwork(frameWindow, deadline, options.tasks);
   const cleanupErrors = observeStartupErrors(frameWindow, deadline);
+  const unsubscribeActivity = deadline.observeActivity(options.content?.startupActivity);
   const abort = () => rejectFailure(signal.reason);
   signal.addEventListener("abort", abort, {once: true});
+  // EasyRPG's Emscripten SDL2 window passes SDL_WINDOW_ALLOW_HIGHDPI, scaling the
+  // WebGL drawing buffer by devicePixelRatio while initial SDL_GetWindowSize stays
+  // in logical pixels; keep DPR at 1 so the viewport fills the full canvas on HiDPI.
+  const dprBridge = virtualizeDevicePixelRatio(frameWindow, () => 1);
   let succeeded = false;
   try {
     signal.throwIfAborted();
     const adapter = await Promise.race([failure,
-      mountEasyRpgUnchecked(config, target, frameWindow, restorePayload, options.reportExitRequested, signal, deadline, options.content)]);
-    succeeded = true; return adapter;
+      mountEasyRpgUnchecked(config, target, frameWindow, restorePayload, options.reportExitRequested, signal, deadline, options.content, options.tasks)]);
+    succeeded = true;
+    return {
+      ...adapter,
+      exit: async () => {
+        try {await adapter.exit();}
+        finally {dprBridge.restore();}
+      },
+    };
   }
   catch (error) {
     controller.abort(error);
+    dprBridge.restore();
     target.replaceChildren();
     frameWindow.document.querySelectorAll("script[data-rpg-runtime]").forEach((script) => script.remove());
     throw error;
   } finally {
+    unsubscribeActivity?.();
     deadline.stop(); cleanupErrors(); cleanupNetwork(!succeeded);
     signal.removeEventListener("abort", abort);
   }
@@ -100,13 +115,26 @@ async function loadEasyRpgTranslation(
   config: EasyRpgParameters,
   content: AdapterContentOptions | undefined,
   signal: AbortSignal,
+  deadline: StartupDeadline,
+  tasks?: StartupTasks,
 ): Promise<{textHook: Uint8Array | null; fallbackFont: Uint8Array | null}> {
   if (!config.translation) {return {textHook: null, fallbackFont: null};}
   if (!content) {throw new Error("CONTENT_IO_ABI_MISMATCH");}
   const hook = await loadOptionalTextHook(content, config.translation, null, signal);
   if (!hook) {return {textHook: null, fallbackFont: null};}
-  const fallbackFont = await loadOptionalPanCjkFallbackFont(content, hook, config.runtimeBaseUrl, signal);
-  return {textHook: hook.binary, fallbackFont};
+  const taskState: {current: StartupTask | null} = {current: null};
+  try {
+    const fallbackFont = await loadOptionalPanCjkFallbackFont(content, hook, config.runtimeBaseUrl, signal, progress => {
+      deadline.touch();
+      taskState.current ??= tasks?.begin("CORE_ASSETS") ?? null;
+      taskState.current?.progress(progress.readyBytes, progress.totalBytes > 0 && progress.readyBytes <= progress.totalBytes ? progress.totalBytes : null);
+    });
+    taskState.current?.complete();
+    return {textHook: hook.binary, fallbackFont};
+  } catch (error) {
+    taskState.current?.fail();
+    throw error;
+  }
 }
 
 async function mountEasyRpgUnchecked(
@@ -118,6 +146,7 @@ async function mountEasyRpgUnchecked(
   signal: AbortSignal,
   deadline: StartupDeadline,
   content?: AdapterContentOptions,
+  tasks?: StartupTasks,
 ) {
   const runtimeWindow = frameWindow as EasyWindow;
   const document = frameWindow.document;
@@ -133,7 +162,7 @@ async function mountEasyRpgUnchecked(
   const [rtpFiles, restored, translation] = await Promise.all([
     loadRtp(config),
     restorePayload ? decodeRpgCheckpoint(restorePayload, expectedEngine) : null,
-    loadEasyRpgTranslation(config, content, signal),
+    loadEasyRpgTranslation(config, content, signal, deadline, tasks),
   ]);
   for (const entry of restored?.entries ?? []) {
     if (entry.store !== "FILESYSTEM" || !safeSavePath(entry.key)) {throw new Error("RPG_GAME_SAVE_INVALID");}
@@ -169,7 +198,7 @@ async function mountEasyRpgUnchecked(
   });
   if (signal.aborted) {playerModule.pauseMainLoop(); signal.throwIfAborted();}
   playerModule.initApi();
-  await waitForReady(playerModule, expectedEngine, signal);
+  await waitForReady(playerModule, expectedEngine, signal, deadline, content?.startupActivity);
   saves = new RpgGameSaves(expectedEngine, () => readRpgSaveFiles(playerModule.FS, saveRoot), restored,
     entry => /^Save\d+\.lsd$/iu.test(entry.key));
   const nativeSaves = saves;
@@ -217,13 +246,16 @@ async function waitForReady(
   module: EasyModule,
   expectedEngine: EasyState["engine"],
   signal: AbortSignal,
+  deadline?: StartupDeadline,
+  activity?: import("../provider/startup-watchdog.js").StartupActivity,
 ) {
   if (module.runtimeFileSystemReady !== true) {
     throw new Error("RPG_RUNTIME_FILESYSTEM_NOT_READY");
   }
-  const deadline = performance.now() + 30_000;
+  let idleElapsedMs = 0;
+  let lastTick = performance.now();
   let engineMismatch = false;
-  while (performance.now() < deadline) {
+  while (idleElapsedMs < 30_000) {
     signal.throwIfAborted();
     const state = startupState(module);
     if (state && (state.ready || state.frameCount > 0)) {
@@ -232,6 +264,10 @@ async function waitForReady(
       if (state.ready) {throw new Error("RPG_ENGINE_PROFILE_MISMATCH");}
     }
     await new Promise<void>((resolve) => window.setTimeout(resolve, 50));
+    const now = performance.now();
+    if (deadline?.activeTransfers || deadline?.isNetworkWaiting || activity?.busy) {idleElapsedMs = 0;}
+    else {idleElapsedMs += Math.max(0, now - lastTick);}
+    lastTick = now;
   }
   throw new Error(engineMismatch ? "RPG_ENGINE_PROFILE_MISMATCH" : "RPG_RUNTIME_TIMEOUT");
 }

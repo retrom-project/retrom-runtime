@@ -1,4 +1,5 @@
 import {contentLimits} from "../content-io/limits.js";
+import type {PreparationProgress} from "../content-io/progress.js";
 import {eagerPolicy} from "./content-policies.js";
 import {materializeFileBytes, type AdapterContentOptions} from "./content-inputs.js";
 import {loadCoreAsset} from "./core-assets.js";
@@ -50,6 +51,7 @@ export async function loadOptionalTextHook(
     content.contentSession.inputPolicy("translation"),
     "CORE_ASSET",
     signal ?? content.signal,
+    () => {content.startupActivity?.touch();},
   );
   if (isRetromTextHookBinary(raw)) {
     return wrapPrecompiledRetromTextHook(raw);
@@ -67,6 +69,7 @@ export async function loadOptionalPanCjkFallbackFont(
   textHook: CompiledRetromTextHook | null,
   fallbackBaseUrl: string,
   signal?: AbortSignal,
+  report?: (progress: PreparationProgress) => void,
 ): Promise<Uint8Array | null> {
   if (!textHook || !retromTextHookFontPriority(textHook.binary) || !retromTextHookNeedsExtCjk(textHook.binary)) {
     return null;
@@ -81,5 +84,6 @@ export async function loadOptionalPanCjkFallbackFont(
     panCjkFallbackFontAssetPath,
     panCjkFallbackFontMaxBytes,
     signal ?? content.signal,
+    report,
   );
 }

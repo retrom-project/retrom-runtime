@@ -12,11 +12,13 @@ export function contentTransferProgressBytes(counts: {networkBytes?: unknown; pe
 
 /** Keep startup observers and their cleanup together for the frame lifecycle. */
 export function observeEmulatorJsStartup(runtimeWindow: Window, signal: AbortSignal,
-  core: string, restoring: boolean, fail: (error: Error & {code: string}) => void) {
+  core: string, restoring: boolean, fail: (error: Error & {code: string}) => void, initialNetworkWaiting = false) {
   const deadline = new StartupDeadline(runtimeWindow, signal, fail, runtimeStartTimeout(core, restoring));
+  if (initialNetworkWaiting) {deadline.setNetworkWaiting(true);}
   const stopNetwork = observeStartupNetwork(runtimeWindow, deadline);
   const stopErrors = observeRuntimeErrors(runtimeWindow, fail);
   let contentTransfer: StartupTransfer | null = null;
+  let activeContentTransfers = 0;
   let progressBytes = 0;
   let lastReportedBytes = 0;
   const advanceContentTransfer = (deltaBytes: number) => {
@@ -24,10 +26,25 @@ export function observeEmulatorJsStartup(runtimeWindow: Window, signal: AbortSig
     progressBytes += deltaBytes;
     contentTransfer?.progress(progressBytes);
   };
-  const endContentTransfer = () => {contentTransfer?.complete(); contentTransfer = null;};
+  const clearContentTransfer = () => {
+    activeContentTransfers = 0;
+    contentTransfer?.complete();
+    contentTransfer = null;
+  };
+  const endContentTransfer = () => {
+    if (activeContentTransfers > 0) {activeContentTransfers -= 1;}
+    if (activeContentTransfers === 0) {
+      contentTransfer?.complete();
+      contentTransfer = null;
+    }
+  };
   return {
     deadline,
-    beginContentTransfer() {contentTransfer ??= deadline.transfer();},
+    beginContentTransfer() {
+      activeContentTransfers += 1;
+      contentTransfer ??= deadline.transfer();
+    },
+    setNetworkWaiting(waiting: boolean) {deadline.setNetworkWaiting(waiting);},
     reportContentProgress(totalBytes: number) {
       if (!Number.isSafeInteger(totalBytes) || totalBytes <= lastReportedBytes) {return;}
       const delta = totalBytes - lastReportedBytes;
@@ -36,9 +53,9 @@ export function observeEmulatorJsStartup(runtimeWindow: Window, signal: AbortSig
     },
     reportContentRead(bytes: number) {advanceContentTransfer(bytes);},
     endContentTransfer,
-    ready() {endContentTransfer(); deadline.stop(); stopNetwork(false);},
+    ready() {clearContentTransfer(); deadline.stop(); stopNetwork(false);},
     stop(abort: boolean) {
-      endContentTransfer();
+      clearContentTransfer();
       deadline.stop();
       stopErrors();
       stopNetwork(abort);

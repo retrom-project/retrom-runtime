@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {nativeVnCodecs} from "./checkpoint.js";
 
@@ -35,6 +36,7 @@ export async function mountNativeVn(parameters: NativeVnParameters, target: HTML
     assetDirectory: "assets/" + core + "/", entry: core + ".mjs",
     registration: "retromSoftpal",
     assets: [core + ".mjs", core + "-engine.mjs", core + ".wasm", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {engineURL: core + "-engine.mjs", wasmURL: core + ".wasm", fontURL: "font.ttf"},
     coreOptions: {textEncoding: parameters.textEncoding, language: parameters.language,
       soundApi: parameters.soundApi ?? "auto", overlayRoots, overlayFontPath,

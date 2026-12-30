@@ -24,6 +24,7 @@ export type AdapterContentSession = ContentSessionAccess & {
 };
 export type AdapterContentOptions = {
   startup?: import("./startup.js").StartupTasks;
+  startupActivity?: import("./startup-watchdog.js").StartupActivity;
   contentSession: AdapterContentSession;
   assetIndex: import("./module-api.js").AssetIndexV1;
   runtimeBaseURL?: string;

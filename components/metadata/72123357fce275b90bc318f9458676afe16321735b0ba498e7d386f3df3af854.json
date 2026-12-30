@@ -5,17 +5,17 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "6b8d73d46dba6f7a013d9c6edb1222c65b428207",
+  "commit": "3c1ec0848611672ad31446ac81a8a2c9f0b02eff",
   "files": [
     {
       "filename": "systemnnn.mjs",
-      "sha256": "dd1d0dd7a33df263a71945ae684b9838f6590c0f755ff61b099511b09a20753b",
-      "sizeBytes": 8965
+      "sha256": "a12f6bf7435082b560087e86cf567ed5b80ced5574f49ea88c4b47b74e2dcb35",
+      "sizeBytes": 9381
     },
     {
       "filename": "systemnnn-worker.mjs",
-      "sha256": "558af00747c281785703fa6078f630a34768bbac93d6ef213e982f3400cfa259",
-      "sizeBytes": 168411
+      "sha256": "44b53474a81520091e06def25490f64ddd7b1ef58008a0e6f275fcb43d7be9cd",
+      "sizeBytes": 168559
     },
     {
       "filename": "systemnnn.wasm",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "systemnnn-source.tar.gz",
-    "sha256": "6f73ba46930fa3f80752a30d6c1319d65671373a10da56bab73d281f0d2497fd",
-    "sizeBytes": 4293156
+    "sha256": "2ab3eb704de71ca8e6ae33990b6f1113e486a012e0c3c4f4cd3ce1b25b1dec5b",
+    "sizeBytes": 4293422
   },
   "sourceCommits": {
     "engine": "546d521b8ba7a3dd3e1d93fa0743dbc11a1143a6"
   },
-  "sourceTreeSha256": "536b09fd91872be5c76ff3592d8bc19c8f4dd3c5567ab6175f39a09be6fe48a0",
-  "tag": "retrom-core-0.8.1-r3"
+  "sourceTreeSha256": "bcd20593c8deda78ea6e5e1012c6ba1175b139c09626e9becd1ebafdffb32035",
+  "tag": "retrom-core-0.8.1-r4"
 }

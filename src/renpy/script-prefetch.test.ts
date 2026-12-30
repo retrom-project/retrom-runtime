@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest";
 import {
-  buildRenpy7ExtractScript,
+  buildRenpy7ExtractInitScript,
+  buildRenpy7ExtractStepScript,
   RenpyScriptPrefetcher,
   selectStartupScriptEntries,
 } from "./script-prefetch.js";
@@ -127,14 +128,17 @@ describe("Ren'Py startup loose-script prefetcher and font extract helper", () =>
     await expect(claimed).rejects.toThrow("NETWORK_ERR");
   });
 
-  it("skips extracting bundled NotoSansSC font in Ren'Py 7 when no TextHook is active", () => {
-    const withoutHook = buildRenpy7ExtractScript(false);
+  it("builds chunked Ren'Py 7 extraction scripts and skips NotoSansSC font when no TextHook is active", () => {
+    const withoutHook = buildRenpy7ExtractInitScript(false);
     expect(withoutHook).toContain("_NotoSansSC-Regular.otf");
-    expect(withoutHook).toContain("z.extract(_m, '.')");
-    expect(withoutHook).not.toContain("extractall");
+    expect(withoutHook).toContain("_retrom_ez.infolist()");
 
-    const withHook = buildRenpy7ExtractScript(true);
-    expect(withHook).toContain("z.extractall('.')");
+    const withHook = buildRenpy7ExtractInitScript(true);
+    expect(withHook).toContain("_retrom_em = _retrom_ez.infolist()");
     expect(withHook).not.toContain("_NotoSansSC-Regular.otf");
+
+    const step = buildRenpy7ExtractStepScript(0.04);
+    expect(step).toContain("_retrom_ez.extract(");
+    expect(step).toContain("os.unlink('/game.zip')");
   });
 });

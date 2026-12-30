@@ -23,7 +23,11 @@ import {
   requireJspi,
 } from "./runtime-host.js";
 import {createRenpyStartupWatchdog, type RenpyStartupWatchdog} from "./startup-watchdog.js";
-import {buildRenpy7ExtractScript, RenpyScriptPrefetcher} from "./script-prefetch.js";
+import {
+  buildRenpy7ExtractInitScript,
+  buildRenpy7ExtractStepScript,
+  RenpyScriptPrefetcher,
+} from "./script-prefetch.js";
 
 export type RenpyParameters = {
   projectIndexURL: string;
@@ -550,19 +554,32 @@ async function bootEngine(opts: BootOptions) {
   host.DEFAULT_GAME_FILENAME = engineZipUrl;
   host.gameExtractAndRun = () => {
     if (opts.isStopped() || !host.Module?.ccall) {return;}
-    const ret = host.Module.ccall("PyRun_SimpleString", "number", ["string"], [
-      buildRenpy7ExtractScript(opts.includeBundledCjkFont),
+    const initRet = host.Module.ccall("PyRun_SimpleString", "number", ["string"], [
+      buildRenpy7ExtractInitScript(opts.includeBundledCjkFont),
     ]);
-    if (ret !== 0) {
+    if (initRet !== 0) {
       opts.onFatal(new Error("RENPY7_ENGINE_EXTRACT_FAILED"));
       return;
     }
-    try {getFs()?.unlink("/game.zip");} catch { /* ignore */ }
-    frameWindow.setTimeout(() => {
-      if (!opts.isStopped()) {
-        host.Module?.ccall?.("pyapp_runmain", "", [], [], {async: true});
+    const stepScript = buildRenpy7ExtractStepScript();
+    const runStep = () => {
+      if (opts.isStopped() || !host.Module?.ccall) {return;}
+      const ret = host.Module.ccall("PyRun_SimpleString", "number", ["string"], [stepScript]);
+      if (ret !== 0) {
+        opts.onFatal(new Error("RENPY7_ENGINE_EXTRACT_FAILED"));
+        return;
       }
-    }, 20);
+      if (getFs()?.analyzePath("/game.zip").exists) {
+        frameWindow.setTimeout(runStep, 2);
+        return;
+      }
+      frameWindow.setTimeout(() => {
+        if (!opts.isStopped()) {
+          host.Module?.ccall?.("pyapp_runmain", "", [], [], {async: true});
+        }
+      }, 2);
+    };
+    runStep();
   };
 
   host.Module = {

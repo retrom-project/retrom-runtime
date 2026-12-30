@@ -8,7 +8,7 @@ const closedState = 4;
 // Core-owned content-read-v1 slot; native threads serialize reads without
 // proxying through the core's main worker (which can be paused for a checkpoint).
 export function serveContentReads(buffer: SharedArrayBuffer, offset: number, readers: readonly ContentReaderV1[],
-  onFailure: (error: Error) => void) {
+  onFailure: (error: Error) => void, activity?: {begin(): () => void}) {
   if (Object.prototype.toString.call(buffer) !== "[object SharedArrayBuffer]" || !integer(offset) || offset % 4 ||
     offset > buffer.byteLength - words * 4 - BLOCK_BYTES) {throw new ContentIOError("ABI_MISMATCH");}
   const control = new Int32Array(buffer, offset, words);
@@ -33,7 +33,10 @@ export function serveContentReads(buffer: SharedArrayBuffer, offset: number, rea
         // The public reader owns cache policy, network validation, accounting and request deadlines; it
         // waits for the network to return instead of failing, so only closing the bridge ends a read.
         const bytes = new Uint8Array(length);
-        const count = await reader.readInto(at, bytes, controller.signal);
+        const endActivity = activity?.begin();
+        let count: number;
+        try {count = await reader.readInto(at, bytes, controller.signal);}
+        finally {endActivity?.();}
         controller.signal.throwIfAborted();
         if (count !== length || Atomics.load(control, 6) || Atomics.load(control, 2) !== next) {throw new ContentIOError("RANGE_INVALID");}
         payload.set(bytes); Atomics.store(control, 4, length);

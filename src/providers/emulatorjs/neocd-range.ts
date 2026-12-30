@@ -1,16 +1,17 @@
 import type {ContentReaderV1} from "../../../contracts/content-io/v1/content-io.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {ContentIOError} from "../../content-io/errors.js";
+import type {VirtualContentActivity} from "./virtual-content-fs.js";
 
 export const neoCDRangeBlockSize = 256 * 1024;
 type Disc = {sizeBytes: number; sha256: string};
 /** Native Asyncify facade. All acquisition, caching and cancellation belong to the public Reader. */
-export function createNeoCDRange(disc: Disc, reader: ContentReaderV1, fail: (error: Error) => void) {
-  return new NeoCDRange(disc, reader, fail);
+export function createNeoCDRange(disc: Disc, reader: ContentReaderV1, fail: (error: Error) => void, activity?: VirtualContentActivity) {
+  return new NeoCDRange(disc, reader, fail, `${disc.sha256}.chd`, contentLimits.signedDisc, activity);
 }
 export function createFlycastRange(disc: Disc, filename: string, reader: ContentReaderV1,
-  fail: (error: Error) => void) {
-  return new NeoCDRange(disc, reader, fail, filename);
+  fail: (error: Error) => void, activity?: VirtualContentActivity) {
+  return new NeoCDRange(disc, reader, fail, filename, contentLimits.signedDisc, activity);
 }
 export class NeoCDRange {
   readonly canSuspend = true;
@@ -22,7 +23,7 @@ export class NeoCDRange {
   private pendingAsyncReads = 0;
   private lastAsyncActivityAt = performance.now();
   constructor(disc: Disc, private readonly reader: ContentReaderV1, private readonly onError: (error: Error) => void,
-    filename = `${disc.sha256}.chd`, maxFileBytes = contentLimits.signedDisc) {
+    filename = `${disc.sha256}.chd`, maxFileBytes = contentLimits.signedDisc, private readonly activity?: VirtualContentActivity) {
     if (!/^[a-f0-9]{64}$/u.test(disc.sha256) || !Number.isSafeInteger(disc.sizeBytes) ||
       disc.sizeBytes < 1 || disc.sizeBytes > maxFileBytes || reader.sizeBytes !== disc.sizeBytes || reader.abi !== "content-io-v1") {
       throw new ContentIOError("SOURCE_INVALID");
@@ -31,10 +32,16 @@ export class NeoCDRange {
     this.sizeBytes = disc.sizeBytes;
   }
   fail(error: Error) {if (!this.closing) {this.onError(error);}}
-  begin() {if (this.closing) {throw new ContentIOError("ABORTED");} ++this.suspended;}
+  begin() {
+    if (this.closing) {throw new ContentIOError("ABORTED");}
+    if (this.suspended++ === 0) {this.activity?.onSuspendStart?.();}
+  }
   end() {
     if (this.suspended === 0) {throw new ContentIOError("INTERNAL");}
-    if (--this.suspended === 0) {for (const resolve of this.waiters) {resolve();} this.waiters.clear();}
+    if (--this.suspended === 0) {
+      try {this.activity?.onSuspendEnd?.();}
+      finally {for (const resolve of this.waiters) {resolve();} this.waiters.clear();}
+    }
   }
   idle() {return this.suspended ? new Promise<void>(resolve => this.waiters.add(resolve)) : Promise.resolve();}
   quietFor(milliseconds: number) {
@@ -53,7 +60,10 @@ export class NeoCDRange {
     if (this.reader.tryReadInto(position, output) !== null) {return output;}
     this.pendingAsyncReads += 1;
     this.lastAsyncActivityAt = performance.now();
-    return this.reader.readInto(position, output).then(() => output).finally(() => {
+    return this.reader.readInto(position, output).then(() => {
+      if (output.byteLength > 0) {this.activity?.onReadProgress?.(output.byteLength);}
+      return output;
+    }).finally(() => {
       this.pendingAsyncReads -= 1;
       this.lastAsyncActivityAt = performance.now();
     });

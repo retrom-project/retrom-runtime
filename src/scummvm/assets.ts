@@ -3,11 +3,12 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import {materializeFileBytes} from "../provider/content-inputs.js";
 import {eagerPolicy} from "../provider/content-policies.js";
 import {ScummvmFiles} from "./files.js";
+import type {StartupActivity} from "../provider/startup-watchdog.js";
 type Asset = {path: string; sizeBytes: number; sha256: string};
 export type CoreManifest = {schemaVersion: 1; adapterAbi: string; upstreamCommit: string;
   engines: Record<string, string>; files: Asset[]};
 export async function coreAssets(base: string, engine: string, content: AdapterContentOptions,
-  signal: AbortSignal, report: RuntimeProgressReporter) {
+  signal: AbortSignal, report: RuntimeProgressReporter, activity?: StartupActivity) {
   const manifestIdentity = content.assetIndex["assets/scummvm/manifest.json"];
   if (!manifestIdentity) {throw invalid();}
   const raw = await materializeFileBytes(content.contentSession, {...manifestIdentity, url: new URL("manifest.json", base).href},
@@ -35,7 +36,7 @@ export async function coreAssets(base: string, engine: string, content: AdapterC
   const dataFiles = manifest.files.filter(file => file.path.startsWith("data/"));
   const data = new ScummvmFiles({schemaVersion: 1, files: dataFiles.map(entry => ({...entry,
     path: entry.path.slice(5), url: new URL(entry.path, base).href}))}, manifestIdentity.sha256, content.contentSession, signal,
-  "/data", new Map(dataFiles.map(file => [file.path.slice(5), file.sha256])));
+  "/data", new Map(dataFiles.map(file => [file.path.slice(5), file.sha256])), activity);
   return {data, plugin, wasm, pluginBytes};
 }
 

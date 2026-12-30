@@ -13,6 +13,7 @@ export type TargetMountContext = {
   touchStickMode?: import("../../provider/module-api.js").RuntimeTouchStickModeV1;
   renderResolution?: import("../../provider/module-api.js").RuntimeRenderResolutionV1;
   startup?: import("../../provider/startup.js").StartupTasks;
+  startupActivity?: import("../../provider/startup-watchdog.js").StartupActivity;
   registerStartupSession?: (session: Pick<MountedRuntimeAdapter, "exit">) => void;
   requestStartupInteraction?: (interaction: import("../../provider/module-api.js").RuntimeStartupInteractionV1) => Promise<string>;
   contentSession?: ContentSessionClient | null;
@@ -143,8 +144,8 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
     const frame = requireFrame(context), session = requireContentSession(contentSession), params = parameters.tyranoScript(envelope);
     return Promise.all([import("../../native-web/content-bridge.js"), import("../../tyranoscript/adapter.js")]).then(
       ([{mountWithNativeContent}, {mountTyranoScript}]) => mountWithNativeContent(envelope, frame, session,
-        (_loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(params, frame, restorePayload, reportExitRequested,
-          {touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
+        (loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(params, frame, restorePayload, reportExitRequested,
+          {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
         context.signal, reportFailure),
     );
   }
@@ -253,7 +254,7 @@ type BoundSession = import("../../provider/content-inputs.js").AdapterContentSes
 function bindMountContext(envelope: LaunchEnvelopeV1, declaration: import("../../provider/declarations.js").TargetDeclaration, input: TargetMountContext) {
   const contentSession = input.contentSession ? bindTargetContent(input.contentSession, declaration, input.startup) : null;
   return {...input, contentSession, content: contentSession ? {
-    contentSession, assetIndex: input.assetIndex, signal: input.signal, startup: input.startup,
+    contentSession, assetIndex: input.assetIndex, signal: input.signal, startup: input.startup, startupActivity: input.startupActivity,
     reportProgress: input.reportProgress, onFailure: failureReporter(input), runtimeBaseURL: envelope.runtime.runtimeBaseUrl,
   } : null};
 }

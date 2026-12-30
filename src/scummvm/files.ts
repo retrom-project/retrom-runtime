@@ -3,6 +3,7 @@ import type {AdapterContentSession} from "../provider/content-inputs.js";
 import {ContentIOError} from "../content-io/errors.js";
 import {contentLimits} from "../content-io/limits.js";
 import {rangePolicy} from "../provider/content-policies.js";
+import type {StartupActivity} from "../provider/startup-watchdog.js";
 export const blockSize = 256 * 1024;
 type Entry = {path: string; sizeBytes: number; url: string};
 export type ScummvmFileSession = Pick<AdapterContentSession, "open" | "inputPolicy">;
@@ -14,7 +15,7 @@ export class ScummvmFiles {
   private closed = false;
   constructor(index: unknown, private readonly contentDigest: string, private readonly session: ScummvmFileSession,
     private readonly signal?: AbortSignal, private readonly mountRoot: "/game" | "/data" = "/game",
-    private readonly verifiedAssets?: ReadonlyMap<string, string>) {
+    private readonly verifiedAssets?: ReadonlyMap<string, string>, private readonly activity?: StartupActivity) {
     if (!/^[0-9a-f]{64}$/u.test(contentDigest) || (mountRoot === "/data") !== Boolean(verifiedAssets)) {throw indexError();}
     this.directories.set(mountRoot, new Set()); const seen = new Set<string>();
     for (const entry of parseIndex(index)) {
@@ -31,8 +32,11 @@ export class ScummvmFiles {
     this.check(); const entry = this.entries.get(path);
     if (!entry || !Number.isSafeInteger(position) || !Number.isSafeInteger(length) || position < 0 || length < 0 ||
       length > blockSize || position > entry.sizeBytes - length) {throw new ContentIOError("BOUNDS");}
-    const reader = await this.reader(entry); this.check(); const result = new Uint8Array(length);
-    await reader.readInto(position, result, this.signal); this.check(); return result;
+    const endActivity = this.activity?.begin();
+    try {
+      const reader = await this.reader(entry); this.check(); const result = new Uint8Array(length);
+      await reader.readInto(position, result, this.signal); this.check(); return result;
+    } finally {endActivity?.();}
   }
   async close(): Promise<void> {
     this.closed = true;

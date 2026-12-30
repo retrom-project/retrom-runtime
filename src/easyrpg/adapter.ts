@@ -76,6 +76,9 @@ export async function mountEasyRpg(
   const deadline = new StartupDeadline(frameWindow, signal, error => {rejectFailure(error); controller.abort(error);}, 30_000);
   const cleanupNetwork = observeStartupNetwork(frameWindow, deadline, options.tasks);
   const cleanupErrors = observeStartupErrors(frameWindow, deadline);
+  const unsubscribeActivity = options.content?.startupActivity?.subscribe(() => {
+    deadline.setNetworkWaiting(options.content!.startupActivity!.isNetworkWaiting);
+  });
   const abort = () => rejectFailure(signal.reason);
   signal.addEventListener("abort", abort, {once: true});
   let succeeded = false;
@@ -91,6 +94,7 @@ export async function mountEasyRpg(
     frameWindow.document.querySelectorAll("script[data-rpg-runtime]").forEach((script) => script.remove());
     throw error;
   } finally {
+    unsubscribeActivity?.();
     deadline.stop(); cleanupErrors(); cleanupNetwork(!succeeded);
     signal.removeEventListener("abort", abort);
   }
@@ -169,7 +173,7 @@ async function mountEasyRpgUnchecked(
   });
   if (signal.aborted) {playerModule.pauseMainLoop(); signal.throwIfAborted();}
   playerModule.initApi();
-  await waitForReady(playerModule, expectedEngine, signal);
+  await waitForReady(playerModule, expectedEngine, signal, deadline, content?.startupActivity);
   saves = new RpgGameSaves(expectedEngine, () => readRpgSaveFiles(playerModule.FS, saveRoot), restored,
     entry => /^Save\d+\.lsd$/iu.test(entry.key));
   const nativeSaves = saves;
@@ -217,13 +221,16 @@ async function waitForReady(
   module: EasyModule,
   expectedEngine: EasyState["engine"],
   signal: AbortSignal,
+  deadline?: StartupDeadline,
+  activity?: import("../provider/startup-watchdog.js").StartupActivity,
 ) {
   if (module.runtimeFileSystemReady !== true) {
     throw new Error("RPG_RUNTIME_FILESYSTEM_NOT_READY");
   }
-  const deadline = performance.now() + 30_000;
+  let idleElapsedMs = 0;
+  let lastTick = performance.now();
   let engineMismatch = false;
-  while (performance.now() < deadline) {
+  while (idleElapsedMs < 30_000) {
     signal.throwIfAborted();
     const state = startupState(module);
     if (state && (state.ready || state.frameCount > 0)) {
@@ -232,6 +239,10 @@ async function waitForReady(
       if (state.ready) {throw new Error("RPG_ENGINE_PROFILE_MISMATCH");}
     }
     await new Promise<void>((resolve) => window.setTimeout(resolve, 50));
+    const now = performance.now();
+    if (deadline?.activeTransfers || deadline?.isNetworkWaiting || activity?.busy) {idleElapsedMs = 0;}
+    else {idleElapsedMs += Math.max(0, now - lastTick);}
+    lastTick = now;
   }
   throw new Error(engineMismatch ? "RPG_ENGINE_PROFILE_MISMATCH" : "RPG_RUNTIME_TIMEOUT");
 }

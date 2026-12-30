@@ -84,7 +84,7 @@ export async function mountMameWorker(config: Extract<MameParameters, {arcade: t
     const transferPort = contentMount.channel.port;
     pendingPort = null;
     state = await withStartupTask(content.startup, "CORE_INITIALIZATION", () => client.request<MameFrame>("BOOT", payload,
-      [...new Set(buffers), offscreen, transferPort], workerBootTimeoutMs));
+      [...new Set(buffers), offscreen, transferPort], workerBootTimeoutMs, content.startupActivity));
     validateFrame(state);
     audio = new MameAudio(state.rate, win);
     input = installInput(win, {

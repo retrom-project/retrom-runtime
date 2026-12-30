@@ -53,7 +53,7 @@ export async function prepareButterscotchProject(config: ProjectConfig, frameWin
       disconnect=serveContentReads(buffer,offset,readers,error=>{
         // The read failure owns this forced teardown; retain that original error.
         void release().catch(()=>undefined);content.onFailure?.(error);
-      });
+      },content.startupActivity);
     },release,
   };
 }

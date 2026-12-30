@@ -342,7 +342,7 @@ export async function mountKirikiri2(
     module = options as KirikiriModule;
     scripts.push(await loadClassicScript(document, runtimeUrl));
     module = host.Module as KirikiriModule;
-    await dialogInput.waitForReady(ready.promise, scope.signal, readyTimeoutMs);
+    await dialogInput.waitForReady(ready.promise, scope.signal, readyTimeoutMs, contentOptions.startupActivity);
     requireGameSaveAbi(module);
     checkpointOperation = createKirikiriCheckpointOperation({module, overlay});
     if (normalExitRequested) {exportFinalExit();}

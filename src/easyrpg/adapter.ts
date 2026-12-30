@@ -6,6 +6,7 @@ import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-ada
 
 import type {EasyRpgParameters} from "./parameters.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
+import {virtualizeDevicePixelRatio} from "../provider/render-resolution.js";
 import {loadOptionalPanCjkFallbackFont, loadOptionalTextHook} from "../provider/translation-hook.js";
 import {StartupDeadline, observeStartupErrors} from "../provider/startup-deadline.js";
 import {observeStartupNetwork} from "../provider/startup-network.js";
@@ -79,15 +80,27 @@ export async function mountEasyRpg(
   const unsubscribeActivity = deadline.observeActivity(options.content?.startupActivity);
   const abort = () => rejectFailure(signal.reason);
   signal.addEventListener("abort", abort, {once: true});
+  // EasyRPG's Emscripten SDL2 window passes SDL_WINDOW_ALLOW_HIGHDPI, scaling the
+  // WebGL drawing buffer by devicePixelRatio while initial SDL_GetWindowSize stays
+  // in logical pixels; keep DPR at 1 so the viewport fills the full canvas on HiDPI.
+  const dprBridge = virtualizeDevicePixelRatio(frameWindow, () => 1);
   let succeeded = false;
   try {
     signal.throwIfAborted();
     const adapter = await Promise.race([failure,
       mountEasyRpgUnchecked(config, target, frameWindow, restorePayload, options.reportExitRequested, signal, deadline, options.content, options.tasks)]);
-    succeeded = true; return adapter;
+    succeeded = true;
+    return {
+      ...adapter,
+      exit: async () => {
+        try {await adapter.exit();}
+        finally {dprBridge.restore();}
+      },
+    };
   }
   catch (error) {
     controller.abort(error);
+    dprBridge.restore();
     target.replaceChildren();
     frameWindow.document.querySelectorAll("script[data-rpg-runtime]").forEach((script) => script.remove());
     throw error;

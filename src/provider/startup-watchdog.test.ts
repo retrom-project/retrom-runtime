@@ -36,6 +36,18 @@ describe("StartupActivity and transfer-aware idle deadlines", () => {
     await expect(pending).rejects.toThrow("TEST_IDLE_TIMEOUT");
   });
 
+  it("notifies networkWaiting transitions even while an active transfer keeps busy=true", () => {
+    const activity = new StartupActivity();
+    const seen: boolean[] = [];
+    const unsubscribe = activity.subscribe(snapshot => seen.push(snapshot.networkWaiting));
+    const endTransfer = activity.begin();
+    activity.setNetworkWaiting(true);
+    activity.setNetworkWaiting(false);
+    endTransfer();
+    unsubscribe();
+    expect(seen).toEqual([false, false, true, false, false]);
+  });
+
   it("reports suspend and async read progress from NeoCDRange and FlycastFiles to VirtualContentActivity", async () => {
     const reader = {
       id: "r1", abi: "content-io-v1" as const, sizeBytes: 4096,

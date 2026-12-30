@@ -349,11 +349,11 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         error => this.fail(error.message, error), contentActivity);
       this.cleanupExternalContent = external.cleanup; this.discRange = external.content;
       this.checkMountActive();
-      this.startupObserver = observeEmulatorJsStartup(runtimeWindow, this.host.signal,
-        this.implementation.runtimeCore, this.restorePayload !== null, error => this.fail(error.code, error), this.networkWaiting);
       const loaderSrc = await this.coreAssets.loaderUrl(this.implementation.release,
         `${runtimeBase(this.envelope, this.implementation.release)}loader.js`);
       this.checkMountActive();
+      this.startupObserver = observeEmulatorJsStartup(runtimeWindow, this.host.signal,
+        this.implementation.runtimeCore, this.restorePayload !== null, error => this.fail(error.code, error), this.networkWaiting);
       const loader = runtimeWindow.document.createElement("script");
       loader.async = true;
       loader.dataset.retromLoader = "true";

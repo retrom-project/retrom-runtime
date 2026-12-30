@@ -117,7 +117,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       ([{mountWithNativeContent}, {mountNativeRpg}]) => mountWithNativeContent(envelope, frame, session,
         (loading, pluginFiles, translationOverlay) => mountNativeRpg(params, frame, restorePayload, reportExitRequested,
           {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode},
-          pluginFiles, translationOverlay), context.signal, reportFailure),
+          pluginFiles, translationOverlay), context.signal, reportFailure, context.startupActivity),
     );
   }
   case "ONS_YURI_WEB": {
@@ -146,7 +146,7 @@ function mountAdapter(envelope: LaunchEnvelopeV1, target: HTMLElement, input: Ta
       ([{mountWithNativeContent}, {mountTyranoScript}]) => mountWithNativeContent(envelope, frame, session,
         (loading, _pluginFiles, _translationOverlay, textHook) => mountTyranoScript(params, frame, restorePayload, reportExitRequested,
           {loading, signal: context.signal, touchGamepadEnabled: context.touchGamepadEnabled, touchStickMode: context.touchStickMode, ...(textHook ? {textHook} : {})}),
-        context.signal, reportFailure),
+        context.signal, reportFailure, context.startupActivity),
     );
   }
   case "J2ME_MINIJVM_WEB": {

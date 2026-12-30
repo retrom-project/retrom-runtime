@@ -3,6 +3,7 @@ export type IdleTimerHost = Pick<Window, "setTimeout" | "clearTimeout">;
 export type StartupActivitySnapshot = {
   busy: boolean;
   progress: number;
+  networkWaiting: boolean;
 };
 
 type ActivityListener = (snapshot: StartupActivitySnapshot) => void;
@@ -23,7 +24,7 @@ export class StartupActivity {
   }
 
   get snapshot(): StartupActivitySnapshot {
-    return {busy: this.busy, progress: this.progressCount};
+    return {busy: this.busy, progress: this.progressCount, networkWaiting: this.networkWaiting};
   }
 
   begin(): () => void {
@@ -41,9 +42,8 @@ export class StartupActivity {
 
   setNetworkWaiting(waiting: boolean): void {
     if (this.networkWaiting === waiting) {return;}
-    const wasBusy = this.busy;
     this.networkWaiting = waiting;
-    if (this.busy !== wasBusy) {this.notify();}
+    this.notify();
   }
 
   touch(): void {

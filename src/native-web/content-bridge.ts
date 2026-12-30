@@ -2,6 +2,7 @@ import type {RpgPluginFile} from "./plugin-files.js";
 import type {MountedRuntimeAdapter} from "../internal-adapter.js";
 import {materializeFileBytes, type AdapterContentSession} from "../provider/content-inputs.js";
 import type {LaunchEnvelopeV1} from "../provider/module-api.js";
+import type {StartupActivity} from "../provider/startup-watchdog.js";
 import {integer, record} from "../content-io/source.js";
 import {parseVnTranslationBytes} from "../translation/schema.js";
 import {compileRetromTextHook, isRetromTextHookBinary, type RetromTextHookJson} from "../translation/text-hook.js";
@@ -19,7 +20,8 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     textHook: RetromTextHookJson | null,
   ) => Promise<MountedRuntimeAdapter>,
   signal?: AbortSignal,
-  reportFailure: (error: Error) => void = () => {}) {
+  reportFailure: (error: Error) => void = () => {},
+  startupActivity?: StartupActivity) {
   const resource = envelope.resources.find(item => item.role === "game" && (item.kind === "NATIVE_WEB" || item.kind === "ISOLATED_WEB"));
   if (!resource || !("origin" in resource)) {throw new Error("PROVIDER_LAUNCH_REQUEST_INVALID");}
   const files = new NativeContentFiles(session, session.inputPolicy("game"), signal);
@@ -27,6 +29,14 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
   const loading = new NativeContentActivity();
   const reads = new NativeReadQueue();
   let closed = false;
+  let networkWaiting = startupActivity?.isNetworkWaiting ?? false;
+  loading.setNetworkWaiting(networkWaiting);
+  const unsubscribeActivity = startupActivity?.subscribe(snapshot => {
+    if (closed || snapshot.networkWaiting === networkWaiting) {return;}
+    networkWaiting = snapshot.networkWaiting;
+    loading.setNetworkWaiting(networkWaiting);
+    postNetworkState(ports, networkWaiting);
+  });
   const receive = (event: MessageEvent) => {
     if (closed || event.source !== frame.contentWindow || event.origin !== resource.origin ||
       !record(event.data) || event.data.v !== 1) {return;}
@@ -40,28 +50,16 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     const port = event.ports[0];
     for (const previous of ports) {previous.close();} ports.clear();
     ports.add(port);
-    let active = 0;
-    port.onmessage = ({data}: MessageEvent<unknown>) => {
-      if (closed || !record(data) || !integer(data.id, 1) || active >= 256) {return;}
-      active++;
-      const readFinished = data.type === "READ" && integer(data.length, 1) ? loading.begin() : () => {};
-      void contentRequest(files, reads, port, data).then(reply => {
-        if (closed) {return;}
-        const bytes = reply.bytes;
-        port.postMessage({id: data.id, ...reply}, bytes instanceof Uint8Array ? [bytes.buffer] : []);
-      }).catch(error => {
-        if (!closed) {
-          const failure = error instanceof Error ? error : new Error("CONTENT_IO_READ_FAILED");
-          loading.fail(failure);
-          port.postMessage({id: data.id, status: 502});
-          reportFailure(failure);
-        }
-      }).finally(() => {active--; readFinished();});
-    };
-    port.start(); port.postMessage({type: "READY", preloaded: session.preloaded === true});
+    bindContentPort(port, {
+      files, reads, loading, reportFailure,
+      isClosed: () => closed,
+      networkState: startupActivity ? () => networkWaiting : null,
+      preloaded: session.preloaded === true,
+    });
   };
   const close = async () => {
     closed = true; window.removeEventListener("message", receive);
+    unsubscribeActivity?.();
     reads.close();
     signal?.removeEventListener("abort", abort);
     for (const port of ports) {port.close();} ports.clear();
@@ -84,6 +82,49 @@ export async function mountWithNativeContent(envelope: LaunchEnvelopeV1, frame: 
     const adapter = await mount(loading, pluginFiles, translationOverlay, textHook);
     return {...adapter, exit: async () => {try {await adapter.exit();} finally {await close();}}};
   } catch (error) {await close(); throw error;}
+}
+
+function postNetworkState(ports: Iterable<MessagePort>, waiting: boolean) {
+  const message = {type: "CONTENT_NETWORK", state: waiting ? "WAITING" : "RESTORED"} as const;
+  for (const port of ports) {
+    try {port.postMessage(message);} catch { /* Port already closed. */ }
+  }
+}
+
+function bindContentPort(port: MessagePort, context: {
+  files: NativeContentFiles;
+  reads: NativeReadQueue;
+  loading: NativeContentActivity;
+  reportFailure: (error: Error) => void;
+  isClosed: () => boolean;
+  networkState: (() => boolean) | null;
+  preloaded: boolean;
+}) {
+  let active = 0;
+  let networkSynced = false;
+  port.onmessage = ({data}: MessageEvent<unknown>) => {
+    if (context.isClosed() || !record(data) || !integer(data.id, 1) || active >= 256) {return;}
+    if (!networkSynced && context.networkState) {
+      networkSynced = true;
+      postNetworkState([port], context.networkState());
+    }
+    active++;
+    const readFinished = data.type === "READ" && integer(data.length, 1) ? context.loading.begin() : () => {};
+    void contentRequest(context.files, context.reads, port, data).then(reply => {
+      if (context.isClosed()) {return;}
+      const bytes = reply.bytes;
+      port.postMessage({id: data.id, ...reply}, bytes instanceof Uint8Array ? [bytes.buffer] : []);
+    }).catch(error => {
+      if (!context.isClosed()) {
+        const failure = error instanceof Error ? error : new Error("CONTENT_IO_READ_FAILED");
+        context.loading.fail(failure);
+        port.postMessage({id: data.id, status: 502});
+        context.reportFailure(failure);
+      }
+    }).finally(() => {active--; readFinished();});
+  };
+  port.start();
+  port.postMessage({type: "READY", preloaded: context.preloaded});
 }
 
 function toStandaloneArrayBuffer(bytes: Uint8Array): ArrayBuffer {

@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeBgiSave, encodeBgiSave, bgiSaveFormat} from "./checkpoint.js";
 import {bgiTextEncodings, type BgiTextEncoding} from "./encodings.js";
@@ -26,6 +27,7 @@ export async function mountBgi(parameters: BgiParameters, target: HTMLElement, f
     abi: "ethornell-host-v1", prefix: "BGI", displayName: "BGI / Ethornell",
     assetDirectory: "assets/ethornell/", entry: "ethornell.mjs", registration: "retromEthornell",
     assets: ["ethornell.mjs", "ethornell-worker.mjs", "ethornell_bg.wasm", "audio-worklet.mjs", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {wasmURL: "ethornell_bg.wasm", workerURL: "ethornell-worker.mjs", fontURL: "font.ttf", audioWorkletURL: "audio-worklet.mjs"},
     coreOptions: {
       textEncoding: parameters.textEncoding,

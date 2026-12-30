@@ -321,8 +321,8 @@ it("lazy-loads font.ttf via verified Content I/O only on demand, retries on erro
   expect(loadCoreAsset).toHaveBeenCalledTimes(1);
   expect(vi.mocked(loadCoreAsset).mock.calls[0]?.slice(0, 4)).toEqual([
     f.content,
-    "http://localhost/core/font.ttf",
-    "assets/wolf_web/font.ttf",
+    "http://localhost/ons/cjk-font.otf",
+    "assets/ons/cjk-font.otf",
     32 * 1024 * 1024,
   ]);
 

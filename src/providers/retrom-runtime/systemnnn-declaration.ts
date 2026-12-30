@@ -2,6 +2,7 @@ import {defineAdapter, defineTarget, type TargetOptionsSchema} from "../../provi
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
+import {sharedVnCjkFontAssetPath} from "../../provider/lazy-core-asset.js";
 import {systemnnnTextEncodings} from "../../systemnnn/adapter.js";
 
 const systemnnnAssetFiles = [
@@ -42,7 +43,7 @@ export const systemnnnTarget = defineTarget({
   id: "systemnnn",
   displayName: "SystemNNN",
   adapterId: systemnnnAdapter.id,
-  assetPaths: [...systemnnnAssetFiles],
+  assetPaths: [...systemnnnAssetFiles, sharedVnCjkFontAssetPath],
   coreAssetPaths: [...systemnnnAssetFiles],
   checkpointMaxBytes: 128 * 1024 * 1024,
   frameMode: "SAME_ORIGIN_BLANK",

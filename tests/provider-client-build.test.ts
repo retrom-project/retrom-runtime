@@ -42,6 +42,18 @@ describe("Provider client module build", () => {
     const entryText = await readFile(first.outfile, "utf8");
     expect(entryText).toContain("providerApiVersion");
     expect(entryText).not.toContain("nostalgist");
+    const entryStaticImports = collectStaticImports(entryText);
+    expect(entryStaticImports).toHaveLength(1);
+    expect(entryStaticImports[0]).toMatch(/^\.\/chunks\/shared-[0-9a-f]{8}\.mjs$/u);
+    const sharedRel = entryStaticImports[0]!.slice(2);
+    const sharedText = await readFile(join(firstRoot, sharedRel), "utf8");
+    expect(collectStaticImports(sharedText)).toEqual([]);
+    for (const chunkRel of first.chunkFiles) {
+      if (chunkRel === sharedRel) {continue;}
+      const chunkText = await readFile(join(firstRoot, chunkRel), "utf8");
+      const chunkImports = collectStaticImports(chunkText);
+      expect(chunkImports.every(spec => spec === `./${sharedRel.slice("chunks/".length)}`)).toBe(true);
+    }
   });
 
   it.each([
@@ -90,4 +102,15 @@ async function temporaryRoot() {
   const root = await mkdtemp(join(tmpdir(), "retrom-provider-client-"));
   temporaryRoots.push(root);
   return root;
+}
+
+function collectStaticImports(source: string) {
+  const parsed = ts.createSourceFile("chunk.mjs", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const specifiers: string[] = [];
+  for (const statement of parsed.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+      specifiers.push(statement.moduleSpecifier.text);
+    }
+  }
+  return specifiers;
 }

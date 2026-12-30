@@ -19,25 +19,62 @@ export class KirikiriContent {
     this.readers.add(reader); return reader;
   }
   async assets(base: URL) {
-    const files = ["vlfs.js", "index.js", "index.wasm"];
-    const blobs: string[] = [];
-    for (const file of files) {
-      const identity = this.identity(file);
+    const scriptFiles = [
+      {file: "vlfs.js", type: "text/javascript"},
+      {file: "index.js", type: "text/javascript"},
+      {file: "index.wasm", type: "application/wasm"},
+    ] as const;
+    const scriptIdentities = scriptFiles.map(({file}) => this.identity(file));
+    const archiveIdentity = this.identity("assets.zip");
+    const totalBytes = scriptIdentities.reduce((sum, entry) => sum + entry.sizeBytes, archiveIdentity.sizeBytes);
+    const loaded = [0, 0, 0, 0];
+    let maxReported = -1;
+    const emitProgress = () => {
+      this.options.startupActivity?.touch();
+      const loadedBytes = loaded[0]! + loaded[1]! + loaded[2]! + loaded[3]!;
+      if (loadedBytes > maxReported) {
+        maxReported = loadedBytes;
+        this.options.reportProgress?.({phase: "RUNTIME_ASSET", loadedBytes, totalBytes});
+      }
+    };
+    emitProgress();
+    const loadScript = async (index: number) => {
+      const {file} = scriptFiles[index]!;
+      const identity = scriptIdentities[index]!;
       const bytes = await materializeFileBytes(this.options.contentSession, {...identity, url: new URL(file, base).href},
-        eagerPolicy(64 * 1024 * 1024), "CORE_ASSET", this.signal);
-      const type = file === "index.wasm" ? "application/wasm" : "text/javascript";
-      const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type}));
-      this.urls.add(url); blobs.push(url);
-    }
-    const policy = eagerPolicy(16 * 1024 * 1024, {result: "BLOB"});
-    const reader = await this.options.contentSession.open(fileContentSource({...this.identity("assets.zip"),
-      url: new URL("assets.zip", base).href}, policy, "CORE_ASSET"), policy, this.signal);
-    try {
-      const result = await this.options.contentSession.materialize(reader.id, {kind: "BLOB", maxBytes: policy.maxFileBytes}, this.signal);
-      if (result.kind !== "BLOB") {throw new ContentIOError("INTERNAL");}
-      this.releases.add(result.release);
-      return {vlfsUrl: blobs[0], scriptUrl: blobs[1], wasmUrl: blobs[2], archive: result.blob};
-    } finally {await reader.close();}
+        eagerPolicy(64 * 1024 * 1024), "CORE_ASSET", this.signal,
+        progress => {loaded[index] = Math.min(identity.sizeBytes, progress.readyBytes); emitProgress();});
+      loaded[index] = identity.sizeBytes;
+      emitProgress();
+      return bytes;
+    };
+    const loadArchive = async () => {
+      const policy = eagerPolicy(16 * 1024 * 1024, {result: "BLOB"});
+      const reader = await this.options.contentSession.open(fileContentSource({...archiveIdentity,
+        url: new URL("assets.zip", base).href}, policy, "CORE_ASSET"), policy, this.signal);
+      try {
+        const result = await this.options.contentSession.materialize(
+          reader.id,
+          {kind: "BLOB", maxBytes: policy.maxFileBytes},
+          this.signal,
+          progress => {loaded[3] = Math.min(archiveIdentity.sizeBytes, progress.readyBytes); emitProgress();},
+        );
+        if (result.kind !== "BLOB") {throw new ContentIOError("INTERNAL");}
+        loaded[3] = archiveIdentity.sizeBytes;
+        emitProgress();
+        this.releases.add(result.release);
+        return result.blob;
+      } finally {await reader.close();}
+    };
+    const [vlfsBytes, scriptBytes, wasmBytes, archive] = await Promise.all([
+      loadScript(0), loadScript(1), loadScript(2), loadArchive(),
+    ]);
+    const [vlfsUrl, scriptUrl, wasmUrl] = [vlfsBytes, scriptBytes, wasmBytes].map((bytes, index) => {
+      const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type: scriptFiles[index]!.type}));
+      this.urls.add(url);
+      return url;
+    });
+    return {vlfsUrl: vlfsUrl!, scriptUrl: scriptUrl!, wasmUrl: wasmUrl!, archive};
   }
   async close() {
     await Promise.all([...this.readers].map(reader => reader.close())); this.readers.clear();

@@ -47,7 +47,7 @@ export class ContentMaterializer {
     const releaseStorageBudget = this.store.materializing();
     let release: (() => void) | undefined;
     try {
-      release = object.source.purpose === "CORE_ASSET" && request.kind === "BYTES"
+      release = object.source.purpose === "CORE_ASSET" && (request.kind === "BYTES" || request.kind === "BLOB")
         ? await this.coreGate.acquire(object.key, combined.signal)
         : request.kind === "SINK" && object.source.sizeBytes <= MAX_FETCH_BYTES
           ? await this.smallSinkGate.acquire(object.key, combined.signal)

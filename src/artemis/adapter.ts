@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {artemisSaveFormat, decodeArtemisSave, encodeArtemisSave} from "./checkpoint.js";
 
@@ -37,6 +38,7 @@ export async function mountArtemis(
     entry: "artemis.mjs",
     registration: "retromArtemis",
     assets: ["artemis.mjs", "artemis.wasm", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {wasmURL: "artemis.wasm", fontURL: "font.ttf"},
     coreOptions: textHook ? {textHook} : {},
     codec: {format: artemisSaveFormat, encode: encodeArtemisSave, decode: decodeArtemisSave},

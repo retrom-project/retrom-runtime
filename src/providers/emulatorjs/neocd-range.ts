@@ -1,7 +1,7 @@
 import type {ContentReaderV1} from "../../../contracts/content-io/v1/content-io.js";
 import {contentLimits} from "../../content-io/limits.js";
 import {ContentIOError} from "../../content-io/errors.js";
-import type {VirtualContentActivity} from "./virtual-content-fs.js";
+import {SuspendTracker, type VirtualContentActivity} from "./virtual-content-fs.js";
 
 export const neoCDRangeBlockSize = 256 * 1024;
 type Disc = {sizeBytes: number; sha256: string};
@@ -17,8 +17,7 @@ export class NeoCDRange {
   readonly canSuspend = true;
   readonly filename: string;
   readonly sizeBytes: number;
-  private readonly waiters = new Set<() => void>();
-  private suspended = 0;
+  private readonly tracker: SuspendTracker;
   private closing: Promise<void> | undefined;
   private pendingAsyncReads = 0;
   private lastAsyncActivityAt = performance.now();
@@ -30,20 +29,12 @@ export class NeoCDRange {
     }
     this.filename = filename;
     this.sizeBytes = disc.sizeBytes;
+    this.tracker = new SuspendTracker(activity);
   }
   fail(error: Error) {if (!this.closing) {this.onError(error);}}
-  begin() {
-    if (this.closing) {throw new ContentIOError("ABORTED");}
-    if (this.suspended++ === 0) {this.activity?.onSuspendStart?.();}
-  }
-  end() {
-    if (this.suspended === 0) {throw new ContentIOError("INTERNAL");}
-    if (--this.suspended === 0) {
-      try {this.activity?.onSuspendEnd?.();}
-      finally {for (const resolve of this.waiters) {resolve();} this.waiters.clear();}
-    }
-  }
-  idle() {return this.suspended ? new Promise<void>(resolve => this.waiters.add(resolve)) : Promise.resolve();}
+  begin() {this.tracker.begin(Boolean(this.closing));}
+  end() {this.tracker.end();}
+  idle() {return this.tracker.idle();}
   quietFor(milliseconds: number) {
     return !this.closing && this.pendingAsyncReads === 0 && performance.now() - this.lastAsyncActivityAt >= milliseconds;
   }

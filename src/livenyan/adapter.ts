@@ -7,6 +7,7 @@ import {
   generalMidiSoundfontAssetPath,
   generalMidiSoundfontMaxBytes,
   resolveSharedCoreAssetUrl,
+  sharedVnCjkFontAsset,
 } from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeLivenyanSave, encodeLivenyanSave, livenyanSaveFormat} from "./checkpoint.js";
@@ -76,6 +77,7 @@ export async function mountLivenyan(
       entry: "livenyan.mjs",
       registration: "retromLivenyan",
       assets: [...livenyanBrowserAssets],
+      sharedAssets: sharedVnCjkFontAsset,
       assetArguments: {
         wasmURL: "livenyan_bg.wasm",
         workerURL: "livenyan-worker.mjs",

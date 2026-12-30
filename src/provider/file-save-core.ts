@@ -27,6 +27,7 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   identity: string; project: IndexedProjectContent; abi: string; prefix: string; displayName: string;
   assetDirectory: string; assets: string[]; entry: string; registration: string;
   assetArguments: Record<string, string>; coreOptions: Record<string, unknown>;
+  sharedAssets?: Readonly<Record<string, string>>;
   gamepadProtocol?: "mouse" | "pointer" | null;
   touchGamepad?: MountedRuntimeAdapter["touchGamepad"];
   saveDataKind?: "PROGRESS" | "STORAGE";
@@ -100,18 +101,32 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     })().catch(error => content.onFailure?.(error as Error));
   };
   try {
-    const files = await project.project(parameters.projectIndexURL, parameters.contentDigest);
-    const resolved = options.resolveAssets
-      ? await options.resolveAssets(files, project.read)
-      : {assetDirectory: options.assetDirectory, runtimeBaseURL: parameters.runtimeBaseURL};
     content.signal?.throwIfAborted();
-    module = await loadCoreModule({content, runtimeBaseURL: resolved.runtimeBaseURL,
-      assetDirectory: resolved.assetDirectory, files: options.assets, entry: options.entry,
-      registration: options.registration, maximum: 128 * 1024 * 1024, window: frameWindow, signal: content.signal,
-      report: content.reportProgress});
-    const core = module.module as Partial<FileSaveCore<S>> | null;
+    const loadModule = (assetDirectory: string, runtimeBaseURL: string) =>
+      loadCoreModule({
+        content, runtimeBaseURL, assetDirectory, files: options.assets, entry: options.entry,
+        registration: options.registration, maximum: 128 * 1024 * 1024, window: frameWindow, signal: content.signal,
+        report: content.reportProgress, sharedAssets: options.sharedAssets,
+      }).then(loaded => {module = loaded; return loaded;});
+    let files: Awaited<ReturnType<IndexedProjectContent["project"]>>;
+    let syncClientURL: string | undefined;
+    if (options.resolveAssets) {
+      files = await project.project(parameters.projectIndexURL, parameters.contentDigest);
+      const resolved = await options.resolveAssets(files, project.read);
+      content.signal?.throwIfAborted();
+      [, syncClientURL] = await Promise.all([
+        loadModule(resolved.assetDirectory, resolved.runtimeBaseURL),
+        resolveSyncClient(project, content, parameters.runtimeBaseURL),
+      ]);
+    } else {
+      [files, , syncClientURL] = await Promise.all([
+        project.project(parameters.projectIndexURL, parameters.contentDigest),
+        loadModule(options.assetDirectory, parameters.runtimeBaseURL),
+        resolveSyncClient(project, content, parameters.runtimeBaseURL),
+      ]);
+    }
+    const core = module!.module as Partial<FileSaveCore<S>> | null;
     if (core?.abi !== options.abi || typeof core.create !== "function") {throw new Error(`${options.prefix}_CORE_ABI_MISMATCH`);}
-    const syncClientURL = await resolveSyncClient(project, content, parameters.runtimeBaseURL);
     content.signal?.throwIfAborted(); target.append(canvas);
     game = await core.create({canvas, files, readFile: project.read, ...syncGroupOptions(project, syncClientURL),
       identity, ...options.coreOptions, restore: snapshot,

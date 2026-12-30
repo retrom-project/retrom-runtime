@@ -21,7 +21,7 @@ export function installCoreAssetFetch(win: Window, content: AdapterContentOption
   const original = win.fetch;
   const base = new URL(runtimeBaseURL, location.href);
   const paths = new Map(Object.keys(content.assetIndex).map(path => [new URL(path, base).href, path]));
-  const run: CoreAssetProgressFetch = async (input, init, report) => {
+  const cached: CoreAssetProgressFetch = async (input, init, report) => {
     const request = typeof input === "string" || input instanceof URL ? null : input;
     const url = new URL(request?.url ?? String(input), win.document.baseURI);
     const path = paths.get(url.href);
@@ -44,12 +44,12 @@ export function installCoreAssetFetch(win: Window, content: AdapterContentOption
     checkSignal(active);
     return new Response(bytes as Uint8Array<ArrayBuffer>, {headers: {"Content-Type": assetMimeType(path), "Content-Length": String(bytes.byteLength)}});
   };
-  const cached: typeof fetch = (input, init) => run(input, init);
-  coreAssetFetchObservers.set(cached, run);
-  win.fetch = cached;
+  const installed = cached as typeof fetch;
+  coreAssetFetchObservers.set(installed, cached);
+  win.fetch = installed;
   return () => {
-    coreAssetFetchObservers.delete(cached);
-    if (win.fetch === cached) {win.fetch = original;}
+    coreAssetFetchObservers.delete(installed);
+    if (win.fetch === installed) {win.fetch = original;}
   };
 }
 

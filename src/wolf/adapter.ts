@@ -1,6 +1,12 @@
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
-import {createLazyCoreAssetLoader, resolveCoreAssetUrl} from "../provider/lazy-core-asset.js";
+import {
+  createLazyCoreAssetLoader,
+  resolveCoreAssetUrl,
+  resolveSharedCoreAssetUrl,
+  sharedVnCjkFontAssetPath,
+  sharedVnCjkFontMaxBytes,
+} from "../provider/lazy-core-asset.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {touchGamepadProfiles} from "../provider/touch-gamepad-layout.js";
@@ -22,8 +28,6 @@ export type WolfParameters = {
 };
 
 const wolfFontAsset = "font.ttf";
-const wolfFontPath = `assets/wolf_web/${wolfFontAsset}`;
-const wolfFontMaxBytes = 32 * 1024 * 1024;
 const wolfSoundfontAsset = "soundfont.sf2";
 const wolfSoundfontPath = `assets/wolf_web/${wolfSoundfontAsset}`;
 const wolfSoundfontMaxBytes = 32 * 1024 * 1024;
@@ -47,9 +51,9 @@ export async function mountWolf(
   const overlayFontPath = parameters.overlayFontPath ?? null;
   const overlayRoots = overlayRoot ? [overlayRoot] : [];
   const fontLoader = createLazyCoreAssetLoader(
-    () => resolveCoreAssetUrl(parameters.runtimeBaseURL, wolfFontAsset),
-    wolfFontPath,
-    wolfFontMaxBytes,
+    () => resolveSharedCoreAssetUrl(content, parameters.runtimeBaseURL, sharedVnCjkFontAssetPath, "../ons/cjk-font.otf"),
+    sharedVnCjkFontAssetPath,
+    sharedVnCjkFontMaxBytes,
     content,
   );
   const soundfontLoader = createLazyCoreAssetLoader(

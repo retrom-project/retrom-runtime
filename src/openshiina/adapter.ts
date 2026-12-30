@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeOpenShiinaSave, encodeOpenShiinaSave, openshiinaSaveFormat} from "./checkpoint.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "./encodings.js";
@@ -54,6 +55,7 @@ export async function mountOpenShiina(
     entry: "openshiina.mjs",
     registration: "retromOpenShiina",
     assets: [...openshiinaBrowserAssets],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       wasmURL: "openshiina.wasm",
       workerURL: "openshiina-worker.mjs",

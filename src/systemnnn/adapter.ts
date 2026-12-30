@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeSystemNnnSave, encodeSystemNnnSave, systemnnnSaveFormat} from "./checkpoint.js";
 
@@ -41,6 +42,7 @@ export async function mountSystemNnn(
     entry: "systemnnn.mjs",
     registration: "retromSystemNnn",
     assets: ["systemnnn.mjs", "systemnnn-worker.mjs", "systemnnn.wasm", "audio-worklet.mjs", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       wasmURL: "systemnnn.wasm",
       workerURL: "systemnnn-worker.mjs",

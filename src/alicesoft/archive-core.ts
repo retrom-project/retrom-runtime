@@ -3,6 +3,7 @@ import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {fileSaveCodec, type FileSaveSnapshot} from "../provider/file-save-codec.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 
 export const aliceSoftTextEncodings = ["auto", "gbk", "sjis"] as const;
@@ -83,6 +84,7 @@ export async function mountAliceSoftCore<Format extends string>(
     entry: spec.entry,
     registration: spec.registration,
     assets: [...spec.assets],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: spec.assetArguments,
     coreOptions: {...coreOptions, ...(textHook ? {textHook} : {})},
     gamepadProtocol: "mouse",

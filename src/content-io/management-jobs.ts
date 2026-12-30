@@ -13,8 +13,13 @@ export class ManagementJobs {
   private readonly materializer: ContentMaterializer;
   constructor(private readonly pool: BlockPool, store: ContentStoreManager, private readonly address: Address,
     private readonly send: (message: ContentMessageV1, transfer?: Transferable[]) => void,
-    private readonly revoke: (object: BlockObject, reason: ContentIOError) => void) {this.materializer = new ContentMaterializer(pool, store);}
+    private readonly revoke: (object: BlockObject, reason: ContentIOError) => void,
+    onObjectNetwork: (objectKey: string, waiting: boolean) => void = () => {}) {
+    this.materializer = new ContentMaterializer(pool, store, undefined, undefined, onObjectNetwork);
+  }
   get stats() {return {...this.materializer.stats, jobs: this.jobs.size, resultLeases: this.leases.size};}
+  demanding(objectKey: string): boolean {return this.materializer.demanding(objectKey);}
+  networkWaiting(objectKey: string): boolean {return this.materializer.networkWaiting(objectKey);}
   start(message: Extract<ContentMessageV1, {type: "PREPARE"}>, file: File): void {
     const expected = {BYTES: "BYTES", BLOB: "BLOB", WORKSPACE_FILE: "STREAM", READER: null}[file.policy.result];
     if (message.result !== expected || message.maxBytes > file.policy.maxFileBytes || file.object.source.sizeBytes > message.maxBytes) {fail("SOURCE_INVALID");}

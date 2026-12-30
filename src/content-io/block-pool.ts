@@ -5,7 +5,7 @@ import {AdaptiveWindowTracker} from "./adaptive-window.js";
 import {BufferCredits} from "./credits.js";
 import {ContentIOError, fail, toContentIOError} from "./errors.js";
 import {blockRange, fetchRangeBlock, type ContentObjectState} from "./http.js";
-import {MAX_FETCH_BYTES, fetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
+import {MAX_FETCH_BYTES, RESUMABLE_BLOCK_THRESHOLD_BYTES, fetchWindow, windowScratchBytes, type FetchPolicy, type FetchWindow} from "./fetch-policy.js";
 import {BLOCK_BYTES} from "./source.js";
 import {ByteLRU} from "./lru.js";
 import {BlockScheduler, type ReadProgress} from "./scheduler.js";
@@ -101,7 +101,10 @@ export class BlockPool {
       return active;
     }
     const window = priority === "MATERIALIZE"
-      ? fetchWindow(object.source.sizeBytes, index, {smallFileThresholdBytes: this.windows.policy.smallFileThresholdBytes, networkWindowBytes: MAX_FETCH_BYTES})
+      ? fetchWindow(object.source.sizeBytes, index, {
+        smallFileThresholdBytes: Math.min(this.windows.policy.smallFileThresholdBytes, RESUMABLE_BLOCK_THRESHOLD_BYTES),
+        networkWindowBytes: MAX_FETCH_BYTES,
+      })
       : this.adaptive.planDemand(this.genKey(object), object.source.sizeBytes, index, this.windows.policy, block => this.blockUnavailable(object, block));
     const taskKey = this.taskKey(object, index, window);
     this.registerWindowBlocks(object, taskKey, window);

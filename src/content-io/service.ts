@@ -44,7 +44,8 @@ export class ContentSessionService {
     this.store.reachability = (objectKey, reachable) => this.reachability(objectKey, reachable);
     this.pool.onForegroundActivity = () => this.store.notifyForegroundActivity();
     this.windowLoader = new WindowLoader(this.store, this.pool.cache, (object, index) => this.pool.key(object, index));
-    this.jobs = new ManagementJobs(this.pool, this.store, this.address, (message, transfer) => this.send(message, transfer), (object, error) => this.revoke(object, error));
+    this.jobs = new ManagementJobs(this.pool, this.store, this.address, (message, transfer) => this.send(message, transfer), (object, error) => this.revoke(object, error),
+      (objectKey, waiting) => this.reachability(objectKey, !waiting));
     boot.managementPort.onmessage = ({data}: MessageEvent<unknown>) => {
       try {this.receive(data);} catch (cause) {this.close(toContentIOError(cause));}
     };
@@ -69,8 +70,12 @@ export class ContentSessionService {
    * its next response as recovery, so the Host can show the outage before the read's own deadline expires.
    */
   private reachability(objectKey: string, reachable: boolean): void {
-    if (reachable ? !this.unreachable.delete(objectKey) : this.unreachable.has(objectKey) || !this.pool.demanding(objectKey)) {return;}
-    if (!reachable) {this.unreachable.add(objectKey);}
+    if (reachable) {
+      if (this.jobs.networkWaiting(objectKey) || !this.unreachable.delete(objectKey)) {return;}
+    } else {
+      if (this.unreachable.has(objectKey) || (!this.pool.demanding(objectKey) && !this.jobs.demanding(objectKey))) {return;}
+      this.unreachable.add(objectKey);
+    }
     this.send({...base(this.address, 0), type: "DIAGNOSTIC", operation: "READ", codeNumber: reachable ? 0 : errorNumbers.NETWORK_FAILED, objectKey,
       counts: this.diagnostics.counts(this.pool, this.store, this.jobs, this.channels.size)});
   }

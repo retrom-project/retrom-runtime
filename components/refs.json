@@ -1219,18 +1219,18 @@
     },
     {
       "id": "native-artemis",
-      "version": "retrom-core-g9c5670d45e99-r5",
+      "version": "retrom-core-g9c5670d45e99-r6",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/art3m1s-core",
-          "tag": "retrom-core-g9c5670d45e99-r5",
-          "commit": "2cf4f72657ac2233e5e7afef0d2d38c587d583c5",
+          "tag": "retrom-core-g9c5670d45e99-r6",
+          "commit": "f7fee7fe937495b01226059f01d61fe8b33dcd54",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1652,
-        "sha256": "f7f195c5baa6b1a5ab002d2227e773605f9e3acc46bdc8c387fbf4d456e39fc6"
+        "sha256": "e48f844fd54821b6e9add008d9c4d3de14360aa520c777fa3c5852e2f8b4e8c8"
       }
     },
     {
@@ -1251,18 +1251,18 @@
     },
     {
       "id": "native-catsystem2_web",
-      "version": "v0.16.0",
+      "version": "v0.17.0",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/catsystem2-web",
-          "tag": "v0.16.0",
-          "commit": "24f80589f5caaeb0bc8b30c01fef152ba4c38f2a",
+          "tag": "v0.17.0",
+          "commit": "df97239d679022f1ae19a143f2170adb06214473",
           "asset": "catsystem2-web-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1097,
-        "sha256": "0b331df177276a438377648a719286bf420cb31cd4747bb19d7ac21709b685a4"
+        "sha256": "a5fe41c0ee42b2eda2c5d32735917ec799ff931461b5889588dc06b38a4c6603"
       }
     },
     {
@@ -1411,18 +1411,18 @@
     },
     {
       "id": "native-kirikiri2",
-      "version": "retrom-core-g13dda190f837-r34",
+      "version": "retrom-core-g13dda190f837-r35",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/kirikiroid2-web",
-          "tag": "retrom-core-g13dda190f837-r34",
-          "commit": "63a0ac65c7ed0fb591ae1b2e0cd7581351c6208d",
+          "tag": "retrom-core-g13dda190f837-r35",
+          "commit": "e888439989cc294af47107d3397cf9a1796c1283",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-assets-v1",
-        "sizeBytes": 1195,
-        "sha256": "b25d15a081748c0ad1f982ae542db64f93e8d32804d205a57b23efcbb8192528"
+        "sizeBytes": 1194,
+        "sha256": "a2141cc473fad2f28b07a91f067fac605df6056df42fd391d61a251bb1f2aa70"
       }
     },
     {
@@ -1619,18 +1619,18 @@
     },
     {
       "id": "native-ppsspp",
-      "version": "retrom-core-g2e6fd06ed6c7-r9",
+      "version": "retrom-core-g2e6fd06ed6c7-r10",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/ppsspp",
-          "tag": "retrom-core-g2e6fd06ed6c7-r9",
-          "commit": "ec9cd851ab823f4121aa43da08a81781c549b30f",
+          "tag": "retrom-core-g2e6fd06ed6c7-r10",
+          "commit": "fdd35b2d99c6ab3cf5f2f185492294e330b912b7",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
-        "sizeBytes": 1174,
-        "sha256": "de96d6bca4382d2bb5523e792c9b9e358c78677b9c037714981eafa34ae7df7b"
+        "sizeBytes": 1175,
+        "sha256": "951511487ccdf04ae94d00cbfca9a7d9b34eaf55cff54631e429610940ebdafc"
       }
     },
     {
@@ -1779,18 +1779,18 @@
     },
     {
       "id": "native-systemnnn",
-      "version": "retrom-core-0.8.1-r3",
+      "version": "retrom-core-0.8.1-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/SystemNNN-Emberfall",
-          "tag": "retrom-core-0.8.1-r3",
-          "commit": "6b8d73d46dba6f7a013d9c6edb1222c65b428207",
+          "tag": "retrom-core-0.8.1-r4",
+          "commit": "3c1ec0848611672ad31446ac81a8a2c9f0b02eff",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1945,
-        "sha256": "6797ce594ee562eaaf6041c1f3209daaf89935a5672bdf11b99e27b8b4db9249"
+        "sha256": "72123357fce275b90bc318f9458676afe16321735b0ba498e7d386f3df3af854"
       }
     },
     {
@@ -1891,18 +1891,18 @@
     },
     {
       "id": "native-xsystem35",
-      "version": "retrom-core-g4cabebfdfe97-r3",
+      "version": "retrom-core-g4cabebfdfe97-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-          "tag": "retrom-core-g4cabebfdfe97-r3",
-          "commit": "8a6431f5decc1d8877e4c62764ee97f90723dbac",
+          "tag": "retrom-core-g4cabebfdfe97-r4",
+          "commit": "7419bac72aed06df2804235d926f447576950041",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1945,
-        "sha256": "63c882dc8a53e2ae6c85a78f65e73968948ca2eae24f48a536ed80f65ff40869"
+        "sha256": "2c9243120ec57535633472c75d992c2c0db6a787dfd5efc65d112477eeaee2c1"
       }
     },
     {

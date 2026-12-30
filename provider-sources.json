@@ -2202,31 +2202,31 @@
           "maxSizeBytes": 1048576,
           "sizeBytes": 432885,
           "sha256": "549fb155d2f9da5e69938557c24a34268cec5422d686ceed80e054f954e6d1f8",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/index.js"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/index.js"
         },
         {
           "filename": "index.wasm",
           "output": "runtime/kirikiri/index.wasm",
           "maxSizeBytes": 67108864,
           "sizeBytes": 24866720,
-          "sha256": "e95c694d9a828741212024e250d4674c3578ba8b70d7999ccd7c7f7428c57aac",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/index.wasm"
+          "sha256": "bc859c607f0105f71cf23ebceb84fe4fe22570930a25fb315c0f94316810ee96",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/index.wasm"
         },
         {
           "filename": "vlfs.js",
           "output": "runtime/kirikiri/vlfs.js",
           "maxSizeBytes": 262144,
-          "sizeBytes": 54750,
-          "sha256": "0e94841db4acc96c5834cc262f04dbd02a9766e6d26a1f9083e349f8be335330",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/vlfs.js"
+          "sizeBytes": 56884,
+          "sha256": "7cf4255759b9e1700c8c47140fde123b588cedb50cd7c1632c949933ece59851",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/vlfs.js"
         },
         {
           "filename": "assets.zip",
           "output": "runtime/kirikiri/assets.zip",
           "maxSizeBytes": 16777216,
-          "sizeBytes": 16189290,
-          "sha256": "d4aa406623b1f93f315fec2b5c44d66d38322e10bcef4f57ac2e617c02b64ee4",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/assets.zip"
+          "sizeBytes": 7320524,
+          "sha256": "e712302c735a9eb24267278d4211176c2fa36df6a471f577f934798898b2e30b",
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/assets.zip"
         },
         {
           "filename": "LICENSE",
@@ -2234,12 +2234,12 @@
           "maxSizeBytes": 65536,
           "sizeBytes": 44457,
           "sha256": "dd443fc03906915c62192242e6f0e4a8a19337ab8d6ef0acc3ac3117b7d651c6",
-          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/LICENSE"
+          "url": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/LICENSE"
         }
       ],
-      "tag": "retrom-core-g13dda190f837-r34",
-      "commit": "63a0ac65c7ed0fb591ae1b2e0cd7581351c6208d",
-      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r34/rpg-runtime-release.json"
+      "tag": "retrom-core-g13dda190f837-r35",
+      "commit": "e888439989cc294af47107d3397cf9a1796c1283",
+      "metadataUrl": "https://github.com/retrom-project/kirikiroid2-web/releases/download/retrom-core-g13dda190f837-r35/rpg-runtime-release.json"
     },
     {
       "id": "jsbeeb",
@@ -2425,7 +2425,7 @@
           "maxSizeBytes": 1048576,
           "sizeBytes": 196408,
           "sha256": "0ba2010cfdc104197b72ce506552b35721199b655fbf5b1d2ca79ac98b1bc6d6",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/LICENSE"
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/LICENSE"
         },
         {
           "filename": "ppsspp.js",
@@ -2433,15 +2433,15 @@
           "maxSizeBytes": 1048576,
           "sizeBytes": 229815,
           "sha256": "050075843178505f05366177a165434e302d1f6b26b133d4f0563633d1db1be9",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/ppsspp.js"
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/ppsspp.js"
         },
         {
           "filename": "ppsspp.wasm",
           "output": "runtime/ppsspp/ppsspp.wasm",
           "maxSizeBytes": 134217728,
           "sizeBytes": 12035453,
-          "sha256": "634750329c281f3892dcb472d88dfdf8cf6164a4c6be1b010a9f1cda12836b8c",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/ppsspp.wasm"
+          "sha256": "0ed2170e2b1167cd2aafa8ae448bd7dab413b9623901ded8d7dd69b35f9c5b4b",
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/ppsspp.wasm"
         },
         {
           "filename": "ppsspp.data",
@@ -2449,28 +2449,28 @@
           "maxSizeBytes": 134217728,
           "sizeBytes": 19686927,
           "sha256": "ab748793b4b4458d217cd37fa777cd4c81e34876cc8ca163bbfaf7f3c2b0df22",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/ppsspp.data"
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/ppsspp.data"
         },
         {
           "filename": "ppsspp.worker.mjs",
           "output": "runtime/ppsspp/ppsspp.worker.mjs",
           "maxSizeBytes": 1048576,
-          "sizeBytes": 22080,
-          "sha256": "35c9886fbb7e566ee3d0e50af3b5379e929b4310afdac8a0440a641b675783d9",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/ppsspp.worker.mjs"
+          "sizeBytes": 23366,
+          "sha256": "610d46fda764502e61c17a2cb06e379a90ff5a513b92be0cdfeceef466c607df",
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/ppsspp.worker.mjs"
         },
         {
           "filename": "ppsspp-host.mjs",
           "output": "runtime/ppsspp/ppsspp-host.mjs",
           "maxSizeBytes": 1048576,
-          "sizeBytes": 9391,
-          "sha256": "68337755d83dcbe5c6fe34f59723437a0d46d696699fa8c3992889aee67f0f50",
-          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/ppsspp-host.mjs"
+          "sizeBytes": 9994,
+          "sha256": "2e9ee9a26de451d28d7cb3d7e9a5b53000a4f22a948194d28b5cf6a1cad533af",
+          "url": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/ppsspp-host.mjs"
         }
       ],
-      "tag": "retrom-core-g2e6fd06ed6c7-r9",
-      "commit": "ec9cd851ab823f4121aa43da08a81781c549b30f",
-      "metadataUrl": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r9/rpg-runtime-release.json"
+      "tag": "retrom-core-g2e6fd06ed6c7-r10",
+      "commit": "fdd35b2d99c6ab3cf5f2f185492294e330b912b7",
+      "metadataUrl": "https://github.com/retrom-project/ppsspp/releases/download/retrom-core-g2e6fd06ed6c7-r10/rpg-runtime-release.json"
     },
     {
       "id": "mame",
@@ -3382,11 +3382,11 @@
       "id": "catsystem2_web",
       "sourceKind": "original",
       "repository": "https://github.com/retrom-project/catsystem2-web",
-      "tag": "v0.16.0",
-      "commit": "24f80589f5caaeb0bc8b30c01fef152ba4c38f2a",
+      "tag": "v0.17.0",
+      "commit": "df97239d679022f1ae19a143f2170adb06214473",
       "adapterAbi": "catsystem2-web-standalone",
       "metadataFilename": "catsystem2-web-release.json",
-      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.16.0/catsystem2-web-release.json",
+      "metadataUrl": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.17.0/catsystem2-web-release.json",
       "assets": [
         {
           "filename": "catsystem2-web-LICENSE.txt",
@@ -3394,15 +3394,15 @@
           "sizeBytes": 16726,
           "output": "licenses/catsystem2_web/catsystem2-web-LICENSE.txt",
           "maxSizeBytes": 65536,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.16.0/catsystem2-web-LICENSE.txt"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.17.0/catsystem2-web-LICENSE.txt"
         },
         {
           "filename": "catsystem2-web.tar.gz",
-          "sha256": "819d1364cc624284652168bc047ce3566c55ba9243cee163c7530d9562c36f00",
-          "sizeBytes": 13989408,
+          "sha256": "77265409530ea1b7471cc377771a589ee345184f35c8dac734a8791457ab8a0c",
+          "sizeBytes": 13733899,
           "output": "runtime/catsystem2_web/catsystem2-web.tar.gz",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.16.0/catsystem2-web.tar.gz"
+          "url": "https://github.com/retrom-project/catsystem2-web/releases/download/v0.17.0/catsystem2-web.tar.gz"
         }
       ],
       "distribution": {
@@ -3417,25 +3417,25 @@
       "repository": "https://github.com/retrom-project/art3m1s-core",
       "upstreamCommit": "9c5670d45e993f4633a33132adb633cc5e1e4d3e",
       "adapterAbi": "artemis-host-v1",
-      "tag": "retrom-core-g9c5670d45e99-r5",
-      "commit": "2cf4f72657ac2233e5e7afef0d2d38c587d583c5",
-      "metadataUrl": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/rpg-runtime-release.json",
+      "tag": "retrom-core-g9c5670d45e99-r6",
+      "commit": "f7fee7fe937495b01226059f01d61fe8b33dcd54",
+      "metadataUrl": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "artemis.mjs",
-          "sha256": "2a314e63d942d44ce2a380f135ccd564fd3d76d1cab1859338368ec6f255816f",
-          "sizeBytes": 116556,
+          "sha256": "1116519f067c94069aad43c4b5bdb939759ceff6256bda36f2ce76ed5af29da4",
+          "sizeBytes": 117732,
           "output": "runtime/artemis/artemis.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/artemis.mjs"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/artemis.mjs"
         },
         {
           "filename": "artemis.wasm",
-          "sha256": "db5de13b6a0799eb11f7079abcae9c9d7232534fbddbfa7c29badeeb1f1fdeea",
-          "sizeBytes": 4320952,
+          "sha256": "717f607b69644b3bf597ad7a209c474a39e3888b85d50d5ff9bd260e92a57e0a",
+          "sizeBytes": 4325851,
           "output": "runtime/artemis/artemis.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/artemis.wasm"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/artemis.wasm"
         },
         {
           "filename": "font.ttf",
@@ -3443,7 +3443,7 @@
           "sizeBytes": 17772300,
           "output": "runtime/artemis/font.ttf",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/font.ttf"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/font.ttf"
         },
         {
           "filename": "LICENSE-MPL-2.0",
@@ -3451,7 +3451,7 @@
           "sizeBytes": 16726,
           "output": "licenses/artemis/LICENSE-MPL-2.0",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/LICENSE-MPL-2.0"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/LICENSE-MPL-2.0"
         },
         {
           "filename": "FONT-OFL.txt",
@@ -3459,7 +3459,7 @@
           "sizeBytes": 4388,
           "output": "licenses/artemis/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
@@ -3467,15 +3467,15 @@
           "sizeBytes": 194617,
           "output": "licenses/artemis/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/THIRD-PARTY-NOTICES.md"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "artemis-source.tar.gz",
-          "sha256": "849084537717f1ff8eb91e2e314360fd99db2d0e92252ea6dd3740c47f92b299",
-          "sizeBytes": 8425411,
+          "sha256": "fe5553ce3bd0e04a673b1a222db450c3e7ac739c7eeb96803b293ce9827d0ee1",
+          "sizeBytes": 8428455,
           "output": "licenses/artemis/artemis-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r5/artemis-source.tar.gz"
+          "url": "https://github.com/retrom-project/art3m1s-core/releases/download/retrom-core-g9c5670d45e99-r6/artemis-source.tar.gz"
         }
       ]
     },
@@ -3692,25 +3692,25 @@
       "repository": "https://github.com/retrom-project/SystemNNN-Emberfall",
       "upstreamCommit": "546d521b8ba7a3dd3e1d93fa0743dbc11a1143a6",
       "adapterAbi": "systemnnn-host-v1",
-      "tag": "retrom-core-0.8.1-r3",
-      "commit": "6b8d73d46dba6f7a013d9c6edb1222c65b428207",
-      "metadataUrl": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/rpg-runtime-release.json",
+      "tag": "retrom-core-0.8.1-r4",
+      "commit": "3c1ec0848611672ad31446ac81a8a2c9f0b02eff",
+      "metadataUrl": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "systemnnn.mjs",
-          "sha256": "dd1d0dd7a33df263a71945ae684b9838f6590c0f755ff61b099511b09a20753b",
-          "sizeBytes": 8965,
+          "sha256": "a12f6bf7435082b560087e86cf567ed5b80ced5574f49ea88c4b47b74e2dcb35",
+          "sizeBytes": 9381,
           "output": "runtime/systemnnn/systemnnn.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/systemnnn.mjs"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/systemnnn.mjs"
         },
         {
           "filename": "systemnnn-worker.mjs",
-          "sha256": "558af00747c281785703fa6078f630a34768bbac93d6ef213e982f3400cfa259",
-          "sizeBytes": 168411,
+          "sha256": "44b53474a81520091e06def25490f64ddd7b1ef58008a0e6f275fcb43d7be9cd",
+          "sizeBytes": 168559,
           "output": "runtime/systemnnn/systemnnn-worker.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/systemnnn-worker.mjs"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/systemnnn-worker.mjs"
         },
         {
           "filename": "systemnnn.wasm",
@@ -3718,7 +3718,7 @@
           "sizeBytes": 1928238,
           "output": "runtime/systemnnn/systemnnn.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/systemnnn.wasm"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/systemnnn.wasm"
         },
         {
           "filename": "audio-worklet.mjs",
@@ -3726,7 +3726,7 @@
           "sizeBytes": 1329,
           "output": "runtime/systemnnn/audio-worklet.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/audio-worklet.mjs"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/audio-worklet.mjs"
         },
         {
           "filename": "font.ttf",
@@ -3734,7 +3734,7 @@
           "sizeBytes": 17772300,
           "output": "runtime/systemnnn/font.ttf",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/font.ttf"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/font.ttf"
         },
         {
           "filename": "LICENSE",
@@ -3742,7 +3742,7 @@
           "sizeBytes": 18016,
           "output": "licenses/systemnnn/LICENSE",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/LICENSE"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/LICENSE"
         },
         {
           "filename": "FONT-OFL.txt",
@@ -3750,7 +3750,7 @@
           "sizeBytes": 4388,
           "output": "licenses/systemnnn/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
@@ -3758,15 +3758,15 @@
           "sizeBytes": 1182,
           "output": "licenses/systemnnn/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/THIRD-PARTY-NOTICES.md"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "systemnnn-source.tar.gz",
-          "sha256": "6f73ba46930fa3f80752a30d6c1319d65671373a10da56bab73d281f0d2497fd",
-          "sizeBytes": 4293156,
+          "sha256": "2ab3eb704de71ca8e6ae33990b6f1113e486a012e0c3c4f4cd3ce1b25b1dec5b",
+          "sizeBytes": 4293422,
           "output": "licenses/systemnnn/systemnnn-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r3/systemnnn-source.tar.gz"
+          "url": "https://github.com/retrom-project/SystemNNN-Emberfall/releases/download/retrom-core-0.8.1-r4/systemnnn-source.tar.gz"
         }
       ]
     },
@@ -3850,33 +3850,33 @@
       "repository": "https://github.com/retrom-project/xsystem35-sdl2",
       "upstreamCommit": "4cabebfdfe97a0aaeffc16acb2c3db112465f5a6",
       "adapterAbi": "xsystem35-host-v1",
-      "tag": "retrom-core-g4cabebfdfe97-r3",
-      "commit": "8a6431f5decc1d8877e4c62764ee97f90723dbac",
-      "metadataUrl": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/rpg-runtime-release.json",
+      "tag": "retrom-core-g4cabebfdfe97-r4",
+      "commit": "7419bac72aed06df2804235d926f447576950041",
+      "metadataUrl": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "xsystem35-bridge.mjs",
-          "sha256": "3578c486c016c77449d2d5c57fc2141afa0e71b8d48d4539ca683cae72117951",
-          "sizeBytes": 17730,
+          "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3",
+          "sizeBytes": 18464,
           "output": "runtime/xsystem35/xsystem35-bridge.mjs",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/xsystem35-bridge.mjs"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/xsystem35-bridge.mjs"
         },
         {
           "filename": "xsystem35.js",
-          "sha256": "ee0932ae43d26f1f4bdf50ffe706e87bae237a2524cdac59174b008acc11390c",
-          "sizeBytes": 179302,
+          "sha256": "c12f88fe85397d7ad6f4d9380be5b9ca39be1cca4b013700a767386111161ea4",
+          "sizeBytes": 179398,
           "output": "runtime/xsystem35/xsystem35.js",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/xsystem35.js"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/xsystem35.js"
         },
         {
           "filename": "xsystem35.wasm",
-          "sha256": "615afbbf9d5d923dcb3343b56a7645021138b401ee7689ea6352e321a1d58fa9",
-          "sizeBytes": 2000661,
+          "sha256": "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08",
+          "sizeBytes": 2001355,
           "output": "runtime/xsystem35/xsystem35.wasm",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/xsystem35.wasm"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/xsystem35.wasm"
         },
         {
           "filename": "font.ttf",
@@ -3884,7 +3884,7 @@
           "sizeBytes": 17772300,
           "output": "runtime/xsystem35/font.ttf",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/font.ttf"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/font.ttf"
         },
         {
           "filename": "soundfont.sf2",
@@ -3892,7 +3892,7 @@
           "sizeBytes": 5969788,
           "output": "runtime/xsystem35/soundfont.sf2",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/soundfont.sf2"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/soundfont.sf2"
         },
         {
           "filename": "COPYING",
@@ -3900,7 +3900,7 @@
           "sizeBytes": 18007,
           "output": "licenses/xsystem35/COPYING",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/COPYING"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/COPYING"
         },
         {
           "filename": "FONT-OFL.txt",
@@ -3908,7 +3908,7 @@
           "sizeBytes": 4388,
           "output": "licenses/xsystem35/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/FONT-OFL.txt"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
@@ -3916,15 +3916,15 @@
           "sizeBytes": 1300,
           "output": "licenses/xsystem35/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/THIRD-PARTY-NOTICES.md"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "xsystem35-source.tar.gz",
-          "sha256": "88be060f47dbc9fb3deacdd1410a3935a8a628fb354f8c21a9183de975978b7b",
-          "sizeBytes": 565194,
+          "sha256": "5af2461af59bda40d4f6140070da8222060a36f089824775b10628697d470605",
+          "sizeBytes": 566617,
           "output": "licenses/xsystem35/xsystem35-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r3/xsystem35-source.tar.gz"
+          "url": "https://github.com/retrom-project/xsystem35-sdl2/releases/download/retrom-core-g4cabebfdfe97-r4/xsystem35-source.tar.gz"
         }
       ]
     },

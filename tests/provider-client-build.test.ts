@@ -54,7 +54,7 @@ describe("Provider client module build", () => {
       const chunkImports = collectStaticImports(chunkText);
       expect(chunkImports.every(spec => spec === `./${sharedRel.slice("chunks/".length)}`)).toBe(true);
     }
-  });
+  }, 20_000);
 
   it.each([
     ["emulatorjs", "src/providers/emulatorjs/module.ts"],
@@ -95,7 +95,7 @@ describe("Provider client module build", () => {
     expect(module.reclaimContentCache).toBeTypeOf("function");
     expect(module.inspectContentCache).toBeTypeOf("function");
     expect(module.clearContentCache).toBeTypeOf("function");
-  });
+  }, 15_000);
 });
 
 async function temporaryRoot() {

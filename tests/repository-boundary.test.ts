@@ -167,8 +167,8 @@ describe("independent package boundary", () => {
     const systemnnn = sources.upstreamReleases.find((release: {id: string}) => release.id === "systemnnn");
     expect(systemnnn).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/SystemNNN-Emberfall",
-      tag: "retrom-core-0.8.1-r3",
-      commit: "6b8d73d46dba6f7a013d9c6edb1222c65b428207",
+      tag: "retrom-core-0.8.1-r4",
+      commit: "3c1ec0848611672ad31446ac81a8a2c9f0b02eff",
       adapterAbi: "systemnnn-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "systemnnn.wasm",
@@ -184,9 +184,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "xsystem35", repository: "https://github.com/retrom-project/xsystem35-sdl2",
-        tag: "retrom-core-g4cabebfdfe97-r3", commit: "8a6431f5decc1d8877e4c62764ee97f90723dbac",
+        tag: "retrom-core-g4cabebfdfe97-r4", commit: "7419bac72aed06df2804235d926f447576950041",
         adapterAbi: "xsystem35-host-v1", wasm: "xsystem35.wasm",
-        wasmSha: "615afbbf9d5d923dcb3343b56a7645021138b401ee7689ea6352e321a1d58fa9",
+        wasmSha: "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08",
       },
       {
         id: "system3", repository: "https://github.com/retrom-project/system3-sdl2",
@@ -264,25 +264,25 @@ describe("independent package boundary", () => {
     const artemis = sources.upstreamReleases.find((release: {id: string}) => release.id === "artemis");
     expect(artemis).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/art3m1s-core",
-      tag: "retrom-core-g9c5670d45e99-r5",
-      commit: "2cf4f72657ac2233e5e7afef0d2d38c587d583c5",
+      tag: "retrom-core-g9c5670d45e99-r6",
+      commit: "f7fee7fe937495b01226059f01d61fe8b33dcd54",
       adapterAbi: "artemis-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "artemis.wasm",
-        sha256: "db5de13b6a0799eb11f7079abcae9c9d7232534fbddbfa7c29badeeb1f1fdeea",
+        sha256: "717f607b69644b3bf597ad7a209c474a39e3888b85d50d5ff9bd260e92a57e0a",
       })]),
     }));
     const catsystem2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "catsystem2_web");
     expect(catsystem2).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/catsystem2-web",
-      tag: "v0.16.0",
-      commit: "24f80589f5caaeb0bc8b30c01fef152ba4c38f2a",
+      tag: "v0.17.0",
+      commit: "df97239d679022f1ae19a143f2170adb06214473",
       adapterAbi: "catsystem2-web-standalone",
       metadataFilename: "catsystem2-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "catsystem2-web.tar.gz",
-        sha256: "819d1364cc624284652168bc047ce3566c55ba9243cee163c7530d9562c36f00",
+        sha256: "77265409530ea1b7471cc377771a589ee345184f35c8dac734a8791457ab8a0c",
       })]),
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");

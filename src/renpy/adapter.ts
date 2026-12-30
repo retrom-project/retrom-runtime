@@ -22,6 +22,7 @@ import {
   requireJspi,
 } from "./runtime-host.js";
 import {createRenpyStartupWatchdog, type RenpyStartupWatchdog} from "./startup-watchdog.js";
+import {buildRenpy7ExtractScript, RenpyScriptPrefetcher} from "./script-prefetch.js";
 
 export type RenpyParameters = {
   projectIndexURL: string;
@@ -126,6 +127,7 @@ export async function mountRenpy(
   let initialRootHashes = new Map<string, string>();
   let pendingOverlay: {overlayEntries: Array<readonly [string, Uint8Array]>; deletedRootPaths: string[]} | null = null;
   let scanTimer = 0;
+  let scriptPrefetch: RenpyScriptPrefetcher | null = null;
 
   const getFs = () => host.FS ?? (host.Module as (Partial<RenpyEmscriptenModule> & {FS?: RenpyHostWindow["FS"]}) | undefined)?.FS;
 
@@ -151,6 +153,8 @@ export async function mountRenpy(
 
   const exit = () => closing ??= (async () => {
     stopped = true;
+    scriptPrefetch?.clear();
+    scriptPrefetch = null;
     abortController.abort();
     if (scanTimer) {frameWindow.clearInterval(scanTimer); scanTimer = 0;}
     input.close();
@@ -175,9 +179,17 @@ export async function mountRenpy(
       manifest,
       (path, maxBytes) => content.readRange(path, 0, maxBytes),
     );
-    const assets = await content.loadEngineAssets(parameters.runtimeBaseURL, engine);
-    const compiledHook = await loadOptionalTextHook(contentOptions, parameters.translation, null, signal);
+    const [assets, compiledHook] = await Promise.all([
+      content.loadEngineAssets(parameters.runtimeBaseURL, engine),
+      loadOptionalTextHook(contentOptions, parameters.translation, null, signal),
+    ]);
     const textHookJson = compiledHook ? JSON.stringify(compiledHook.json) : null;
+    scriptPrefetch = new RenpyScriptPrefetcher(
+      manifest,
+      (path, size) => content.readRange(path, 0, size),
+      signal,
+    );
+    scriptPrefetch.start();
 
     const manifestJson = JSON.stringify(manifest);
     const reqStates = new Map<number, {status: number; error: string}>();
@@ -210,7 +222,8 @@ export async function mountRenpy(
       if (stopped) {lastError = "RENPY_RUNTIME_STOPPED"; return -1;}
       try {
         const fs = getFs();
-        const syncBytes = content.tryReadSync(relpath, offset, length);
+        const syncBytes = scriptPrefetch?.takeSync(relpath, offset, length)
+          ?? content.tryReadSync(relpath, offset, length);
         if (syncBytes !== null && fs) {
           try {fs.unlink(outPath);} catch { /* ignore */ }
           fs.writeFile(outPath, syncBytes, {canOwn: true});
@@ -240,7 +253,9 @@ export async function mountRenpy(
         pacer.setPendingFetches(1);
         startupWatchdog?.enterTransfer();
       }
-      void content.readRange(relpath, offset, length)
+      const fetchPromise = scriptPrefetch?.claimInFlight(relpath, offset, length)
+        ?? content.readRange(relpath, offset, length);
+      void fetchPromise
         .then(bytes => {
           const fs = getFs();
           if (stopped || !fs) {state.status = -1; state.error = "STOPPED"; return;}
@@ -357,6 +372,7 @@ export async function mountRenpy(
 
     await bootEngine({
       assets,
+      includeBundledCjkFont: textHookJson !== null,
       canvas,
       doc,
       frameWindow,
@@ -382,6 +398,8 @@ export async function mountRenpy(
     await readyPromise;
     signal.throwIfAborted();
     ready = true;
+    scriptPrefetch?.clear();
+    scriptPrefetch = null;
     scanSaves(false);
     scanTimer = frameWindow.setInterval(() => scanSaves(false), 1000);
     canvas.focus({preventScroll: true});
@@ -417,6 +435,7 @@ export async function mountRenpy(
 
 type BootOptions = {
   assets: RenpyEngineAssets;
+  includeBundledCjkFont: boolean;
   canvas: HTMLCanvasElement;
   doc: Document;
   frameWindow: Window;
@@ -528,7 +547,7 @@ async function bootEngine(opts: BootOptions) {
   host.gameExtractAndRun = () => {
     if (opts.isStopped() || !host.Module?.ccall) {return;}
     const ret = host.Module.ccall("PyRun_SimpleString", "number", ["string"], [
-      "import zipfile\nz = zipfile.ZipFile('game.zip', 'r')\nz.extractall('.')\nz.close()\n",
+      buildRenpy7ExtractScript(opts.includeBundledCjkFont),
     ]);
     if (ret !== 0) {
       opts.onFatal(new Error("RENPY7_ENGINE_EXTRACT_FAILED"));

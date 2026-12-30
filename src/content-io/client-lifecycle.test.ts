@@ -9,6 +9,29 @@ import {ContentIOError} from "./errors.js";
 import {BLOCK_BYTES as B} from "./source.js";
 import {eagerPolicy, rangePolicy} from "../provider/content-policies.js";
 
+class LocalWorker extends EventTarget {
+  service?: ContentSessionService;
+  postMessage(boot: WorkerBootV1) {this.service = new ContentSessionService(boot);}
+  terminate() {this.service?.close();}
+}
+
+async function openIndexedReaders(session: ContentSessionClient, count: number, prefix: string, digestChar: string) {
+  const policy = rangePolicy("ASYNC", B);
+  const readers = [];
+  for (let i = 0; i < count; i++) {
+    readers.push(await session.open({
+      identity: {kind: "INDEX_ENTRY", projectDigest: digestChar.repeat(64), logicalPath: `game/${prefix}_${i}.bin`},
+      sizeBytes: 1024,
+      url: `https://example.test/files/${prefix}_${i}.bin`,
+      purpose: "GAME",
+      transport: "RANGE_REQUIRED",
+      etagPolicy: "PIN_STRONG",
+      contentLengthPolicy: "EXACT_IF_PRESENT",
+    }, policy));
+  }
+  return readers;
+}
+
 it("[X-22] UNIT/sync-gate-failure releases the request deadline when acquiring the channel gate fails", async () => {
   class QuietWorker extends EventTarget {postMessage() {} terminate() {}}
   vi.useFakeTimers(); vi.stubGlobal("Worker", QuietWorker);
@@ -23,11 +46,6 @@ it("[X-22] UNIT/sync-gate-failure releases the request deadline when acquiring t
 });
 
 it("keeps EAGER core assets out of RANGE channel groups so concurrent RANGE reads succeed", async () => {
-  class LocalWorker extends EventTarget {
-    service?: ContentSessionService;
-    postMessage(boot: WorkerBootV1) {this.service = new ContentSessionService(boot);}
-    terminate() {this.service?.close();}
-  }
   const eagerBytes = new Uint8Array(64).fill(0x5a);
   const eagerSha = createHash("sha256").update(eagerBytes).digest("hex");
   const rangeBytes = new Uint8Array(B).fill(0x33);
@@ -92,6 +110,54 @@ it("keeps EAGER core assets out of RANGE channel groups so concurrent RANGE read
 
     await rangeReader.close();
     await eagerReader.close();
+  } finally {
+    await session.close();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("closes more than 256 open readers concurrently without hitting management PortRPC capacity", async () => {
+  vi.stubGlobal("Worker", LocalWorker);
+  const onFailure = vi.fn();
+  const session = new ContentSessionClient(
+    new Worker("unused"),
+    {storageOrigin: "https://example.test", allowedOrigins: ["https://example.test"]},
+    onFailure,
+  );
+  try {
+    const readers = await openIndexedReaders(session, 320, "script", "b");
+    expect(session.stats.files).toBe(320);
+
+    await Promise.all(readers.map(reader => reader.close()));
+
+    expect(session.stats.files).toBe(0);
+    expect(session.stats.managementPending).toBe(0);
+    expect(onFailure).not.toHaveBeenCalled();
+  } finally {
+    await session.close();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("drains queued reader closes without hanging when the session fails mid-teardown", async () => {
+  vi.stubGlobal("Worker", LocalWorker);
+  const onFailure = vi.fn();
+  const session = new ContentSessionClient(
+    new Worker("unused"),
+    {storageOrigin: "https://example.test", allowedOrigins: ["https://example.test"]},
+    onFailure,
+  );
+  try {
+    const readers = await openIndexedReaders(session, 80, "item", "c");
+
+    const closing = Promise.allSettled(readers.map(reader => reader.close()));
+    session.fail(new ContentIOError("INTERNAL"));
+    const settled = await closing;
+
+    expect(settled).toHaveLength(80);
+    expect(session.stats.files).toBe(0);
   } finally {
     await session.close();
     vi.restoreAllMocks();

@@ -18,6 +18,7 @@ import {NetworkWait} from "./network-wait.js";
 import {contentObjectKey, type SourceContext, validateSource} from "./source.js";
 import {validateManagedPolicy, validateSourcePolicy} from "./policy.js";
 type ClientFile = {object: BlockObject; reader: RangeReader; policy: ManagedInputPolicyV1};
+const maxConcurrentFileCloses = 32;
 export class ContentSessionClient {
   preloaded = false;
   readonly fetchPolicy: FetchPolicy;
@@ -39,6 +40,8 @@ export class ContentSessionClient {
   private readonly channelUsers = new Map<number, number>();
   private readonly sealed = new Set<number>();
   private readonly reportedObjects = new Set<string>();
+  private activeFileCloses = 0;
+  private readonly pendingFileCloses: Array<() => void> = [];
   private backend: "OPFS" | "CACHE_BLOCKS" | "MEMORY" = "MEMORY";
   private closing: Promise<void> | undefined;
   private failure: ContentIOError | undefined;
@@ -118,7 +121,20 @@ export class ContentSessionClient {
   private async releaseFile(fileId: string): Promise<void> {
     const file = this.files.get(fileId); if (!file) {return;}
     this.files.delete(fileId);
-    if (!this.failure) {await this.management.request({type: "CLOSE_FILE", fileId}, "FILE_CLOSED");}
+    if (this.failure) {return;}
+    // Pace CLOSE_FILE RPCs well below PortRPC's 256 in-flight limit so adapters
+    // can close hundreds of opened readers concurrently on teardown.
+    if (this.activeFileCloses < maxConcurrentFileCloses) {
+      this.activeFileCloses++;
+    } else {
+      await new Promise<void>(resolve => {this.pendingFileCloses.push(resolve);});
+    }
+    try {
+      if (!this.failure) {await this.management.request({type: "CLOSE_FILE", fileId}, "FILE_CLOSED");}
+    } finally {
+      const next = this.pendingFileCloses.shift();
+      if (next) {next();} else {this.activeFileCloses--;}
+    }
   }
   close(): Promise<void> {
     if (this.closing) {return this.closing;}

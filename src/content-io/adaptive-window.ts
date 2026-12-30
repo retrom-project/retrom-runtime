@@ -121,11 +121,12 @@ export class AdaptiveWindowTracker {
     const list = this.streams.get(genKey);
     const stream = list?.find(entry => index >= entry.windowStart && index < entry.windowEnd);
     if (!stream) {
-      return nextFetchWindow(sizeBytes, index, policy, readEnd);
+      return baseBlocks === 1 ? undefined : nextFetchWindow(sizeBytes, index, policy, readEnd);
     }
     const runBlocks = stream.runEnd - stream.runStart;
     const targetBlocks = adaptiveWindowBlocks(runBlocks, baseBlocks);
     if (targetBlocks <= baseBlocks && stream.windowBlocks <= baseBlocks) {
+      if (baseBlocks === 1 && runBlocks < 2) {return undefined;}
       return nextFetchWindow(sizeBytes, index, policy, readEnd);
     }
     const currentStartBytes = stream.windowStart * BLOCK_BYTES;

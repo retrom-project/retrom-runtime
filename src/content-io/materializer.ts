@@ -20,9 +20,11 @@ import type {PersistentBacking} from "./store/backing.js";
 class CachedReplayRequired extends ContentIOError {constructor() {super("CACHE_UNAVAILABLE");}}
 const MAX_TRANSIENT_RETRIES = 4;
 const CORE_ASSET_CONCURRENCY = 3;
+const SMALL_PRELOAD_CONCURRENCY = 4;
 export class ContentMaterializer {
   private readonly gate = new SerialGate();
   private readonly coreGate = new KeyedGate(CORE_ASSET_CONCURRENCY);
+  private readonly smallSinkGate = new KeyedGate(SMALL_PRELOAD_CONCURRENCY);
   private readonly controller = new AbortController();
   private materializedBytes = 0;
   private readyBytes = 0;
@@ -32,8 +34,8 @@ export class ContentMaterializer {
   constructor(private readonly pool: BlockPool, private readonly store: ContentStoreManager,
     private readonly wait: typeof delay = delay) {}
   get stats() {
-    const active = this.gate.stats.active + this.coreGate.stats.active;
-    const queued = this.gate.stats.queued + this.coreGate.stats.queued;
+    const active = this.gate.stats.active + this.coreGate.stats.active + this.smallSinkGate.stats.active;
+    const queued = this.gate.stats.queued + this.coreGate.stats.queued + this.smallSinkGate.stats.queued;
     return {active, queued, ...this.accounting.counts, readyBytes: this.readyBytes, materializedBytes: this.materializedBytes, materializedBytesByKind: {...this.materializedBytesByKind}, wholeRestartCount: this.wholeRestartCount};
   }
   close(): void {this.controller.abort();}
@@ -47,7 +49,9 @@ export class ContentMaterializer {
     try {
       release = object.source.purpose === "CORE_ASSET" && request.kind === "BYTES"
         ? await this.coreGate.acquire(object.key, combined.signal)
-        : await this.gate.acquire(combined.signal);
+        : request.kind === "SINK" && object.source.sizeBytes <= MAX_FETCH_BYTES
+          ? await this.smallSinkGate.acquire(object.key, combined.signal)
+          : await this.gate.acquire(combined.signal);
       await this.store.prepare(object, combined.signal); this.pool.check(object); checkSignal(combined.signal);
       const progress = new ContentProgress(object.source.sizeBytes, () => this.store.stats.networkBytes, progress => {this.readyBytes = progress.readyBytes; report(progress);});
       progress.start();
@@ -152,7 +156,7 @@ export class ContentMaterializer {
           }
           return {bytes: new Uint8Array(0), release: () => {}};
         } finally {release?.(); combined.dispose();}
-      }, () => {}, {signal, priority: "MATERIALIZE", whole: object.source.purpose !== "CORE_ASSET"});
+      }, () => {}, {signal, priority: "MATERIALIZE", whole: object.source.purpose !== "CORE_ASSET" && object.source.sizeBytes > MAX_FETCH_BYTES});
       return;
     }
     await this.blocks(object, signal, consume);

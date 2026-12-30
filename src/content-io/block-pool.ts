@@ -89,7 +89,7 @@ export class BlockPool {
       const start = range.start + offset - (lease.start ?? range.start);
       destination.set(lease.bytes.subarray(start, start + length));
       options.copied?.(lease.origins?.[Math.floor(start / BLOCK_BYTES)] ?? "NETWORK", length);
-    }, {...options, whole: window?.wholeFile ?? options.whole});
+    }, {...options, whole: (window?.wholeFile && window.length > MAX_FETCH_BYTES) || options.whole});
   }
   private selectDemandWindow(object: BlockObject, index: number, priority?: ReadOptions["priority"]): {window?: FetchWindow; taskKey: string} {
     if (!this.windows) {return {taskKey: this.taskKey(object, index, undefined)};}
@@ -116,10 +116,10 @@ export class BlockPool {
     if (!window || !this.scheduler.canPrefetch) {return;}
     const taskKey = this.taskKey(object, window.firstBlock, window);
     if (this.scheduler.has(taskKey) || this.findActiveTask(object, window.firstBlock) || this.cached(object, window)) {return;}
-    // Leave this Session's largest demand window (adaptive/configured network
-    // window or whole small file, with its native tee) and one output block admissible.
-    const {networkWindowBytes, smallFileThresholdBytes} = this.windows.policy;
-    const demand = windowScratchBytes(Math.max(window.length, networkWindowBytes, smallFileThresholdBytes));
+    // Leave this Session's largest Range demand window (adaptive/configured network
+    // window, with its native tee) and one output block admissible.
+    const {networkWindowBytes} = this.windows.policy;
+    const demand = windowScratchBytes(Math.max(window.length, networkWindowBytes));
     const release = this.credits.tryReserveScratch(windowScratchBytes(window.length), demand + BLOCK_BYTES);
     if (!release) {return;}
     const generation = object.state.generation;

@@ -1,4 +1,4 @@
-import {eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {discRangeFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits as limits} from "../../content-io/limits.js";
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 
@@ -16,6 +16,7 @@ export const pcsx2Target = defineTarget({
     game: rangePolicy("POLLING", limits.indexedFile),
     external: eagerPolicy(limits.firmwareFile),
   },
+  fetchPolicy: discRangeFetchPolicy,
   inputs: [
     {role: "game", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: false},
     {role: "external", kind: "EXTERNAL_FILE_SET", cardinality: "ONE", optional: false},

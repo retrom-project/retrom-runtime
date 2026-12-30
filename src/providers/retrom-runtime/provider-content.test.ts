@@ -165,11 +165,11 @@ it.each(["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"] as const)(
   },
 );
 
-it.each(["play-ps2", "ppsspp"] as const)(
-  "keeps default 2 MiB / 5 MiB fetchPolicy for sequential disc target %s",
+it.each(["butterscotch-gamemaker", "dolphin-gamecube", "pcsx2-ps2", "play-ps2", "ppsspp", "scummvm"] as const)(
+  "declares adaptive discRangeFetchPolicy for on-demand Range target %s",
   targetId => {
     const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === targetId)!;
-    expect(target.fetchPolicy).toBeUndefined();
+    expect(target.fetchPolicy).toEqual({smallFileThresholdBytes: 4 * BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES});
   },
 );
 

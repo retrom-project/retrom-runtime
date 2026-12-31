@@ -9823,6 +9823,7 @@
               "enum": [
                 "classic",
                 "wiimote",
+                "wiimote-motionplus",
                 "wiimote-motionplus-nunchuk",
                 "wiimote-nunchuk",
                 "wiimote-nunchuk-motion",

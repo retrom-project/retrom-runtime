@@ -7,7 +7,7 @@ import type {ContentReaderV1} from "../../contracts/content-io/v1/content-io.js"
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 
 export const dolphinWiiControllers = [
-  "wiimote-nunchuk", "wiimote", "wiimote-sideways", "classic", "wiimote-motionplus-nunchuk",
+  "wiimote-nunchuk", "wiimote", "wiimote-sideways", "classic", "wiimote-motionplus-nunchuk", "wiimote-nunchuk-motion",
 ] as const;
 
 export type DolphinWiiController = (typeof dolphinWiiControllers)[number];

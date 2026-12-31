@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "fa77a7a528ee917ad01457caba5b7b62583b6ec81eaafc8da342404696fb9370",
+    "providerSourcesSha256": "1f5087729af6579ee57b98b993e6e4bf9f0eb98f37a82c3ab019128f6666c16b",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -4582,12 +4582,12 @@
       "sha256": "cc6d987b8534b0423e127725b7fb6abdeefbb96e1b7900943bfde26814c150d7"
     },
     {
-      "id": "native-qlie-audio-worklet-mjs-1fefa097aa8f",
+      "id": "native-qlie-audio-worklet-mjs-63393b166f22",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "audio-worklet.mjs"
       },
       "format": "raw",
@@ -4595,25 +4595,25 @@
       "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524"
     },
     {
-      "id": "native-qlie-crysirror-source-tar-gz-44afc73b0798",
+      "id": "native-qlie-crysirror-source-tar-gz-4b360adf945b",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "crysirror-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 33946729,
-      "sha256": "e130ee6a180ce29a63ef3eb908531728b74a9edc478b9016b972d33080e298c9"
+      "sizeBytes": 33947358,
+      "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431"
     },
     {
-      "id": "native-qlie-font-ofl-txt-6b96017aa4b3",
+      "id": "native-qlie-font-ofl-txt-863a2b3ddfdd",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -4621,12 +4621,12 @@
       "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
     },
     {
-      "id": "native-qlie-font-ttf-9ca7dddbe1a0",
+      "id": "native-qlie-font-ttf-bc3300998135",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -4634,12 +4634,12 @@
       "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
     },
     {
-      "id": "native-qlie-license-8ac7dc4f122e",
+      "id": "native-qlie-license-35c90c984d60",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -4647,25 +4647,25 @@
       "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
     },
     {
-      "id": "native-qlie-qlie-bg-wasm-6d94ba165761",
+      "id": "native-qlie-qlie-bg-wasm-a9d1b75b5445",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "qlie_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 15259344,
-      "sha256": "80ce55d4e32c609adce5d07e8427b4572b5ea328409383a766958a69f091f3dc"
+      "sizeBytes": 15259141,
+      "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63"
     },
     {
-      "id": "native-qlie-qlie-mjs-bf56a5a94548",
+      "id": "native-qlie-qlie-mjs-10313761b076",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "qlie.mjs"
       },
       "format": "raw",
@@ -4673,12 +4673,12 @@
       "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b"
     },
     {
-      "id": "native-qlie-qlie-worker-mjs-1b3fc899def5",
+      "id": "native-qlie-qlie-worker-mjs-600dc781d4f9",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "qlie-worker.mjs"
       },
       "format": "raw",
@@ -4686,12 +4686,12 @@
       "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836"
     },
     {
-      "id": "native-qlie-third-party-notices-md-93987f5c5be9",
+      "id": "native-qlie-third-party-notices-md-4553dfee2445",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/CrySirror",
-        "tag": "retrom-core-g673bb4977612-r1",
-        "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -10682,7 +10682,7 @@
           "sizeBytes": 12549,
           "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-qlie-audio-worklet-mjs-1fefa097aa8f",
+          "artifactId": "native-qlie-audio-worklet-mjs-63393b166f22",
           "member": null
         },
         {
@@ -10690,7 +10690,7 @@
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-qlie-font-ttf-9ca7dddbe1a0",
+          "artifactId": "native-qlie-font-ttf-bc3300998135",
           "member": null
         },
         {
@@ -10698,7 +10698,7 @@
           "sizeBytes": 82934,
           "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-qlie-qlie-worker-mjs-1b3fc899def5",
+          "artifactId": "native-qlie-qlie-worker-mjs-600dc781d4f9",
           "member": null
         },
         {
@@ -10706,15 +10706,15 @@
           "sizeBytes": 18337,
           "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-qlie-qlie-mjs-bf56a5a94548",
+          "artifactId": "native-qlie-qlie-mjs-10313761b076",
           "member": null
         },
         {
           "path": "assets/qlie/qlie_bg.wasm",
-          "sizeBytes": 15259344,
-          "sha256": "80ce55d4e32c609adce5d07e8427b4572b5ea328409383a766958a69f091f3dc",
+          "sizeBytes": 15259141,
+          "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
           "mediaType": "application/wasm",
-          "artifactId": "native-qlie-qlie-bg-wasm-6d94ba165761",
+          "artifactId": "native-qlie-qlie-bg-wasm-a9d1b75b5445",
           "member": null
         },
         {
@@ -14362,7 +14362,7 @@
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-qlie-font-ofl-txt-6b96017aa4b3",
+          "artifactId": "native-qlie-font-ofl-txt-863a2b3ddfdd",
           "member": null
         },
         {
@@ -14370,7 +14370,7 @@
           "sizeBytes": 16726,
           "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-qlie-license-8ac7dc4f122e",
+          "artifactId": "native-qlie-license-35c90c984d60",
           "member": null
         },
         {
@@ -14378,15 +14378,15 @@
           "sizeBytes": 561882,
           "sha256": "031b6bde50ad507c6a1d385ceec0f1dade07ae34b0007dc350dc00f54d1f18f2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-qlie-third-party-notices-md-93987f5c5be9",
+          "artifactId": "native-qlie-third-party-notices-md-4553dfee2445",
           "member": null
         },
         {
           "path": "licenses/qlie/crysirror-source.tar.gz",
-          "sizeBytes": 33946729,
-          "sha256": "e130ee6a180ce29a63ef3eb908531728b74a9edc478b9016b972d33080e298c9",
+          "sizeBytes": 33947358,
+          "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-qlie-crysirror-source-tar-gz-44afc73b0798",
+          "artifactId": "native-qlie-crysirror-source-tar-gz-4b360adf945b",
           "member": null
         },
         {

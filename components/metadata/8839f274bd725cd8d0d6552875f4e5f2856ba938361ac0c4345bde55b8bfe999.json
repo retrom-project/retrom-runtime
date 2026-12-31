@@ -7,7 +7,7 @@
     "wasmBindgen": "0.2.129",
     "wasmOpt": "134"
   },
-  "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+  "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
   "files": [
     {
       "filename": "qlie.mjs",
@@ -21,8 +21,8 @@
     },
     {
       "filename": "qlie_bg.wasm",
-      "sha256": "80ce55d4e32c609adce5d07e8427b4572b5ea328409383a766958a69f091f3dc",
-      "sizeBytes": 15259344
+      "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
+      "sizeBytes": 15259141
     },
     {
       "filename": "audio-worklet.mjs",
@@ -54,12 +54,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "crysirror-source.tar.gz",
-    "sha256": "e130ee6a180ce29a63ef3eb908531728b74a9edc478b9016b972d33080e298c9",
-    "sizeBytes": 33946729
+    "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431",
+    "sizeBytes": 33947358
   },
   "sourceCommits": {
     "engine": "673bb4977612b3da4fb4f4c6055700b96e8900dc"
   },
-  "sourceTreeSha256": "e5ede3e385051f4eab5d1f213d23f47aee8dea495e19863054f5a55ea1555a68",
-  "tag": "retrom-core-g673bb4977612-r1"
+  "sourceTreeSha256": "971eb49871e0042bc03da609511b4e429be688d22ee3e302b3eca4c3ac59c4ba",
+  "tag": "retrom-core-g673bb4977612-r2"
 }

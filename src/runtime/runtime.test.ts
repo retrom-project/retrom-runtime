@@ -14,8 +14,8 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 60]);
-    expect(runtimeBindings).toHaveLength(136);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 61]);
+    expect(runtimeBindings).toHaveLength(137);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
@@ -42,6 +42,24 @@ describe("unified runtime facts", () => {
     expect(prepared.targetId).toBe("dolphin-gamecube");
     expect(prepared.targetOptions).toEqual({renderer: "webgpu"});
     expect(prepared.biosRequirements).toEqual([]);
+  });
+  it("configures and prepares single-file Wii WBFS and WAD titles for Dolphin with target options", () => {
+    const wiiDir = {platformId: "wii", defaultCoreId: "dolphin", allowedCoreIds: ["dolphin"]};
+    for (const entry of ["game.wbfs", "channel.wad", "disc.iso"]) {
+      const files = [file(entry)];
+      const config = configureRuntime({platformId: wiiDir.platformId, coreIds: wiiDir.allowedCoreIds, files});
+      expect(config).toEqual({content: {kind: "SINGLE_FILE", entryFile: entry}});
+      const prepared = prepareRuntime({
+        directory: wiiDir,
+        config: {...config, cores: {dolphin: {options: {renderer: "webgpu", wiiController: "wiimote-sideways"}}}},
+        files,
+        fingerprints: {"retrom-runtime/dolphin-wii": fingerprint},
+      });
+      expect(prepared.providerId).toBe("retrom-runtime");
+      expect(prepared.targetId).toBe("dolphin-wii");
+      expect(prepared.targetOptions).toEqual({renderer: "webgpu", wiiController: "wiimote-sideways"});
+      expect(prepared.biosRequirements).toEqual([]);
+    }
   });
   it("configures and prepares a single-file Symbian S60 game for EKA2L1 with conditional profile BIOS and runtime packs", () => {
     const symDir = {platformId: "symbian", defaultCoreId: "eka2l1", allowedCoreIds: ["eka2l1"]};

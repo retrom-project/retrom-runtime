@@ -8,6 +8,14 @@ export const dolphinAdapter = defineAdapter({
   checkpoint: {semantics: "INSTANT", writeFormat: "dolphin-state-v1", readFormats: ["dolphin-state-v1"]},
 });
 
+const dolphinCoreAssetPaths = [
+  "assets/dolphin/dolphin-core-upstream.js",
+  "assets/dolphin/dolphin-core-upstream.wasm",
+  "assets/dolphin/dolphin-worker.mjs",
+  "assets/dolphin/dolphin-audio-worklet.mjs",
+  "assets/dolphin/dolphin-retrom.mjs",
+] as const;
+
 export const dolphinTarget = defineTarget({
   hostKeyboardShortcuts: ["MENU"],
   id: "dolphin-gamecube", displayName: "Dolphin (Nintendo GameCube)", adapterId: dolphinAdapter.id,
@@ -28,18 +36,34 @@ export const dolphinTarget = defineTarget({
   },
   implementation: {}, inputFilter: true, nativeSettings: false,
   videoModes: ["original", "pixel", "smooth"],
-  coreAssetPaths: [
-    "assets/dolphin/dolphin-core-upstream.js",
-    "assets/dolphin/dolphin-core-upstream.wasm",
-    "assets/dolphin/dolphin-worker.mjs",
-    "assets/dolphin/dolphin-audio-worklet.mjs",
-    "assets/dolphin/dolphin-retrom.mjs",
+  coreAssetPaths: [...dolphinCoreAssetPaths],
+  assetPaths: [...dolphinCoreAssetPaths],
+});
+
+export const dolphinWiiTarget = defineTarget({
+  hostKeyboardShortcuts: ["MENU"],
+  id: "dolphin-wii", displayName: "Dolphin (Nintendo Wii)", adapterId: dolphinAdapter.id,
+  checkpointMaxBytes: 268435456, frameMode: "SAME_ORIGIN_BLANK", requiresThreads: true,
+  contentIO: {
+    game: rangePolicy("POLLING", limits.indexedFile),
+  },
+  fetchPolicy: discRangeFetchPolicy,
+  inputs: [
+    {role: "game", kind: "SEEKABLE_BLOB", cardinality: "ONE", optional: false},
   ],
-  assetPaths: [
-    "dolphin-core-upstream.js",
-    "dolphin-core-upstream.wasm",
-    "dolphin-worker.mjs",
-    "dolphin-audio-worklet.mjs",
-    "dolphin-retrom.mjs",
-  ].map(file => `assets/dolphin/${file}`),
+  targetOptionsSchema: {
+    type: "object", additionalProperties: false,
+    properties: {
+      renderer: {type: "string", enum: ["auto", "software", "webgpu"]},
+      wiiController: {
+        type: "string",
+        enum: ["classic", "wiimote", "wiimote-motionplus-nunchuk", "wiimote-nunchuk", "wiimote-nunchuk-motion", "wiimote-sideways"],
+      },
+    },
+    required: [],
+  },
+  implementation: {}, inputFilter: true, nativeSettings: false,
+  videoModes: ["original", "pixel", "smooth"],
+  coreAssetPaths: [...dolphinCoreAssetPaths],
+  assetPaths: [...dolphinCoreAssetPaths],
 });

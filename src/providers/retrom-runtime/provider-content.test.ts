@@ -165,7 +165,7 @@ it.each(["rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"] as const)(
   },
 );
 
-it.each(["butterscotch-gamemaker", "dolphin-gamecube", "pcsx2-ps2", "play-ps2", "ppsspp", "scummvm"] as const)(
+it.each(["butterscotch-gamemaker", "dolphin-gamecube", "dolphin-wii", "pcsx2-ps2", "play-ps2", "ppsspp", "scummvm"] as const)(
   "declares adaptive discRangeFetchPolicy for on-demand Range target %s",
   targetId => {
     const target: TargetDeclaration = retromRuntimeProviderDefinition.targets.find(entry => entry.id === targetId)!;

@@ -1283,18 +1283,18 @@
     },
     {
       "id": "native-dolphin",
-      "version": "retrom-core-ga907b37f3b9d-r3",
+      "version": "retrom-core-ga907b37f3b9d-r4",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/wasm-dolphin",
-          "tag": "retrom-core-ga907b37f3b9d-r3",
-          "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
+          "tag": "retrom-core-ga907b37f3b9d-r4",
+          "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
-        "sizeBytes": 1226,
-        "sha256": "49ce8c6dbabab275287f20ef6cffc151b129e8de8f4d4dd2a0564e335963ed18"
+        "sizeBytes": 1227,
+        "sha256": "5a2af2fc7d86949afc3de0028e5d7c1e08491743f26caf47487cb5ea99575974"
       }
     },
     {

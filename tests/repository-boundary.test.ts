@@ -23,7 +23,7 @@ describe("independent package boundary", () => {
     const sources = JSON.parse(await readFile(join(root, "provider-sources.json"), "utf8"));
     expect(retromRuntimeProviderDefinition.providerId).toBe("retrom-runtime");
     expect(retromRuntimeProviderDefinition.targets.map((target) => target.id)).toEqual([
-      "ai5", "apple2-apple2js", "artemis", "avg32", "bbc-jsbeeb", "bgi", "butterscotch-gamemaker", "catsystem2", "cmvs", "dolphin-gamecube", "eka2l1", "fake08", "flash-ruffle", "fvp", "gbe-pokemini", "j2me", "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k", "qlie", "reallive", "renpy", "rpgmaker-2000", "rpgmaker-2003",
+      "ai5", "apple2-apple2js", "artemis", "avg32", "bbc-jsbeeb", "bgi", "butterscotch-gamemaker", "catsystem2", "cmvs", "dolphin-gamecube", "dolphin-wii", "eka2l1", "fake08", "flash-ruffle", "fvp", "gbe-pokemini", "j2me", "kirikiri2-kag", "livemaker", "love2d", "mame-apple2", "mame-apple2e", "mame-arcade", "mame-atom", "mame-coleco", "mame-pv1000", "mame-sg1000", "msx-webmsx", "np2kai-pc98", "nxengine", "onscripter-yuri", "openbor", "pcsx2-ps2", "play-ps2", "ppsspp", "px68k", "qlie", "reallive", "renpy", "rpgmaker-2000", "rpgmaker-2003",
       "rpgmaker-mv", "rpgmaker-mz", "rpgmaker-vx", "rpgmaker-vx-ace", "rpgmaker-xp", "samcoupe", "scummvm", "shiina", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "wolf", "xsystem35", "xsystem4", "yuris",
     ]);
     expect(sources.localAssets.map((asset: { output: string }) => asset.output).sort()).toEqual([
@@ -120,12 +120,12 @@ describe("independent package boundary", () => {
     const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");
     expect(dolphin).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/wasm-dolphin",
-      tag: "retrom-core-ga907b37f3b9d-r3",
-      commit: "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
+      tag: "retrom-core-ga907b37f3b9d-r4",
+      commit: "37612f56b8b4084056b57ff16667c1e5c185b74a",
       adapterAbi: "dolphin-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "dolphin-core-upstream.wasm",
-        sha256: "32d1a7ab068f2e11de348b6e1b62a248deb5aa7061408f5510e042a01fa26eec",
+        sha256: "3289850e68d69c806397837dc46d37f6e08750b457331382184f6126f1ee9a1c",
       })]),
     }));
     const pcsx2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "pcsx2");

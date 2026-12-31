@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "1eb5a52621ba5dbe5b225f0d41d726a78e1136b3d45999bf78a71f98585d8511",
+    "providerSourcesSha256": "3e33c3fc48af7ed479b57303091600c35dd5ac81f30659981bdea1e21fa68ed0",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -3022,12 +3022,12 @@
       "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
     },
     {
-      "id": "native-catsystem2-web-catsystem2-web-license-txt-c3c06ba3a245",
+      "id": "native-catsystem2-web-catsystem2-web-license-txt-6cc02cf8e248",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/catsystem2-web",
-        "tag": "v0.17.0",
-        "commit": "df97239d679022f1ae19a143f2170adb06214473",
+        "tag": "v0.17.1",
+        "commit": "6a2473f5c8621d8cf5982bb8ccefd1fb149e5a83",
         "asset": "catsystem2-web-LICENSE.txt"
       },
       "format": "raw",
@@ -3035,17 +3035,17 @@
       "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
     },
     {
-      "id": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+      "id": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/catsystem2-web",
-        "tag": "v0.17.0",
-        "commit": "df97239d679022f1ae19a143f2170adb06214473",
+        "tag": "v0.17.1",
+        "commit": "6a2473f5c8621d8cf5982bb8ccefd1fb149e5a83",
         "asset": "catsystem2-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 13733899,
-      "sha256": "77265409530ea1b7471cc377771a589ee345184f35c8dac734a8791457ab8a0c"
+      "sizeBytes": 13734246,
+      "sha256": "a1e95842d3a53ac81d9d3347c8482c37889105b4bac3679ebe1134d026c5c07c"
     },
     {
       "id": "native-cmvs-audio-worklet-mjs-cfc51c6059fd",
@@ -8978,7 +8978,7 @@
           "sizeBytes": 74514,
           "sha256": "f8ea80a27212433da7dcfb731d05f7f2686e45cc61a232e5b937070e1b6c1d14",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/audio/openjtalk-worker.mjs"
         },
         {
@@ -8986,15 +8986,15 @@
           "sizeBytes": 15641,
           "sha256": "74964905c5afa13bdf429b9b3183d3fb3e67faf43d3c51216952ab8a0d4faec7",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/emote/psz-worker.mjs"
         },
         {
           "path": "assets/catsystem2_web/src/engine.mjs",
-          "sizeBytes": 4247243,
-          "sha256": "254b470ba6b2f05cbc0438c1363e0eaa7580fd6c60a1ad688093aae10a85b34d",
+          "sizeBytes": 4248613,
+          "sha256": "6d0784d5aa009a03352b11621d64e0993b876d315619d097286e04dea81b7716",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/engine.mjs"
         },
         {
@@ -9002,15 +9002,15 @@
           "sizeBytes": 53,
           "sha256": "a4594539130dade1f067638ed6c753070d47e5562789cb67b7f4c5c8e097fae2",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/files.mjs"
         },
         {
           "path": "assets/catsystem2_web/src/native/hg3-prepare-worker.mjs",
-          "sizeBytes": 21007,
-          "sha256": "19a15eaadc2b4520a76c1a650c6a630df62e295a604bc4cf6310e9ab0d58b790",
+          "sizeBytes": 21190,
+          "sha256": "bb3a3aaaf9bb601c369840f76a600186ef7ccaa2f64a90e221386329711aa30d",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/native/hg3-prepare-worker.mjs"
         },
         {
@@ -9018,7 +9018,7 @@
           "sizeBytes": 9589900,
           "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/NotoSansJP.ttf"
         },
         {
@@ -9026,7 +9026,7 @@
           "sizeBytes": 1058638,
           "sha256": "1eb837c2daf3cf9dd6054fc069731e2fcff8da03fdc38eb73abf48b8e594ece9",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_freetype.mjs"
         },
         {
@@ -9034,7 +9034,7 @@
           "sizeBytes": 954997,
           "sha256": "f450681af3c8c1378b75eff5c350098482cabdd94dc0e7fb61e17bcc10f0551a",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_freetype_248.mjs"
         },
         {
@@ -9042,7 +9042,7 @@
           "sizeBytes": 69253,
           "sha256": "650a99a8af26664dd8f9262a1e98d55e25fe79d176c00aee1e0c6b1d4e471045",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_openjtalk.mjs"
         },
         {
@@ -9050,15 +9050,15 @@
           "sizeBytes": 398764,
           "sha256": "712f0ab929b967f602986fc1c43be65b15906c0424df2466520cd839ff13c27d",
           "mediaType": "application/wasm",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_openjtalk.wasm"
         },
         {
           "path": "assets/catsystem2_web/vendor/native_zlib.mjs",
-          "sizeBytes": 112166,
-          "sha256": "3506335cd55c6909ccaae3cdff8fd92ff3c36a0dfe67ed7b4e3af90d13dd3ebc",
+          "sizeBytes": 112465,
+          "sha256": "3f28ca505067dfb3ece24bf525cd1906ed4be194261f248e864f19fe8fe29cc1",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_zlib.mjs"
         },
         {
@@ -13802,7 +13802,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-license-txt-c3c06ba3a245",
+          "artifactId": "native-catsystem2-web-catsystem2-web-license-txt-6cc02cf8e248",
           "member": null
         },
         {
@@ -13810,7 +13810,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "LICENSE"
         },
         {
@@ -13818,15 +13818,15 @@
           "sizeBytes": 8177,
           "sha256": "829c2d242e78ef433ce2db40403ca0625d1d181dd587a3c8e01d0460396a1b38",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "NOTICE.md"
         },
         {
           "path": "licenses/catsystem2_web/distribution/build.json",
           "sizeBytes": 6011,
-          "sha256": "e6f10f78e6b0a287c08f9264473d6022e5599be158d4fc15a36f5b5315516919",
+          "sha256": "e5118b5a007c958dff04d7c4adb8e9db8549ca2c0034f558924f6279c4f46888",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "build.json"
         },
         {
@@ -13834,7 +13834,7 @@
           "sizeBytes": 2619,
           "sha256": "bb9e2c17fdb7e9dc16e190572397421ba1f69d12796e8e7d4a3214e3ba208721",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "index.html"
         },
         {
@@ -13842,7 +13842,7 @@
           "sizeBytes": 11358,
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/Apache-2.0.txt"
         },
         {
@@ -13850,7 +13850,7 @@
           "sizeBytes": 1168,
           "sha256": "e1101c4e5fa7a3ea71a48264bdfef6a86101b25082bff419974a690d617bf6de",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/effekseer-MIT.txt"
         },
         {
@@ -13858,7 +13858,7 @@
           "sizeBytes": 606,
           "sha256": "6e662cdb1d033e464cea61e257659906e3aa80dfc020551fd4807e92638c4c80",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/effekseer-samples-CC0.txt"
         },
         {
@@ -13866,7 +13866,7 @@
           "sizeBytes": 12799,
           "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/jpeg-ijg.txt"
         },
         {
@@ -13874,7 +13874,7 @@
           "sizeBytes": 2566,
           "sha256": "8ac3d04bf832460ec92645585aae6dc918b15c92b0dfaddf15c88ec90b44ecd8",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/motionplayer.txt"
         },
         {
@@ -13882,7 +13882,7 @@
           "sizeBytes": 1679,
           "sha256": "68a6dab8a4c5c037fa4d1cc7a699036ba2f7e450da9372b62cbd4fc174d9cef5",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/startup-blowfish.txt"
         },
         {
@@ -13890,7 +13890,7 @@
           "sizeBytes": 2856,
           "sha256": "0389ca810ec77c110e70cfe8c89c3b8cef17d4e237fccf8876c5adf7cce9ca91",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "references.json"
         },
         {
@@ -13898,7 +13898,7 @@
           "sizeBytes": 983,
           "sha256": "5aa23f70fba3eb1afa6d92cb89de3b5c4690018caddbdded678b5e595e56825b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/METADATA.pb"
         },
         {
@@ -13906,7 +13906,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/OFL.txt"
         },
         {
@@ -13914,7 +13914,7 @@
           "sizeBytes": 442,
           "sha256": "d9ef5dc79d9bff2c378781e7332d3064c4034c8da01aeb7ce83bd248e75e7ed6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/README.md"
         },
         {
@@ -13922,7 +13922,7 @@
           "sizeBytes": 6741,
           "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/FREETYPE-2.4.8-LICENSE.txt"
         },
         {
@@ -13930,7 +13930,7 @@
           "sizeBytes": 6742,
           "sha256": "4a9a548027a2c1d37788519dea833294c9c81f1ebc280e817f41f50d0c642d78",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/FREETYPE-LICENSE.txt"
         },
         {
@@ -13938,7 +13938,7 @@
           "sizeBytes": 10372,
           "sha256": "c8e9be754d02758b42371f8ad73cd585c3906fcb09d6da7baa28d72e5fc8e293",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/OPENJTALK-LICENSE.txt"
         },
         {
@@ -13946,7 +13946,7 @@
           "sizeBytes": 5696,
           "sha256": "365db9b693fda6c66ddd97d81ae3eb17be32c890909553973a77439d85900494",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/ZLIB-LICENSE.txt"
         },
         {
@@ -13954,7 +13954,7 @@
           "sizeBytes": 1965014,
           "sha256": "e8c7715f77ced61bf7f652a40f8fbb2e301854b553f5abae8edc3ffca585689e",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-2.4.8-source.tar.gz"
         },
         {
@@ -13962,7 +13962,7 @@
           "sizeBytes": 2407977,
           "sha256": "d53db66f8b1fdc02257feaa0bf1aee3ea6ab0da38f60456732403c79f815a403",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-2.7.1-source.tar.gz"
         },
         {
@@ -13970,7 +13970,7 @@
           "sizeBytes": 1775,
           "sha256": "2d939009ac24cc7bfc3403be6020610ca4ff5137c1130870c39e2984e70814af",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-manifest.json"
         },
         {
@@ -13978,7 +13978,7 @@
           "sizeBytes": 1330,
           "sha256": "1020309367686d9d1c2dfbbdfae8efbe411e6a14d926ccda40a18c4fb6060495",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/openjtalk-manifest.json"
         },
         {
@@ -13986,31 +13986,31 @@
           "sizeBytes": 1096405,
           "sha256": "1051239f66193f17b190191ca8a48197435359ac3ee9c87bf521759e6092df48",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/openjtalk-source.tar.gz"
         },
         {
           "path": "licenses/catsystem2_web/distribution/vendor/zlib-1.2.3-source.tar.gz",
-          "sizeBytes": 495676,
-          "sha256": "44fefada3e96a710c129d86148beb58bad0b010d68355df2d23602443f1d42cb",
+          "sizeBytes": 495783,
+          "sha256": "99465bba2a00aba85ea019484ed994d9134ec94220cc47c75c0a73683c5f8df5",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/zlib-1.2.3-source.tar.gz"
         },
         {
           "path": "licenses/catsystem2_web/distribution/vendor/zlib-manifest.json",
           "sizeBytes": 836,
-          "sha256": "c786e7e993693519e2dafb923b7ab88740553557c5203d7a12da4fadd53ec058",
+          "sha256": "4713960d1df65e61d808cc6f0822add27e071c7cf2851a775301a0350ffcd7e1",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/zlib-manifest.json"
         },
         {
           "path": "licenses/catsystem2_web/distribution/web/app.mjs",
-          "sizeBytes": 1070790,
-          "sha256": "3ebff1d68664d4ac42aa9cd31dbc5544f5e1cf967fd76181cded851800b75715",
+          "sizeBytes": 1071788,
+          "sha256": "d1adf399be8bbdf9f484a20b0fe0a859020f672ae0065f146fce98913eeddde0",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "web/app.mjs"
         },
         {
@@ -14018,7 +14018,7 @@
           "sizeBytes": 3896,
           "sha256": "acb478026731ed02683c068c151799529a5c5ffe342b11c23c9c46bcd8f9cd10",
           "mediaType": "text/css; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "web/style.css"
         },
         {

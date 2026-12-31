@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/wasm-dolphin",
-  "tag": "retrom-core-ga907b37f3b9d-r4",
-  "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+  "tag": "retrom-core-ga907b37f3b9d-r5",
+  "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
   "adapterAbi": "dolphin-host-v1",
   "files": [
     {
@@ -17,23 +17,23 @@
     },
     {
       "filename": "dolphin-core-upstream.js",
-      "sha256": "6a453c7685e8bd73c11c74f69161d06ead516cfabb6ada5f32042c62332ca6d8",
+      "sha256": "34eeab7b3dc50872d545404eb9f85cb0577d257593c5cd87da16d4861d84254c",
       "sizeBytes": 268884
     },
     {
       "filename": "dolphin-core-upstream.wasm",
-      "sha256": "3289850e68d69c806397837dc46d37f6e08750b457331382184f6126f1ee9a1c",
-      "sizeBytes": 13897329
+      "sha256": "9ab9c2d2bda5458d313c2ee3fd1a7bac1d8545befdd49920ab97f6dd4359bda7",
+      "sizeBytes": 13914283
     },
     {
       "filename": "dolphin-retrom.mjs",
-      "sha256": "3306638928b4c1ebe11e293a623c16e5091c6f3484db5e17b26ac96c0fed2aca",
-      "sizeBytes": 68242
+      "sha256": "91b00de9a807602fcd843d81589eaba0b1aa6cbcff36ca2dd29c042a78940a2d",
+      "sizeBytes": 69096
     },
     {
       "filename": "dolphin-worker.mjs",
-      "sha256": "82eaaa61e06996dd0b6fddffa68e2803aaaa1012d86475e44a7829f0eb08149e",
-      "sizeBytes": 1006406
+      "sha256": "b40dc590facbd6351686b6a05b2904f5b2d97bc3768db0eb675dfe423c6c8560",
+      "sizeBytes": 1009356
     }
   ]
 }

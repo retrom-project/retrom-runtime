@@ -120,12 +120,12 @@ describe("independent package boundary", () => {
     const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");
     expect(dolphin).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/wasm-dolphin",
-      tag: "retrom-core-ga907b37f3b9d-r4",
-      commit: "37612f56b8b4084056b57ff16667c1e5c185b74a",
+      tag: "retrom-core-ga907b37f3b9d-r5",
+      commit: "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
       adapterAbi: "dolphin-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "dolphin-core-upstream.wasm",
-        sha256: "3289850e68d69c806397837dc46d37f6e08750b457331382184f6126f1ee9a1c",
+        sha256: "9ab9c2d2bda5458d313c2ee3fd1a7bac1d8545befdd49920ab97f6dd4359bda7",
       })]),
     }));
     const pcsx2 = sources.upstreamReleases.find((release: {id: string}) => release.id === "pcsx2");

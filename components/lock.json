@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "3e33c3fc48af7ed479b57303091600c35dd5ac81f30659981bdea1e21fa68ed0",
+    "providerSourcesSha256": "fb467b3a7194c894682494e1e170ca476e09a9206a6a9172b998e2ab9fc38747",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -5674,12 +5674,12 @@
       "sha256": "2eb7e3a5712783763d60518e6cc2b41ca7251710078c4ce523f07220d68fd637"
     },
     {
-      "id": "native-xsystem35-copying-958c4f2c286c",
+      "id": "native-xsystem35-copying-40c05bd16d67",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "COPYING"
       },
       "format": "raw",
@@ -5687,12 +5687,12 @@
       "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa"
     },
     {
-      "id": "native-xsystem35-font-ofl-txt-6f26c85d30db",
+      "id": "native-xsystem35-font-ofl-txt-2985a944fbd8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -5700,12 +5700,12 @@
       "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
     },
     {
-      "id": "native-xsystem35-font-ttf-565304c06710",
+      "id": "native-xsystem35-font-ttf-f72f7c9d97ba",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -5713,12 +5713,12 @@
       "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
     },
     {
-      "id": "native-xsystem35-soundfont-sf2-f8b6ab89e8a3",
+      "id": "native-xsystem35-soundfont-sf2-87bef642ec44",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "soundfont.sf2"
       },
       "format": "raw",
@@ -5726,12 +5726,12 @@
       "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854"
     },
     {
-      "id": "native-xsystem35-third-party-notices-md-d6c707cba50f",
+      "id": "native-xsystem35-third-party-notices-md-bac8fa3c6bf4",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -5739,12 +5739,12 @@
       "sha256": "e068740d4985e36788b54b9af12e9c5151b28a4b82cbc40dcd195d8ff4b0271a"
     },
     {
-      "id": "native-xsystem35-xsystem35-bridge-mjs-d6f5e0043642",
+      "id": "native-xsystem35-xsystem35-bridge-mjs-195d2f43c81e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35-bridge.mjs"
       },
       "format": "raw",
@@ -5752,43 +5752,43 @@
       "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3"
     },
     {
-      "id": "native-xsystem35-xsystem35-js-293586912b2e",
+      "id": "native-xsystem35-xsystem35-js-8c372dcfdeb0",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35.js"
       },
       "format": "raw",
       "sizeBytes": 179398,
-      "sha256": "c12f88fe85397d7ad6f4d9380be5b9ca39be1cca4b013700a767386111161ea4"
+      "sha256": "6b0a80bfe3ad5c8ebe8bf3c6eedd5e96519f5f07fcbc92a368ee2c8e3bcbaf16"
     },
     {
-      "id": "native-xsystem35-xsystem35-source-tar-gz-15512212778a",
+      "id": "native-xsystem35-xsystem35-source-tar-gz-11b1ed1e4b60",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 566617,
-      "sha256": "5af2461af59bda40d4f6140070da8222060a36f089824775b10628697d470605"
+      "sizeBytes": 571507,
+      "sha256": "7db24a0ea5140bf1f59a254492a24ab88ee050b8d0e4502e74c15afcc58734af"
     },
     {
-      "id": "native-xsystem35-xsystem35-wasm-28828b09d007",
+      "id": "native-xsystem35-xsystem35-wasm-7759b0a91381",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35.wasm"
       },
       "format": "raw",
-      "sizeBytes": 2001355,
-      "sha256": "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08"
+      "sizeBytes": 2003598,
+      "sha256": "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b"
     },
     {
       "id": "native-xsystem4-copying-6f7d03d9c606",
@@ -13602,7 +13602,7 @@
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-font-ttf-565304c06710",
+          "artifactId": "native-xsystem35-font-ttf-f72f7c9d97ba",
           "member": null
         },
         {
@@ -13610,7 +13610,7 @@
           "sizeBytes": 5969788,
           "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-soundfont-sf2-f8b6ab89e8a3",
+          "artifactId": "native-xsystem35-soundfont-sf2-87bef642ec44",
           "member": null
         },
         {
@@ -13618,23 +13618,23 @@
           "sizeBytes": 18464,
           "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-xsystem35-xsystem35-bridge-mjs-d6f5e0043642",
+          "artifactId": "native-xsystem35-xsystem35-bridge-mjs-195d2f43c81e",
           "member": null
         },
         {
           "path": "assets/xsystem35/xsystem35.js",
           "sizeBytes": 179398,
-          "sha256": "c12f88fe85397d7ad6f4d9380be5b9ca39be1cca4b013700a767386111161ea4",
+          "sha256": "6b0a80bfe3ad5c8ebe8bf3c6eedd5e96519f5f07fcbc92a368ee2c8e3bcbaf16",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-xsystem35-xsystem35-js-293586912b2e",
+          "artifactId": "native-xsystem35-xsystem35-js-8c372dcfdeb0",
           "member": null
         },
         {
           "path": "assets/xsystem35/xsystem35.wasm",
-          "sizeBytes": 2001355,
-          "sha256": "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08",
+          "sizeBytes": 2003598,
+          "sha256": "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b",
           "mediaType": "application/wasm",
-          "artifactId": "native-xsystem35-xsystem35-wasm-28828b09d007",
+          "artifactId": "native-xsystem35-xsystem35-wasm-7759b0a91381",
           "member": null
         },
         {
@@ -14906,7 +14906,7 @@
           "sizeBytes": 18007,
           "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-copying-958c4f2c286c",
+          "artifactId": "native-xsystem35-copying-40c05bd16d67",
           "member": null
         },
         {
@@ -14914,7 +14914,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-font-ofl-txt-6f26c85d30db",
+          "artifactId": "native-xsystem35-font-ofl-txt-2985a944fbd8",
           "member": null
         },
         {
@@ -14922,15 +14922,15 @@
           "sizeBytes": 1300,
           "sha256": "e068740d4985e36788b54b9af12e9c5151b28a4b82cbc40dcd195d8ff4b0271a",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-third-party-notices-md-d6c707cba50f",
+          "artifactId": "native-xsystem35-third-party-notices-md-bac8fa3c6bf4",
           "member": null
         },
         {
           "path": "licenses/xsystem35/xsystem35-source.tar.gz",
-          "sizeBytes": 566617,
-          "sha256": "5af2461af59bda40d4f6140070da8222060a36f089824775b10628697d470605",
+          "sizeBytes": 571507,
+          "sha256": "7db24a0ea5140bf1f59a254492a24ab88ee050b8d0e4502e74c15afcc58734af",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-xsystem35-source-tar-gz-15512212778a",
+          "artifactId": "native-xsystem35-xsystem35-source-tar-gz-11b1ed1e4b60",
           "member": null
         },
         {

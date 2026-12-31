@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/Play-",
-  "tag": "retrom-core-g83700b2c31e5-r5",
-  "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+  "tag": "retrom-core-g83700b2c31e5-r6",
+  "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
   "adapterAbi": "play-host-v3",
   "files": [
     {
@@ -17,8 +17,8 @@
     },
     {
       "filename": "Play.wasm",
-      "sha256": "35bd48c4a34d9e79082ec03d0387d7fd51e18c0c0f4cf45034547d4a42a671a8",
-      "sizeBytes": 2693660
+      "sha256": "217daaca8563fd40f6e0c59f64ded3e07f0a69d749bf0a6f7c44a8d94bf69c17",
+      "sizeBytes": 2693658
     },
     {
       "filename": "checkpoint.mjs",
@@ -27,8 +27,8 @@
     },
     {
       "filename": "disc-device.mjs",
-      "sha256": "d1e1542779c02ae74344b5bbdde0711bd0c9e2dc567aa07eb88b2dae921c739c",
-      "sizeBytes": 3182
+      "sha256": "946018ba4721dc8f5125a7eae8ea695534f005259b6cb5c4923ffe3b18bb2d87",
+      "sizeBytes": 3091
     },
     {
       "filename": "input.mjs",
@@ -37,8 +37,8 @@
     },
     {
       "filename": "play-retrom.mjs",
-      "sha256": "e28eca61db8de077de767684362b8f43d66c0dc9b25de0e616e8b7c9c06232f6",
-      "sizeBytes": 13911
+      "sha256": "16ddec6ff926587080d36099c4008b96eb87549f2178a7980b7e55189a2598c1",
+      "sizeBytes": 18749
     }
   ]
 }

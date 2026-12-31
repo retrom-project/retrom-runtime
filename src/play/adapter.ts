@@ -29,9 +29,13 @@ async function startPlay(module: PlayModule, assets: Readonly<Record<string, str
   if (!content) {throw new Error("CONTENT_IO_ABI_MISMATCH");}
   const policy = content.contentSession.inputPolicy("game");
   const reader = await content.contentSession.open(fileContentSource(config.disc, policy), policy, signal);
+  const abortReader = () => {void reader.close().catch(() => {});};
+  signal?.addEventListener("abort", abortReader, {once: true});
   try {
+    signal?.throwIfAborted();
     const core = await module.createRetromPlay({disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes},
       content: {abi, contractSha256, disc: reader}, assets, restorePayload: restorePayload?.slice() ?? null, target, onFailure: reportFailure, signal});
     if (!validPlayCore(core)) {throw new Error("PLAY_CORE_ABI_MISMATCH");} return {core, reader};
   } catch (error) {await reader.close(); throw error;}
+  finally {signal?.removeEventListener("abort", abortReader);}
 }

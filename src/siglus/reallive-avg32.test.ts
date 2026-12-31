@@ -8,6 +8,10 @@ import {mountAvg32} from "./avg32-adapter.js";
 import {decodeRealLiveSave, encodeRealLiveSave, realliveSaveFormat, type RealLiveSnapshot} from "./reallive-checkpoint.js";
 import {avg32SaveFormat, decodeAvg32Save, encodeAvg32Save, hasValidAvg32Slot, type Avg32Snapshot} from "./avg32-checkpoint.js";
 import {loadCoreModule} from "../provider/core-module.js";
+import {eagerPolicy} from "../provider/content-policies.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
+import {panCjkFallbackFontAssetPath} from "../provider/translation-hook.js";
+import {encodeRetromTextHookBinary} from "../translation/text-hook.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import type {AdapterContentOptions} from "../provider/content-inputs.js";
 
@@ -115,7 +119,7 @@ describe("RealLive and AVG32 configuration, checkpoints, and adapters", () => {
       return {project: vi.fn(async () => []), read: vi.fn(), close: closeContent} as unknown as IndexedProjectContent;
     });
     vi.mocked(loadCoreModule).mockResolvedValue({module: {abi: "siglus-host-v1", create},
-      assets: {"siglus_bg.wasm": "blob:wasm"}, close: closeModule});
+      assets: {"siglus_bg.wasm": "blob:wasm", "font.ttf": "blob:font"}, close: closeModule});
     vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
     const content = {assetIndex: {}, contentSession: {}, onFailure: vi.fn(), signal: new AbortController().signal} as unknown as AdapterContentOptions;
@@ -125,7 +129,8 @@ describe("RealLive and AVG32 configuration, checkpoints, and adapters", () => {
       document.body, window, encodeAvg32Save(avgSnap, scope), content, vi.fn(),
     );
     try {
-      expect(create.mock.calls[0]?.[0]).toMatchObject({engine: "avg32", nls: "gbk", restore: avgSnap});
+      expect(create.mock.calls[0]?.[0]).toMatchObject({engine: "avg32", nls: "gbk", restore: avgSnap, fontURL: "blob:font"});
+      expect(vi.mocked(loadCoreModule).mock.calls[0]?.[0]?.sharedAssets).toEqual(sharedVnCjkFontAsset);
       const cp = await avgAdapter.checkpoint();
       expect(cp.format).toBe(avg32SaveFormat);
     } finally {await avgAdapter.exit();}
@@ -135,9 +140,37 @@ describe("RealLive and AVG32 configuration, checkpoints, and adapters", () => {
       document.body, window, encodeRealLiveSave(rlSnap, scope), content, vi.fn(),
     );
     try {
-      expect(create.mock.calls[1]?.[0]).toMatchObject({engine: "reallive", nls: "gbk", restore: rlSnap});
+      expect(create.mock.calls[1]?.[0]).toMatchObject({engine: "reallive", nls: "gbk", restore: rlSnap, fontURL: "blob:font"});
+      expect(vi.mocked(loadCoreModule).mock.calls[1]?.[0]?.sharedAssets).toEqual(sharedVnCjkFontAsset);
       const cp = await rlAdapter.checkpoint();
       expect(cp.format).toBe(realliveSaveFormat);
     } finally {await rlAdapter.exit();}
+
+    // RealLive switches to Pan-CJK fallback font only when an Ext-CJK fontPriority translation is active.
+    const hookBytes = encodeRetromTextHookBinary({version: 1, speakers: {}, byId: {}, fontPriority: true, extCjk: true, byText: {"開始": "开始𠮷"}});
+    const extContent = {
+      assetIndex: {[panCjkFallbackFontAssetPath]: {sha256: "f".repeat(64), sizeBytes: 16_000_000}},
+      contentSession: {
+        inputPolicy: () => eagerPolicy(64 * 1024 * 1024),
+        open: vi.fn(async (source: {url: string}) => ({
+          id: source.url, abi: "content-io-v1" as const, sizeBytes: hookBytes.byteLength,
+          readInto: vi.fn(), tryReadInto: () => null, stream: async function* () {yield hookBytes;}, close: vi.fn(async () => {}),
+        })),
+        materialize: vi.fn(async (id: string) => ({
+          kind: "BYTES" as const, bytes: hookBytes,
+          receipt: {objectKey: id, storageGeneration: "g", sizeBytes: hookBytes.byteLength, localSha256: "e".repeat(64), assurance: "EXPECTED_SHA256" as const, pinnedEtag: null},
+        })),
+        closeFile: vi.fn(),
+      },
+      onFailure: vi.fn(), signal: new AbortController().signal,
+    } as unknown as AdapterContentOptions;
+    const extRlAdapter = await mountRealLive(
+      {contentDigest: "d".repeat(64), projectIndexURL: "http://localhost/idx", runtimeBaseURL: "http://localhost/core/", nls: "gbk",
+        translation: {url: "http://localhost/tr.rthk", sha256: "e".repeat(64), sizeBytes: hookBytes.byteLength}},
+      document.body, window, null, extContent, vi.fn(),
+    );
+    try {
+      expect(vi.mocked(loadCoreModule).mock.calls[2]?.[0]?.sharedAssets).toEqual({"font.ttf": panCjkFallbackFontAssetPath});
+    } finally {await extRlAdapter.exit();}
   });
 });

@@ -1,5 +1,5 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
-import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
+import {archiveFetchPolicy, eagerPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {contentLimits} from "../../content-io/limits.js";
 import distribution from "../../renpy/distribution.json" with {type: "json"};
@@ -42,6 +42,7 @@ export const renpyTarget = defineTarget({
   requiresThreads: false,
   inputs: [{cardinality: "ONE", kind: "FILE_TREE", optional: false, role: "game"}, optionalTranslationInput],
   contentIO: {game: rangePolicy("ASYNC", contentLimits.indexedFile), ...optionalTranslationContentIO()},
+  contentMembers: {game: {movie: eagerPolicy(contentLimits.indexedFile, {mode: "ON_OPEN", result: "BLOB"})}},
   fetchPolicy: archiveFetchPolicy,
   targetOptionsSchema: {
     type: "object",

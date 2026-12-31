@@ -43,7 +43,7 @@ function fixture() {
   });
   vi.mocked(loadCoreModule).mockResolvedValue({
     module: {abi: "artemis-host-v1", create},
-    assets: {"artemis.wasm": "blob:verified-wasm", "font.ttf": "blob:verified-font"},
+    assets: {"artemis.wasm": "blob:verified-wasm"},
     close: closeModule,
   });
   vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
@@ -63,10 +63,11 @@ function fixture() {
 it("imports authorized native progress before initialization and exposes in-game save semantics", async () => {
   const f = fixture(), adapter = await f.mount(encodeArtemisSave(snapshot(), snapshot().scope));
   try {
+    expect(vi.mocked(loadCoreModule).mock.calls[0]?.[0].files).not.toContain("font.ttf");
     expect(f.create.mock.calls[0]?.[0]).toMatchObject({
       restore: snapshot(),
       wasmURL: "blob:verified-wasm",
-      fontURL: "blob:verified-font",
+      loadFont: expect.any(Function),
     });
     expect(adapter.getCheckpointAvailability()).toMatchObject({
       available: true,
@@ -77,6 +78,8 @@ it("imports authorized native progress before initialization and exposes in-game
     expect(f.game.pause).toHaveBeenCalledOnce();
     expect(f.game.resume).toHaveBeenCalledOnce();
   } finally {await adapter.exit();}
+  const createArgs = f.create.mock.calls[0]?.[0] as {loadFont?: () => Promise<Uint8Array>};
+  await expect(createArgs.loadFont?.()).rejects.toMatchObject({code: "CONTENT_IO_ABORTED"});
   expect(f.game.close).toHaveBeenCalledOnce();
   expect(f.closeModule).toHaveBeenCalledOnce();
   expect(f.closeContent).toHaveBeenCalledOnce();

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "kind": "RETROM_CORE_RELEASE_V1",
-  "tag": "v0.4.0",
-  "version": "0.4.0",
+  "tag": "v0.6.0",
+  "version": "0.6.0",
   "prerelease": false,
   "repository": "https://github.com/retrom-project/renpy-web",
   "coreId": "renpy_web",
-  "commit": "471aa1d6867d5d15feba0167cf6877fe8a0276e2",
-  "sourceTreeSha256": "8b0f9c407fcebc71c2acdff0a5a11a4fb0ee33777906bcea49d4b6d28a2ba756",
+  "commit": "48b1d8fefe818554c2c1d8c9ea0e26f7d7a4ad84",
+  "sourceTreeSha256": "718456e233a21a0d90efcc1348735b8638435e7ad02422dd0681200792d975f7",
   "adapterAbi": "renpy-web-v1",
   "license": "MIT",
-  "sourceUrl": "https://github.com/retrom-project/renpy-web/tree/471aa1d6867d5d15feba0167cf6877fe8a0276e2",
+  "sourceUrl": "https://github.com/retrom-project/renpy-web/tree/48b1d8fefe818554c2c1d8c9ea0e26f7d7a4ad84",
   "files": [
     {
       "filename": "renpy-web-LICENSE.txt",
@@ -19,13 +19,13 @@
     },
     {
       "filename": "renpy-web.tar.gz",
-      "sizeBytes": 31719126,
-      "sha256": "f6c8775be60f92b9bcd4cb73501bb2caf67347c2cedd690ac5f09ac22807d969"
+      "sizeBytes": 31712138,
+      "sha256": "02dd882bca0e218ccdd567279ed00d52e250fa1afcdda741482cbec2e07a85e9"
     }
   ],
   "reproducibility": {
     "completeBuilds": 2,
     "wholeArchiveAndLicenseIdentical": true,
-    "tarListingSha256": "7d8983b2f89a15aac776ce541df70e350d3433941ac7b1d86170902f22a2dd66"
+    "tarListingSha256": "deba5336567ab15b0769348d09f288579a58f26708bcfc21df4569a21ee9eed4"
   }
 }

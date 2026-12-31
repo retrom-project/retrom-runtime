@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeXsystem4Save, encodeXsystem4Save, xsystem4SaveFormat} from "./checkpoint.js";
 
@@ -41,6 +42,7 @@ export async function mountXsystem4(
     entry: "xsystem4-bridge.mjs",
     registration: "retromXsystem4",
     assets: ["xsystem4-bridge.mjs", "xsystem4.js", "xsystem4.wasm", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       emscriptenJsURL: "xsystem4.js",
       wasmURL: "xsystem4.wasm",

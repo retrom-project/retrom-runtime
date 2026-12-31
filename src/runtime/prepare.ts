@@ -8,6 +8,7 @@ import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
 import {catSystem2DerivedMediaDir} from "../catsystem2/media.js";
 import {livenyanTextCodepageBytes} from "../livenyan/encodings.js";
 import {livenyanDerivedMediaDir} from "../livenyan/media.js";
+import {renpyDerivedMediaDir} from "../renpy/media.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
 import type {RuntimeCapabilitiesV1, TargetOptionsV1} from "../provider/module-api.js";
@@ -441,6 +442,11 @@ function includeProjectFile(
     if (content.kind === "LIVEMAKER_PROJECT" &&
       rel.startsWith(livenyanDerivedMediaDir) &&
       !isRuntimeOverlayPath(rel.slice(livenyanDerivedMediaDir.length))) {
+      return true;
+    }
+    if (content.kind === "RENPY_PROJECT" &&
+      rel.startsWith(renpyDerivedMediaDir) &&
+      !isRuntimeOverlayPath(rel.slice(renpyDerivedMediaDir.length))) {
       return true;
     }
     return content.kind === "CATSYSTEM2_PROJECT" &&

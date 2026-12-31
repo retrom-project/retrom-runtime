@@ -1,6 +1,7 @@
 import {defineAdapter, defineTarget} from "../../provider/declarations.js";
 import {archiveFetchPolicy, rangePolicy} from "../../provider/content-policies.js";
 import {contentLimits} from "../../content-io/limits.js";
+import {sharedVnCjkFontAssetPath} from "../../provider/lazy-core-asset.js";
 import {optionalTranslationContentIO, optionalTranslationInput} from "../../provider/translation-hook.js";
 import {cmvsEngineProfiles, cmvsTextEncodings} from "../../cmvs/adapter.js";
 
@@ -30,7 +31,7 @@ export const cmvsTarget = defineTarget({
   id: "cmvs",
   displayName: "CMVS / CVNS",
   adapterId: cmvsAdapter.id,
-  assetPaths: files,
+  assetPaths: [...files, sharedVnCjkFontAssetPath],
   coreAssetPaths: files,
   checkpointMaxBytes: 128 * 1024 * 1024,
   frameMode: "SAME_ORIGIN_BLANK",

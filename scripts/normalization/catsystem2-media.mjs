@@ -1,4 +1,4 @@
-import {copyFile, mkdir, rm, stat} from "node:fs/promises";
+import {copyFile, mkdir, rm} from "node:fs/promises";
 import {dirname, join} from "node:path";
 import {catSystem2ProjectRoot} from "../../dist/runtime/index.js";
 import {safePath} from "../runtime-archive-input.mjs";
@@ -6,11 +6,10 @@ import {extractKifEntryToFile, scanCatSystem2Media} from "./catsystem2-kif.mjs";
 import {
   SHA256_RE,
   derivedClipOutputRelPath,
-  extractLocatorRangeToFile,
   fsyncFile,
-  hashAndSizeFile,
   isNonNegativeInt,
   isPositiveInt,
+  prepareLooseClipInput,
   readDerivedMediaManifest,
   runDerivedMediaConversion,
   transcodeAndVerifyMp4,
@@ -111,25 +110,10 @@ async function probe(context) {
 }
 
 async function prepareClipInput(clip, index, tempRoot, signal) {
-  if (clip.kind === "loose" && clip.locator.offset === 0) {
-    const fsInfo = await stat(clip.locator.path);
-    if (fsInfo.size === clip.locator.sizeBytes) {
-      const {sizeBytes, sha256} = await hashAndSizeFile(clip.locator.path, signal);
-      if (sizeBytes !== clip.file.sizeBytes || sha256 !== clip.file.sha256) {
-        throw new Error("RUNTIME_CONTENT_CHANGED");
-      }
-      return {inputPath: clip.locator.path, tempInput: null, sourceSize: sizeBytes, sourceSha256: sha256};
-    }
+  if (clip.kind === "loose") {
+    return prepareLooseClipInput(clip, index, tempRoot, signal);
   }
   const tempInput = join(tempRoot, `src-${index}.bin`);
-  if (clip.kind === "loose") {
-    const {sizeBytes, sha256} = await extractLocatorRangeToFile(clip.locator, 0, clip.size, tempInput, signal, {hash: true});
-    if (sizeBytes !== clip.file.sizeBytes || sha256 !== clip.file.sha256) {
-      await rm(tempInput, {force: true});
-      throw new Error("RUNTIME_CONTENT_CHANGED");
-    }
-    return {inputPath: tempInput, tempInput, sourceSize: sizeBytes, sourceSha256: sha256};
-  }
   const {sizeBytes, sha256} = await extractKifEntryToFile(clip.locator, clip.entry, clip.decryptBlock, tempInput, signal);
   if (sizeBytes !== clip.size) {
     await rm(tempInput, {force: true});

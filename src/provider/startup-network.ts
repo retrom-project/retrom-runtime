@@ -1,5 +1,6 @@
 import type {StartupDeadline, StartupTransfer} from "./startup-deadline.js";
 import type {StartupTasks, StartupTask} from "./startup.js";
+import {getCoreAssetFetchWithProgress} from "./core-asset-fetch.js";
 
 type NetworkWindow = Window & {XMLHttpRequest: typeof XMLHttpRequest; fetch: typeof fetch};
 
@@ -26,12 +27,18 @@ export function observeStartupNetwork(frame: Window, deadline: StartupDeadline, 
   };
   prototype.send = observedSend;
   const fetch = runtimeWindow.fetch;
+  const coreFetch = getCoreAssetFetchWithProgress(fetch);
   const observedFetch: typeof fetch = async (input, init) => {
     const transfer = deadline.transfer(), task = tasks?.begin("CORE_ASSETS");
     try {
       const requestSignal = init?.signal ?? (input instanceof Request ? input.signal : null);
       const signal = requestSignal ? AbortSignal.any([requestSignal, controller.signal]) : controller.signal;
-      const response = await fetch.call(runtimeWindow, input, {...init, signal});
+      const response = coreFetch
+        ? await coreFetch(input, {...init, signal}, progress => {
+          transfer.progress(progress.readyBytes);
+          task?.progress(progress.readyBytes, progress.totalBytes > 0 && progress.readyBytes <= progress.totalBytes ? progress.totalBytes : null);
+        })
+        : await fetch.call(runtimeWindow, input, {...init, signal});
       // Optional upstream resources can return 404 and fall back locally.
       // Preserve HTTP semantics; the consumer decides whether the status is fatal.
       if (!response.ok) {transfer.complete(); task?.fail(); return response;}

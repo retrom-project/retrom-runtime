@@ -38,4 +38,44 @@ describe("Play! adapter", () => {
     await expect(mountPlay(config, document.createElement("div"), window, null, vi.fn(), undefined,
       async () => ({module: {RETROM_PLAY_ABI: "unknown"}, assets: {}, close() {}}))).rejects.toThrow("PLAY_CORE_ABI_MISMATCH");
   });
+
+  it("closes the disc reader immediately when startup aborts while createRetromPlay is blocked inside disc IO", async () => {
+    let releaseRead!: () => void;
+    const blocked = new Promise<void>(resolve => {releaseRead = resolve;});
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "play-ps2");
+    owners.push(owner);
+    const realOpen = owner.session.open.bind(owner.session);
+    const closeReader = vi.fn(async () => {releaseRead();});
+    const session = {
+      ...owner.session,
+      open: vi.fn(async (...args: Parameters<typeof realOpen>) => {
+        const reader = await realOpen(...args);
+        return {...reader, close: async () => {await closeReader(); await reader.close();}};
+      }),
+    };
+    const create = vi.fn(async () => {
+      await blocked;
+      throw new Error("PLAY_RUNTIME_EXITED");
+    });
+    const loader = async () => ({
+      module: {
+        RETROM_PLAY_ABI: "play-host-v3",
+        contentAbi,
+        contractSha256,
+        RETROM_PLAY_CHECKPOINT_MAX_BYTES: 268435456,
+        createRetromPlay: create,
+      },
+      assets: {},
+      close: vi.fn(),
+    });
+    const controller = new AbortController();
+    const mounting = mountPlay(config, document.createElement("div"), window, null, vi.fn(), controller.signal, loader, {
+      contentSession: session,
+      assetIndex: {},
+    });
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    controller.abort();
+    await expect(mounting).rejects.toThrow("PLAY_RUNTIME_EXITED");
+    expect(closeReader).toHaveBeenCalled();
+  });
 });

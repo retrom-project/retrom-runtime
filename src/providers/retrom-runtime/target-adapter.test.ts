@@ -225,7 +225,9 @@ describe("Provider to core-private parameters", () => {
     await mountTargetAdapter(request, document.createElement("div"), options);
     expect(mountTyranoScript).toHaveBeenCalledWith({
       sessionId: request.session.id, uniqueOrigin: "https://runtime.test",
-    }, options.frame, null, options.reportExitRequested, {touchGamepadEnabled: false});
+    }, options.frame, null, options.reportExitRequested, expect.objectContaining({
+      touchGamepadEnabled: false, loading: expect.anything(),
+    }));
   });
 
   it("constructs WASM-4 cart data without a fake session or adapter identity", async () => {

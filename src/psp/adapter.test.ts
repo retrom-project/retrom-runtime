@@ -89,4 +89,25 @@ describe("independent PSP adapter", () => {
     await expect(adapter.checkpoint()).rejects.toThrow("PPSSPP_CHECKPOINT_INVALID");
     await adapter.exit();
   });
+  it("closes the disc reader immediately when startup aborts while createPPSSPPHost is blocked inside disc IO", async () => {
+    const {create, loader, content, owner} = setup();
+    let releaseRead!: () => void;
+    const blocked = new Promise<void>(resolve => {releaseRead = resolve;});
+    const realOpen = owner.session.open.bind(owner.session);
+    const closeReader = vi.fn(async () => {releaseRead();});
+    vi.spyOn(content.contentSession, "open").mockImplementation(async (...args) => {
+      const reader = await realOpen(...args);
+      return {...reader, close: async () => {await closeReader(); await reader.close();}};
+    });
+    create.mockImplementation(async () => {
+      await blocked;
+      throw new Error("PPSSPP_RUNTIME_EXITED");
+    });
+    const controller = new AbortController();
+    const mounting = mountPSP(config, document.createElement("div"), window, null, vi.fn(), vi.fn(), controller.signal, {loader}, content);
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    controller.abort();
+    await expect(mounting).rejects.toThrow("PPSSPP_RUNTIME_EXITED");
+    expect(closeReader).toHaveBeenCalled();
+  });
 });

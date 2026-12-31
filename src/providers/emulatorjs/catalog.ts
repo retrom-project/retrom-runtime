@@ -294,6 +294,10 @@ function targetInputs(entry: CoreSource, targetId: string) {
 function targetFetchPolicy(targetId: string) {
   if (targetId === "supermodel") {return {fetchPolicy: supermodelZipFetchPolicy};}
   if (targetId === "fbneo") {return {fetchPolicy: arcadeZipFetchPolicy};}
+  if (["neocd", "genesis_plus_gx_cd", "daphne", "dosbox_pure",
+    "flycast", "flycast-atomiswave", "flycast-naomi", "flycast-naomi2"].includes(targetId)) {
+    return {fetchPolicy: discRangeFetchPolicy};
+  }
   return emulatorDiscRangeCores.has(targetId) ? {fetchPolicy: discRangeFetchPolicy} : {};
 }
 

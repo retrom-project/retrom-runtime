@@ -4,6 +4,7 @@ import {bindTargetContent} from "../../provider/target-content.js";
 import {RuntimeHostShortcuts} from "../../provider/host-shortcuts.js";
 import {createRuntimeFailure} from "../../provider/failure.js";
 import {StartupTasks} from "../../provider/startup.js";
+import {StartupActivity} from "../../provider/startup-watchdog.js";
 import {ProviderContentOwner} from "../../provider/content-owner.js";
 import {retromRuntimeProviderDefinition} from "./catalog.js";
 import {ContentIOError} from "../../content-io/errors.js";
@@ -41,10 +42,26 @@ export function createRetromRuntimePlayer(
 }
 
 class RetromRuntimePlayer implements PlayerRuntimeV1 {
+  private readonly startupActivity = new StartupActivity();
+  private lastContentProgressBytes = 0;
   private readonly networkDiagnostics = new RuntimeNetworkDiagnosticsController(() => this.contentOwner.cacheBackend);
   private readonly contentOwner = new ProviderContentOwner((error) => {void this.fail(error);},
-    diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
-    state => {this.networkDiagnostics.setNetworkWaiting(state === "WAITING"); if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}},
+    diagnostic => {
+      this.networkDiagnostics.recordContentDiagnostic(diagnostic);
+      this.startup.reportNetworkBytes(diagnostic.counts.networkBytes);
+      const progressBytes = (typeof diagnostic.counts.networkBytes === "number" ? diagnostic.counts.networkBytes : 0) +
+        (typeof diagnostic.counts.persistentHitBytes === "number" ? diagnostic.counts.persistentHitBytes : 0);
+      if (progressBytes > this.lastContentProgressBytes) {
+        this.lastContentProgressBytes = progressBytes;
+        this.startupActivity.touch();
+      }
+      this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});
+    },
+    state => {
+      this.networkDiagnostics.setNetworkWaiting(state === "WAITING");
+      this.startupActivity.setNetworkWaiting(state === "WAITING");
+      if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}
+    },
     stats => this.networkDiagnostics.recordPreloadStats(stats));
   private readonly startup: StartupTasks;
   private readonly startupInteraction = new StartupInteraction(event => this.emit(event));
@@ -103,10 +120,12 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.assertActive();
       if (contentSession && frameMode !== "ISOLATED_ORIGIN_RESOURCE") {
         this.cleanupCoreFetch = installCoreAssetFetch(runtimeWindow, {assetIndex: this.assetIndex,
+          startupActivity: this.startupActivity,
           contentSession: bindTargetContent(contentSession, declaration, this.startup)}, this.envelope.runtime.runtimeBaseUrl, this.contentOwner.signal);
       }
       const adapter = await this.startup.run("GAME_START", () => mountTargetAdapter(this.envelope, runtimeTarget, {
         startup: this.startup,
+        startupActivity: this.startupActivity,
         requestStartupInteraction: this.startupInteraction.request,
         registerStartupSession: session => {
           if (this.stopping()) {void session.exit().catch(error => this.reportCleanupFailure(error));}

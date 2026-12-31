@@ -28,7 +28,11 @@ export async function mountCheckpointCore<T extends CheckpointCore>(options: {
   const exit = async () => {
     if (exited) {return;}
     exited = true; options.signal?.removeEventListener("abort", abort);
-    try {await core.stop();} finally {try {await reader.close();} finally {options.closeModule();}}
+    try {
+      const [closeResult, stopResult] = await Promise.allSettled([reader.close(), core.stop()]);
+      if (stopResult.status === "rejected") {throw stopResult.reason;}
+      if (closeResult.status === "rejected") {throw closeResult.reason;}
+    } finally {options.closeModule();}
   };
   const abort = () => {void exit();};
   if (options.signal?.aborted) {await exit(); options.signal.throwIfAborted();}

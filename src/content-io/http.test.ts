@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {afterEach, expect, it, vi} from "vitest";
-import {fetchRangeBlock, fetchWholeStream, blockRange, type ContentObjectState} from "./http.js";
+import {fetchRangeBlock, fetchWholeStream, fetchWholeWindow, blockRange, type ContentObjectState} from "./http.js";
 import {validateSource} from "./source.js";
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
 import {hashStream} from "./bounded-stream.js";
@@ -159,6 +159,72 @@ it("[X-30] UNIT/stage-S03 calculates the MAX_SAFE_INTEGER tail without overflowi
   const range = blockRange(source({sizeBytes: Number.MAX_SAFE_INTEGER}), 34359738367);
   expect(range).toEqual({start: 9007199254478848, end: 9007199254740990, length: 262143});
 });
+
+it("resets Range retry budget after byte progress so a drop past 15s total elapsed still retries", async () => {
+  let now = 0;
+  const payload = new Uint8Array([1, 2, 3, 4]);
+  let calls = 0;
+  let releaseDrop!: () => void;
+  const firstChunkConsumed = new Promise<void>(resolve => {releaseDrop = resolve;});
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+    calls += 1;
+    if (calls === 1) {
+      let step = 0;
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          step += 1;
+          if (step === 1) {
+            now += 16_000;
+            controller.enqueue(new Uint8Array([1, 2]));
+            return;
+          }
+          await firstChunkConsumed;
+          now += 500;
+          controller.error(new TypeError("mid-stream tcp reset"));
+        },
+      });
+      return response({"Content-Range": "bytes 0-3/4", "Content-Length": "4"}, 206, body);
+    }
+    return response({"Content-Range": "bytes 0-3/4", "Content-Length": "4"}, 206, payload);
+  });
+  const wait = vi.fn(async (ms: number) => {now += ms;});
+  const result = await fetchRangeBlock(source({sizeBytes: 4}), state(), 0, undefined, 15000, {
+    fetch, now: () => now, wait, consumed: bytes => {if (bytes > 0) {releaseDrop();}},
+  });
+  expect(result).toEqual(payload);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(1);
+});
+
+it("retries fetchWholeWindow when the response body drops mid-stream", async () => {
+  let now = 0;
+  const payload = new Uint8Array([10, 20, 30, 40]);
+  let calls = 0;
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+    calls += 1;
+    if (calls === 1) {
+      let step = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          step += 1;
+          if (step === 1) {controller.enqueue(new Uint8Array([10, 20])); return;}
+          controller.error(new TypeError("whole body reset"));
+        },
+      });
+      return response({"Content-Length": "4"}, 200, body);
+    }
+    return response({"Content-Length": "4"}, 200, payload);
+  });
+  const wait = vi.fn(async (ms: number) => {now += ms;});
+  const input = source({sizeBytes: 4, transport: "WHOLE_ALLOWED"});
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, state(), undefined, {fetch, now: () => now, wait})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([payload]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(1);
+});
 it("[IO-14] UNIT/transport withholds every first reader until the persistent ETag CAS completes", async () => {
   let release!: () => void;
   const barrier = new Promise<void>((resolve) => {release = resolve;});
@@ -176,4 +242,129 @@ it("[IO-24] UNIT/transport retries whole headers without replaying a partial bod
   await expect(hashStream(fetchWholeStream(source({transport: "WHOLE_ALLOWED"}), state(), undefined,
     {fetch, wait: async () => {}}))).resolves.toMatchObject({sizeBytes: 1});
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for FILE_SHA256 IMMUTABLE_ASSET core files without pinning variant ETags", async (encoding) => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
+    response({"Content-Encoding": encoding, "Content-Length": "19", ETag: variantEtag}, 200, new Uint8Array([17])),
+  );
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
+  // Variant compressed ETag must not poison pinnedEtag for subsequent uncompressed Range reads.
+  expect(object.pinnedEtag).toBeNull();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+});
+it("sends pinned identity ETag via If-Match on subsequent whole reads after a Range read", async () => {
+  const validated = source({purpose: "CORE_ASSET", etagPolicy: "IMMUTABLE_ASSET"});
+  const input: ContentSourceV1 = {...validated, transport: "WHOLE_ALLOWED"};
+  const object = state();
+  const rangeBytes = await read(response({ETag: etag}, 206, new Uint8Array([17])), validated, object);
+  expect(rangeBytes).toEqual(new Uint8Array([17]));
+  expect(object.pinnedEtag).toBe(etag);
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_url, init) => {
+    expect(new Headers(init?.headers).get("If-Match")).toBe(etag);
+    return response({ETag: etag, "Content-Length": "1"}, 200, new Uint8Array([17]));
+  });
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(input, object, undefined, {fetch})) {
+    chunks.push(chunk);
+  }
+  expect(chunks).toEqual([new Uint8Array([17])]);
+});
+it.each(["br", "gzip"])("accepts browser-decoded %s whole reads for INDEX_ENTRY project files when unpinned without poisoning pinnedEtag", async (encoding) => {
+  const payload = new Uint8Array([123, 34, 97, 34, 58, 49, 125]); // {"a":1}
+  const projectSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "data/System.json"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "WHOLE_ALLOWED",
+  });
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+  const compressedFetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_url, init) => {
+    expect(new Headers(init?.headers).get("Range")).toBeNull();
+    expect(new Headers(init?.headers).get("If-Match")).toBeNull();
+    return response({"Content-Encoding": encoding, "Content-Length": "3", ETag: variantEtag}, 200, payload);
+  });
+
+  // Works for both fetchWholeWindow (WindowLoader small files) and fetchWholeStream (ContentMaterializer).
+  const windowState = state();
+  const windowChunks: Uint8Array[] = [];
+  for await (const chunk of fetchWholeWindow(projectSource, windowState, undefined, {fetch: compressedFetch})) {
+    windowChunks.push(chunk);
+  }
+  expect(Buffer.concat(windowChunks)).toEqual(Buffer.from(payload));
+  expect(windowState.pinnedEtag).toBeNull();
+
+  const streamState = state();
+  expect(await hashStream(fetchWholeStream(projectSource, streamState, undefined, {fetch: compressedFetch})))
+    .toMatchObject({sizeBytes: payload.byteLength});
+  expect(streamState.pinnedEtag).toBeNull();
+
+  // Subsequent identity Range read on the same object still succeeds and pins the identity ETag cleanly.
+  const rangeSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "data/System.json"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "RANGE_REQUIRED",
+  });
+  const rangeBytes = await read(
+    response({ETag: etag, "Content-Range": `bytes 0-${payload.byteLength - 1}/${payload.byteLength}`, "Content-Length": String(payload.byteLength)}, 206, payload),
+    rangeSource,
+    windowState,
+  );
+  expect(rangeBytes).toEqual(payload);
+  expect(windowState.pinnedEtag).toBe(etag);
+});
+
+it.each(["br", "gzip"])("enforces strong ETag, exact decoded length, unpinned state, and rejects compressed Range for %s INDEX_ENTRY", async (encoding) => {
+  const payload = new Uint8Array([1, 2, 3, 4]);
+  const projectSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "js/main.js"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "WHOLE_ALLOWED",
+  });
+  const variantEtag = `"sha256-${sha}-${encoding}"`;
+
+  // Missing or weak ETag must fail with IDENTITY_CHANGED before reading body.
+  for (const badEtag of [null, `W/${variantEtag}`]) {
+    const res = response({"Content-Encoding": encoding, "Content-Length": "2", ETag: badEtag}, 200, payload);
+    const getReader = vi.spyOn(res.body!, "getReader");
+    await expect(hashStream(fetchWholeStream(projectSource, state(), undefined, {fetch: async () => res})))
+      .rejects.toThrow("CONTENT_IO_IDENTITY_CHANGED");
+    expect(getReader).not.toHaveBeenCalled();
+  }
+
+  // Decoded byte length mismatch (short or long) must fail with LENGTH_MISMATCH.
+  for (const badBody of [new Uint8Array([1, 2]), new Uint8Array([1, 2, 3, 4, 5])]) {
+    await expect(hashStream(fetchWholeStream(projectSource, state(), undefined, {
+      fetch: async () => response({"Content-Encoding": encoding, "Content-Length": "2", ETag: variantEtag}, 200, badBody),
+    }))).rejects.toThrow("CONTENT_IO_LENGTH_MISMATCH");
+  }
+
+  // Already-pinned INDEX_ENTRY sent If-Match and must reject compressed responses.
+  const pinned = {...state(), pinnedEtag: etag};
+  await expect(hashStream(fetchWholeStream(projectSource, pinned, undefined, {
+    fetch: async () => response({"Content-Encoding": encoding, "Content-Length": "2", ETag: variantEtag}, 200, payload),
+  }))).rejects.toThrow("CONTENT_IO_RANGE_INVALID");
+
+  // Compressed 206 Range responses on INDEX_ENTRY must ALWAYS be rejected as RANGE_INVALID.
+  const rangeSource = source({
+    identity: {kind: "INDEX_ENTRY", projectDigest: sha, logicalPath: "js/main.js"},
+    sizeBytes: payload.byteLength,
+    etagPolicy: "PIN_STRONG",
+    transport: "RANGE_REQUIRED",
+  });
+  await expect(read(
+    response({"Content-Encoding": encoding, "Content-Range": `bytes 0-${payload.byteLength - 1}/${payload.byteLength}`, "Content-Length": "2", ETag: variantEtag}, 206, payload),
+    rangeSource,
+    state(),
+  )).rejects.toThrow("CONTENT_IO_RANGE_INVALID");
 });

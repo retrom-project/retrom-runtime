@@ -81,3 +81,30 @@ it("uses the firmware and parent cache identities and includes declared lazy cor
     ["CORE_ASSET", {kind: "FILE_SHA256", sha256: "e".repeat(64)}],
   ]);
 });
+
+it("excludes NW.js and Electron desktop wrapper binaries when preloading isolated browser targets", async () => {
+  const isolatedTarget = retromRuntimeProviderDefinition.targets.find(value => value.id === "rpgmaker-mz")!;
+  const envelope = wasmEnvelope();
+  envelope.resources = [{kind: "NATIVE_WEB", role: "game", ordinal: 0, indexUrl: "/project/index.json", contentDigest: "b".repeat(64), entryUrl: "/project/index.html", entryFile: "index.html", bridgeUrl: "/bridge.js", origin: "https://isolated.test"}];
+  vi.mocked(fetchMetadataJson).mockResolvedValue({schemaVersion: 1, files: [
+    {path: "index.html", sizeBytes: 100, url: "index.html"},
+    {path: "js/main.js", sizeBytes: 200, url: "js/main.js"},
+    {path: "data/System.json", sizeBytes: 300, url: "data/System.json"},
+    {path: "Game.exe", sizeBytes: 1024, url: "Game.exe"},
+    {path: "nw.dll", sizeBytes: 2048, url: "nw.dll"},
+    {path: "icudtl.dat", sizeBytes: 4096, url: "icudtl.dat"},
+    {path: "v8_context_snapshot.bin", sizeBytes: 4096, url: "v8_context_snapshot.bin"},
+    {path: "nw_100_percent.pak", sizeBytes: 512, url: "nw_100_percent.pak"},
+    {path: "locales/en-US.pak", sizeBytes: 512, url: "locales/en-US.pak"},
+    {path: "swiftshader/libEGL.dll", sizeBytes: 512, url: "swiftshader/libEGL.dll"},
+  ]});
+  const sources = await preloadSources(isolatedTarget, envelope, {}, context, signal);
+  expect(sources.map(source => source.identity)).toEqual([
+    {kind: "INDEX_ENTRY", projectDigest: "b".repeat(64), logicalPath: "index.html"},
+    {kind: "INDEX_ENTRY", projectDigest: "b".repeat(64), logicalPath: "js/main.js"},
+    {kind: "INDEX_ENTRY", projectDigest: "b".repeat(64), logicalPath: "data/System.json"},
+  ]);
+
+  const nonIsolatedSources = await preloadSources(target, envelope, {}, context, signal);
+  expect(nonIsolatedSources).toHaveLength(10);
+});

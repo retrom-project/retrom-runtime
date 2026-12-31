@@ -4,6 +4,7 @@ import type {SourceContext} from "../content-io/source.js";
 import {integer, record} from "../content-io/source.js";
 import {verifiedContentAsset} from "../content-io/bootstrap.js";
 import {checkSignal} from "../content-io/abort.js";
+import type {ContentNetworkState} from "../content-io/network-wait.js";
 import type {PreloadNetworkStats} from "./network-diagnostics.js";
 
 export type PreloadProgress = (loadedBytes: number, totalBytes: number) => void;
@@ -21,7 +22,8 @@ export class ProviderContentPreload {
   private closed = false;
 
   async prepare(sources: ContentSourceV1[], context: SourceContext, runtimeBaseURL: string,
-    assetIndex: AssetIndexV1, signal: AbortSignal, report: PreloadProgress, onStats?: (stats: PreloadNetworkStats) => void): Promise<void> {
+    assetIndex: AssetIndexV1, signal: AbortSignal, report: PreloadProgress, onStats?: (stats: PreloadNetworkStats) => void,
+    onNetwork?: (state: ContentNetworkState) => void): Promise<void> {
     const blob = await verifiedContentAsset(runtimeBaseURL, assetIndex, "worker.mjs", signal);
     checkSignal(signal);
     if (this.closed) {throw new DOMException("Aborted", "AbortError");}
@@ -43,6 +45,7 @@ export class ProviderContentPreload {
             if (stats) {onStats?.(stats);}
             resolve();
           } else if (data.type === "ERROR") {reject(new Error(typeof data.code === "string" ? data.code : "CONTENT_IO_PRELOAD_FAILED"));}
+          else if (data.type === "NETWORK" && (data.state === "WAITING" || data.state === "RESTORED")) {onNetwork?.(data.state);}
           else if (data.type === "PROGRESS" && integer(data.loadedBytes) && integer(data.totalBytes) && data.loadedBytes <= data.totalBytes) {
             const stats = readPreloadStats(data.stats);
             if (stats) {onStats?.(stats);}

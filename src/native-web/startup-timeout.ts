@@ -32,25 +32,36 @@ export function nativeReadyDeadline(options: NativeReadyOptions, fail: (error: E
 /** Local activity only: no additional messages or capabilities cross the game frame. */
 export class NativeContentActivity {
   private active = 0;
+  private networkWaiting = false;
   private error?: Error;
   private readonly listeners = new Set<(busy: boolean, error?: Error) => void>();
+  private get busy(): boolean {return this.active > 0 || this.networkWaiting;}
   subscribe(listener: (busy: boolean, error?: Error) => void): () => void {
-    this.listeners.add(listener); listener(this.active > 0, this.error);
+    this.listeners.add(listener); listener(this.busy, this.error);
     return () => {this.listeners.delete(listener);};
   }
   fail(error: Error): void {
     if (this.error) {return;}
     this.error = error;
-    for (const listener of this.listeners) {listener(this.active > 0, error);}
+    for (const listener of this.listeners) {listener(this.busy, error);}
+  }
+  setNetworkWaiting(waiting: boolean): void {
+    if (this.networkWaiting === waiting) {return;}
+    const wasBusy = this.busy;
+    this.networkWaiting = waiting;
+    if (this.busy !== wasBusy) {
+      for (const listener of this.listeners) {listener(this.busy, this.error);}
+    }
   }
   begin(): () => void {
+    const wasBusy = this.busy;
     this.active++;
-    if (this.active === 1) {for (const listener of this.listeners) {listener(true);}}
+    if (!wasBusy) {for (const listener of this.listeners) {listener(true, this.error);}}
     let finished = false;
     return () => {
       if (finished) {return;}
       finished = true; this.active--;
-      if (!this.active) {for (const listener of this.listeners) {listener(false);}}
+      if (!this.busy) {for (const listener of this.listeners) {listener(false, this.error);}}
     };
   }
 }

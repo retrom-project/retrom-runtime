@@ -6,6 +6,8 @@ import {contentHash} from "../runtime/identity.js";
 import {renpyTarget} from "../providers/retrom-runtime/renpy-declaration.js";
 import type {AdapterContentSession} from "../provider/content-inputs.js";
 import type {ContentReaderV1, ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
+import {hashBytes} from "../runtime/identity.js";
+import {renpyDerivedMediaDir, renpyDerivedMediaKind, renpyDerivedMediaManifestPath} from "./media.js";
 import distribution from "./distribution.json" with {type: "json"};
 import {RenpyContent} from "./content.js";
 
@@ -173,5 +175,81 @@ describe("RenpyContent bounded Range I/O and engine asset loading", () => {
     expect(f7.sources.map(s => s.url).every(u => u.includes("/renpy7/"))).toBe(true);
     expect(f7.sources).toHaveLength(7);
     await f7.content.close();
+  });
+
+  it("hides .retrom/media/renpy/ from Ren'Py VFS manifest and materializes derived movie Blobs on demand", async () => {
+    const clipPath = `${renpyDerivedMediaDir}clip-0001-abcdef012345.mp4`;
+    const clipBytes = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);
+    const clipSha = hashBytes(clipBytes);
+    const manifestBytes = new TextEncoder().encode(JSON.stringify({
+      kind: renpyDerivedMediaKind,
+      schemaVersion: 1,
+      sourceIdentity: "e".repeat(64),
+      records: [{
+        key: "video/mv_011.avi",
+        sourceSize: 1234,
+        sourceSha256: "f".repeat(64),
+        output: clipPath,
+        mime: "video/mp4",
+        width: 1280,
+        height: 720,
+        durationMs: 5000,
+        hasAudio: true,
+        sizeBytes: clipBytes.byteLength,
+        sha256: clipSha,
+      }],
+    }));
+    const manifestSha = hashBytes(manifestBytes);
+    const entries = [
+      ...baseFiles,
+      {path: renpyDerivedMediaManifestPath, url: "http://localhost/run/first/2", sizeBytes: manifestBytes.byteLength, sha256: manifestSha, mediaType: "application/json"},
+      {path: clipPath, url: "http://localhost/run/first/3", sizeBytes: clipBytes.byteLength, sha256: clipSha, mediaType: "video/mp4"},
+    ];
+    const releaseBlob = vi.fn(async () => {});
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({schemaVersion: 1, files: entries})));
+    vi.stubGlobal("fetch", fetchMock);
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:http://localhost/derived-1");
+    const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const session: AdapterContentSession = {
+      preloaded: false,
+      inputPolicy: (_role, member) => (member === "movie"
+        ? renpyTarget.contentMembers!.game!.movie
+        : renpyTarget.contentIO.game) as ReturnType<AdapterContentSession["inputPolicy"]>,
+      open: vi.fn(async source => ({
+        id: source.url,
+        sizeBytes: source.sizeBytes,
+        abi,
+        readInto: vi.fn(async (offset, dest) => {
+          dest.set(manifestBytes.subarray(offset, offset + dest.length));
+          return dest.length;
+        }),
+        tryReadInto: vi.fn(() => null),
+        close: vi.fn(async () => {}),
+        stream: vi.fn(async function* () {yield new Uint8Array();}),
+      })),
+      closeFile: vi.fn(async () => {}),
+      materialize: vi.fn(async () => ({
+        kind: "BLOB",
+        blob: new Blob([clipBytes], {type: "video/mp4"}),
+        receipt: {localSha256: clipSha},
+        release: releaseBlob,
+      }) as never),
+    };
+    const content = new RenpyContent({assetIndex: {}, contentSession: session});
+    const manifest = await content.load("http://localhost/run/first/index", treeDigest(entries));
+    expect(manifest.map(e => e.path)).toEqual(["game/archive.rpa", "characters/monika.chr"]);
+
+    const derived = await content.loadDerivedMedia();
+    expect(derived?.keys()).toEqual(["video/mv_011.avi"]);
+    expect(session.materialize).not.toHaveBeenCalled();
+
+    const reqId = derived!.request("video/mv_011.avi");
+    await vi.waitFor(() => expect(derived!.poll(reqId)).toBe(1));
+    expect(derived!.getReadyUrl("video/mv_011.avi")).toBe("url:blob:http://localhost/derived-1");
+    expect(createUrl).toHaveBeenCalledOnce();
+
+    await content.close();
+    expect(revokeUrl).toHaveBeenCalledWith("blob:http://localhost/derived-1");
+    expect(releaseBlob).toHaveBeenCalledOnce();
   });
 });

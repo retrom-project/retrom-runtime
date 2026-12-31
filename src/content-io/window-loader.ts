@@ -5,7 +5,7 @@ import type {BlockObject} from "./block-pool.js";
 import {createContentHasher} from "./bounded-stream.js";
 import {fail} from "./errors.js";
 import {type FetchWindow, missingRanges} from "./fetch-policy.js";
-import {fetchRangeInto, fetchWholeWindow} from "./http.js";
+import {fetchRangeInto, fetchWholeWindowInto} from "./http.js";
 import type {ByteLRU} from "./lru.js";
 import {BLOCK_BYTES} from "./source.js";
 import type {ContentStoreManager} from "./store/manager.js";
@@ -41,9 +41,8 @@ export class WindowLoader {
       }
     }
     if (window.wholeFile && present.size === 0) {
-      let offset = 0;
-      for await (const chunk of fetchWholeWindow({...object.source, transport: "WHOLE_ALLOWED"}, object.state, signal,
-        {...this.store.telemetry(object), progress})) {bytes.set(chunk, offset); offset += chunk.length;}
+      await fetchWholeWindowInto({...object.source, transport: "WHOLE_ALLOWED"}, object.state, bytes, signal,
+        {...this.store.telemetry(object), progress});
     } else {
       for (const range of missingRanges(window, present)) {
         const offset = range.start - window.start;

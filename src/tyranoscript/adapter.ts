@@ -5,6 +5,7 @@ import type {RuntimeHostShortcutV1, RuntimeTouchGamepadV1, RuntimeTouchStickMode
 import type { CheckpointAvailability } from "../contract.js";
 import type { MountedRuntimeAdapter, RuntimeExitReporter } from "../internal-adapter.js";
 import type {RetromTextHookJson} from "../translation/text-hook.js";
+import {nativeReadyDeadline, type NativeReadyOptions} from "../native-web/startup-timeout.js";
 import type {TyranoScriptParameters} from "./parameters.js";
 
 type Reply = {
@@ -19,11 +20,12 @@ type Reply = {
 type Pending = {
   reject: (error: Error) => void;
   resolve: (reply: Reply) => void;
-  timer: number;
+  timer?: number;
+  dispose?: () => void;
 };
 
 const protocolVersion = 1;
-const bootstrapTimeoutMs = 15_000;
+const bootstrapTimeoutMs = 30_000;
 const readyTimeoutMs = 30_000;
 const commandTimeoutMs = 30_000;
 const restoreTimeoutMs = 60_000;
@@ -35,7 +37,7 @@ export async function mountTyranoScript(
   frame: HTMLIFrameElement,
   restorePayload: Uint8Array | null,
   reportExitRequested: RuntimeExitReporter = () => undefined,
-  options: {touchGamepadEnabled?: boolean; touchStickMode?: RuntimeTouchStickModeV1; textHook?: RetromTextHookJson} = {},
+  options: NativeReadyOptions & {touchGamepadEnabled?: boolean; touchStickMode?: RuntimeTouchStickModeV1; textHook?: RetromTextHookJson} = {},
 ): Promise<MountedRuntimeAdapter> {
   const channel = new TyranoScriptChannel(config, reportExitRequested);
   let enabled = options.touchGamepadEnabled ?? true;
@@ -50,8 +52,8 @@ export async function mountTyranoScript(
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-pointer-lock allow-modals");
   frame.referrerPolicy = "no-referrer";
   try {
-    await bootstrapFrame(config, frame, channel);
-    const ready = await channel.ready();
+    await bootstrapFrame(config, frame, channel, options);
+    const ready = await channel.ready(options);
     if (ready.engine !== "TYRANOSCRIPT") {throw new Error("TYRANOSCRIPT_ENGINE_MISMATCH");}
     if (options.textHook) {
       const reply = await channel.request("SET_TEXT_HOOK", {textHook: options.textHook});
@@ -174,17 +176,19 @@ class TyranoScriptChannel {
     }, this.config.uniqueOrigin, [this.messageChannel.port2]);
   }
 
-  ready() {
+  ready(options: NativeReadyOptions = {}) {
     if (this.readyValue) {return Promise.resolve(this.readyValue);}
     return new Promise<{checkpointAvailable: boolean; engine: string}>((resolve, reject) => {
-      const timer = window.setTimeout(() => {
-        this.readyWaiter = null;
-        reject(new Error("TYRANOSCRIPT_RUNTIME_TIMEOUT"));
-      }, readyTimeoutMs);
+      const dispose = nativeReadyDeadline(options, error => {
+        if (this.readyWaiter) {
+          this.readyWaiter = null;
+          reject(error);
+        }
+      }, {milliseconds: readyTimeoutMs, code: "TYRANOSCRIPT_RUNTIME_TIMEOUT"});
       this.readyWaiter = {
+        dispose,
         reject,
         resolve: (reply) => resolve(readReady(reply.body)),
-        timer,
       };
     });
   }
@@ -271,7 +275,8 @@ class TyranoScriptChannel {
       this.pending = null;
     }
     if (this.readyWaiter) {
-      window.clearTimeout(this.readyWaiter.timer);
+      this.readyWaiter.dispose?.();
+      if (this.readyWaiter.timer !== undefined) {window.clearTimeout(this.readyWaiter.timer);}
       this.readyWaiter.reject(new Error("TYRANOSCRIPT_CHANNEL_CLOSED"));
       this.readyWaiter = null;
     }
@@ -301,7 +306,7 @@ class TyranoScriptChannel {
     if (!this.pending || reply.requestId !== this.lastRequestId) {return;}
     const pending = this.pending;
     this.pending = null;
-    completeChannelReply(pending, reply, "TYRANOSCRIPT_RUNTIME_FAILED");
+    completeChannelReply({resolve: pending.resolve, reject: pending.reject, timer: pending.timer!}, reply, "TYRANOSCRIPT_RUNTIME_FAILED");
   }
 
   private receiveEvent(reply: Reply) {
@@ -321,7 +326,8 @@ class TyranoScriptChannel {
       if (this.readyWaiter) {
         const waiter = this.readyWaiter;
         this.readyWaiter = null;
-        window.clearTimeout(waiter.timer);
+        waiter.dispose?.();
+        if (waiter.timer !== undefined) {window.clearTimeout(waiter.timer);}
         waiter.resolve(reply);
       }
     } else if (reply.type === "CHECKPOINT_AVAILABILITY" && ownKeys(reply.body, ["available"])) {
@@ -354,18 +360,23 @@ async function bootstrapFrame(
   config: TyranoScriptParameters,
   frame: HTMLIFrameElement,
   channel: TyranoScriptChannel,
+  options: NativeReadyOptions = {},
 ) {
   const contentWindow = frame.contentWindow;
   if (!contentWindow) {throw new Error("PLAYER_FRAME_UNAVAILABLE");}
   const runtimeWindow: Window = contentWindow;
   await new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => finish(new Error("TYRANOSCRIPT_BOOTSTRAP_TIMEOUT")), bootstrapTimeoutMs);
+    let settled = false;
+    const disposeDeadline = nativeReadyDeadline(options, error => finish(error),
+      {milliseconds: bootstrapTimeoutMs, code: "TYRANOSCRIPT_BOOTSTRAP_TIMEOUT"});
     channel.disposeBootstrap = () => {
-      window.clearTimeout(timer);
+      disposeDeadline();
       window.removeEventListener("message", receive, true);
     };
     function finish(error?: Error) {
-      window.clearTimeout(timer);
+      if (settled) {return;}
+      settled = true;
+      disposeDeadline();
       if (error) {channel.disposeBootstrap(); reject(error);} else {resolve();}
     }
     function receive(event: MessageEvent) {

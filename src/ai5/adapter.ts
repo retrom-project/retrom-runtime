@@ -2,6 +2,7 @@ import type {AdapterContentOptions} from "../provider/content-inputs.js";
 import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
+import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {ai5SaveFormat, decodeAi5Save, encodeAi5Save} from "./checkpoint.js";
 
@@ -48,6 +49,7 @@ export async function mountAi5(
     entry: "ai5-bridge.mjs",
     registration: "retromAi5",
     assets: ["ai5-bridge.mjs", "ai5.js", "ai5.wasm", "font.ttf"],
+    sharedAssets: sharedVnCjkFontAsset,
     assetArguments: {
       emscriptenJsURL: "ai5.js",
       wasmURL: "ai5.wasm",

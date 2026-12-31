@@ -1650,6 +1650,22 @@
       }
     },
     {
+      "id": "native-qlie",
+      "version": "retrom-core-g673bb4977612-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/CrySirror",
+          "tag": "retrom-core-g673bb4977612-r1",
+          "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1983,
+        "sha256": "bc15f6058d983d9273b074d3a2b4d7e528b54b3c4ff26e557574ff45d5808fb3"
+      }
+    },
+    {
       "id": "native-renpy_web",
       "version": "v0.6.0",
       "descriptor": {

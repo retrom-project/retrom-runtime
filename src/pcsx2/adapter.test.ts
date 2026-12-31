@@ -274,4 +274,55 @@ describe("PCSX2 adapter", () => {
       frame.remove();
     }
   });
+
+  it("closes the disc reader immediately when startup aborts while createRetromPcsx2 is blocked inside disc IO", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
+      const response = new Response(biosBytes, {
+        status: 200,
+        headers: {"content-length": String(biosBytes.byteLength), etag: `"sha256-${biosSha256}"`},
+      });
+      Object.defineProperty(response, "url", {value: String(url)});
+      return response;
+    }));
+    let releaseRead!: () => void;
+    const blocked = new Promise<void>(resolve => {releaseRead = resolve;});
+    const owner = contentSessionFixture(location.origin, [location.origin, "http://localhost"], "pcsx2-ps2");
+    owners.push(owner);
+    const realOpen = owner.session.open.bind(owner.session);
+    const closeReader = vi.fn(async () => {releaseRead();});
+    const session = {
+      ...owner.session,
+      open: vi.fn(async (...args: Parameters<typeof realOpen>) => {
+        const reader = await realOpen(...args);
+        if (args[0].purpose === "GAME") {
+          return {...reader, close: async () => {await closeReader(); await reader.close();}};
+        }
+        return reader;
+      }),
+    };
+    const create = vi.fn(async () => {
+      await blocked;
+      throw new Error("PCSX2_RUNTIME_EXITED");
+    });
+    const loader = async () => ({
+      module: {
+        RETROM_PCSX2_ABI: "pcsx2-host-v1",
+        contentAbi,
+        contractSha256,
+        RETROM_PCSX2_CHECKPOINT_MAX_BYTES: 268435456,
+        createRetromPcsx2: create,
+      },
+      assets: {},
+      close: vi.fn(),
+    });
+    const controller = new AbortController();
+    const mounting = mountPcsx2(config, document.createElement("div"), window, null, vi.fn(), controller.signal, loader, {
+      contentSession: session,
+      assetIndex: {},
+    });
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    controller.abort();
+    await expect(mounting).rejects.toThrow("PCSX2_RUNTIME_EXITED");
+    expect(closeReader).toHaveBeenCalled();
+  });
 });

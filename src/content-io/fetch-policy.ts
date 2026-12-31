@@ -10,6 +10,8 @@ export const OUTPUT_BYTES = 3 * 1024 * 1024;
 // exceed a Range window; both reserve the native tee and stream blocks.
 export const MAX_FETCH_BYTES = 2 * 1024 * 1024;
 export const MAX_SMALL_FILE_BYTES = 5 * 1024 * 1024;
+/** Large WHOLE_ALLOWED files above 4 MiB use 256 KiB persistent Range blocks so mid-stream drops resume cleanly. */
+export const RESUMABLE_BLOCK_THRESHOLD_BYTES = 4 * 1024 * 1024;
 export const windowScratchBytes = (length: number) => 2 * length + 2 * BLOCK_BYTES;
 export type FetchPolicy = ContentFetchPolicyV1;
 export type ContentSessionOptions = Readonly<{fetchPolicy?: Partial<FetchPolicy>; onDiagnostic?: (diagnostic: ContentDiagnostic) => void;

@@ -100,10 +100,10 @@ it("downloads core assets concurrently with monotonic combined progress and shar
   } finally {await owner.close();}
 });
 
-it("declares the unified slim CJK font across all 14 VN targets while keeping Pan-CJK fallback intact", () => {
+it("declares the unified slim CJK font across all 17 VN targets while keeping Pan-CJK fallback intact", () => {
   const vnTargetIds = [
-    "ai5", "artemis", "bgi", "cmvs", "fvp", "livemaker", "softpal",
-    "shiina", "system3", "systemnnn", "wolf", "xsystem35", "xsystem4", "yuris",
+    "ai5", "artemis", "avg32", "bgi", "cmvs", "fvp", "livemaker", "reallive", "softpal",
+    "shiina", "siglus", "system3", "systemnnn", "wolf", "xsystem35", "xsystem4", "yuris",
   ];
   for (const id of vnTargetIds) {
     const target = retromRuntimeProviderDefinition.targets.find(item => item.id === id);
@@ -111,8 +111,9 @@ it("declares the unified slim CJK font across all 14 VN targets while keeping Pa
     expect(target!.assetPaths, id).toContain(sharedVnCjkFontAssetPath);
     expect(target!.coreAssetPaths, id).not.toContain(sharedVnCjkFontAssetPath);
   }
-  for (const id of ["bgi", "rpgmaker-2000", "rpgmaker-2003", "rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"]) {
+  for (const id of ["bgi", "reallive", "siglus", "rpgmaker-2000", "rpgmaker-2003", "rpgmaker-xp", "rpgmaker-vx", "rpgmaker-vx-ace"]) {
     const target = retromRuntimeProviderDefinition.targets.find(item => item.id === id);
     expect(target?.assetPaths, id).toContain(panCjkFallbackFontAssetPath);
+    if (id !== "bgi") {expect(target?.coreAssetPaths, id).not.toContain(panCjkFallbackFontAssetPath);}
   }
 });

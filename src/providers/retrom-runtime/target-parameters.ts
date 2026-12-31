@@ -460,6 +460,7 @@ import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
 import {livenyanTextEncodings, type LivenyanParameters} from "../../livenyan/adapter.js";
+import {parseQlieCompatOptions, qlieTextEncodings, type QlieParameters} from "../../qlie/adapter.js";
 import {wolfTextEncodings, type WolfParameters} from "../../wolf/adapter.js";
 import {
   cmvsEngineProfiles,
@@ -656,3 +657,4 @@ export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
     ...optionalTranslationParameter(envelope),
   };
 }
+export const qlie = (envelope: LaunchEnvelopeV1): QlieParameters => ({...textEncodedArchiveParameters(envelope, "qlie", qlieTextEncodings), ...optionalOverlayParameters(envelope), ...parseQlieCompatOptions(envelope.targetOptions), ...optionalTranslationParameter(envelope)});

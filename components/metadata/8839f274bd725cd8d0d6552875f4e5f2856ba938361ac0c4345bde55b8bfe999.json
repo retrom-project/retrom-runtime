@@ -1,0 +1,65 @@
+{
+  "adapterAbi": "qlie-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.101.0",
+    "wasmBindgen": "0.2.129",
+    "wasmOpt": "134"
+  },
+  "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+  "files": [
+    {
+      "filename": "qlie.mjs",
+      "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b",
+      "sizeBytes": 18337
+    },
+    {
+      "filename": "qlie-worker.mjs",
+      "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836",
+      "sizeBytes": 82934
+    },
+    {
+      "filename": "qlie_bg.wasm",
+      "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
+      "sizeBytes": 15259141
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524",
+      "sizeBytes": 12549
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "sizeBytes": 16437364
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "sizeBytes": 4301
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "031b6bde50ad507c6a1d385ceec0f1dade07ae34b0007dc350dc00f54d1f18f2",
+      "sizeBytes": 561882
+    }
+  ],
+  "repository": "https://github.com/retrom-project/CrySirror",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "crysirror-source.tar.gz",
+    "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431",
+    "sizeBytes": 33947358
+  },
+  "sourceCommits": {
+    "engine": "673bb4977612b3da4fb4f4c6055700b96e8900dc"
+  },
+  "sourceTreeSha256": "971eb49871e0042bc03da609511b4e429be688d22ee3e302b3eca4c3ac59c4ba",
+  "tag": "retrom-core-g673bb4977612-r2"
+}

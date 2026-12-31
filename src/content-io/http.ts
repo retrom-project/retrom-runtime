@@ -133,8 +133,7 @@ async function wholeWindowAttempt(source: ContentSourceV1, state: ContentObjectS
   const response = await request(source, state, signal, dependencies, undefined, retry);
   let accepted = false;
   try {
-    const decoded = validateWholeHeaders(response, source, state, signal, dependencies);
-    if (!decoded) {await validateEtag(response, source, state);}
+    await validateWholeResponse(response, source, state, signal, dependencies);
     const body = windowBody(response, source.sizeBytes);
     let written = 0;
     for await (const chunk of iterateExact(body, source.sizeBytes, signal, undefined, dependencies.consumed, dependencies.progress)) {
@@ -153,19 +152,35 @@ export async function* fetchWholeWindow(source: ContentSourceV1, state: ContentO
   await fetchWholeWindowInto(source, state, bytes, signal, injected);
   if (bytes.byteLength > 0) {yield bytes;}
 }
-function allowsDecodedCoreAsset(response: Response, source: ContentSourceV1): boolean {
-  return source.purpose === "CORE_ASSET" &&
+function allowsDecodedWhole(response: Response, source: ContentSourceV1, state: ContentObjectState): "CORE" | "PROJECT" | null {
+  const encoding = response.headers.get("Content-Encoding")?.toLowerCase() ?? "";
+  if (encoding !== "br" && encoding !== "gzip") {return null;}
+  if (source.purpose === "CORE_ASSET" &&
     (source.etagPolicy === "NONE_FULL_SHA256" ||
-      (source.etagPolicy === "IMMUTABLE_ASSET" && source.identity.kind === "FILE_SHA256")) &&
-    ["br", "gzip"].includes(response.headers.get("Content-Encoding")?.toLowerCase() ?? "");
+      (source.etagPolicy === "IMMUTABLE_ASSET" && source.identity.kind === "FILE_SHA256"))) {return "CORE";}
+  if (source.purpose === "GAME" && source.identity.kind === "INDEX_ENTRY" &&
+    source.etagPolicy === "PIN_STRONG" && state.pinnedEtag === null) {return "PROJECT";}
+  return null;
 }
-function validateWholeHeaders(response: Response, source: ContentSourceV1, _state: ContentObjectState, signal: AbortSignal, dependencies: HttpDependencies): boolean {
+async function validateWholeResponse(response: Response, source: ContentSourceV1, state: ContentObjectState,
+  signal: AbortSignal, dependencies: HttpDependencies): Promise<void> {
   commonHeaders(response, source, signal, dependencies);
   if (response.status !== 200) {fail("RANGE_INVALID");}
-  const decoded = allowsDecodedCoreAsset(response, source);
-  validateRepresentation(response, decoded);
-  if (!decoded) {validateLength(response, source, source.sizeBytes);}
-  return decoded;
+  const decoded = allowsDecodedWhole(response, source, state);
+  validateRepresentation(response, decoded !== null);
+  if (decoded === "PROJECT") {
+    // Compressed project-tree plaintext files carry a representation-specific strong ETag
+    // (e.g. "sha256-<hex>-br"); verify strong ETag presence without pinning it so later
+    // identity Range requests never send a variant If-Match.
+    if (!isStrongEtag(response.headers.get("ETag"))) {fail("IDENTITY_CHANGED");}
+    return;
+  }
+  // Fetch decodes HTTP compression. Content-Length describes wire bytes; the
+  // bounded stream (and full SHA-256 when present) still validate the decoded object.
+  if (decoded === null) {
+    await validateEtag(response, source, state);
+    validateLength(response, source, source.sizeBytes);
+  }
 }
 async function* wholeStream(source: ContentSourceV1, state: ContentObjectState, signal: AbortSignal | undefined,
   injected: Partial<HttpDependencies>, window: boolean): AsyncGenerator<Uint8Array<ArrayBuffer>> {
@@ -197,14 +212,7 @@ async function wholeResponse(source: ContentSourceV1, state: ContentObjectState,
     let response: Response | undefined;
     try {
       response = await request(source, state, signal, dependencies, undefined, attempt > 0);
-      commonHeaders(response, source, signal, dependencies);
-      if (response.status !== 200) {fail("RANGE_INVALID");}
-      const decoded = allowsDecodedCoreAsset(response, source);
-      validateRepresentation(response, decoded);
-      if (!decoded) {await validateEtag(response, source, state);}
-      // Fetch decodes HTTP compression. Content-Length describes wire bytes; the
-      // bounded stream and full SHA-256 below still validate the decoded object.
-      if (!decoded) {validateLength(response, source, source.sizeBytes);}
+      await validateWholeResponse(response, source, state, signal, dependencies);
       return response;
     } catch (error) {
       void response?.body?.cancel().catch(() => undefined);
@@ -272,11 +280,14 @@ function validateLength(response: Response, source: ContentSourceV1, length: num
 function expectedEtag(source: ContentSourceV1): string | null {
   return source.etagPolicy === "EXPECTED_SHA256" && source.identity.kind === "FILE_SHA256" ? `"sha256-${source.identity.sha256}"` : null;
 }
+function isStrongEtag(etag: string | null): etag is string {
+  return etag !== null && /^"[\x21\x23-\x7e\x80-\xff]*"$/u.test(etag);
+}
 export async function validateEtag(response: Response, source: ContentSourceV1, state: ContentObjectState): Promise<void> {
   if (source.etagPolicy === "NONE_FULL_SHA256") {return;}
   const etag = response.headers.get("ETag"), expected = expectedEtag(source);
   if (expected !== null) {if (etag !== expected) {fail("IDENTITY_CHANGED");} return;}
-  const strong = etag !== null && /^"[\x21\x23-\x7e\x80-\xff]*"$/u.test(etag);
+  const strong = isStrongEtag(etag);
   if (state.pinnedEtag !== null) {
     if (etag !== state.pinnedEtag || !strong) {fail("IDENTITY_CHANGED");}
     await state.pinCommit;

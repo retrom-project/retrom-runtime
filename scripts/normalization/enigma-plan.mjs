@@ -9,7 +9,9 @@ import {
   buildOverlayManifestBytes,
   detectOverlayFontPath,
   detectOverlayTextEncoding,
+  detectQlieOverlayOptions,
   hasEncryptedBgiScriptOverlay,
+  hasIncompatibleQlieOverlayPayload,
   makeOverlayPaths,
   overlayPlatformSpec,
   readStreamHead,
@@ -120,22 +122,25 @@ function uniqueLaunchId(baseId, usedIds) {
   return candidate;
 }
 
-async function isIncompatibleBgiCandidate(context, candidate, resource) {
-  if (context.platformId !== "bgi") {return false;}
+async function isIncompatibleCandidate(context, candidate, resource) {
+  if (context.platformId !== "bgi" && context.platformId !== "qlie") {return false;}
   const sourceByKey = new Map(candidate.sources.map(item => [item.logicalKey, item]));
   const handles = new Map();
+  const readHead = maxBytes => async row => {
+    const item = sourceByKey.get(row.sourceKey);
+    if (!item) {return null;}
+    const locator = requireLocator(context, item);
+    let handle = handles.get(item.logicalKey);
+    if (!handle) {
+      handle = await openContent(locator);
+      handles.set(item.logicalKey, handle);
+    }
+    return readStreamHead(resource(handle, locator.sizeBytes, row, context.signal), maxBytes);
+  };
   try {
-    return await hasEncryptedBgiScriptOverlay(candidate.rows, async row => {
-      const item = sourceByKey.get(row.sourceKey);
-      if (!item) {return null;}
-      const locator = requireLocator(context, item);
-      let handle = handles.get(item.logicalKey);
-      if (!handle) {
-        handle = await openContent(locator);
-        handles.set(item.logicalKey, handle);
-      }
-      return readStreamHead(resource(handle, locator.sizeBytes, row, context.signal));
-    });
+    return context.platformId === "bgi"
+      ? await hasEncryptedBgiScriptOverlay(candidate.rows, readHead(32))
+      : await hasIncompatibleQlieOverlayPayload(candidate.rows, readHead(4096));
   } finally {
     for (const handle of handles.values()) {await handle.close();}
   }
@@ -144,14 +149,14 @@ async function isIncompatibleBgiCandidate(context, candidate, resource) {
 /**
  * Coalesce duplicate launchers whose resolved virtual file namespaces are
  * byte-identical. For overlay-capable platforms (KiriKiri, BGI, ShiinaRio,
- * CatSystem2), isolate into `<projectRoot>.retrom/patches/<id>/` +
+ * CatSystem2, YU-RIS, QLIE), isolate into `<projectRoot>.retrom/patches/<id>/` +
  * `<projectRoot>.retrom/launches/<id>.json`.
  */
 export async function finalizeEnigmaPlans(context, candidates, format, resource) {
   if (!candidates.length) {return [];}
   const filtered = [];
   for (const candidate of candidates) {
-    if (await isIncompatibleBgiCandidate(context, candidate, resource)) {continue;}
+    if (await isIncompatibleCandidate(context, candidate, resource)) {continue;}
     filtered.push(candidate);
   }
   if (!filtered.length) {return [];}
@@ -281,8 +286,13 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
       textEncoding = "cp932";
     }
     const fontPath = detectOverlayFontPath(launchWritten, launch.projectRoot, spec.fontExtensions);
+    let gbkWrappers;
     if (!textEncoding) {
-      textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath, context.signal);
+      if (spec.kind === "QLIE_RESOURCE_PATCH") {
+        ({textEncoding, gbkWrappers} = await detectQlieOverlayOptions(launchWritten, fontPath, context.signal));
+      } else {
+        textEncoding = await detectOverlayTextEncoding(spec, launchWritten, fontPath, context.signal);
+      }
     }
     const manifestBytes = buildOverlayManifestBytes({
       spec,
@@ -293,6 +303,7 @@ export async function enigmaConvertPlan(context, plan, resource, auditPrefix, au
       textEncoding,
       textCodepagePath,
       fontPath,
+      gbkWrappers,
     });
     files.push(await destination(context, launch.manifest, [manifestBytes]));
   }

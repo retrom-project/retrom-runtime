@@ -52,7 +52,9 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   let acknowledgedRevision: string | null = null;
   const captures = new Map<string, string>();
   const canvas = createCanvas(frameWindow, options.displayName, options.initialSize);
-  const focusCanvas = () => canvas.focus({preventScroll: true});
+  const focusCanvas = () => {
+    if (!hasFocusedSiblingEditable(canvas)) {canvas.focus({preventScroll: true});}
+  };
   canvas.addEventListener("pointerdown", focusCanvas, true);
   const active = () => {if (stopped || !game) {throw new Error(`${options.prefix}_RUNTIME_STOPPED`);} return game;};
   const screenshot = () => game?.screenshot ? game.screenshot() : canvasPng(canvas);
@@ -171,6 +173,19 @@ function createCanvas(frameWindow: Window, displayName: string, initialSize?: {w
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", displayName);
   return canvas;
+}
+
+function hasFocusedSiblingEditable(canvas: HTMLCanvasElement): boolean {
+  const parent = canvas.parentElement;
+  const active = canvas.ownerDocument?.activeElement ?? null;
+  if (!parent || !active || active === canvas || !parent.contains(active) || typeof active.matches !== "function") {
+    return false;
+  }
+  if (active.matches("input,textarea")) {return true;}
+  const editable = typeof active.closest === "function"
+    ? active.closest('[contenteditable]:not([contenteditable="false"])')
+    : null;
+  return editable !== null && parent.contains(editable);
 }
 
 function canvasPng(canvas: HTMLCanvasElement) {

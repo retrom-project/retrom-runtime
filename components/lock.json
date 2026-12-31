@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "665cadc122493e1347c681d5291ba11808ce83b5fb5a660370a077e9c282862b",
+    "providerSourcesSha256": "fb467b3a7194c894682494e1e170ca476e09a9206a6a9172b998e2ab9fc38747",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -3022,12 +3022,12 @@
       "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
     },
     {
-      "id": "native-catsystem2-web-catsystem2-web-license-txt-c3c06ba3a245",
+      "id": "native-catsystem2-web-catsystem2-web-license-txt-6cc02cf8e248",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/catsystem2-web",
-        "tag": "v0.17.0",
-        "commit": "df97239d679022f1ae19a143f2170adb06214473",
+        "tag": "v0.17.1",
+        "commit": "6a2473f5c8621d8cf5982bb8ccefd1fb149e5a83",
         "asset": "catsystem2-web-LICENSE.txt"
       },
       "format": "raw",
@@ -3035,17 +3035,17 @@
       "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
     },
     {
-      "id": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+      "id": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/catsystem2-web",
-        "tag": "v0.17.0",
-        "commit": "df97239d679022f1ae19a143f2170adb06214473",
+        "tag": "v0.17.1",
+        "commit": "6a2473f5c8621d8cf5982bb8ccefd1fb149e5a83",
         "asset": "catsystem2-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 13733899,
-      "sha256": "77265409530ea1b7471cc377771a589ee345184f35c8dac734a8791457ab8a0c"
+      "sizeBytes": 13734246,
+      "sha256": "a1e95842d3a53ac81d9d3347c8482c37889105b4bac3679ebe1134d026c5c07c"
     },
     {
       "id": "native-cmvs-audio-worklet-mjs-cfc51c6059fd",
@@ -3178,12 +3178,12 @@
       "sha256": "445fd2b6c24b7174c35e6c5307f79ce9826e5cf0ebc707ae10d1478699c97ed1"
     },
     {
-      "id": "native-dolphin-dolphin-audio-worklet-mjs-369414f68daa",
+      "id": "native-dolphin-dolphin-audio-worklet-mjs-754ed4218001",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "dolphin-audio-worklet.mjs"
       },
       "format": "raw",
@@ -3191,12 +3191,12 @@
       "sha256": "5161e6f9fa0d6b145de17540c3ebd2a7d645c0180f91ababb8cfb2d203f8a42b"
     },
     {
-      "id": "native-dolphin-dolphin-core-upstream-js-ddb0985a23e2",
+      "id": "native-dolphin-dolphin-core-upstream-js-c52aec536a64",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "dolphin-core-upstream.js"
       },
       "format": "raw",
@@ -3204,12 +3204,12 @@
       "sha256": "b1ee665a1a58c5d90d841d5998d0547c42bfd5141383d4001340d146d3f303fb"
     },
     {
-      "id": "native-dolphin-dolphin-core-upstream-wasm-81faef349358",
+      "id": "native-dolphin-dolphin-core-upstream-wasm-c5d921068fa2",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "dolphin-core-upstream.wasm"
       },
       "format": "raw",
@@ -3217,38 +3217,38 @@
       "sha256": "32d1a7ab068f2e11de348b6e1b62a248deb5aa7061408f5510e042a01fa26eec"
     },
     {
-      "id": "native-dolphin-dolphin-retrom-mjs-b8188d27af74",
+      "id": "native-dolphin-dolphin-retrom-mjs-1702833c2192",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "dolphin-retrom.mjs"
       },
       "format": "raw",
-      "sizeBytes": 43416,
-      "sha256": "8072a6ad09a2a743fe466dabcdf8567018844f8a2a00d63df594728aa2ec30f2"
+      "sizeBytes": 49114,
+      "sha256": "4af8f36600df58cd757955f99fede663dc3baa9c24f546f65d28b2bdb802c031"
     },
     {
-      "id": "native-dolphin-dolphin-worker-mjs-1090a4da1a5f",
+      "id": "native-dolphin-dolphin-worker-mjs-b1076ca17081",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "dolphin-worker.mjs"
       },
       "format": "raw",
-      "sizeBytes": 992412,
-      "sha256": "ae5703ae9e0f88cc147d87def4b5b76f49dbe6075ec2f7c2f74225a06143a831"
+      "sizeBytes": 996164,
+      "sha256": "997fade4d0756f3a55b579b7668faa786cda11c99b643b3766fab13d58489077"
     },
     {
-      "id": "native-dolphin-license-b10b89f50aaf",
+      "id": "native-dolphin-license-42b72ccf1d1f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r2",
-        "commit": "c828b52945f1245eb92bca7da5d2d7c93bb8828a",
+        "tag": "retrom-core-ga907b37f3b9d-r3",
+        "commit": "aa1c97440a53b28b06732a8ba1b409fca9a5a411",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -4309,12 +4309,12 @@
       "sha256": "8db921bf05fd9166e294e7c5f0f82a02184ede91e90500a40064d83da4119702"
     },
     {
-      "id": "native-pcsx2-license-fcc2e86e8050",
+      "id": "native-pcsx2-license-c1ab928e9d3e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r2",
-        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+        "tag": "retrom-core-gd76ba9ff3e94-r3",
+        "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -4322,25 +4322,25 @@
       "sha256": "1b729a06d91d514e7a5282cfa72757b4fee2e1cf9b34d443a1cebc9d8f3c0b39"
     },
     {
-      "id": "native-pcsx2-pcsx2-retrom-mjs-7ecdbed70091",
+      "id": "native-pcsx2-pcsx2-retrom-mjs-c2e5e860b1e2",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r2",
-        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+        "tag": "retrom-core-gd76ba9ff3e94-r3",
+        "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
         "asset": "pcsx2-retrom.mjs"
       },
       "format": "raw",
-      "sizeBytes": 60136,
-      "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7"
+      "sizeBytes": 64595,
+      "sha256": "41f85908018c67b9683fea34a849f4a2e1d2c2ef055bd4168392cbd7eefdc767"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-data-ed12dde4b867",
+      "id": "native-pcsx2-pcsx2-wasm-data-d364fb67bb5a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r2",
-        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+        "tag": "retrom-core-gd76ba9ff3e94-r3",
+        "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
         "asset": "pcsx2-wasm.data"
       },
       "format": "raw",
@@ -4348,12 +4348,12 @@
       "sha256": "e256125813f7d6fcceeb0157717cdec6f9677c4357957b684d5a02c504952b3c"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-js-17053404adc9",
+      "id": "native-pcsx2-pcsx2-wasm-js-ace02d166068",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r2",
-        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+        "tag": "retrom-core-gd76ba9ff3e94-r3",
+        "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
         "asset": "pcsx2-wasm.js"
       },
       "format": "raw",
@@ -4361,25 +4361,25 @@
       "sha256": "9414e73b407987197e2fa2164e361666c08a8f73ebb74a3e04a5e7a1d493dca6"
     },
     {
-      "id": "native-pcsx2-pcsx2-wasm-wasm-b21698fb55cd",
+      "id": "native-pcsx2-pcsx2-wasm-wasm-5973108a3325",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/TabStationToo",
-        "tag": "retrom-core-gd76ba9ff3e94-r2",
-        "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+        "tag": "retrom-core-gd76ba9ff3e94-r3",
+        "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
         "asset": "pcsx2-wasm.wasm"
       },
       "format": "raw",
       "sizeBytes": 10308606,
-      "sha256": "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401"
+      "sha256": "0f61ad95c1832fc1a183c26cbbadd7da231472393f18eddf7cc92f8b98e7791e"
     },
     {
-      "id": "native-play-checkpoint-mjs-f397076596d6",
+      "id": "native-play-checkpoint-mjs-f811032c21b3",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "checkpoint.mjs"
       },
       "format": "raw",
@@ -4387,25 +4387,25 @@
       "sha256": "baa9085e28a11787476d501a22046ec832a0b0ec5814ccfd6f2f262a9631d6b9"
     },
     {
-      "id": "native-play-disc-device-mjs-ad068c663b2f",
+      "id": "native-play-disc-device-mjs-cd6c545d7d72",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "disc-device.mjs"
       },
       "format": "raw",
-      "sizeBytes": 3182,
-      "sha256": "d1e1542779c02ae74344b5bbdde0711bd0c9e2dc567aa07eb88b2dae921c739c"
+      "sizeBytes": 3091,
+      "sha256": "946018ba4721dc8f5125a7eae8ea695534f005259b6cb5c4923ffe3b18bb2d87"
     },
     {
-      "id": "native-play-input-mjs-94ba99174dbe",
+      "id": "native-play-input-mjs-d6eab9bb7c9a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "input.mjs"
       },
       "format": "raw",
@@ -4413,12 +4413,12 @@
       "sha256": "23d0fd16d445efd1e8101f28fa7435736d5fabe6f07a5f19c613b8ac0b103962"
     },
     {
-      "id": "native-play-license-b8e11f90443e",
+      "id": "native-play-license-120056790fad",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -4426,12 +4426,12 @@
       "sha256": "4d70d64a44292e8025f170a22d3d73dc6867ad9dec3899b964718e2925ce7120"
     },
     {
-      "id": "native-play-play-js-352e5b557737",
+      "id": "native-play-play-js-dc53f7906f54",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "Play.js"
       },
       "format": "raw",
@@ -4439,30 +4439,30 @@
       "sha256": "89ffec63fb842ef9f30ee67c4dc776d15cc3bfcd911794059254de4daf4fac15"
     },
     {
-      "id": "native-play-play-retrom-mjs-00dc16576801",
+      "id": "native-play-play-retrom-mjs-37ba0059df3c",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "play-retrom.mjs"
       },
       "format": "raw",
-      "sizeBytes": 13911,
-      "sha256": "e28eca61db8de077de767684362b8f43d66c0dc9b25de0e616e8b7c9c06232f6"
+      "sizeBytes": 18749,
+      "sha256": "16ddec6ff926587080d36099c4008b96eb87549f2178a7980b7e55189a2598c1"
     },
     {
-      "id": "native-play-play-wasm-ee9aca1bcf1f",
+      "id": "native-play-play-wasm-e672a7cb84df",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/Play-",
-        "tag": "retrom-core-g83700b2c31e5-r5",
-        "commit": "c129ec30ce25f78740f252283e0bf61098ec6002",
+        "tag": "retrom-core-g83700b2c31e5-r6",
+        "commit": "046becec0f3335ea3dc1abca260f7aab44394978",
         "asset": "Play.wasm"
       },
       "format": "raw",
-      "sizeBytes": 2693660,
-      "sha256": "35bd48c4a34d9e79082ec03d0387d7fd51e18c0c0f4cf45034547d4a42a671a8"
+      "sizeBytes": 2693658,
+      "sha256": "217daaca8563fd40f6e0c59f64ded3e07f0a69d749bf0a6f7c44a8d94bf69c17"
     },
     {
       "id": "native-ppsspp-license-9d64da5731af",
@@ -4580,6 +4580,123 @@
       "format": "raw",
       "sizeBytes": 650536,
       "sha256": "cc6d987b8534b0423e127725b7fb6abdeefbb96e1b7900943bfde26814c150d7"
+    },
+    {
+      "id": "native-qlie-audio-worklet-mjs-63393b166f22",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "audio-worklet.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 12549,
+      "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524"
+    },
+    {
+      "id": "native-qlie-crysirror-source-tar-gz-4b360adf945b",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "crysirror-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 33947358,
+      "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431"
+    },
+    {
+      "id": "native-qlie-font-ofl-txt-863a2b3ddfdd",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "FONT-OFL.txt"
+      },
+      "format": "raw",
+      "sizeBytes": 4301,
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    },
+    {
+      "id": "native-qlie-font-ttf-bc3300998135",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "font.ttf"
+      },
+      "format": "raw",
+      "sizeBytes": 16437364,
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+    },
+    {
+      "id": "native-qlie-license-35c90c984d60",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 16726,
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    {
+      "id": "native-qlie-qlie-bg-wasm-a9d1b75b5445",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "qlie_bg.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 15259141,
+      "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63"
+    },
+    {
+      "id": "native-qlie-qlie-mjs-10313761b076",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "qlie.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 18337,
+      "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b"
+    },
+    {
+      "id": "native-qlie-qlie-worker-mjs-600dc781d4f9",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "qlie-worker.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 82934,
+      "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836"
+    },
+    {
+      "id": "native-qlie-third-party-notices-md-4553dfee2445",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/CrySirror",
+        "tag": "retrom-core-g673bb4977612-r2",
+        "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 561882,
+      "sha256": "031b6bde50ad507c6a1d385ceec0f1dade07ae34b0007dc350dc00f54d1f18f2"
     },
     {
       "id": "native-renpy-web-renpy-web-license-txt-94d8056e9de1",
@@ -4855,12 +4972,12 @@
       "sha256": "74eb2248db6845fb5e8b97819f1e329b11a0ce6117af67086dcd0edd6f7cf99a"
     },
     {
-      "id": "native-siglus-cpal-license-579220a52071",
+      "id": "native-siglus-cpal-license-38aeeb3ffc1d",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "CPAL-LICENSE"
       },
       "format": "raw",
@@ -4868,12 +4985,12 @@
       "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
     },
     {
-      "id": "native-siglus-font-ofl-txt-dcb599c1a78c",
+      "id": "native-siglus-font-ofl-txt-adc7ebd07f9e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -4881,12 +4998,12 @@
       "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
     },
     {
-      "id": "native-siglus-license-mpl-2-0-15b286c738a9",
+      "id": "native-siglus-license-mpl-2-0-3b324619d3c9",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "LICENSE-MPL-2.0"
       },
       "format": "raw",
@@ -4894,51 +5011,51 @@
       "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
     },
     {
-      "id": "native-siglus-siglus-bg-wasm-186af140be1d",
+      "id": "native-siglus-siglus-bg-wasm-39221ad3c7f7",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "siglus_bg.wasm"
       },
       "format": "raw",
-      "sizeBytes": 32276573,
-      "sha256": "ad25816e6dcb2c8ba352c18320a7c99b43f4063b9990c37dd615fd0d8feaa48b"
+      "sizeBytes": 14519352,
+      "sha256": "3ecd09acb5a79453524e7590faff734d1dc8d7fc905e37b0079d1bb1d5fcc4a9"
     },
     {
-      "id": "native-siglus-siglus-mjs-9331309594db",
+      "id": "native-siglus-siglus-mjs-5bdfae57e3ee",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "siglus.mjs"
       },
       "format": "raw",
-      "sizeBytes": 114443,
-      "sha256": "786cd1ab5ce3c94f4c5ccf82d02489a73039b1e9e1785b8cdf3250137161838e"
+      "sizeBytes": 115553,
+      "sha256": "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e"
     },
     {
-      "id": "native-siglus-third-party-notices-md-ae4adca11e7b",
+      "id": "native-siglus-third-party-notices-md-561130cd4c12",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
-      "sizeBytes": 757473,
-      "sha256": "aa20f4e518129363af4a89630e51977f287c306fff4370abc290e51f4c43f67f"
+      "sizeBytes": 757645,
+      "sha256": "d5f51c38d582d9d8a4558a4c2ccf865dcf3dde566f34bd8fbd661f4f13b0e745"
     },
     {
-      "id": "native-siglus-wgpu-license-apache-7579a723321b",
+      "id": "native-siglus-wgpu-license-apache-63702cc51bf6",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "WGPU-LICENSE-APACHE"
       },
       "format": "raw",
@@ -4946,12 +5063,12 @@
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "id": "native-siglus-wgpu-license-mit-7a1ca97e7a45",
+      "id": "native-siglus-wgpu-license-mit-114920b2ff26",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/siglus_rs",
-        "tag": "retrom-core-g88f9cee3c650-r5",
-        "commit": "aeaad344e61506e298c50a234a270255a2d87535",
+        "tag": "retrom-core-g88f9cee3c650-r6",
+        "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
         "asset": "WGPU-LICENSE-MIT"
       },
       "format": "raw",
@@ -5531,12 +5648,12 @@
       "sha256": "b8a8dcd0ae403086c699e0c6bd61ba1f47a4ffe32a8d4af4438d8fb47cc9d68d"
     },
     {
-      "id": "native-wolf-web-wolf-web-license-txt-0d42072b1584",
+      "id": "native-wolf-web-wolf-web-license-txt-0e2024628251",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.9.4",
-        "commit": "9c65d84bfebb9a708ab066d2791f57d718419550",
+        "tag": "v0.9.8",
+        "commit": "7e30036247babba04d073058877c77fa96e55a9a",
         "asset": "wolf-web-LICENSE.txt"
       },
       "format": "raw",
@@ -5544,25 +5661,25 @@
       "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
     },
     {
-      "id": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+      "id": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wolf-web",
-        "tag": "v0.9.4",
-        "commit": "9c65d84bfebb9a708ab066d2791f57d718419550",
+        "tag": "v0.9.8",
+        "commit": "7e30036247babba04d073058877c77fa96e55a9a",
         "asset": "wolf-web.tar.gz"
       },
       "format": "tar.gz",
-      "sizeBytes": 23999693,
-      "sha256": "87e335b6a3ae86bc40541246e436c27429b65ea8fffda98b65016aa1bda89120"
+      "sizeBytes": 24030035,
+      "sha256": "2eb7e3a5712783763d60518e6cc2b41ca7251710078c4ce523f07220d68fd637"
     },
     {
-      "id": "native-xsystem35-copying-958c4f2c286c",
+      "id": "native-xsystem35-copying-40c05bd16d67",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "COPYING"
       },
       "format": "raw",
@@ -5570,12 +5687,12 @@
       "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa"
     },
     {
-      "id": "native-xsystem35-font-ofl-txt-6f26c85d30db",
+      "id": "native-xsystem35-font-ofl-txt-2985a944fbd8",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "FONT-OFL.txt"
       },
       "format": "raw",
@@ -5583,12 +5700,12 @@
       "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
     },
     {
-      "id": "native-xsystem35-font-ttf-565304c06710",
+      "id": "native-xsystem35-font-ttf-f72f7c9d97ba",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "font.ttf"
       },
       "format": "raw",
@@ -5596,12 +5713,12 @@
       "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
     },
     {
-      "id": "native-xsystem35-soundfont-sf2-f8b6ab89e8a3",
+      "id": "native-xsystem35-soundfont-sf2-87bef642ec44",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "soundfont.sf2"
       },
       "format": "raw",
@@ -5609,12 +5726,12 @@
       "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854"
     },
     {
-      "id": "native-xsystem35-third-party-notices-md-d6c707cba50f",
+      "id": "native-xsystem35-third-party-notices-md-bac8fa3c6bf4",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "THIRD-PARTY-NOTICES.md"
       },
       "format": "raw",
@@ -5622,12 +5739,12 @@
       "sha256": "e068740d4985e36788b54b9af12e9c5151b28a4b82cbc40dcd195d8ff4b0271a"
     },
     {
-      "id": "native-xsystem35-xsystem35-bridge-mjs-d6f5e0043642",
+      "id": "native-xsystem35-xsystem35-bridge-mjs-195d2f43c81e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35-bridge.mjs"
       },
       "format": "raw",
@@ -5635,43 +5752,43 @@
       "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3"
     },
     {
-      "id": "native-xsystem35-xsystem35-js-293586912b2e",
+      "id": "native-xsystem35-xsystem35-js-8c372dcfdeb0",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35.js"
       },
       "format": "raw",
       "sizeBytes": 179398,
-      "sha256": "c12f88fe85397d7ad6f4d9380be5b9ca39be1cca4b013700a767386111161ea4"
+      "sha256": "6b0a80bfe3ad5c8ebe8bf3c6eedd5e96519f5f07fcbc92a368ee2c8e3bcbaf16"
     },
     {
-      "id": "native-xsystem35-xsystem35-source-tar-gz-15512212778a",
+      "id": "native-xsystem35-xsystem35-source-tar-gz-11b1ed1e4b60",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35-source.tar.gz"
       },
       "format": "raw",
-      "sizeBytes": 566617,
-      "sha256": "5af2461af59bda40d4f6140070da8222060a36f089824775b10628697d470605"
+      "sizeBytes": 571507,
+      "sha256": "7db24a0ea5140bf1f59a254492a24ab88ee050b8d0e4502e74c15afcc58734af"
     },
     {
-      "id": "native-xsystem35-xsystem35-wasm-28828b09d007",
+      "id": "native-xsystem35-xsystem35-wasm-7759b0a91381",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-        "tag": "retrom-core-g4cabebfdfe97-r4",
-        "commit": "7419bac72aed06df2804235d926f447576950041",
+        "tag": "retrom-core-g4cabebfdfe97-r5",
+        "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
         "asset": "xsystem35.wasm"
       },
       "format": "raw",
-      "sizeBytes": 2001355,
-      "sha256": "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08"
+      "sizeBytes": 2003598,
+      "sha256": "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b"
     },
     {
       "id": "native-xsystem4-copying-6f7d03d9c606",
@@ -8861,7 +8978,7 @@
           "sizeBytes": 74514,
           "sha256": "f8ea80a27212433da7dcfb731d05f7f2686e45cc61a232e5b937070e1b6c1d14",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/audio/openjtalk-worker.mjs"
         },
         {
@@ -8869,15 +8986,15 @@
           "sizeBytes": 15641,
           "sha256": "74964905c5afa13bdf429b9b3183d3fb3e67faf43d3c51216952ab8a0d4faec7",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/emote/psz-worker.mjs"
         },
         {
           "path": "assets/catsystem2_web/src/engine.mjs",
-          "sizeBytes": 4247243,
-          "sha256": "254b470ba6b2f05cbc0438c1363e0eaa7580fd6c60a1ad688093aae10a85b34d",
+          "sizeBytes": 4248613,
+          "sha256": "6d0784d5aa009a03352b11621d64e0993b876d315619d097286e04dea81b7716",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/engine.mjs"
         },
         {
@@ -8885,15 +9002,15 @@
           "sizeBytes": 53,
           "sha256": "a4594539130dade1f067638ed6c753070d47e5562789cb67b7f4c5c8e097fae2",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/files.mjs"
         },
         {
           "path": "assets/catsystem2_web/src/native/hg3-prepare-worker.mjs",
-          "sizeBytes": 21007,
-          "sha256": "19a15eaadc2b4520a76c1a650c6a630df62e295a604bc4cf6310e9ab0d58b790",
+          "sizeBytes": 21190,
+          "sha256": "bb3a3aaaf9bb601c369840f76a600186ef7ccaa2f64a90e221386329711aa30d",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "src/native/hg3-prepare-worker.mjs"
         },
         {
@@ -8901,7 +9018,7 @@
           "sizeBytes": 9589900,
           "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/NotoSansJP.ttf"
         },
         {
@@ -8909,7 +9026,7 @@
           "sizeBytes": 1058638,
           "sha256": "1eb837c2daf3cf9dd6054fc069731e2fcff8da03fdc38eb73abf48b8e594ece9",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_freetype.mjs"
         },
         {
@@ -8917,7 +9034,7 @@
           "sizeBytes": 954997,
           "sha256": "f450681af3c8c1378b75eff5c350098482cabdd94dc0e7fb61e17bcc10f0551a",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_freetype_248.mjs"
         },
         {
@@ -8925,7 +9042,7 @@
           "sizeBytes": 69253,
           "sha256": "650a99a8af26664dd8f9262a1e98d55e25fe79d176c00aee1e0c6b1d4e471045",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_openjtalk.mjs"
         },
         {
@@ -8933,15 +9050,15 @@
           "sizeBytes": 398764,
           "sha256": "712f0ab929b967f602986fc1c43be65b15906c0424df2466520cd839ff13c27d",
           "mediaType": "application/wasm",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_openjtalk.wasm"
         },
         {
           "path": "assets/catsystem2_web/vendor/native_zlib.mjs",
-          "sizeBytes": 112166,
-          "sha256": "3506335cd55c6909ccaae3cdff8fd92ff3c36a0dfe67ed7b4e3af90d13dd3ebc",
+          "sizeBytes": 112465,
+          "sha256": "3f28ca505067dfb3ece24bf525cd1906ed4be194261f248e864f19fe8fe29cc1",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/native_zlib.mjs"
         },
         {
@@ -8989,7 +9106,7 @@
           "sizeBytes": 4321,
           "sha256": "5161e6f9fa0d6b145de17540c3ebd2a7d645c0180f91ababb8cfb2d203f8a42b",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-audio-worklet-mjs-369414f68daa",
+          "artifactId": "native-dolphin-dolphin-audio-worklet-mjs-754ed4218001",
           "member": null
         },
         {
@@ -8997,7 +9114,7 @@
           "sizeBytes": 268791,
           "sha256": "b1ee665a1a58c5d90d841d5998d0547c42bfd5141383d4001340d146d3f303fb",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-core-upstream-js-ddb0985a23e2",
+          "artifactId": "native-dolphin-dolphin-core-upstream-js-c52aec536a64",
           "member": null
         },
         {
@@ -9005,23 +9122,23 @@
           "sizeBytes": 13444335,
           "sha256": "32d1a7ab068f2e11de348b6e1b62a248deb5aa7061408f5510e042a01fa26eec",
           "mediaType": "application/wasm",
-          "artifactId": "native-dolphin-dolphin-core-upstream-wasm-81faef349358",
+          "artifactId": "native-dolphin-dolphin-core-upstream-wasm-c5d921068fa2",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-retrom.mjs",
-          "sizeBytes": 43416,
-          "sha256": "8072a6ad09a2a743fe466dabcdf8567018844f8a2a00d63df594728aa2ec30f2",
+          "sizeBytes": 49114,
+          "sha256": "4af8f36600df58cd757955f99fede663dc3baa9c24f546f65d28b2bdb802c031",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-retrom-mjs-b8188d27af74",
+          "artifactId": "native-dolphin-dolphin-retrom-mjs-1702833c2192",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-worker.mjs",
-          "sizeBytes": 992412,
-          "sha256": "ae5703ae9e0f88cc147d87def4b5b76f49dbe6075ec2f7c2f74225a06143a831",
+          "sizeBytes": 996164,
+          "sha256": "997fade4d0756f3a55b579b7668faa786cda11c99b643b3766fab13d58489077",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-worker-mjs-1090a4da1a5f",
+          "artifactId": "native-dolphin-dolphin-worker-mjs-b1076ca17081",
           "member": null
         },
         {
@@ -10426,10 +10543,10 @@
         },
         {
           "path": "assets/pcsx2/pcsx2-retrom.mjs",
-          "sizeBytes": 60136,
-          "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7",
+          "sizeBytes": 64595,
+          "sha256": "41f85908018c67b9683fea34a849f4a2e1d2c2ef055bd4168392cbd7eefdc767",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-pcsx2-pcsx2-retrom-mjs-7ecdbed70091",
+          "artifactId": "native-pcsx2-pcsx2-retrom-mjs-c2e5e860b1e2",
           "member": null
         },
         {
@@ -10437,7 +10554,7 @@
           "sizeBytes": 4386111,
           "sha256": "e256125813f7d6fcceeb0157717cdec6f9677c4357957b684d5a02c504952b3c",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-pcsx2-pcsx2-wasm-data-ed12dde4b867",
+          "artifactId": "native-pcsx2-pcsx2-wasm-data-d364fb67bb5a",
           "member": null
         },
         {
@@ -10445,15 +10562,15 @@
           "sizeBytes": 220888,
           "sha256": "9414e73b407987197e2fa2164e361666c08a8f73ebb74a3e04a5e7a1d493dca6",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-pcsx2-pcsx2-wasm-js-17053404adc9",
+          "artifactId": "native-pcsx2-pcsx2-wasm-js-ace02d166068",
           "member": null
         },
         {
           "path": "assets/pcsx2/pcsx2-wasm.wasm",
           "sizeBytes": 10308606,
-          "sha256": "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401",
+          "sha256": "0f61ad95c1832fc1a183c26cbbadd7da231472393f18eddf7cc92f8b98e7791e",
           "mediaType": "application/wasm",
-          "artifactId": "native-pcsx2-pcsx2-wasm-wasm-b21698fb55cd",
+          "artifactId": "native-pcsx2-pcsx2-wasm-wasm-5973108a3325",
           "member": null
         },
         {
@@ -10461,15 +10578,15 @@
           "sizeBytes": 200838,
           "sha256": "89ffec63fb842ef9f30ee67c4dc776d15cc3bfcd911794059254de4daf4fac15",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-play-play-js-352e5b557737",
+          "artifactId": "native-play-play-js-dc53f7906f54",
           "member": null
         },
         {
           "path": "assets/play/Play.wasm",
-          "sizeBytes": 2693660,
-          "sha256": "35bd48c4a34d9e79082ec03d0387d7fd51e18c0c0f4cf45034547d4a42a671a8",
+          "sizeBytes": 2693658,
+          "sha256": "217daaca8563fd40f6e0c59f64ded3e07f0a69d749bf0a6f7c44a8d94bf69c17",
           "mediaType": "application/wasm",
-          "artifactId": "native-play-play-wasm-ee9aca1bcf1f",
+          "artifactId": "native-play-play-wasm-e672a7cb84df",
           "member": null
         },
         {
@@ -10477,15 +10594,15 @@
           "sizeBytes": 3452,
           "sha256": "baa9085e28a11787476d501a22046ec832a0b0ec5814ccfd6f2f262a9631d6b9",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-play-checkpoint-mjs-f397076596d6",
+          "artifactId": "native-play-checkpoint-mjs-f811032c21b3",
           "member": null
         },
         {
           "path": "assets/play/disc-device.mjs",
-          "sizeBytes": 3182,
-          "sha256": "d1e1542779c02ae74344b5bbdde0711bd0c9e2dc567aa07eb88b2dae921c739c",
+          "sizeBytes": 3091,
+          "sha256": "946018ba4721dc8f5125a7eae8ea695534f005259b6cb5c4923ffe3b18bb2d87",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-play-disc-device-mjs-ad068c663b2f",
+          "artifactId": "native-play-disc-device-mjs-cd6c545d7d72",
           "member": null
         },
         {
@@ -10493,15 +10610,15 @@
           "sizeBytes": 1922,
           "sha256": "23d0fd16d445efd1e8101f28fa7435736d5fabe6f07a5f19c613b8ac0b103962",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-play-input-mjs-94ba99174dbe",
+          "artifactId": "native-play-input-mjs-d6eab9bb7c9a",
           "member": null
         },
         {
           "path": "assets/play/play-retrom.mjs",
-          "sizeBytes": 13911,
-          "sha256": "e28eca61db8de077de767684362b8f43d66c0dc9b25de0e616e8b7c9c06232f6",
+          "sizeBytes": 18749,
+          "sha256": "16ddec6ff926587080d36099c4008b96eb87549f2178a7980b7e55189a2598c1",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-play-play-retrom-mjs-00dc16576801",
+          "artifactId": "native-play-play-retrom-mjs-37ba0059df3c",
           "member": null
         },
         {
@@ -10558,6 +10675,46 @@
           "sha256": "cc6d987b8534b0423e127725b7fb6abdeefbb96e1b7900943bfde26814c150d7",
           "mediaType": "application/wasm",
           "artifactId": "native-px68k-px68k-retrom-wasm-d6f96bbffe7d",
+          "member": null
+        },
+        {
+          "path": "assets/qlie/audio-worklet.mjs",
+          "sizeBytes": 12549,
+          "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-qlie-audio-worklet-mjs-63393b166f22",
+          "member": null
+        },
+        {
+          "path": "assets/qlie/font.ttf",
+          "sizeBytes": 16437364,
+          "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-qlie-font-ttf-bc3300998135",
+          "member": null
+        },
+        {
+          "path": "assets/qlie/qlie-worker.mjs",
+          "sizeBytes": 82934,
+          "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-qlie-qlie-worker-mjs-600dc781d4f9",
+          "member": null
+        },
+        {
+          "path": "assets/qlie/qlie.mjs",
+          "sizeBytes": 18337,
+          "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-qlie-qlie-mjs-10313761b076",
+          "member": null
+        },
+        {
+          "path": "assets/qlie/qlie_bg.wasm",
+          "sizeBytes": 15259141,
+          "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
+          "mediaType": "application/wasm",
+          "artifactId": "native-qlie-qlie-bg-wasm-a9d1b75b5445",
           "member": null
         },
         {
@@ -13162,18 +13319,18 @@
         },
         {
           "path": "assets/siglus/siglus.mjs",
-          "sizeBytes": 114443,
-          "sha256": "786cd1ab5ce3c94f4c5ccf82d02489a73039b1e9e1785b8cdf3250137161838e",
+          "sizeBytes": 115553,
+          "sha256": "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-siglus-siglus-mjs-9331309594db",
+          "artifactId": "native-siglus-siglus-mjs-5bdfae57e3ee",
           "member": null
         },
         {
           "path": "assets/siglus/siglus_bg.wasm",
-          "sizeBytes": 32276573,
-          "sha256": "ad25816e6dcb2c8ba352c18320a7c99b43f4063b9990c37dd615fd0d8feaa48b",
+          "sizeBytes": 14519352,
+          "sha256": "3ecd09acb5a79453524e7590faff734d1dc8d7fc905e37b0079d1bb1d5fcc4a9",
           "mediaType": "application/wasm",
-          "artifactId": "native-siglus-siglus-bg-wasm-186af140be1d",
+          "artifactId": "native-siglus-siglus-bg-wasm-39221ad3c7f7",
           "member": null
         },
         {
@@ -13386,10 +13543,10 @@
         },
         {
           "path": "assets/wolf_web/audio-worklet.mjs",
-          "sizeBytes": 6145,
-          "sha256": "99600ee028bef65305f114a584180eceb8a6dc391b8f892c823f33d32ce4bac4",
+          "sizeBytes": 6506,
+          "sha256": "9ed76123537a7fe6640d0941a5f78568d38ccc18905b5be4a42cb99fa816a4fa",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "audio-worklet.mjs"
         },
         {
@@ -13397,7 +13554,7 @@
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "font.ttf"
         },
         {
@@ -13405,7 +13562,7 @@
           "sizeBytes": 5969788,
           "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "soundfont.sf2"
         },
         {
@@ -13413,31 +13570,31 @@
           "sizeBytes": 337918,
           "sha256": "bdf25e72f3d9172a6e195831e728394252ff4527422742fd4944e207d3671899",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "wolf-ogv.wasm"
         },
         {
           "path": "assets/wolf_web/wolf-worker.mjs",
-          "sizeBytes": 230999,
-          "sha256": "bce441351cfc6cf015fb2e540ca7596872616dd9edd8763bf4631e5077e663f5",
+          "sizeBytes": 233854,
+          "sha256": "30eda2c5c31ec8ababea976cf4b158d23c3653a10628948fe760af846959be34",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "wolf-worker.mjs"
         },
         {
           "path": "assets/wolf_web/wolf.mjs",
-          "sizeBytes": 200774,
-          "sha256": "08c1a1287835f6750f21f4cf270d8a8da4bd338c99a83f08e3058a904f628601",
+          "sizeBytes": 201119,
+          "sha256": "c7cc31808287397131002dddea0017cc53c120246bf77d90b41ca6557d1c121f",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "wolf.mjs"
         },
         {
           "path": "assets/wolf_web/wolf_bg.wasm",
-          "sizeBytes": 7050599,
-          "sha256": "18376351617afd6d1e1a7d951cf08c6ddf3b07bee8e06fd9d9b3bdf3ff714295",
+          "sizeBytes": 7068192,
+          "sha256": "9d819667ba6339964be5748bb3e09c14879e53f6d18c8878d8edcdfc3189f2ec",
           "mediaType": "application/wasm",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "wolf_bg.wasm"
         },
         {
@@ -13445,7 +13602,7 @@
           "sizeBytes": 17772300,
           "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-font-ttf-565304c06710",
+          "artifactId": "native-xsystem35-font-ttf-f72f7c9d97ba",
           "member": null
         },
         {
@@ -13453,7 +13610,7 @@
           "sizeBytes": 5969788,
           "sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-soundfont-sf2-f8b6ab89e8a3",
+          "artifactId": "native-xsystem35-soundfont-sf2-87bef642ec44",
           "member": null
         },
         {
@@ -13461,23 +13618,23 @@
           "sizeBytes": 18464,
           "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-xsystem35-xsystem35-bridge-mjs-d6f5e0043642",
+          "artifactId": "native-xsystem35-xsystem35-bridge-mjs-195d2f43c81e",
           "member": null
         },
         {
           "path": "assets/xsystem35/xsystem35.js",
           "sizeBytes": 179398,
-          "sha256": "c12f88fe85397d7ad6f4d9380be5b9ca39be1cca4b013700a767386111161ea4",
+          "sha256": "6b0a80bfe3ad5c8ebe8bf3c6eedd5e96519f5f07fcbc92a368ee2c8e3bcbaf16",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-xsystem35-xsystem35-js-293586912b2e",
+          "artifactId": "native-xsystem35-xsystem35-js-8c372dcfdeb0",
           "member": null
         },
         {
           "path": "assets/xsystem35/xsystem35.wasm",
-          "sizeBytes": 2001355,
-          "sha256": "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08",
+          "sizeBytes": 2003598,
+          "sha256": "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b",
           "mediaType": "application/wasm",
-          "artifactId": "native-xsystem35-xsystem35-wasm-28828b09d007",
+          "artifactId": "native-xsystem35-xsystem35-wasm-7759b0a91381",
           "member": null
         },
         {
@@ -13645,7 +13802,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-license-txt-c3c06ba3a245",
+          "artifactId": "native-catsystem2-web-catsystem2-web-license-txt-6cc02cf8e248",
           "member": null
         },
         {
@@ -13653,7 +13810,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "LICENSE"
         },
         {
@@ -13661,15 +13818,15 @@
           "sizeBytes": 8177,
           "sha256": "829c2d242e78ef433ce2db40403ca0625d1d181dd587a3c8e01d0460396a1b38",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "NOTICE.md"
         },
         {
           "path": "licenses/catsystem2_web/distribution/build.json",
           "sizeBytes": 6011,
-          "sha256": "e6f10f78e6b0a287c08f9264473d6022e5599be158d4fc15a36f5b5315516919",
+          "sha256": "e5118b5a007c958dff04d7c4adb8e9db8549ca2c0034f558924f6279c4f46888",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "build.json"
         },
         {
@@ -13677,7 +13834,7 @@
           "sizeBytes": 2619,
           "sha256": "bb9e2c17fdb7e9dc16e190572397421ba1f69d12796e8e7d4a3214e3ba208721",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "index.html"
         },
         {
@@ -13685,7 +13842,7 @@
           "sizeBytes": 11358,
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/Apache-2.0.txt"
         },
         {
@@ -13693,7 +13850,7 @@
           "sizeBytes": 1168,
           "sha256": "e1101c4e5fa7a3ea71a48264bdfef6a86101b25082bff419974a690d617bf6de",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/effekseer-MIT.txt"
         },
         {
@@ -13701,7 +13858,7 @@
           "sizeBytes": 606,
           "sha256": "6e662cdb1d033e464cea61e257659906e3aa80dfc020551fd4807e92638c4c80",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/effekseer-samples-CC0.txt"
         },
         {
@@ -13709,7 +13866,7 @@
           "sizeBytes": 12799,
           "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/jpeg-ijg.txt"
         },
         {
@@ -13717,7 +13874,7 @@
           "sizeBytes": 2566,
           "sha256": "8ac3d04bf832460ec92645585aae6dc918b15c92b0dfaddf15c88ec90b44ecd8",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/motionplayer.txt"
         },
         {
@@ -13725,7 +13882,7 @@
           "sizeBytes": 1679,
           "sha256": "68a6dab8a4c5c037fa4d1cc7a699036ba2f7e450da9372b62cbd4fc174d9cef5",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "licenses/startup-blowfish.txt"
         },
         {
@@ -13733,7 +13890,7 @@
           "sizeBytes": 2856,
           "sha256": "0389ca810ec77c110e70cfe8c89c3b8cef17d4e237fccf8876c5adf7cce9ca91",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "references.json"
         },
         {
@@ -13741,7 +13898,7 @@
           "sizeBytes": 983,
           "sha256": "5aa23f70fba3eb1afa6d92cb89de3b5c4690018caddbdded678b5e595e56825b",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/METADATA.pb"
         },
         {
@@ -13749,7 +13906,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/OFL.txt"
         },
         {
@@ -13757,7 +13914,7 @@
           "sizeBytes": 442,
           "sha256": "d9ef5dc79d9bff2c378781e7332d3064c4034c8da01aeb7ce83bd248e75e7ed6",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "third_party/fonts/noto-sans-jp/README.md"
         },
         {
@@ -13765,7 +13922,7 @@
           "sizeBytes": 6741,
           "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/FREETYPE-2.4.8-LICENSE.txt"
         },
         {
@@ -13773,7 +13930,7 @@
           "sizeBytes": 6742,
           "sha256": "4a9a548027a2c1d37788519dea833294c9c81f1ebc280e817f41f50d0c642d78",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/FREETYPE-LICENSE.txt"
         },
         {
@@ -13781,7 +13938,7 @@
           "sizeBytes": 10372,
           "sha256": "c8e9be754d02758b42371f8ad73cd585c3906fcb09d6da7baa28d72e5fc8e293",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/OPENJTALK-LICENSE.txt"
         },
         {
@@ -13789,7 +13946,7 @@
           "sizeBytes": 5696,
           "sha256": "365db9b693fda6c66ddd97d81ae3eb17be32c890909553973a77439d85900494",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/ZLIB-LICENSE.txt"
         },
         {
@@ -13797,7 +13954,7 @@
           "sizeBytes": 1965014,
           "sha256": "e8c7715f77ced61bf7f652a40f8fbb2e301854b553f5abae8edc3ffca585689e",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-2.4.8-source.tar.gz"
         },
         {
@@ -13805,7 +13962,7 @@
           "sizeBytes": 2407977,
           "sha256": "d53db66f8b1fdc02257feaa0bf1aee3ea6ab0da38f60456732403c79f815a403",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-2.7.1-source.tar.gz"
         },
         {
@@ -13813,7 +13970,7 @@
           "sizeBytes": 1775,
           "sha256": "2d939009ac24cc7bfc3403be6020610ca4ff5137c1130870c39e2984e70814af",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/freetype-manifest.json"
         },
         {
@@ -13821,7 +13978,7 @@
           "sizeBytes": 1330,
           "sha256": "1020309367686d9d1c2dfbbdfae8efbe411e6a14d926ccda40a18c4fb6060495",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/openjtalk-manifest.json"
         },
         {
@@ -13829,31 +13986,31 @@
           "sizeBytes": 1096405,
           "sha256": "1051239f66193f17b190191ca8a48197435359ac3ee9c87bf521759e6092df48",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/openjtalk-source.tar.gz"
         },
         {
           "path": "licenses/catsystem2_web/distribution/vendor/zlib-1.2.3-source.tar.gz",
-          "sizeBytes": 495676,
-          "sha256": "44fefada3e96a710c129d86148beb58bad0b010d68355df2d23602443f1d42cb",
+          "sizeBytes": 495783,
+          "sha256": "99465bba2a00aba85ea019484ed994d9134ec94220cc47c75c0a73683c5f8df5",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/zlib-1.2.3-source.tar.gz"
         },
         {
           "path": "licenses/catsystem2_web/distribution/vendor/zlib-manifest.json",
           "sizeBytes": 836,
-          "sha256": "c786e7e993693519e2dafb923b7ab88740553557c5203d7a12da4fadd53ec058",
+          "sha256": "4713960d1df65e61d808cc6f0822add27e071c7cf2851a775301a0350ffcd7e1",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "vendor/zlib-manifest.json"
         },
         {
           "path": "licenses/catsystem2_web/distribution/web/app.mjs",
-          "sizeBytes": 1070790,
-          "sha256": "3ebff1d68664d4ac42aa9cd31dbc5544f5e1cf967fd76181cded851800b75715",
+          "sizeBytes": 1071788,
+          "sha256": "d1adf399be8bbdf9f484a20b0fe0a859020f672ae0065f146fce98913eeddde0",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "web/app.mjs"
         },
         {
@@ -13861,7 +14018,7 @@
           "sizeBytes": 3896,
           "sha256": "acb478026731ed02683c068c151799529a5c5ffe342b11c23c9c46bcd8f9cd10",
           "mediaType": "text/css; charset=utf-8",
-          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-8aba04aa3e0f",
+          "artifactId": "native-catsystem2-web-catsystem2-web-tar-gz-239f9e8275a0",
           "member": "web/style.css"
         },
         {
@@ -13909,7 +14066,7 @@
           "sizeBytes": 34770,
           "sha256": "23fe49c45c7cafa040f6ff0936a87f0d668b2d1235a3e14a04bec2563f1d11fd",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-dolphin-license-b10b89f50aaf",
+          "artifactId": "native-dolphin-license-42b72ccf1d1f",
           "member": null
         },
         {
@@ -14173,7 +14330,7 @@
           "sizeBytes": 345045,
           "sha256": "1b729a06d91d514e7a5282cfa72757b4fee2e1cf9b34d443a1cebc9d8f3c0b39",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-pcsx2-license-fcc2e86e8050",
+          "artifactId": "native-pcsx2-license-c1ab928e9d3e",
           "member": null
         },
         {
@@ -14181,7 +14338,7 @@
           "sizeBytes": 21716,
           "sha256": "4d70d64a44292e8025f170a22d3d73dc6867ad9dec3899b964718e2925ce7120",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-play-license-b8e11f90443e",
+          "artifactId": "native-play-license-120056790fad",
           "member": null
         },
         {
@@ -14198,6 +14355,38 @@
           "sha256": "a3238ebdd070a3900c53cd278981ab2d0f9ea74111aef4a3c3a3f52b8b2dea71",
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "native-px68k-licenses-txt-472fd517d7ee",
+          "member": null
+        },
+        {
+          "path": "licenses/qlie/FONT-OFL.txt",
+          "sizeBytes": 4301,
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-qlie-font-ofl-txt-863a2b3ddfdd",
+          "member": null
+        },
+        {
+          "path": "licenses/qlie/LICENSE",
+          "sizeBytes": 16726,
+          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-qlie-license-35c90c984d60",
+          "member": null
+        },
+        {
+          "path": "licenses/qlie/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 561882,
+          "sha256": "031b6bde50ad507c6a1d385ceec0f1dade07ae34b0007dc350dc00f54d1f18f2",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-qlie-third-party-notices-md-4553dfee2445",
+          "member": null
+        },
+        {
+          "path": "licenses/qlie/crysirror-source.tar.gz",
+          "sizeBytes": 33947358,
+          "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-qlie-crysirror-source-tar-gz-4b360adf945b",
           "member": null
         },
         {
@@ -14469,7 +14658,7 @@
           "sizeBytes": 11357,
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-siglus-cpal-license-579220a52071",
+          "artifactId": "native-siglus-cpal-license-38aeeb3ffc1d",
           "member": null
         },
         {
@@ -14477,7 +14666,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-siglus-font-ofl-txt-dcb599c1a78c",
+          "artifactId": "native-siglus-font-ofl-txt-adc7ebd07f9e",
           "member": null
         },
         {
@@ -14485,15 +14674,15 @@
           "sizeBytes": 16726,
           "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-siglus-license-mpl-2-0-15b286c738a9",
+          "artifactId": "native-siglus-license-mpl-2-0-3b324619d3c9",
           "member": null
         },
         {
           "path": "licenses/siglus/THIRD-PARTY-NOTICES.md",
-          "sizeBytes": 757473,
-          "sha256": "aa20f4e518129363af4a89630e51977f287c306fff4370abc290e51f4c43f67f",
+          "sizeBytes": 757645,
+          "sha256": "d5f51c38d582d9d8a4558a4c2ccf865dcf3dde566f34bd8fbd661f4f13b0e745",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-siglus-third-party-notices-md-ae4adca11e7b",
+          "artifactId": "native-siglus-third-party-notices-md-561130cd4c12",
           "member": null
         },
         {
@@ -14501,7 +14690,7 @@
           "sizeBytes": 10173,
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-siglus-wgpu-license-apache-7579a723321b",
+          "artifactId": "native-siglus-wgpu-license-apache-63702cc51bf6",
           "member": null
         },
         {
@@ -14509,7 +14698,7 @@
           "sizeBytes": 1078,
           "sha256": "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-siglus-wgpu-license-mit-7a1ca97e7a45",
+          "artifactId": "native-siglus-wgpu-license-mit-114920b2ff26",
           "member": null
         },
         {
@@ -14661,7 +14850,7 @@
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "FONT-OFL.txt"
         },
         {
@@ -14669,7 +14858,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "LICENSE"
         },
         {
@@ -14677,7 +14866,7 @@
           "sizeBytes": 18007,
           "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "SOUNDFONT-GPL-2.0.txt"
         },
         {
@@ -14685,23 +14874,23 @@
           "sizeBytes": 294311,
           "sha256": "a2aaa5e4040317c8ce765ff4944276dec9db2f151567d43db2bf9abd4fe70dcf",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "THIRD-PARTY-NOTICES.md"
         },
         {
           "path": "licenses/wolf_web/distribution/build.json",
           "sizeBytes": 1845,
-          "sha256": "8421ad6b63eeac349bd9f5301ab2ae7fc13a57f952840295de6d946f23ac7874",
+          "sha256": "571538d10e970330b4ee58c973052f4b814db00c5e9fa7a0d016badb93ee56cc",
           "mediaType": "application/json; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "build.json"
         },
         {
           "path": "licenses/wolf_web/distribution/wolf-source.tar.gz",
-          "sizeBytes": 1983100,
-          "sha256": "f616ccd74f5043d377ce578395be3145a19cd11abe9a4a4dfb4a25ccfbbe4e76",
+          "sizeBytes": 2005146,
+          "sha256": "6c6d8371a9d6d6ba95ca1ad2b0e2708a9d838d01f2b475d923bab93f16c83e5a",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-wolf-web-wolf-web-tar-gz-7d8557dddf19",
+          "artifactId": "native-wolf-web-wolf-web-tar-gz-923eeae2473a",
           "member": "wolf-source.tar.gz"
         },
         {
@@ -14709,7 +14898,7 @@
           "sizeBytes": 16726,
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-wolf-web-wolf-web-license-txt-0d42072b1584",
+          "artifactId": "native-wolf-web-wolf-web-license-txt-0e2024628251",
           "member": null
         },
         {
@@ -14717,7 +14906,7 @@
           "sizeBytes": 18007,
           "sha256": "dcc100d4161cc0b7177545ab6e47216f84857cda3843847c792a25289852dcaa",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-copying-958c4f2c286c",
+          "artifactId": "native-xsystem35-copying-40c05bd16d67",
           "member": null
         },
         {
@@ -14725,7 +14914,7 @@
           "sizeBytes": 4388,
           "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-font-ofl-txt-6f26c85d30db",
+          "artifactId": "native-xsystem35-font-ofl-txt-2985a944fbd8",
           "member": null
         },
         {
@@ -14733,15 +14922,15 @@
           "sizeBytes": 1300,
           "sha256": "e068740d4985e36788b54b9af12e9c5151b28a4b82cbc40dcd195d8ff4b0271a",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-xsystem35-third-party-notices-md-d6c707cba50f",
+          "artifactId": "native-xsystem35-third-party-notices-md-bac8fa3c6bf4",
           "member": null
         },
         {
           "path": "licenses/xsystem35/xsystem35-source.tar.gz",
-          "sizeBytes": 566617,
-          "sha256": "5af2461af59bda40d4f6140070da8222060a36f089824775b10628697d470605",
+          "sizeBytes": 571507,
+          "sha256": "7db24a0ea5140bf1f59a254492a24ab88ee050b8d0e4502e74c15afcc58734af",
           "mediaType": "application/octet-stream",
-          "artifactId": "native-xsystem35-xsystem35-source-tar-gz-15512212778a",
+          "artifactId": "native-xsystem35-xsystem35-source-tar-gz-11b1ed1e4b60",
           "member": null
         },
         {

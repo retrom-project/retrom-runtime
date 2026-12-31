@@ -22,4 +22,4 @@ and Wii NAND title save data files to the disc SHA-256 (compressed once by the P
 layer), within the 256 MiB payload limit. W3C Standard gamepads, independent keyboard controls, and
 canvas IR pointing drive emulated Wii Remote input. Optional target options select `renderer`
 (`auto`, `webgpu`, or `software`) and `wiiController` (`wiimote-nunchuk`, `wiimote`,
-`wiimote-sideways`, `classic`, or `wiimote-motionplus-nunchuk`).
+`wiimote-sideways`, `classic`, `wiimote-motionplus-nunchuk`, or `wiimote-nunchuk-motion`).

@@ -12,7 +12,7 @@ import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, contentEntryExtensions, cueContentReferences, gdiContentReferences,
+  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, qliePackFooterBytes, qlieEvidenceTargets, contentEntryExtensions, cueContentReferences, gdiContentReferences,
   patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
@@ -60,11 +60,27 @@ export async function configureHostInput(input, signal) {
       archiveMembers[file.logicalKey] = (await zipMembers(requireLocator(input, file))).map(member => member.name);
     }
   }
+  if (input.platformId === "qlie" && input.locators) {
+    await collectQliePackEvidence(input, evidence, signal);
+  }
   const selection = input.platformId === "scummvm" && !input.selection?.scummvm
     ? {...input.selection, scummvm: await configureScummvm(input)} : input.selection;
   const configured = {...input, evidence, archiveMembers, selection, ...(input.platformId === "arcade" ? {arcadeCatalogs: await arcadeTables()} : {}),
     ...await flycastConfigureEvidence(input)};
   return patchLaunchPlatforms.includes(input.platformId) ? withKirikiriPatchEvidence(configured, signal) : configured;
+}
+
+async function collectQliePackEvidence(input, evidence, signal) {
+  for (const file of qlieEvidenceTargets(input.files)) {
+    signal?.throwIfAborted();
+    if (evidence[file.logicalKey]?.suffixBase64 || !input.locators?.[file.logicalKey]) {continue;}
+    const chunks = [];
+    const start = file.sizeBytes - qliePackFooterBytes;
+    for await (const chunk of contentStream(requireLocator(input, file), {start, length: qliePackFooterBytes, signal})) {
+      chunks.push(chunk);
+    }
+    evidence[file.logicalKey] = {...evidence[file.logicalKey], suffixBase64: Buffer.concat(chunks).toString("base64")};
+  }
 }
 
 async function configureScummvm(input) {

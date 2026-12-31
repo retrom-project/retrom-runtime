@@ -4,6 +4,7 @@ import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {SiglusContent} from "./content.js";
 import {decodeSiglusSave, encodeSiglusSave, siglusSaveFormat} from "./checkpoint.js";
+import {selectSiglusSharedFont, siglusAssetArguments, siglusModuleAssets} from "./shared-font.js";
 export type SiglusParameters = {
   projectIndexURL: string;
   contentDigest: string;
@@ -13,12 +14,14 @@ export type SiglusParameters = {
 };
 export async function mountSiglus(parameters: SiglusParameters, target: HTMLElement, frameWindow: Window,
   restore: Uint8Array | null, content: AdapterContentOptions, reportExit: RuntimeExitReporter) {
-  const textHook = (await loadOptionalTextHook(content, parameters.translation))?.binary;
+  const hook = await loadOptionalTextHook(content, parameters.translation);
+  const textHook = hook?.binary;
   return mountFileSaveCore({parameters, target, frameWindow, restore, content, reportExit,
     identity: `${parameters.contentDigest}:${parameters.language}`, project: new SiglusContent(content),
     abi: "siglus-host-v1", prefix: "SIGLUS", displayName: "SiglusEngine",
-    assetDirectory: "assets/siglus/", assets: ["siglus.mjs", "siglus_bg.wasm"], entry: "siglus.mjs", registration: "retromSiglus",
-    assetArguments: {wasmURL: "siglus_bg.wasm"},
+    assetDirectory: "assets/siglus/", assets: siglusModuleAssets, entry: "siglus.mjs", registration: "retromSiglus",
+    sharedAssets: selectSiglusSharedFont(hook, content),
+    assetArguments: siglusAssetArguments,
     coreOptions: {language: parameters.language, ...(textHook ? {textHook} : {})},
     codec: {format: siglusSaveFormat, encode: encodeSiglusSave, decode: decodeSiglusSave}});
 }

@@ -1514,5 +1514,16 @@
     "contentKinds": [
       "SINGLE_FILE"
     ]
+  },
+  {
+    "coreId": "qlie",
+    "providerId": "retrom-runtime",
+    "targetId": "qlie",
+    "platformIds": [
+      "qlie"
+    ],
+    "contentKinds": [
+      "QLIE_PROJECT"
+    ]
   }
 ]

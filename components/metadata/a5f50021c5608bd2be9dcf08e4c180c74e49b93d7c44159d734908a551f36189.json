@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/retrom-project/TabStationToo",
-  "tag": "retrom-core-gd76ba9ff3e94-r2",
-  "commit": "b1a0e31f8c786c3575fb6578df4fad90d1a589fd",
+  "tag": "retrom-core-gd76ba9ff3e94-r3",
+  "commit": "543f85c4c2da2011ceca23cf6438efa07c92824c",
   "adapterAbi": "pcsx2-host-v1",
   "files": [
     {
@@ -12,8 +12,8 @@
     },
     {
       "filename": "pcsx2-retrom.mjs",
-      "sha256": "810305522f1663ecd1b52fd4cfaad8e4eee98705421939629e5ba975e91bebb7",
-      "sizeBytes": 60136
+      "sha256": "41f85908018c67b9683fea34a849f4a2e1d2c2ef055bd4168392cbd7eefdc767",
+      "sizeBytes": 64595
     },
     {
       "filename": "pcsx2-wasm.data",
@@ -27,7 +27,7 @@
     },
     {
       "filename": "pcsx2-wasm.wasm",
-      "sha256": "4f7244cedcaa08ad530f554149f58b7b8fce9061c7f3c2e57a692e0f2dea6401",
+      "sha256": "0f61ad95c1832fc1a183c26cbbadd7da231472393f18eddf7cc92f8b98e7791e",
       "sizeBytes": 10308606
     }
   ]

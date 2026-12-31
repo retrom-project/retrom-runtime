@@ -60,7 +60,10 @@ async function startDolphin(
   signal?.throwIfAborted();
   const gamePolicy = content.contentSession.inputPolicy("game");
   const reader = await content.contentSession.open(fileContentSource(config.disc, gamePolicy), gamePolicy, signal);
+  const abortReader = () => {void reader.close().catch(() => {});};
+  signal?.addEventListener("abort", abortReader, {once: true});
   try {
+    signal?.throwIfAborted();
     const core = await module.createRetromDolphin({
       disc: {sha256: config.disc.sha256, sizeBytes: config.disc.sizeBytes},
       content: {abi, contractSha256, disc: reader},
@@ -76,5 +79,7 @@ async function startDolphin(
   } catch (error) {
     await reader.close();
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", abortReader);
   }
 }

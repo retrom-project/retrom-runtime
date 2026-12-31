@@ -377,7 +377,7 @@ const vnConfirmCores = new Set(["renpy_web", "onscripter_yuri"]);
 const vnCursorCores = new Set([
   "kirikiri2", "siglus", "ethornell", "catsystem2_web", "artemis", "yuris",
   "cmvs", "systemnnn", "xsystem4", "xsystem35", "system3", "rfvp", "ai5",
-  "openshiina", "softpal", "livenyan",
+  "openshiina", "softpal", "livenyan", "qlie",
 ]);
 
 export function nativeInputSchema(coreId: string, engine?: string): InputSchemaVariant {
@@ -447,6 +447,7 @@ const nativeTargetToCore: Readonly<Record<string, {coreId: string; engine?: stri
   shiina: {coreId: "openshiina"},
   wolf: {coreId: "wolf_web"},
   livemaker: {coreId: "livenyan"},
+  qlie: {coreId: "qlie"},
 };
 
 export function nativeTargetInputSchema(targetId: string): InputSchemaVariant | null {

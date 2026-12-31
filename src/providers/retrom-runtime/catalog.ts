@@ -18,6 +18,7 @@ import {gbeAdapter, gbeTarget} from "./gbe-pokemini-declaration.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
 import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
+import {qlieAdapter, qlieTarget} from "./qlie-declaration.js";
 import {scummvmAdapter, scummvmTarget} from "./scummvm-declaration.js";
 import {openshiinaAdapter, shiinaTarget} from "./openshiina-declaration.js";
 import {dolphinAdapter, dolphinTarget, dolphinWiiTarget} from "./dolphin-declaration.js";
@@ -112,6 +113,7 @@ const adapters = [
     capabilities: capabilities(true, true, true),
     checkpoint: {writeFormat: "openbor-game-save-v1", readFormats: ["openbor-game-save-v1"], semantics: "GAME_SAVE"}}),
   px68kAdapter,
+  qlieAdapter,
   adapter("webmsx-web", "WEBMSX_WEB", "webmsx-host-v1", "webmsx-state-v1", standardCapabilities),
   adapter("jsbeeb-web", "JSBEEB_WEB", "jsbeeb-web-v1", "jsbeeb-snapshot-gzip-v1", capabilities(true, false, true)),
   defineAdapter({id: "apple2js-web", kind: "APPLE2JS_WEB", abi: "apple2js-web-v1",
@@ -253,6 +255,7 @@ const targets = [
   playTarget,
   pspTarget,
   px68kTarget,
+  qlieTarget,
   realliveTarget,
   renpyTarget,
   easyRpgTarget("rpgmaker-2000", "RPG Maker 2000", "rpg2k"),

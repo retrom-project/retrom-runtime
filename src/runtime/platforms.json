@@ -478,5 +478,9 @@
   {
     "id": "symbian",
     "displayName": "Symbian S60"
+  },
+  {
+    "id": "qlie",
+    "displayName": "QLIE"
   }
 ]

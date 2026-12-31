@@ -11111,6 +11111,94 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/crysirror/audio-worklet.mjs",
+          "assets/crysirror/font.ttf",
+          "assets/crysirror/n2system-worker.mjs",
+          "assets/crysirror/n2system.mjs",
+          "assets/crysirror/n2system_bg.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "n2system-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "n2system-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "N2System (CrySirror)",
+        "id": "n2system",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "gbk",
+                "sjis",
+                "utf8"
+              ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/np2kai/font.bmp",
           "assets/np2kai/np2kai-register.mjs",
@@ -11648,11 +11736,11 @@
         "assetPaths": [
           "assets/content-io/sync-client.mjs",
           "assets/content-io/worker.mjs",
-          "assets/qlie/audio-worklet.mjs",
-          "assets/qlie/font.ttf",
-          "assets/qlie/qlie-worker.mjs",
-          "assets/qlie/qlie.mjs",
-          "assets/qlie/qlie_bg.wasm"
+          "assets/crysirror/audio-worklet.mjs",
+          "assets/crysirror/font.ttf",
+          "assets/crysirror/qlie-worker.mjs",
+          "assets/crysirror/qlie.mjs",
+          "assets/crysirror/qlie_bg.wasm"
         ],
         "capabilities": {
           "contentLoading": "ON_DEMAND_AND_PRELOAD",

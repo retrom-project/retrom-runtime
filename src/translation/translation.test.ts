@@ -154,45 +154,11 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       files: [{
         path: "data.pac/TEXT.DAT",
         entries: [
-          {
-            id: "1",
-            kind: "dialogue",
-            original: "こんにちは<br>世界",
-            translation: "",
-            tags: ["<br>"],
-            origHash: shortOriginalHash("こんにちは<br>世界"),
-          },
-          {
-            id: "2",
-            kind: "dialogue",
-            original: "ポーズ = %d",
-            translation: "",
-            tags: ["%d"],
-            origHash: shortOriginalHash("ポーズ = %d"),
-          },
-          {
-            id: "3",
-            kind: "dialogue",
-            original: "２話[%d] ３話[%d]",
-            translation: "",
-            tags: ["%d"],
-            origHash: shortOriginalHash("２話[%d] ３話[%d]"),
-          },
-          {
-            id: "4",
-            kind: "dialogue",
-            original: "達成率",
-            translation: "",
-            origHash: shortOriginalHash("達成率"),
-          },
-          {
-            id: "5",
-            kind: "dialogue",
-            original: "おはよう<br>元気？",
-            translation: "",
-            tags: ["<br>"],
-            origHash: shortOriginalHash("おはよう<br>元気？"),
-          },
+          {id: "1", kind: "dialogue", original: "こんにちは<br>世界", translation: "", tags: ["<br>"], origHash: shortOriginalHash("こんにちは<br>世界")},
+          {id: "2", kind: "dialogue", original: "ポーズ = %d", translation: "", tags: ["%d"], origHash: shortOriginalHash("ポーズ = %d")},
+          {id: "3", kind: "dialogue", original: "２話[%d] ３話[%d]", translation: "", tags: ["%d"], origHash: shortOriginalHash("２話[%d] ３話[%d]")},
+          {id: "4", kind: "dialogue", original: "達成率", translation: "", origHash: shortOriginalHash("達成率")},
+          {id: "5", kind: "dialogue", original: "おはよう<br>元気？", translation: "", tags: ["<br>"], origHash: shortOriginalHash("おはよう<br>元気？")},
         ],
       }],
     });
@@ -492,6 +458,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       {platformId: "xsystem35", coreId: "xsystem35", targetId: "xsystem35", kind: "XSYSTEM35_PROJECT", files: ["System36.exe", "gameSA.ALD"], entry: false, options: {textEncoding: "auto"}},
       {platformId: "system3", coreId: "system3", targetId: "system3", kind: "SYSTEM3_PROJECT", files: ["ADISK.DAT"], entry: false, options: {}},
       {platformId: "ai5win", coreId: "ai5", targetId: "ai5", kind: "AI5WIN_PROJECT", files: ["AI5WIN.INI", "MES.ARC"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "n2system", coreId: "n2system", targetId: "n2system", kind: "N2SYSTEM_PROJECT", files: ["nss.npa", "system.npa"], entry: false, options: {textEncoding: "auto"}},
     ] as const;
     for (const tc of tierCases) {
       const files = tc.files.map(f => ({logicalKey: f, name: f, sizeBytes: 64, sha256: "4".repeat(64)}));
@@ -632,5 +599,26 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
     expect(ptStandalone.issues).toHaveLength(1);
     expect(ptStandalone.issues[0]!.code).toBe("TAG_MISMATCH_FALLBACK");
     expect(ptStandalone.document.files[0]!.entries[1]!.translation).toBe("分数 = %d");
+  });
+
+  it("protects, tokenizes, auto-repairs, and strictly validates N2System XML control tags", () => {
+    const line = '<VOICE name="景明" src="v/01.ogg"><FONT size=24 incolor=#FFFFFF><RUBY text="むらまさ">村正</RUBY></FONT><SPAN size=0>斬</SPAN><PRE>r</PRE><VALUE name=#god_number><WAIT time=500><Waittime=1000><K><P><?>';
+    const tags = detectProtectedTags(line);
+    expect(tags).toEqual([
+      '<VOICE name="景明" src="v/01.ogg">', "<FONT size=24 incolor=#FFFFFF>", '<RUBY text="むらまさ">', "</RUBY>",
+      "</FONT>", "<SPAN size=0>", "</SPAN>", "<PRE>", "</PRE>", "<VALUE name=#god_number>", "<WAIT time=500>", "<Waittime=1000>", "<K>", "<P>", "<?>",
+    ]);
+    const tok = tokenizeProtectedText(line, tags);
+    expect(tok.tokenized).toBe("⟦T1⟧⟦T2⟧⟦T3⟧村正⟦T4⟧⟦T5⟧⟦T6⟧斬⟦T7⟧⟦T8⟧r⟦T9⟧⟦T10⟧⟦T11⟧⟦T12⟧⟦T13⟧⟦T14⟧⟦T15⟧");
+    const restored = detokenizeProtectedText(line, tags, tok.tokenized.replace("斬", "斩").replace("⟦T13⟧", "【T13】"));
+    expect(restored).toMatchObject({text: line.replace("斬", "斩"), fuzzyFixed: true});
+    const checked = validateStandaloneTranslationPack([
+      {key: "nss/01.nss#1", original: '<VOICE name="景明" src="v/01.ogg">斬<VALUE name=$x><Waittime=1000><K><?>', translation: '<voice name="景明" src="v/01.ogg">斩<value name=$x><waittime=1000>＜ｋ＞<?>'},
+      {key: "nss/01.nss#2", original: "<SPAN size=0>警告</SPAN><WAIT time=500><P>", translation: "警告"},
+      {key: "nss/01.nss#3", original: "<FONT size=24 incolor=#FFFFFF>決着</FONT><?>", translation: "<FONT size=24 incolor=#FFFFFF>决胜</FONT>"},
+    ], "n2system");
+    expect(checked.report).toMatchObject({translatedEntries: 1, autoFixedEntries: 1});
+    expect(checked.document.files[0]!.entries[0]!.translation).toBe('<VOICE name="景明" src="v/01.ogg">斩<VALUE name=$x><Waittime=1000><K><?>');
+    expect(checked.issues.map(issue => issue.code)).toEqual(["TAG_MISMATCH_FALLBACK", "TAG_MISMATCH_FALLBACK"]);
   });
 });

@@ -103,6 +103,7 @@ const UNSAFE_OVERLAY_TARGETS = new Set<string>([
   "butterscotch-gamemaker",
   "flash-ruffle",
   "love2d",
+  "n2system",
   "play-ps2",
   "ppsspp",
   "qlie",

@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateQlieFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateN2SystemFiles, validateQlieFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -15,7 +15,7 @@ import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
 import {qliePackFooterBytes} from "./qlie.js";
-import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultQliePatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
+import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultN2SystemPatchOptions, defaultQliePatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -53,6 +53,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
   livemaker: {livenyan: {options: {textEncoding: "auto"}}},
   qlie: {qlie: {options: {textEncoding: "auto"}}},
+  n2system: {n2system: {options: {textEncoding: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
   reallive: {siglus: {options: {nls: "auto"}}},
   avg32: {siglus: {options: {nls: "auto"}}},
@@ -96,6 +97,7 @@ function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): 
   case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(request)}};
   case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(request)}};
   case "QLIE_PROJECT": return {qlie: {options: defaultQliePatchOptions(request)}};
+  case "N2SYSTEM_PROJECT": return {n2system: {options: defaultN2SystemPatchOptions(request)}};
   case "AI5WIN_PROJECT": return {ai5: {options: defaultAi5winPatchOptions(request)}};
   case "YURIS_PROJECT": return {yuris: {options: defaultYurisPatchOptions(request)}};
   case "REALLIVE_PROJECT": return {siglus: {options: defaultRealLivePatchOptions(request)}};
@@ -138,6 +140,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
   livemaker: {kind: "LIVEMAKER_PROJECT", validate: validateLivemakerFiles},
   qlie: {kind: "QLIE_PROJECT", validate: validateQlieFiles},
+  n2system: {kind: "N2SYSTEM_PROJECT", validate: validateN2SystemFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
   reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
   avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},

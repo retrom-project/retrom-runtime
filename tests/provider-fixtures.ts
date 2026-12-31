@@ -243,6 +243,7 @@ const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["tar
   cmvs: {textEncoding: "auto", engineProfile: "auto"},
   livemaker: {textEncoding: "auto"},
   qlie: {textEncoding: "auto"},
+  n2system: {textEncoding: "auto"},
   yuris: {textEncoding: "auto"},
   systemnnn: {textEncoding: "auto"},
   xsystem4: {textEncoding: "auto"},

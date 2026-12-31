@@ -1514,5 +1514,16 @@
     "contentKinds": [
       "QLIE_PROJECT"
     ]
+  },
+  {
+    "coreId": "n2system",
+    "providerId": "retrom-runtime",
+    "targetId": "n2system",
+    "platformIds": [
+      "n2system"
+    ],
+    "contentKinds": [
+      "N2SYSTEM_PROJECT"
+    ]
   }
 ]

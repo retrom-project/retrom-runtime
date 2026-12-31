@@ -109,12 +109,12 @@ describe("independent package boundary", () => {
     const qlie = sources.upstreamReleases.find((release: {id: string}) => release.id === "qlie");
     expect(qlie).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/CrySirror",
-      tag: "retrom-core-g673bb4977612-r1",
-      commit: "e796838f107fded4af7b5d0e1f4f25b770441610",
+      tag: "retrom-core-g673bb4977612-r2",
+      commit: "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
       adapterAbi: "qlie-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "qlie_bg.wasm",
-        sha256: "80ce55d4e32c609adce5d07e8427b4572b5ea328409383a766958a69f091f3dc",
+        sha256: "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
       })]),
     }));
     const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");

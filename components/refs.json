@@ -1651,18 +1651,18 @@
     },
     {
       "id": "native-qlie",
-      "version": "retrom-core-g673bb4977612-r1",
+      "version": "retrom-core-g673bb4977612-r2",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/CrySirror",
-          "tag": "retrom-core-g673bb4977612-r1",
-          "commit": "e796838f107fded4af7b5d0e1f4f25b770441610",
+          "tag": "retrom-core-g673bb4977612-r2",
+          "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1983,
-        "sha256": "bc15f6058d983d9273b074d3a2b4d7e528b54b3c4ff26e557574ff45d5808fb3"
+        "sha256": "8839f274bd725cd8d0d6552875f4e5f2856ba938361ac0c4345bde55b8bfe999"
       }
     },
     {

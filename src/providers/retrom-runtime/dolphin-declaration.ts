@@ -57,7 +57,7 @@ export const dolphinWiiTarget = defineTarget({
       renderer: {type: "string", enum: ["auto", "software", "webgpu"]},
       wiiController: {
         type: "string",
-        enum: ["classic", "wiimote", "wiimote-motionplus-nunchuk", "wiimote-nunchuk", "wiimote-nunchuk-motion", "wiimote-sideways"],
+        enum: ["classic", "wiimote", "wiimote-motionplus", "wiimote-motionplus-nunchuk", "wiimote-nunchuk", "wiimote-nunchuk-motion", "wiimote-sideways"],
       },
     },
     required: [],

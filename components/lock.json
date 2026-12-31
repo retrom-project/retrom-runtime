@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "526fad81cba3459c729bdd63973b254e7987a4822aa99aa27f7f27cffd4e2287",
+    "providerSourcesSha256": "a37139a0a9368ecac724b96c530923ca46657cdfae11fcac3b4e948210ecc76d",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -3178,12 +3178,12 @@
       "sha256": "445fd2b6c24b7174c35e6c5307f79ce9826e5cf0ebc707ae10d1478699c97ed1"
     },
     {
-      "id": "native-dolphin-dolphin-audio-worklet-mjs-60ba52622380",
+      "id": "native-dolphin-dolphin-audio-worklet-mjs-e10157506252",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "dolphin-audio-worklet.mjs"
       },
       "format": "raw",
@@ -3191,64 +3191,64 @@
       "sha256": "5161e6f9fa0d6b145de17540c3ebd2a7d645c0180f91ababb8cfb2d203f8a42b"
     },
     {
-      "id": "native-dolphin-dolphin-core-upstream-js-887d73451d17",
+      "id": "native-dolphin-dolphin-core-upstream-js-a70189362f9e",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "dolphin-core-upstream.js"
       },
       "format": "raw",
       "sizeBytes": 268884,
-      "sha256": "6a453c7685e8bd73c11c74f69161d06ead516cfabb6ada5f32042c62332ca6d8"
+      "sha256": "34eeab7b3dc50872d545404eb9f85cb0577d257593c5cd87da16d4861d84254c"
     },
     {
-      "id": "native-dolphin-dolphin-core-upstream-wasm-83947e11ee1a",
+      "id": "native-dolphin-dolphin-core-upstream-wasm-ccc20ac5ff68",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "dolphin-core-upstream.wasm"
       },
       "format": "raw",
-      "sizeBytes": 13897329,
-      "sha256": "3289850e68d69c806397837dc46d37f6e08750b457331382184f6126f1ee9a1c"
+      "sizeBytes": 13914283,
+      "sha256": "9ab9c2d2bda5458d313c2ee3fd1a7bac1d8545befdd49920ab97f6dd4359bda7"
     },
     {
-      "id": "native-dolphin-dolphin-retrom-mjs-fc629debbd2a",
+      "id": "native-dolphin-dolphin-retrom-mjs-30626be8a90f",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "dolphin-retrom.mjs"
       },
       "format": "raw",
-      "sizeBytes": 68242,
-      "sha256": "3306638928b4c1ebe11e293a623c16e5091c6f3484db5e17b26ac96c0fed2aca"
+      "sizeBytes": 69096,
+      "sha256": "91b00de9a807602fcd843d81589eaba0b1aa6cbcff36ca2dd29c042a78940a2d"
     },
     {
-      "id": "native-dolphin-dolphin-worker-mjs-ea95aa4e7f01",
+      "id": "native-dolphin-dolphin-worker-mjs-4798e8f1262c",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "dolphin-worker.mjs"
       },
       "format": "raw",
-      "sizeBytes": 1006406,
-      "sha256": "82eaaa61e06996dd0b6fddffa68e2803aaaa1012d86475e44a7829f0eb08149e"
+      "sizeBytes": 1009356,
+      "sha256": "b40dc590facbd6351686b6a05b2904f5b2d97bc3768db0eb675dfe423c6c8560"
     },
     {
-      "id": "native-dolphin-license-4e2415a4bf85",
+      "id": "native-dolphin-license-1c00a0632753",
       "source": {
         "kind": "github-release",
         "repository": "https://github.com/retrom-project/wasm-dolphin",
-        "tag": "retrom-core-ga907b37f3b9d-r4",
-        "commit": "37612f56b8b4084056b57ff16667c1e5c185b74a",
+        "tag": "retrom-core-ga907b37f3b9d-r5",
+        "commit": "28502506d0d173b6ed44e93ff2dcac1c5e0679dd",
         "asset": "LICENSE"
       },
       "format": "raw",
@@ -9106,39 +9106,39 @@
           "sizeBytes": 4321,
           "sha256": "5161e6f9fa0d6b145de17540c3ebd2a7d645c0180f91ababb8cfb2d203f8a42b",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-audio-worklet-mjs-60ba52622380",
+          "artifactId": "native-dolphin-dolphin-audio-worklet-mjs-e10157506252",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-core-upstream.js",
           "sizeBytes": 268884,
-          "sha256": "6a453c7685e8bd73c11c74f69161d06ead516cfabb6ada5f32042c62332ca6d8",
+          "sha256": "34eeab7b3dc50872d545404eb9f85cb0577d257593c5cd87da16d4861d84254c",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-core-upstream-js-887d73451d17",
+          "artifactId": "native-dolphin-dolphin-core-upstream-js-a70189362f9e",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-core-upstream.wasm",
-          "sizeBytes": 13897329,
-          "sha256": "3289850e68d69c806397837dc46d37f6e08750b457331382184f6126f1ee9a1c",
+          "sizeBytes": 13914283,
+          "sha256": "9ab9c2d2bda5458d313c2ee3fd1a7bac1d8545befdd49920ab97f6dd4359bda7",
           "mediaType": "application/wasm",
-          "artifactId": "native-dolphin-dolphin-core-upstream-wasm-83947e11ee1a",
+          "artifactId": "native-dolphin-dolphin-core-upstream-wasm-ccc20ac5ff68",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-retrom.mjs",
-          "sizeBytes": 68242,
-          "sha256": "3306638928b4c1ebe11e293a623c16e5091c6f3484db5e17b26ac96c0fed2aca",
+          "sizeBytes": 69096,
+          "sha256": "91b00de9a807602fcd843d81589eaba0b1aa6cbcff36ca2dd29c042a78940a2d",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-retrom-mjs-fc629debbd2a",
+          "artifactId": "native-dolphin-dolphin-retrom-mjs-30626be8a90f",
           "member": null
         },
         {
           "path": "assets/dolphin/dolphin-worker.mjs",
-          "sizeBytes": 1006406,
-          "sha256": "82eaaa61e06996dd0b6fddffa68e2803aaaa1012d86475e44a7829f0eb08149e",
+          "sizeBytes": 1009356,
+          "sha256": "b40dc590facbd6351686b6a05b2904f5b2d97bc3768db0eb675dfe423c6c8560",
           "mediaType": "text/javascript; charset=utf-8",
-          "artifactId": "native-dolphin-dolphin-worker-mjs-ea95aa4e7f01",
+          "artifactId": "native-dolphin-dolphin-worker-mjs-4798e8f1262c",
           "member": null
         },
         {
@@ -14066,7 +14066,7 @@
           "sizeBytes": 34770,
           "sha256": "23fe49c45c7cafa040f6ff0936a87f0d668b2d1235a3e14a04bec2563f1d11fd",
           "mediaType": "text/plain; charset=utf-8",
-          "artifactId": "native-dolphin-license-4e2415a4bf85",
+          "artifactId": "native-dolphin-license-1c00a0632753",
           "member": null
         },
         {

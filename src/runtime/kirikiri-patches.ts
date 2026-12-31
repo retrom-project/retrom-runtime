@@ -1,5 +1,5 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
@@ -7,6 +7,7 @@ import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
+import {qlieTextEncodings, type QlieTextEncoding} from "../qlie/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import {ai5TextEncodings, type Ai5TextEncoding} from "../ai5/adapter.js";
 import {yurisTextEncodings, type YurisTextEncoding} from "../yuris/adapter.js";
@@ -26,6 +27,7 @@ type Patch = {
   textEncoding?: string;
   optionFontPath?: string;
   optionTextCodepagePath?: string;
+  gbkWrappers?: boolean;
 };
 type ManifestFile = {file: RuntimeContentFile; projectRoot: string; module: string};
 type FileIndex = ReadonlyMap<string, RuntimeContentFile>;
@@ -35,14 +37,15 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "ai5win" | "yuris" | "reallive";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "ai5" | "yuris" | "siglus";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "ai5win" | "yuris" | "reallive";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "ai5" | "yuris" | "siglus";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
   encodings?: readonly E[];
   encodingOption?: "textEncoding" | "nls";
   fontExtensions?: readonly string[];
   textCodepageBytes?: number;
+  supportsGbkWrappers?: boolean;
   verifiedOverlaysOnly?: boolean;
   defaultEncoding?: E;
   maxManifestBytes?: number;
@@ -105,8 +108,13 @@ const realliveOverlaySpec: OverlayPatchSpec<RealLiveNls> = {
   platformId: "reallive", contentKind: "REALLIVE_PROJECT", coreId: "siglus", manifestKind: "REALLIVE_RESOURCE_PATCH",
   encodings: realliveNlsOptions, encodingOption: "nls", fontExtensions: ["ttf", "otf"], resolveProjectRoot: () => "",
 };
+const qlieOverlaySpec: OverlayPatchSpec<QlieTextEncoding> = {
+  platformId: "qlie", contentKind: "QLIE_PROJECT", coreId: "qlie", manifestKind: "QLIE_RESOURCE_PATCH",
+  encodings: qlieTextEncodings, fontExtensions: ["ttf", "otf"], supportsGbkWrappers: true,
+  resolveProjectRoot: input => qlieProjectRoot(input.files),
+};
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -188,6 +196,10 @@ export function livemakerPatchLaunches(input: Input & {configuration: RuntimeCon
   return overlayPatchLaunches(livemakerOverlaySpec, input);
 }
 
+/** Project Original + Patched launch schemes for QLIE projects with verified `.retrom/launches/` manifests. */
+export const qliePatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult =>
+  overlayPatchLaunches(qlieOverlaySpec, input);
+
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
   if (input.configuration.content.kind === "KIRIKIRI_PROJECT") {return kirikiriPatchLaunches(input);}
@@ -225,7 +237,7 @@ export function defaultKirikiriPatchOptions(input: Input & {entryFile?: string; 
 function defaultOverlayPatchOptions<E extends string>(
   spec: OverlayPatchSpec<E>,
   input: Input & {entryFile?: string; launch?: string},
-): {textEncoding: E; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
+): {textEncoding: E; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string; gbkWrappers?: boolean} {
   const projectRoot = spec.resolveProjectRoot(input, undefined, input.entryFile);
   const patches = discover(input, projectRoot, (req, files, manifest) => parseOverlayManifest(spec, req, files, manifest));
   if (spec.verifiedOverlaysOnly) {validateVerifiedOverlaySelection(input, projectRoot, patches);}
@@ -236,6 +248,7 @@ function defaultOverlayPatchOptions<E extends string>(
     overlayRoot: patch.optionRoot!,
     ...(patch.optionFontPath ? {overlayFontPath: patch.optionFontPath} : {}),
     ...(patch.optionTextCodepagePath ? {textCodepagePath: patch.optionTextCodepagePath} : {}),
+    ...(patch.gbkWrappers !== undefined ? {gbkWrappers: patch.gbkWrappers} : {}),
   };
 }
 
@@ -258,6 +271,10 @@ export function defaultWolfPatchOptions(input: Input & {launch?: string}): {text
 export function defaultLivemakerPatchOptions(input: Input & {launch?: string}): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
   return defaultOverlayPatchOptions(livemakerOverlaySpec, input);
 }
+
+/** QLIE import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
+export const defaultQliePatchOptions = (input: Input & {launch?: string}) =>
+  defaultOverlayPatchOptions(qlieOverlaySpec, input);
 
 /** AI5WIN import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
 export function defaultAi5winPatchOptions(input: Input & {launch?: string}): {textEncoding: Ai5TextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
@@ -476,18 +493,26 @@ function parseKirikiriManifest(input: Input, files: FileIndex, manifest: Manifes
     ...(optionStartupXp3Path ? {optionStartupXp3Path} : {})};
 }
 
-function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileIndex, manifest: ManifestFile): Patch {
-  const value = parseJsonManifest(input, manifest.file, spec.maxManifestBytes ?? manifestBytes);
+function overlayManifestOptionalFields(spec: OverlayPatchSpec): string[] {
+  if (!spec.encodings) {return ["label", "sourceFiles"];}
+  return [
+    "label", "textEncoding", "fontPath", "sourceFiles",
+    ...(spec.textCodepageBytes === undefined ? [] : ["textCodepagePath"]),
+    ...(spec.supportsGbkWrappers ? ["gbkWrappers"] : []),
+  ];
+}
+
+function parseOverlayEncodingOptions(
+  spec: OverlayPatchSpec,
+  value: Record<string, unknown>,
+  files: FileIndex,
+  manifest: ManifestFile,
+  overlayRoot: string,
+  resourcePaths: ReadonlySet<string>,
+) {
   const path = manifest.file.logicalKey;
-  const optionalFields = spec.encodings ? ["label", "textEncoding", "fontPath", "sourceFiles",
-    ...(spec.textCodepageBytes === undefined ? [] : ["textCodepagePath"])] : ["label", "sourceFiles"];
-  if (!exact(value, ["kind", "version", "overlayRoot", "resources"], optionalFields) ||
-    value.kind !== spec.manifestKind || value.version !== 1) {invalid(path, "invalid manifest schema");}
-  const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest, spec.maxResources ?? maximumResources);
-  if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
-  const label = parseOptionalLabel(value.label, manifest.module, path);
-  if (!spec.encodings) {return {id: overlayRoot, overlayRoot, optionRoot, label};}
-  const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings, path, spec.defaultEncoding);
+  const textEncoding = parseOptionalEncoding(value.textEncoding, spec.encodings!, path, spec.defaultEncoding);
+  const gbkWrappers = spec.supportsGbkWrappers ? parseOptionalBoolean(value.gbkWrappers, path, "gbkWrappers") : undefined;
   const optionFontPath = parseOptionalResourcePath(value.fontPath, overlayRoot, manifest.projectRoot, resourcePaths, path, "fontPath");
   if (optionFontPath && !supportsOverlayFontPath(spec.coreId, optionFontPath)) {
     invalid(path, "fontPath has an unsupported font extension");
@@ -497,8 +522,26 @@ function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileI
   if (optionTextCodepagePath && files.get(manifest.projectRoot + optionTextCodepagePath)?.sizeBytes !== spec.textCodepageBytes) {
     invalid(path, "textCodepagePath must reference a complete little-endian character table");
   }
-  return {id: overlayRoot, overlayRoot, optionRoot, label, textEncoding, ...(optionFontPath ? {optionFontPath} : {}),
-    ...(optionTextCodepagePath ? {optionTextCodepagePath} : {})};
+  return {textEncoding, ...(optionFontPath ? {optionFontPath} : {}),
+    ...(optionTextCodepagePath ? {optionTextCodepagePath} : {}), ...(gbkWrappers !== undefined ? {gbkWrappers} : {})};
+}
+
+function parseOverlayManifest(spec: OverlayPatchSpec, input: Input, files: FileIndex, manifest: ManifestFile): Patch {
+  const value = parseJsonManifest(input, manifest.file, spec.maxManifestBytes ?? manifestBytes);
+  const path = manifest.file.logicalKey;
+  if (!exact(value, ["kind", "version", "overlayRoot", "resources"], overlayManifestOptionalFields(spec)) ||
+    value.kind !== spec.manifestKind || value.version !== 1) {invalid(path, "invalid manifest schema");}
+  const {overlayRoot, optionRoot, resourcePaths} = parseCommonOverlay(value, files, manifest, spec.maxResources ?? maximumResources);
+  if (value.sourceFiles !== undefined) {validateSourceFiles(value.sourceFiles, files, manifest.projectRoot, path);}
+  const label = parseOptionalLabel(value.label, manifest.module, path);
+  if (!spec.encodings) {return {id: overlayRoot, overlayRoot, optionRoot, label};}
+  return {id: overlayRoot, overlayRoot, optionRoot, label, ...parseOverlayEncodingOptions(spec, value, files, manifest, overlayRoot, resourcePaths)};
+}
+
+function parseOptionalBoolean(raw: unknown, path: string, field: string): boolean | undefined {
+  if (raw === undefined) {return undefined;}
+  if (typeof raw !== "boolean") {invalid(path, `${field} must be a boolean`);}
+  return raw;
 }
 
 function parseOptionalLabel(raw: unknown, module: string, path: string): string {
@@ -599,11 +642,16 @@ function withOverlayCoreOptions(spec: OverlayPatchSpec, configuration: RuntimeCo
     else {delete options.overlayFontPath;}
     if (patch.optionTextCodepagePath) {options.textCodepagePath = patch.optionTextCodepagePath;}
     else {delete options.textCodepagePath;}
+    if (spec.supportsGbkWrappers) {
+      if (patch.gbkWrappers !== undefined) {options.gbkWrappers = patch.gbkWrappers;}
+      else {delete options.gbkWrappers;}
+    }
   } else {
     options[encodingKey] = spec.defaultEncoding ?? "auto";
     delete options.overlayRoot;
     delete options.overlayFontPath;
     delete options.textCodepagePath;
+    if (spec.supportsGbkWrappers) {delete options.gbkWrappers;}
   }
   result.cores[spec.coreId].options = options;
   return result;

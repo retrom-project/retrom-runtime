@@ -105,6 +105,7 @@ const UNSAFE_OVERLAY_TARGETS = new Set<string>([
   "love2d",
   "play-ps2",
   "ppsspp",
+  "qlie",
 ]);
 
 export function supportsCanvasVideoFilter(targetId: string, frameMode: string): boolean {

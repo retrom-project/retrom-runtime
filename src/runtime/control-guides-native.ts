@@ -170,6 +170,7 @@ const nativeSpecs: Readonly<Record<string, NativeGuideSpec>> = {
   openshiina: visualNovelSpec("椎名里绪（ShiinaRio）", "cursor"),
   softpal: visualNovelSpec("Softpal", "cursor"),
   livenyan: visualNovelSpec("LiveMaker", "cursor"),
+  qlie: visualNovelSpec("QLIE", "cursor"),
   "rpgmaker:RPG2000": rpgMakerSpec("RPG Maker 2000", false),
   "rpgmaker:RPG2003": rpgMakerSpec("RPG Maker 2003", false),
   "rpgmaker:RPGXP": rpgMakerSpec("RPG Maker XP", false),

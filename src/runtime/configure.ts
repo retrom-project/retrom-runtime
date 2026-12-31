@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateQlieFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -14,14 +14,15 @@ import type {FlycastMachine} from "./flycast-arcade.js";
 import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
-import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
+import {qliePackFooterBytes} from "./qlie.js";
+import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultQliePatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
   coreIds: string[];
   files: RuntimeContentFile[];
   /** Bounded evidence is read by the host from these exact immutable files. */
-  evidence?: Record<string, {text?: string; bytesBase64?: string; prefixBase64?: string}>;
+  evidence?: Record<string, {text?: string; bytesBase64?: string; prefixBase64?: string; suffixBase64?: string}>;
   /** Archive members are inspected by the runtime; the outer archive remains the Game file. */
   archiveMembers?: Record<string, string[]>;
   arcadeCatalogs?: Readonly<Record<string, ArcadeCatalog>>;
@@ -51,6 +52,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   renpy: {renpy_web: {options: {engineVersion: "auto"}}},
   cmvs: {cmvs: {options: {textEncoding: "auto", engineProfile: "auto"}}},
   livemaker: {livenyan: {options: {textEncoding: "auto"}}},
+  qlie: {qlie: {options: {textEncoding: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
   reallive: {siglus: {options: {nls: "auto"}}},
   avg32: {siglus: {options: {nls: "auto"}}},
@@ -93,6 +95,7 @@ function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): 
   case "SHIINA_PROJECT": return {openshiina: {options: defaultShiinaPatchOptions(request)}};
   case "WOLF_PROJECT": return {wolf_web: {options: defaultWolfPatchOptions(request)}};
   case "LIVEMAKER_PROJECT": return {livenyan: {options: defaultLivemakerPatchOptions(request)}};
+  case "QLIE_PROJECT": return {qlie: {options: defaultQliePatchOptions(request)}};
   case "AI5WIN_PROJECT": return {ai5: {options: defaultAi5winPatchOptions(request)}};
   case "YURIS_PROJECT": return {yuris: {options: defaultYurisPatchOptions(request)}};
   case "REALLIVE_PROJECT": return {siglus: {options: defaultRealLivePatchOptions(request)}};
@@ -125,7 +128,7 @@ function rpgMakerPatchCore(input: ConfigureRequest & {launch?: string}, entryFil
   return options ? {rpgmaker: {options}} : undefined;
 }
 
-const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[]) => void}>> = {
+const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, {entryFile: string}>["kind"]; validate?: (files: readonly RuntimeContentFile[], evidence?: ConfigureRequest["evidence"]) => void}>> = {
   softpal: {kind: "SOFTPAL_PROJECT", validate: validateSoftpalFiles},
   scummvm: {kind: "SCUMMVM_PROJECT"},
   catsystem2: {kind: "CATSYSTEM2_PROJECT", validate: validateCatSystem2Files},
@@ -134,6 +137,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   renpy: {kind: "RENPY_PROJECT", validate: validateRenpyFiles},
   cmvs: {kind: "CMVS_PROJECT", validate: validateCmvsFiles},
   livemaker: {kind: "LIVEMAKER_PROJECT", validate: validateLivemakerFiles},
+  qlie: {kind: "QLIE_PROJECT", validate: validateQlieFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
   reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
   avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},
@@ -150,7 +154,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
 function constructContent(input: ConfigureRequest): RuntimeContent {
   const entryless = entrylessProjects[input.platformId];
   if (entryless) {
-    entryless.validate?.(input.files);
+    entryless.validate?.(input.files, input.evidence);
     return {kind: entryless.kind};
   }
   const choose = (test: (name: string) => boolean) => chooseFile(input, test);
@@ -332,14 +336,19 @@ function scummvmOptions(input: ConfigureRequest) {
   if (!options || !object(options)) {configurationFailure("RUNTIME_SCUMMVM_SELECTION_REQUIRED");}
   return {...options};
 }
+function validOptionalBase64(value: unknown, maxLength: number): boolean {
+  return value === undefined || (typeof value === "string" && value.length <= maxLength);
+}
 function validateEvidence(input: ConfigureRequest) {
   const maximumText = input.platformId === "tyranoscript" ? 8 * 1024 * 1024 : 262144;
+  const maxPrefix = Math.ceil(onsScriptSampleBytes / 3) * 4;
+  const maxSuffix = Math.ceil(qliePackFooterBytes / 3) * 4;
   for (const [path, evidence] of Object.entries(input.evidence ?? {})) {
     if (!input.files.some(file => file.logicalKey === path) || !object(evidence) ||
-      evidence.text !== undefined && (typeof evidence.text !== "string" || evidence.text.length > maximumText) ||
-      evidence.bytesBase64 !== undefined && (typeof evidence.bytesBase64 !== "string" || evidence.bytesBase64.length > 32 * 1024 * 1024) ||
-      evidence.prefixBase64 !== undefined && (typeof evidence.prefixBase64 !== "string" ||
-        evidence.prefixBase64.length > Math.ceil(onsScriptSampleBytes / 3) * 4)) {
+      !validOptionalBase64(evidence.text, maximumText) ||
+      !validOptionalBase64(evidence.bytesBase64, 32 * 1024 * 1024) ||
+      !validOptionalBase64(evidence.prefixBase64, maxPrefix) ||
+      !validOptionalBase64(evidence.suffixBase64, maxSuffix)) {
       configurationFailure("RUNTIME_EVIDENCE_INVALID");
     }
   }

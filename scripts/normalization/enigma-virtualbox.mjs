@@ -526,5 +526,5 @@ async function convert(context, plan) {
   return {files, summary: {archiveCount: plan.sources.length, verifiedEntries: plan.rows.length, details: []}};
 }
 export const enigmaVirtualBox = Object.freeze({id: "enigma-virtualbox", version: 1, phase: "container", priority: 100,
-  platforms: ["kirikiri", "artemis", "bgi", "shiina", "catsystem2", "yuris"], formats: ["enigma-virtualbox"], probe, convert});
+  platforms: ["kirikiri", "artemis", "bgi", "shiina", "catsystem2", "yuris", "qlie"], formats: ["enigma-virtualbox"], probe, convert});
 export {enigmaResource as virtualBoxResource, enigmaResource as virtualBoxSlice};

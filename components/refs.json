@@ -1907,18 +1907,18 @@
     },
     {
       "id": "native-xsystem35",
-      "version": "retrom-core-g4cabebfdfe97-r4",
+      "version": "retrom-core-g4cabebfdfe97-r5",
       "descriptor": {
         "source": {
           "kind": "github-release",
           "repository": "https://github.com/retrom-project/xsystem35-sdl2",
-          "tag": "retrom-core-g4cabebfdfe97-r4",
-          "commit": "7419bac72aed06df2804235d926f447576950041",
+          "tag": "retrom-core-g4cabebfdfe97-r5",
+          "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
           "asset": "rpg-runtime-release.json"
         },
         "format": "retrom-release-files-v1",
         "sizeBytes": 1945,
-        "sha256": "2c9243120ec57535633472c75d992c2c0db6a787dfd5efc65d112477eeaee2c1"
+        "sha256": "cf41f4506615f879dce900e25811f1a6aca8cf6c0f6315eb0fce925d51ee4ec1"
       }
     },
     {

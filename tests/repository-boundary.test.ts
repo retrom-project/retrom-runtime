@@ -195,9 +195,9 @@ describe("independent package boundary", () => {
       },
       {
         id: "xsystem35", repository: "https://github.com/retrom-project/xsystem35-sdl2",
-        tag: "retrom-core-g4cabebfdfe97-r4", commit: "7419bac72aed06df2804235d926f447576950041",
+        tag: "retrom-core-g4cabebfdfe97-r5", commit: "2d0c86a9276ebf5a707622caa10701af39f5a501",
         adapterAbi: "xsystem35-host-v1", wasm: "xsystem35.wasm",
-        wasmSha: "260dff072efe63bff5aa164800e8358294af44fd1ffc728c9cca870825627f08",
+        wasmSha: "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b",
       },
       {
         id: "system3", repository: "https://github.com/retrom-project/system3-sdl2",

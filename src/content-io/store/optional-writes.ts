@@ -170,8 +170,9 @@ export class OptionalWriteQueue {
       if (!entry || entry.items.size === 0) {continue;}
       const chunks = this.takeTargetedChunks(entry, indices);
       if (entry.items.size === 0) {this.pending.delete(objectKey);}
-      if (chunks.length > 0 && !entry.object.state.revoked) {
-        tasks.push(this.runTrackedChunks(entry.object, chunks));
+      if (chunks.length > 0) {
+        if (entry.object.state.revoked) {this.releaseChunks(chunks);}
+        else {tasks.push(this.runTrackedChunks(entry.object, chunks));}
       }
     }
     if (tasks.length === 0) {return;}
@@ -182,6 +183,16 @@ export class OptionalWriteQueue {
   notifyForegroundActivity(): void {
     this.lastForegroundActivityMs = performance.now();
     if (!this.forceDrain && !this.pressureDraining && this.pending.size > 0 && !this.draining) {
+      this.armFlush();
+    }
+  }
+
+  /** Wakes queued optional writes after storage degradation falls back to a healthy backend. */
+  resume(): void {
+    if (this.signal.aborted || !this.isAvailable() || this.pending.size === 0) {return;}
+    if (this.detachedBytes > 0 || this.pendingBlockCount >= OPTIONAL_WRITE_PRESSURE_BLOCKS) {
+      this.triggerPressureDrain();
+    } else {
       this.armFlush();
     }
   }
@@ -282,6 +293,12 @@ export class OptionalWriteQueue {
     item.detached?.release();
   }
 
+  private releaseChunks(chunks: readonly TrackedOptionalItem[][]): void {
+    for (const chunk of chunks) {
+      for (const item of chunk) {item.detached?.release();}
+    }
+  }
+
   private triggerPressureDrain(): void {
     this.pressureDraining = true;
     this.clearFlushTimer();
@@ -303,7 +320,10 @@ export class OptionalWriteQueue {
       }
       const chunks = this.takeSortedChunks(entry);
       this.pending.delete(objectKey);
-      if (chunks.length === 0 || entry.object.state.revoked) {return;}
+      if (chunks.length === 0 || entry.object.state.revoked) {
+        this.releaseChunks(chunks);
+        return;
+      }
       const task = this.runTrackedChunks(entry.object, chunks);
       if (!await this.waitUntil(task, deadlineAt)) {return;}
     }

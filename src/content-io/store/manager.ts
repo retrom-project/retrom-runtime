@@ -352,7 +352,13 @@ export class ContentStoreManager {
     for(const [key,binding] of this.bindings){const old=this.retired.get(key)??[];old.push(binding);this.retired.set(key,old);}
     this.bindings.clear();this.preparing.clear();
     this.diagnostic(cause instanceof ContentIOError ? cause : new ContentIOError("CACHE_UNAVAILABLE"), operation);
-    void this.selector.degrade().then(resources=>{if(!this.controller.signal.aborted){this.degraded=resources===null;if(this.degraded){this.optionalWrites.clear();}}});
+    void this.selector.degrade().then(resources=>{
+      if(!this.controller.signal.aborted){
+        this.degraded=resources===null;
+        if(this.degraded){this.optionalWrites.clear();}
+        else{this.optionalWrites.resume();}
+      }
+    });
   }
 
 }

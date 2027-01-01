@@ -95,7 +95,10 @@ export class OPFSStore implements DataStore {
       throw error;
     }
   }
-  async file(key: string, generation: string): Promise<File> {return (await this.handle(key, generation, false)).getFile();}
+  async file(key: string, generation: string): Promise<File> {
+    try {return await (await this.handle(key, generation, false)).getFile();}
+    catch (error) {this.evictHandle(key, generation); throw error;}
+  }
   async remove(key: string, _generations: readonly string[]): Promise<void> {
     if (!isDigest(key)) {fail("CACHE_UNAVAILABLE");}
     this.evictObjectHandles(key);

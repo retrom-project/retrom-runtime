@@ -376,6 +376,10 @@
     "displayName": "WASM-4"
   },
   {
+    "id": "wii",
+    "displayName": "Nintendo Wii"
+  },
+  {
     "id": "wonderswan",
     "displayName": "WonderSwan / Color"
   },

@@ -67,6 +67,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [Sharp X68000](px68k.md) | `px68k` |
 | [PSP / PPSSPP](ppsspp.md) | `ppsspp` |
 | [Dolphin GameCube (`wasm-dolphin`)](dolphin-gamecube.md) | `dolphin-gamecube` development candidate |
+| [Dolphin Wii (`wasm-dolphin`)](dolphin-wii.md) | `dolphin-wii` development candidate |
 | [PCSX2 PS2 (TabStationToo)](pcsx2-ps2.md) | `pcsx2-ps2` |
 | [Play! PS2](play-ps2.md) | `play-ps2` |
 | [ScummVM](scummvm.md) | `scummvm` |

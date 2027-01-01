@@ -6,7 +6,7 @@ import {availableParallelism} from "node:os";
 import {dirname, join} from "node:path";
 import {clearTimeout, setTimeout} from "node:timers";
 import {readContent} from "../runtime-host-content.mjs";
-import {requireLocator} from "../runtime-archive-input.mjs";
+import {requireLocator, safePath} from "../runtime-archive-input.mjs";
 import {readLocatorRange} from "./artemis-pfs.mjs";
 import {normalizationDestination} from "./output.mjs";
 
@@ -441,4 +441,78 @@ export async function runDerivedMediaConversion(context, plan, {tempDirName, kin
   } finally {
     await rm(tempRoot, {recursive: true, force: true});
   }
+}
+
+function isDerivedMp4Output(output, mediaDir) {
+  if (typeof output !== "string" || !output.startsWith(mediaDir) || !safePath(output)) {return false;}
+  const leaf = output.slice(mediaDir.length);
+  return Boolean(leaf) && !leaf.includes("/") && leaf.endsWith(".mp4");
+}
+
+function hasValidClipMetrics(entry) {
+  return isPositiveInt(entry.sourceSize) &&
+    typeof entry.sourceSha256 === "string" && SHA256_RE.test(entry.sourceSha256) &&
+    entry.mime === "video/mp4" &&
+    isPositiveInt(entry.width) && isPositiveInt(entry.height) &&
+    isNonNegativeInt(entry.durationMs) && typeof entry.hasAudio === "boolean" &&
+    isPositiveInt(entry.sizeBytes) &&
+    typeof entry.sha256 === "string" && SHA256_RE.test(entry.sha256);
+}
+
+export async function verifyKeyedDerivedMediaManifest(context, {
+  projectRoot = "",
+  mediaDir,
+  manifestKey,
+  mediaFiles,
+  kind,
+  maxClips,
+  isValidKey,
+}) {
+  const manifestFile = mediaFiles.find(file => file.logicalKey === manifestKey);
+  const manifest = await readDerivedMediaManifest(context, manifestFile, kind, maxClips);
+  const fileIndex = new Map(mediaFiles.map(file => [file.logicalKey, file]));
+  const accounted = new Set([manifestKey]);
+  const keys = new Set();
+  for (const entry of manifest.records) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+        typeof entry.key !== "string" || !isValidKey(entry.key) || keys.has(entry.key) ||
+        !isDerivedMp4Output(entry.output, mediaDir) || !hasValidClipMetrics(entry)) {
+      throw new Error("RUNTIME_NORMALIZATION_CONFLICT");
+    }
+    keys.add(entry.key);
+    const fullPath = `${projectRoot}${entry.output}`;
+    const actual = fileIndex.get(fullPath);
+    if (accounted.has(fullPath) || !actual || actual.sizeBytes !== entry.sizeBytes || actual.sha256 !== entry.sha256) {
+      throw new Error("RUNTIME_NORMALIZATION_CONFLICT");
+    }
+    accounted.add(fullPath);
+  }
+  if (accounted.size !== mediaFiles.length) {
+    throw new Error("RUNTIME_NORMALIZATION_CONFLICT");
+  }
+}
+
+export function buildDerivedMediaPlan({clips, mediaDir, projectRoot = "", manifestKey, format}) {
+  const claimSet = new Set();
+  const planned = [];
+  const outputs = [];
+  for (let i = 0; i < clips.length; i++) {
+    const clip = clips[i];
+    for (const claim of clip.claimKeys) {claimSet.add(claim);}
+    const outputRel = derivedClipOutputRelPath(mediaDir, i, clip.key);
+    const outputKey = `${projectRoot}${outputRel}`;
+    planned.push({...clip, outputRel, outputKey});
+    outputs.push(outputKey);
+  }
+  outputs.push(manifestKey);
+  if (!outputs.every(safePath)) {throw new Error("RUNTIME_NORMALIZATION_CONFLICT");}
+  return {
+    format,
+    claims: [...claimSet].sort(utf8Compare),
+    outputs,
+    preserveClaims: true,
+    projectRoot,
+    manifestKey,
+    clips: planned,
+  };
 }

@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {mountMajiro, majiroBrowserAssets} from "./adapter.js";
+import {mountMajiro, majiroBrowserAssets, majiroDerivedMediaDir, majiroDerivedMediaManifestPath} from "./adapter.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadCoreModule} from "../provider/core-module.js";
 import {rangePolicy} from "../provider/content-policies.js";
@@ -128,6 +128,7 @@ it("restores Majiro progress before boot, loads from assets/majiro/, and wires S
       workerURL: "blob:verified-majiro-worker",
       fontURL: "blob:verified-majiro-font",
       textEncoding: "gbk",
+      derivedMediaManifestPath: majiroDerivedMediaManifestPath,
       openSyncGroup: f.openSyncGroup,
       syncClientURL: "blob:verified-sync-client",
     });
@@ -209,12 +210,13 @@ it("scopes patched overlay saves independently from original saves", async () =>
     expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
       expect.anything(),
       "MAJIRO_PROJECT_INDEX_INVALID",
-      {overlayRoots: [overlayRoot]},
+      {overlayRoots: [overlayRoot], allowedMetadataPrefixes: [majiroDerivedMediaDir]},
     );
     expect(f2.create.mock.calls[0]?.[0]).toMatchObject({
       identity: patchedScope,
       overlayRoots: [overlayRoot],
       overlayFontPath,
+      derivedMediaManifestPath: majiroDerivedMediaManifestPath,
     });
   } finally {await patchedAdapter.exit();}
 
@@ -227,12 +229,13 @@ it("scopes patched overlay saves independently from original saves", async () =>
     expect(vi.mocked(IndexedProjectContent)).toHaveBeenLastCalledWith(
       expect.anything(),
       "MAJIRO_PROJECT_INDEX_INVALID",
-      {overlayRoots: []},
+      {overlayRoots: [], allowedMetadataPrefixes: [majiroDerivedMediaDir]},
     );
     expect(f4.create.mock.calls[0]?.[0]).toMatchObject({
       identity: parameters.contentDigest,
       overlayRoots: [],
       overlayFontPath: null,
+      derivedMediaManifestPath: majiroDerivedMediaManifestPath,
     });
   } finally {await originalAdapter.exit();}
 });

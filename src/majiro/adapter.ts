@@ -5,8 +5,10 @@ import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeMajiroSave, encodeMajiroSave, majiroSaveFormat} from "./checkpoint.js";
 import {majiroTextEncodings, type MajiroTextEncoding} from "./encodings.js";
+import {majiroDerivedMediaDir, majiroDerivedMediaManifestPath} from "./media.js";
 
 export {majiroTextEncodings, type MajiroTextEncoding};
+export {majiroDerivedMediaDir, majiroDerivedMediaManifestPath};
 
 export const majiroBrowserAssets = [
   "majiro.mjs",
@@ -40,6 +42,7 @@ async function resolveMajiroMountConfig(parameters: MajiroParameters, content: A
     textEncoding: parameters.textEncoding,
     overlayRoots,
     overlayFontPath: parameters.overlayFontPath ?? null,
+    derivedMediaManifestPath: majiroDerivedMediaManifestPath,
   };
   if (loadedHook?.binary) {coreOptions.textHook = loadedHook.binary;}
   return {identity, overlayRoots, coreOptions};
@@ -54,7 +57,10 @@ export async function mountMajiro(
   reportExit: RuntimeExitReporter,
 ) {
   const {identity, overlayRoots, coreOptions} = await resolveMajiroMountConfig(parameters, content);
-  const project = new IndexedProjectContent(content, "MAJIRO_PROJECT_INDEX_INVALID", {overlayRoots});
+  const project = new IndexedProjectContent(content, "MAJIRO_PROJECT_INDEX_INVALID", {
+    overlayRoots,
+    allowedMetadataPrefixes: [majiroDerivedMediaDir],
+  });
   return mountFileSaveCore({
     abi: "majiro-host-v1",
     assetArguments: {

@@ -14,6 +14,7 @@ import {
   majiroHeaderBytes,
   majiroProjectRoot,
 } from "../runtime/majiro.js";
+import {majiroDerivedMediaDir, majiroDerivedMediaManifestPath} from "./media.js";
 import {configureHostInput} from "../../scripts/runtime-host-input.mjs";
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -230,4 +231,34 @@ it("discovers MAJIRO_RESOURCE_PATCH overlay manifests, selects unique defaults, 
     fingerprints: {"retrom-runtime/majiro": "b".repeat(64)},
   });
   expect(originalPrepared.resources[0]?.files).toEqual([scenario.logicalKey]);
+});
+
+it("includes .retrom/media/majiro/ in prepareRuntime without triggering launch schemes or leaking patches", () => {
+  const mediaClip = `${majiroDerivedMediaDir}clip-0001-0123456789ab.mp4`;
+  const files = [
+    file("SubDir/scenario.arc", 128, "1".repeat(64)),
+    file(`SubDir/${majiroDerivedMediaManifestPath}`, 256, "2".repeat(64)),
+    file(`SubDir/${mediaClip}`, 512, "3".repeat(64)),
+    file(`SubDir/${majiroDerivedMediaDir}.retrom/escape.mp4`, 64, "4".repeat(64)),
+  ];
+  const config = configureRuntime({...directory, coreIds: ["majiro"], files});
+  expect(config).toEqual({content: {kind: "MAJIRO_PROJECT"}, cores: {majiro: {options: {textEncoding: "auto"}}}});
+  expect(projectLaunchOptions({files, configuration: config})).toEqual({items: [], selectedId: ""});
+
+  const prepared = prepareRuntime({
+    directory,
+    config,
+    files,
+    fingerprints: {"retrom-runtime/majiro": "b".repeat(64)},
+  });
+  expect(prepared.resources[0]?.files).toEqual([
+    "SubDir/scenario.arc",
+    `SubDir/${majiroDerivedMediaManifestPath}`,
+    `SubDir/${mediaClip}`,
+  ]);
+  expect(prepared.resources[0]?.paths).toEqual({
+    "SubDir/scenario.arc": "scenario.arc",
+    [`SubDir/${majiroDerivedMediaManifestPath}`]: majiroDerivedMediaManifestPath,
+    [`SubDir/${mediaClip}`]: mediaClip,
+  });
 });

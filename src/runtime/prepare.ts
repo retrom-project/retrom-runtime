@@ -8,6 +8,7 @@ import {catSystem2TextCodepageBytes} from "../catsystem2/options.js";
 import {catSystem2DerivedMediaDir} from "../catsystem2/media.js";
 import {livenyanTextCodepageBytes} from "../livenyan/encodings.js";
 import {livenyanDerivedMediaDir} from "../livenyan/media.js";
+import {majiroDerivedMediaDir} from "../majiro/media.js";
 import {renpyDerivedMediaDir} from "../renpy/media.js";
 import {projectProviderManifest} from "../provider/manifest.js";
 import {validateTargetOptionsAgainstSchema} from "../provider/module-api.js";
@@ -431,6 +432,13 @@ function gameProjectRoot(content: RuntimeConfiguration["content"], files: readon
     : content.entryFile.slice(0, content.entryFile.lastIndexOf("/") + 1);
 }
 
+const derivedMediaDirByContentKind: Partial<Record<RuntimeConfiguration["content"]["kind"], string>> = {
+  LIVEMAKER_PROJECT: livenyanDerivedMediaDir,
+  RENPY_PROJECT: renpyDerivedMediaDir,
+  MAJIRO_PROJECT: majiroDerivedMediaDir,
+  CATSYSTEM2_PROJECT: catSystem2DerivedMediaDir,
+};
+
 function includeProjectFile(
   content: RuntimeConfiguration["content"],
   logicalKey: string,
@@ -443,19 +451,10 @@ function includeProjectFile(
     if (activeOverlay !== null && rel.startsWith(activeOverlay) && !isRuntimeOverlayPath(rel.slice(activeOverlay.length))) {
       return true;
     }
-    if (content.kind === "LIVEMAKER_PROJECT" &&
-      rel.startsWith(livenyanDerivedMediaDir) &&
-      !isRuntimeOverlayPath(rel.slice(livenyanDerivedMediaDir.length))) {
-      return true;
-    }
-    if (content.kind === "RENPY_PROJECT" &&
-      rel.startsWith(renpyDerivedMediaDir) &&
-      !isRuntimeOverlayPath(rel.slice(renpyDerivedMediaDir.length))) {
-      return true;
-    }
-    return content.kind === "CATSYSTEM2_PROJECT" &&
-      rel.startsWith(catSystem2DerivedMediaDir) &&
-      !isRuntimeOverlayPath(rel.slice(catSystem2DerivedMediaDir.length));
+    const mediaDir = derivedMediaDirByContentKind[content.kind];
+    return mediaDir !== undefined &&
+      rel.startsWith(mediaDir) &&
+      !isRuntimeOverlayPath(rel.slice(mediaDir.length));
   }
   return content.kind === "RPG_MAKER_PROJECT" && content.engine === "RPGMV" &&
     rpgPluginScenarioPath(content.entryFile, logicalKey) !== null;

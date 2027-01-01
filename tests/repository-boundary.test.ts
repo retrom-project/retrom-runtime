@@ -101,26 +101,29 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "qlie", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "crysirror", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((input: {id: string}) => input.id)).toEqual(["crysirror"]);
-    expect(sources.developmentInputs.every(validCoreDevelopmentInput)).toBe(true);
+    expect(sources.developmentInputs).toEqual([]);
     expect(usesPinnedCoreAssets("crysirror")).toBe(true);
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0"))
-      .toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
-    expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
-    const qlie = sources.upstreamReleases.find((release: {id: string}) => release.id === "qlie");
-    expect(qlie).toEqual(expect.objectContaining({
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const crysirror = sources.upstreamReleases.find((release: {id: string}) => release.id === "crysirror");
+    expect(crysirror).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/CrySirror",
-      tag: "retrom-core-g673bb4977612-r2",
-      commit: "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
-      adapterAbi: "qlie-host-v1",
-      assets: expect.arrayContaining([expect.objectContaining({
-        filename: "qlie_bg.wasm",
-        sha256: "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
-      })]),
+      tag: "retrom-core-g673bb4977612-r3",
+      commit: "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+      adapterAbi: "crysirror-host-v1",
+      assets: expect.arrayContaining([
+        expect.objectContaining({
+          filename: "n2system_bg.wasm",
+          sha256: "a2556d874786dd7c41f175ea30541764b72aaa9a88003259ef3341a25564e758",
+        }),
+        expect.objectContaining({
+          filename: "qlie_bg.wasm",
+          sha256: "6b70db8702b6dfbdf6985491fb55368024e5d695024a4f2dd7613a6678f17014",
+        }),
+      ]),
     }));
     const dolphin = sources.upstreamReleases.find((release: {id: string}) => release.id === "dolphin");
     expect(dolphin).toEqual(expect.objectContaining({

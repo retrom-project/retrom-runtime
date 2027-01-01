@@ -67,7 +67,7 @@ export async function mountQlie(
     abi: "qlie-host-v1",
     prefix: "QLIE",
     displayName: "QLIE (CrySirror)",
-    assetDirectory: "assets/qlie/",
+    assetDirectory: "assets/crysirror/",
     entry: "qlie.mjs",
     registration: "retromQlie",
     assets: [...qlieBrowserAssets],

@@ -460,6 +460,7 @@ import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
 import {livenyanTextEncodings, type LivenyanParameters} from "../../livenyan/adapter.js";
+import {n2systemTextEncodings, type N2SystemParameters} from "../../n2system/adapter.js";
 import {parseQlieCompatOptions, qlieTextEncodings, type QlieParameters} from "../../qlie/adapter.js";
 import {wolfTextEncodings, type WolfParameters} from "../../wolf/adapter.js";
 import {
@@ -493,11 +494,8 @@ export function cmvs(envelope: LaunchEnvelopeV1): CmvsParameters {
   if (typeof textEncoding !== "string" || !(cmvsTextEncodings as readonly string[]).includes(textEncoding)) {invalidRequest();}
   if (typeof engineProfile !== "string" || !(cmvsEngineProfiles as readonly string[]).includes(engineProfile)) {invalidRequest();}
   return {
-    projectIndexURL: game.indexUrl,
-    contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "cmvs"),
-    textEncoding: textEncoding as CmvsTextEncoding,
-    engineProfile: engineProfile as CmvsEngineProfile,
+    projectIndexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, "cmvs"),
+    textEncoding: textEncoding as CmvsTextEncoding, engineProfile: engineProfile as CmvsEngineProfile,
     ...optionalTranslationParameter(envelope),
   };
 }
@@ -544,11 +542,8 @@ export function renpy(envelope: LaunchEnvelopeV1): RenpyParameters {
   const engineVersion = envelope.targetOptions.engineVersion ?? "auto";
   if (typeof engineVersion !== "string" || !(renpyEngineVersions as readonly string[]).includes(engineVersion)) {invalidRequest();}
   return {
-    projectIndexURL: game.indexUrl,
-    contentDigest: game.contentDigest,
-    runtimeBaseURL: assetBase(envelope, "renpy_web"),
-    engineVersion: engineVersion as RenpyEngineOption,
-    ...optionalTranslationParameter(envelope),
+    projectIndexURL: game.indexUrl, contentDigest: game.contentDigest, runtimeBaseURL: assetBase(envelope, "renpy_web"),
+    engineVersion: engineVersion as RenpyEngineOption, ...optionalTranslationParameter(envelope),
   };
 }
 
@@ -657,4 +652,5 @@ export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
     ...optionalTranslationParameter(envelope),
   };
 }
-export const qlie = (envelope: LaunchEnvelopeV1): QlieParameters => ({...textEncodedArchiveParameters(envelope, "qlie", qlieTextEncodings), ...optionalOverlayParameters(envelope), ...parseQlieCompatOptions(envelope.targetOptions), ...optionalTranslationParameter(envelope)});
+export const qlie = (envelope: LaunchEnvelopeV1): QlieParameters => ({...textEncodedArchiveParameters(envelope, "crysirror", qlieTextEncodings), ...optionalOverlayParameters(envelope), ...parseQlieCompatOptions(envelope.targetOptions), ...optionalTranslationParameter(envelope)});
+export const n2system = (envelope: LaunchEnvelopeV1): N2SystemParameters => ({...textEncodedArchiveParameters(envelope, "crysirror", n2systemTextEncodings), ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)});

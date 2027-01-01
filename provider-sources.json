@@ -4807,85 +4807,109 @@
       ]
     },
     {
-      "id": "qlie",
+      "id": "crysirror",
       "repository": "https://github.com/retrom-project/CrySirror",
       "upstreamCommit": "673bb4977612b3da4fb4f4c6055700b96e8900dc",
-      "adapterAbi": "qlie-host-v1",
-      "tag": "retrom-core-g673bb4977612-r2",
-      "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
-      "metadataUrl": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/rpg-runtime-release.json",
+      "adapterAbi": "crysirror-host-v1",
+      "tag": "retrom-core-g673bb4977612-r3",
+      "commit": "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+      "metadataUrl": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "FONT-OFL.txt",
-          "output": "licenses/qlie/FONT-OFL.txt",
+          "output": "licenses/crysirror/FONT-OFL.txt",
           "maxSizeBytes": 33554432,
           "sizeBytes": 4301,
           "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/FONT-OFL.txt"
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/FONT-OFL.txt"
         },
         {
           "filename": "LICENSE",
-          "output": "licenses/qlie/LICENSE",
+          "output": "licenses/crysirror/LICENSE",
           "maxSizeBytes": 33554432,
           "sizeBytes": 16726,
           "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/LICENSE"
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/LICENSE"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
-          "output": "licenses/qlie/THIRD-PARTY-NOTICES.md",
+          "output": "licenses/crysirror/THIRD-PARTY-NOTICES.md",
           "maxSizeBytes": 33554432,
-          "sizeBytes": 561882,
-          "sha256": "031b6bde50ad507c6a1d385ceec0f1dade07ae34b0007dc350dc00f54d1f18f2",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/THIRD-PARTY-NOTICES.md"
+          "sizeBytes": 589371,
+          "sha256": "ca5c3cbbc9bb350987285c265f5c58aef8ba1f1dfd72e6a23bd28c897e1258cf",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "audio-worklet.mjs",
-          "output": "runtime/qlie/audio-worklet.mjs",
+          "output": "runtime/crysirror/audio-worklet.mjs",
           "maxSizeBytes": 33554432,
-          "sizeBytes": 12549,
-          "sha256": "f63af8a03d70ee44aa1d35392fe38ce2e98619d868bd0468cffb5875a8f54524",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/audio-worklet.mjs"
+          "sizeBytes": 12630,
+          "sha256": "31b7269524e874f1ca6347b43fb491be877507219e2e3bd2260f783bd15e30e9",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/audio-worklet.mjs"
         },
         {
           "filename": "crysirror-source.tar.gz",
-          "output": "licenses/qlie/crysirror-source.tar.gz",
+          "output": "licenses/crysirror/crysirror-source.tar.gz",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 33947358,
-          "sha256": "212d0653023cfeb9a61144da3e8a5ec76464bb2d9074f3b5fede38f64fce6431",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/crysirror-source.tar.gz"
+          "sizeBytes": 35557193,
+          "sha256": "b9fb870ef216bc5d58fc7de328d7edd470fe176944c02ebc3d59921ea5d3a95c",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/crysirror-source.tar.gz"
         },
         {
           "filename": "font.ttf",
-          "output": "runtime/qlie/font.ttf",
+          "output": "runtime/crysirror/font.ttf",
           "maxSizeBytes": 33554432,
           "sizeBytes": 16437364,
           "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/font.ttf"
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/font.ttf"
+        },
+        {
+          "filename": "n2system-worker.mjs",
+          "output": "runtime/crysirror/n2system-worker.mjs",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 88964,
+          "sha256": "143ec8370228f0d637905b76c59e851dc577b4f81a271574c5b47f0e83ac4774",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/n2system-worker.mjs"
+        },
+        {
+          "filename": "n2system.mjs",
+          "output": "runtime/crysirror/n2system.mjs",
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 20474,
+          "sha256": "49ac226b6464756942654e74575cbeabd41edf0c83533d5bb35e76b53d82f061",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/n2system.mjs"
+        },
+        {
+          "filename": "n2system_bg.wasm",
+          "output": "runtime/crysirror/n2system_bg.wasm",
+          "maxSizeBytes": 134217728,
+          "sizeBytes": 14704321,
+          "sha256": "a2556d874786dd7c41f175ea30541764b72aaa9a88003259ef3341a25564e758",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/n2system_bg.wasm"
         },
         {
           "filename": "qlie-worker.mjs",
-          "output": "runtime/qlie/qlie-worker.mjs",
+          "output": "runtime/crysirror/qlie-worker.mjs",
           "maxSizeBytes": 33554432,
-          "sizeBytes": 82934,
-          "sha256": "8188834ee2b0fdb60349e1b9d9ab9cc7f459df99d6d6eea0eee435abb6091836",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/qlie-worker.mjs"
+          "sizeBytes": 89218,
+          "sha256": "be752b9eabc3ad2b270e47c93d7259ace676dd923dc92f7948f0b6d50eda1992",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/qlie-worker.mjs"
         },
         {
           "filename": "qlie.mjs",
-          "output": "runtime/qlie/qlie.mjs",
+          "output": "runtime/crysirror/qlie.mjs",
           "maxSizeBytes": 33554432,
-          "sizeBytes": 18337,
-          "sha256": "8478453f4721cfdbf47d497c98c1de6368884b2228ebfa7bd0beee0ba19eb06b",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/qlie.mjs"
+          "sizeBytes": 20348,
+          "sha256": "bdc7aa12e134d72131c7f4d1f967edc9950af1df47f432d220f9b91b6923fd95",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/qlie.mjs"
         },
         {
           "filename": "qlie_bg.wasm",
-          "output": "runtime/qlie/qlie_bg.wasm",
+          "output": "runtime/crysirror/qlie_bg.wasm",
           "maxSizeBytes": 134217728,
-          "sizeBytes": 15259141,
-          "sha256": "7a4ea421943262e2983300dbed5399e8059ade9f7d1277d84abf383ca1bc1d63",
-          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r2/qlie_bg.wasm"
+          "sizeBytes": 15329154,
+          "sha256": "6b70db8702b6dfbdf6985491fb55368024e5d695024a4f2dd7613a6678f17014",
+          "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r3/qlie_bg.wasm"
         }
       ]
     }

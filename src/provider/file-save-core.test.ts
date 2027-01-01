@@ -137,4 +137,71 @@ describe("file-save-core pointer focus", () => {
       await mounted.exit();
     }
   });
+
+  it("forwards optional openAsyncGroup alongside openSyncGroup and syncClientURL to core.create", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const frameWindow = frame.contentWindow!;
+    const target = frameWindow.document.createElement("div");
+    frameWindow.document.body.append(target);
+    const create = vi.fn(async () => ({
+      frames: () => 0,
+      status: () => ({progress: false, revision: "0", changed: false}),
+      acknowledge: vi.fn(),
+      export: vi.fn(async () => ({snapshot: null, revision: "0"})),
+      close: vi.fn(async () => undefined),
+      pause: vi.fn(async () => undefined),
+      resume: vi.fn(async () => undefined),
+      volume: vi.fn(),
+    }));
+    vi.mocked(loadCoreModule).mockResolvedValue({
+      module: {abi: "test-v1", create},
+      assets: {},
+      close: vi.fn(),
+    });
+    const openSyncGroup = vi.fn();
+    const openAsyncGroup = vi.fn();
+    const syncClient = vi.fn(async () => "blob:sync-client");
+    const project = {
+      project: vi.fn(async () => []),
+      read: vi.fn(),
+      openSyncGroup,
+      openAsyncGroup,
+      syncClient,
+      close: vi.fn(async () => undefined),
+    } as unknown as IndexedProjectContent;
+    const mounted = await mountFileSaveCore<null>({
+      parameters: {projectIndexURL: "/index.json", contentDigest: "a".repeat(64), runtimeBaseURL: "/provider/"},
+      target,
+      frameWindow,
+      restore: null,
+      content: {
+        assetIndex: {},
+        contentSession: {inputPolicy: () => ({bridge: "SYNC_WORKER"})} as unknown as AdapterContentOptions["contentSession"],
+      },
+      reportExit: vi.fn(),
+      identity: "test",
+      project,
+      abi: "test-v1",
+      prefix: "TEST",
+      displayName: "Test Core",
+      assetDirectory: "assets/test/",
+      assets: ["core.mjs"],
+      entry: "core.mjs",
+      registration: "testCore",
+      assetArguments: {},
+      coreOptions: {},
+      gamepadProtocol: null,
+      codec: {format: "test-v1", encode: () => new Uint8Array(), decode: () => null},
+    });
+    try {
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({
+        openSyncGroup,
+        openAsyncGroup,
+        syncClientURL: "blob:sync-client",
+      }));
+    } finally {
+      await mounted.exit();
+    }
+  });
 });

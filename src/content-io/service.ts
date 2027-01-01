@@ -34,9 +34,11 @@ export class ContentSessionService {
     this.pool = new BlockPool(boot.l1BudgetBytes, (object, index, signal) => this.store.read(object, index, signal),
       (object, error) => this.revoke(object, error), (object, signal) => this.store.prepare(object, signal), {policy: boot.fetchPolicy,
         hasLocal: (object, index) => this.store.mayHaveLocal(object, index),
+        prepareEvict: (keys, read) => this.store.prepareEviction(keys, read),
         hasPendingEvict: (keys) => this.store.hasPendingKeys(keys),
-        beforeEvict: (keys, signal) => this.store.flushPendingKeys(keys, signal),
+        beforeEvict: (keys, signal) => this.store.waitEvictionCapacity(keys, signal),
         local: (object, index, signal) => this.store.local(object, index, signal ?? new AbortController().signal),
+        localMany: (object, indices, signal) => this.store.localMany(object, indices, signal ?? new AbortController().signal),
         load: (object, window, signal, origins, progress) => this.windowLoader.load(object, window, signal, origins, progress)});
     this.store = new ContentStoreManager(boot.storageOrigin, this.pool.credits, (backend) => {
       if (backend === "OPFS" || backend === "CACHE_BLOCKS" || backend === "MEMORY") {this.send({...base(this.address, 0), type: "BACKEND_READY", backend});}
@@ -164,7 +166,11 @@ export class ContentSessionService {
     }
     if (readers.size === 0) {fail("SOURCE_INVALID");}
     const address = {sessionId: this.boot.sessionId, channelId: message.consumerChannelId, epoch: 1};
-    const released = () => {this.diagnostics.release(message.consumerChannelId); this.channels.delete(message.consumerChannelId);};
+    const released = () => {
+      this.diagnostics.release(message.consumerChannelId);
+      this.channels.delete(message.consumerChannelId);
+      if (!this.stopping && !this.closed) {this.report("READ");}
+    };
     if (message.mode === "ASYNC") {
       if (message.buffer !== null) {fail("SOURCE_INVALID");}
       this.channels.set(message.consumerChannelId, new AsyncConsumerService(message.port, address, readers, this.pool.credits, released));

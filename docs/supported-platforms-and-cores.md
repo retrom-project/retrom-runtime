@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 121 |
-| Bound cores (`coreId`) | 127 |
-| Product bindings | 137 |
-| Bound Provider Targets | 137 |
-| Declared Provider Targets | 138 |
+| Platforms (`platformId`) | 122 |
+| Bound cores (`coreId`) | 128 |
+| Product bindings | 138 |
+| Bound Provider Targets | 138 |
+| Declared Provider Targets | 139 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 61 | 61 |
+| `retrom-runtime` | 62 | 62 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -86,6 +86,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Mythroad (MRP) (`mrp`) | VMRP (`vmrp`) |
 | MSX (`msx`) | WebMSX (`webmsx`) |
 | Multivision (`multivision`) | Genesis Plus GX (`genesis_plus_gx`) |
+| N2System (`n2system`) | N2System (CrySirror) (`n2system`) |
 | Nintendo 64 (`n64`) | Mupen64Plus-Next (`mupen64plus_next`); ParaLLEl N64 (`parallel_n64`) |
 | Sega NAOMI (`naomi`) | Flycast NAOMI (`flycast-naomi`) |
 | Sega NAOMI 2 (`naomi2`) | Flycast NAOMI 2 (`flycast-naomi2`) |
@@ -270,6 +271,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | MAME Casio PV-1000 (`mame_pv1000`) | Casio PV-1000 (MAME) (`mame-pv1000`) | `pv1000` | `SINGLE_FILE` | `INSTANT` |
 | MAME SG-1000 (`mame_sg1000`) | SG-1000 (MAME) (`mame-sg1000`) | `sg1000` | `SINGLE_FILE` | `INSTANT` |
 | WebMSX (`webmsx`) | MSX (WebMSX) (`msx-webmsx`) | `msx` | `SINGLE_FILE` | `INSTANT` |
+| N2System (CrySirror) (`n2system`) | N2System (CrySirror) (`n2system`) | `n2system` | `N2SYSTEM_PROJECT` | `GAME_SAVE` |
 | Neko Project II Kai (`np2kai`) | PC-98 (Neko Project II Kai) (`np2kai-pc98`) | `pc98` | `SINGLE_FILE` | `INSTANT` |
 | NXEngine (`nxengine`) | Cave Story (NXEngine) (`nxengine`) | `cavestory` | `NXENGINE_PROJECT` | `GAME_SAVE` |
 | ONScripter Yuri (`onscripter_yuri`) | ONScripter Yuri (`onscripter-yuri`) | `ons` | `ONS_PROJECT` | `GAME_SAVE` |

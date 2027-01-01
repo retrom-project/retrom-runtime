@@ -9,7 +9,7 @@ export function validCoreDevelopmentInput(value) {
     !/^[a-z0-9_]{1,64}$/u.test(value.id) || !/^https:\/\/github\.com\/retrom-project\/[A-Za-z0-9._-]+$/u.test(value.repository) ||
     !/^[a-z0-9-]+$/u.test(value.adapterAbi) ||
     !Array.isArray(value.assets) || value.assets.length < 2 ||
-    value.assets.length > (value.id === "mame" ? 256 : 12) ||
+    value.assets.length > (value.id === "mame" ? 256 : value.id === "crysirror" ? 32 : 12) ||
     (value.distribution ? !validCoreDistribution(value.distribution, value.id, value.assets) : !/^[0-9a-f]{40}$/u.test(value.upstreamCommit)) ||
     value.candidateArchive && !validCandidateArchive(value.candidateArchive)) {return false;}
   const names = new Set(), outputs = new Set();

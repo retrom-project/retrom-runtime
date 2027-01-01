@@ -31,6 +31,8 @@ it.each([
   ["love2d", "ON_DEMAND_AND_PRELOAD"],
   ["shiina", "ON_DEMAND_AND_PRELOAD"],
   ["wolf", "ON_DEMAND_AND_PRELOAD"],
+  ["qlie", "ON_DEMAND_AND_PRELOAD"],
+  ["n2system", "ON_DEMAND_AND_PRELOAD"],
   ["j2me", "PRELOAD_ONLY"],
 ])("publishes the actual game loading capability for %s", (id, capability) => {
   const target = projectProviderManifest(retromRuntimeProviderDefinition).targets.find(target => target.id === id);

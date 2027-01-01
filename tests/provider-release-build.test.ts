@@ -66,7 +66,7 @@ describe("retrom-runtime Provider release build", () => {
     const provider = JSON.parse(await readFile(join(first.bundleRoot, "provider.json"), "utf8")) as {
       targets: Array<Record<string, unknown>>;
     };
-    expect(provider.targets).toHaveLength(61);
+    expect(provider.targets).toHaveLength(62);
     const identity = JSON.parse(await readFile(join(first.bundleRoot, "runtime-fingerprints.json"), "utf8"));
     expect(identity.providerId).toBe("retrom-runtime");
     expect(Object.keys(identity.targets).sort()).toEqual(provider.targets.map(target => target.id).sort());
@@ -81,6 +81,7 @@ describe("retrom-runtime Provider release build", () => {
     expect(provider.targets.some((target) => target.id === "wolf")).toBe(true);
     expect(provider.targets.some((target) => target.id === "livemaker")).toBe(true);
     expect(provider.targets.some((target) => target.id === "qlie")).toBe(true);
+    expect(provider.targets.some((target) => target.id === "n2system")).toBe(true);
     expect(provider.targets.some((target) => target.id === "pcsx2-ps2")).toBe(true);
     expect(provider.targets.some((target) => target.id === "dolphin-gamecube")).toBe(true);
     expect(provider.targets.some((target) => target.id === "dolphin-wii")).toBe(true);

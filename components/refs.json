@@ -1282,6 +1282,22 @@
       }
     },
     {
+      "id": "native-crysirror",
+      "version": "retrom-core-g673bb4977612-r3",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/CrySirror",
+          "tag": "retrom-core-g673bb4977612-r3",
+          "commit": "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 2470,
+        "sha256": "c0875b5960a4c92ced6615eddc8819683401c34223154521aec1660d3d40b0c6"
+      }
+    },
+    {
       "id": "native-dolphin",
       "version": "retrom-core-ga907b37f3b9d-r5",
       "descriptor": {
@@ -1647,22 +1663,6 @@
         "format": "retrom-release-files-v1",
         "sizeBytes": 1234,
         "sha256": "1e48d6d846340242d4d3ef7b279485b133e1e8cddb9970d47ec365b371b3ce22"
-      }
-    },
-    {
-      "id": "native-qlie",
-      "version": "retrom-core-g673bb4977612-r2",
-      "descriptor": {
-        "source": {
-          "kind": "github-release",
-          "repository": "https://github.com/retrom-project/CrySirror",
-          "tag": "retrom-core-g673bb4977612-r2",
-          "commit": "da2ab88e9eb0ba9bd5f417bf7498856c052a15b2",
-          "asset": "rpg-runtime-release.json"
-        },
-        "format": "retrom-release-files-v1",
-        "sizeBytes": 1983,
-        "sha256": "8839f274bd725cd8d0d6552875f4e5f2856ba938361ac0c4345bde55b8bfe999"
       }
     },
     {

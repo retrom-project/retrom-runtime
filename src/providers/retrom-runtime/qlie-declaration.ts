@@ -12,7 +12,7 @@ export const {adapter: qlieAdapter, target: qlieTarget} = defineGameSaveArchiveC
   abi: "qlie-host-v1",
   saveFormat: qlieSaveFormat,
   checkpointMaxBytes: qlieSaveMaximum,
-  assetPrefix: "qlie",
+  assetPrefix: "crysirror",
   files: qlieBrowserAssets,
   translation: true,
   videoModes: ["original", "smooth"],

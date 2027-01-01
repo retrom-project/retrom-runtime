@@ -3,7 +3,7 @@ export const POSITIONAL_PLACEHOLDER_PATTERN = /%(?:[1-9](?![0-9]|[-+0-9.]*[dfsxX
 
 const fullwidthPrintfPattern = /[%％][-+0-9.－＋０-９．]*[dfsxXtｄｆｓｘＸｔ]/gu;
 const fullwidthPositionalPattern = /[%％](?:[1-9１-９](?![0-9０-９]|[-+0-9.－＋０-９．]*[dfsxXtｄｆｓｘＸｔ])|[SVUOＳＶＵＯ])/gu;
-const angleTagPattern = /[＜<]\s*([^＞>]{1,64})\s*[＞>]/gu;
+const angleTagPattern = /[＜<]\s*([^＞>]{1,240})\s*[＞>]/gu;
 const bracketTagPattern = /[［[]\s*([^］\]]{1,128})\s*[］\]]/gu;
 const wolfRubyPattern = /\\r\[[^\]\r\n]+\]/gu;
 const wolfRubyBasePattern = /\\r\[([^,\]\r\n]*)(?:,[^\]\r\n]*)?\]/gu;
@@ -53,6 +53,9 @@ export function samePlaceholderMultiset(left: readonly string[], right: readonly
 
 const protectedTagPatterns: readonly RegExp[] = [
   /<\/?(?:br|hr|s\d*|ruby|rt|rb|font|color|size|b|i|u|strike|align|indent|img)(?:\s[^<>]{0,120})?\/?>/giu,
+  /<\/?(?:voice|pre|span|value|wait)(?:\s[^<>]{0,240})?\/?>/giu,
+  /<waittime=[^<>]{1,64}>/giu,
+  /<(?:k|p|\?)>/giu,
   /<(?:[LCR]|TITLE_PLUS|TITLE|SOFT)>/gu,
   /\[\/?(?:r|l|p|cm|er|ct|resetfont|endfont|endruby|endlink|endindent|endstyle|graph|ruby|font|color|size|style|emb|link|ch|delay|nowait|endnowait|wait|wt)(?:[\s=][^[\]]{0,160})?\]/giu,
   /\{\/?(?:i|b|u|s|p|w|nw|fast|plain|color|size|font|alpha|cps|k|space|vspace|rb|rt|\d+)(?:=[^{}]{0,64})?\}/giu,

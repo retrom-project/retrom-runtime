@@ -12,6 +12,8 @@ const MIN_THROUGHPUT_SAMPLE_BYTES = 16 * 1024;
 type SequentialStream = {
   runStart: number;
   runEnd: number;
+  lastBlock: number;
+  localRun: number;
   windowStart: number;
   windowEnd: number;
   windowBlocks: number;
@@ -105,11 +107,13 @@ export class AdaptiveWindowTracker {
       const end = joined ? joined.firstBlock + joined.blockCount : index + 1;
       const blocks = joined ? Math.max(baseBlocks, joined.blockCount) : baseBlocks;
       this.pushStream(list, {
-        runStart: index, runEnd: index + 1, windowStart: start, windowEnd: end, windowBlocks: blocks,
+        runStart: index, runEnd: index + 1, lastBlock: index, localRun: 1, windowStart: start, windowEnd: end, windowBlocks: blocks,
         prefetchedStart: -1, prefetchedEnd: -1, prefetchedBlocks: 0,
       });
       return;
     }
+    stream.localRun = index === stream.lastBlock + 1 ? stream.localRun + 1 : 1;
+    stream.lastBlock = index;
     stream.runEnd = Math.max(stream.runEnd, index + 1);
     if (joined) {
       stream.windowStart = joined.firstBlock;
@@ -140,12 +144,14 @@ export class AdaptiveWindowTracker {
     if (!stream) {
       const window = fetchWindow(sizeBytes, index, cappedPolicy);
       this.pushStream(list, {
-        runStart: index, runEnd: index + 1,
+        runStart: index, runEnd: index + 1, lastBlock: index, localRun: 1,
         windowStart: window.firstBlock, windowEnd: window.firstBlock + window.blockCount, windowBlocks: baseBlocks,
         prefetchedStart: -1, prefetchedEnd: -1, prefetchedBlocks: 0,
       });
       return window;
     }
+    stream.localRun = index === stream.lastBlock + 1 ? stream.localRun + 1 : 1;
+    stream.lastBlock = index;
     stream.runEnd = Math.max(stream.runEnd, index + 1);
     const targetBlocks = adaptiveWindowBlocks(stream.runEnd - stream.runStart, baseBlocks, maxBlocks);
     const window = targetBlocks > baseBlocks
@@ -180,6 +186,27 @@ export class AdaptiveWindowTracker {
       return undefined;
     }
     return buildSpanWindow(sizeBytes, stream.windowEnd, targetBlocks, isUnavailable, true);
+  }
+
+  /**
+   * Plans a contiguous local persistent-cache read batch so warm sequential reads amortize
+   * OPFS handle opens, Web Locks, and IDB range queries while random probes remain single-block.
+   */
+  planLocalBatch(genKey: string, sizeBytes: number, index: number, maxBlocks: number,
+    canInclude: (block: number) => boolean): number[] {
+    const totalBlocks = Math.ceil(sizeBytes / BLOCK_BYTES);
+    if (maxBlocks <= 1 || index >= totalBlocks) {return [index];}
+    const stream = this.streams.get(genKey)?.find(entry => index === entry.lastBlock + 1);
+    if (!stream) {return [index];}
+    const nextRun = stream.localRun + 1;
+    const target = Math.min(maxBlocks, nextRun < 4 ? 4 : MAX_BLOCKS);
+    const indices = [index];
+    const limit = Math.min(totalBlocks, index + target);
+    for (let next = index + 1; next < limit; next++) {
+      if (!canInclude(next)) {break;}
+      indices.push(next);
+    }
+    return indices;
   }
 
   private effectivePolicy(policy: FetchPolicy, maxBlocks: number): FetchPolicy {

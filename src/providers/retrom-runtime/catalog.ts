@@ -16,6 +16,7 @@ import apple2SiteAssets from "../../apple2js/site-assets.json" with {type: "json
 import {pspAdapter, pspTarget} from "./psp-declaration.js";
 import {gbeAdapter, gbeTarget} from "./gbe-pokemini-declaration.js";
 import {storageAdapters} from "../../provider/checkpoint-storage.js";
+import {n2systemAdapter, n2systemTarget} from "./n2system-declaration.js";
 import {np2kaiAdapter, np2kaiTarget} from "./np2kai-declaration.js";
 import {px68kAdapter, px68kTarget} from "./px68k-declaration.js";
 import {qlieAdapter, qlieTarget} from "./qlie-declaration.js";
@@ -108,6 +109,7 @@ const adapters = [
   defineAdapter({id: "nxengine-web", kind: "NXENGINE_WEB", abi: "nxengine-host-v1",
     capabilities: capabilities(true, true, true),
     checkpoint: {writeFormat: "nxengine-game-save-v1", readFormats: ["nxengine-game-save-v1"], semantics: "GAME_SAVE"}}),
+  n2systemAdapter,
   np2kaiAdapter, gbeAdapter,
   defineAdapter({id: "openbor-web", kind: "OPENBOR_WEB", abi: "openbor-host-v1",
     capabilities: capabilities(true, true, true),
@@ -236,6 +238,7 @@ const targets = [
   mamePV1000Target, mameSG1000Target,
   target("msx-webmsx", "MSX (WebMSX)", "webmsx-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",
     32 * 1024 * 1024, ["assets/webmsx/webmsx.js"]),
+  n2systemTarget,
   np2kaiTarget,
   target("nxengine", "Cave Story (NXEngine)", "nxengine-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "FILE_TREE",
     16384, ["assets/nxengine/nxengine-retrom.mjs", "assets/nxengine/nxengine-retrom.wasm"]),

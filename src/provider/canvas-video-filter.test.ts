@@ -151,6 +151,7 @@ describe("CanvasVideoFilterController", () => {
     expect(supportsCanvasVideoFilter("kirikiri2-kag", "SAME_ORIGIN_BLANK")).toBe(true);
     expect(supportsCanvasVideoFilter("play-ps2", "SAME_ORIGIN_BLANK")).toBe(false);
     expect(supportsCanvasVideoFilter("qlie", "SAME_ORIGIN_BLANK")).toBe(false);
+    expect(supportsCanvasVideoFilter("n2system", "SAME_ORIGIN_BLANK")).toBe(false);
     expect(supportsCanvasVideoFilter("rpgmaker-mv", "ISOLATED_ORIGIN_RESOURCE")).toBe(false);
   });
 });

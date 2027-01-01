@@ -18,6 +18,15 @@ export type IndexedSyncGroup = {
   syncClientURL?: string;
 };
 
+export type IndexedAsyncGroup = {
+  files: {path: string; fileId: string; objectKey: string; sizeBytes: number}[];
+  port: MessagePort;
+  sessionId: string;
+  channelId: string;
+  epoch: number;
+  syncClientURL?: string;
+};
+
 export class IndexedProjectContent {
   private readonly readers = new Map<string, LazyContentReader>();
   private closed = false;
@@ -56,11 +65,16 @@ export class IndexedProjectContent {
       return bytes;
     }));
   };
-  readonly openSyncGroup = (paths: readonly string[]): Promise<IndexedSyncGroup> => this.track(this.createSyncGroup(paths));
+  readonly openSyncGroup = (paths: readonly string[]): Promise<IndexedSyncGroup> =>
+    this.track(this.createChannelGroup(paths, this.options.contentSession.createSyncChannelGroup));
+  readonly openAsyncGroup = (paths: readonly string[]): Promise<IndexedAsyncGroup> =>
+    this.track(this.createChannelGroup(paths, this.options.contentSession.createAsyncChannelGroup));
   readonly syncClient = (fallbackBaseURL?: string): Promise<string | undefined> => this.track(this.resolveSyncClientURL(fallbackBaseURL));
-  private async createSyncGroup(paths: readonly string[]): Promise<IndexedSyncGroup> {
+  private async createChannelGroup<T extends {files: readonly {fileId: string; objectKey: string; sizeBytes: number}[]}>(
+    paths: readonly string[],
+    createGroup: ((fileIds: readonly string[]) => Promise<T>) | undefined,
+  ): Promise<Omit<T, "files"> & {files: {path: string; fileId: string; objectKey: string; sizeBytes: number}[]; syncClientURL?: string}> {
     this.check(); checkSignal(this.scope.signal);
-    const createGroup = this.options.contentSession.createSyncChannelGroup;
     if (typeof createGroup !== "function") {throw new ContentIOError("ABI_MISMATCH");}
     if (!Array.isArray(paths) || paths.length < 1 || paths.length > 128 || new Set(paths).size !== paths.length) {
       throw new ContentIOError("SOURCE_INVALID");
@@ -75,7 +89,7 @@ export class IndexedProjectContent {
     this.check(); checkSignal(this.scope.signal);
     const syncClientURL = await this.resolveSyncClientURL();
     this.check(); checkSignal(this.scope.signal);
-    const group = await createGroup(opened.map(entry => entry.id));
+    const group = await createGroup.call(this.options.contentSession, opened.map(entry => entry.id));
     return {
       ...group,
       files: group.files.map((entry, index) => ({...entry, path: opened[index]!.path})),

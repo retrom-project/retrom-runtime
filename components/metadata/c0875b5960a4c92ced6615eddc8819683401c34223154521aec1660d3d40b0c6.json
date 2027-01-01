@@ -1,0 +1,80 @@
+{
+  "adapterAbi": "crysirror-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.101.0",
+    "wasmBindgen": "0.2.129",
+    "wasmOpt": "134"
+  },
+  "commit": "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+  "files": [
+    {
+      "filename": "qlie.mjs",
+      "sha256": "bdc7aa12e134d72131c7f4d1f967edc9950af1df47f432d220f9b91b6923fd95",
+      "sizeBytes": 20348
+    },
+    {
+      "filename": "qlie-worker.mjs",
+      "sha256": "be752b9eabc3ad2b270e47c93d7259ace676dd923dc92f7948f0b6d50eda1992",
+      "sizeBytes": 89218
+    },
+    {
+      "filename": "qlie_bg.wasm",
+      "sha256": "6b70db8702b6dfbdf6985491fb55368024e5d695024a4f2dd7613a6678f17014",
+      "sizeBytes": 15329154
+    },
+    {
+      "filename": "n2system.mjs",
+      "sha256": "49ac226b6464756942654e74575cbeabd41edf0c83533d5bb35e76b53d82f061",
+      "sizeBytes": 20474
+    },
+    {
+      "filename": "n2system-worker.mjs",
+      "sha256": "143ec8370228f0d637905b76c59e851dc577b4f81a271574c5b47f0e83ac4774",
+      "sizeBytes": 88964
+    },
+    {
+      "filename": "n2system_bg.wasm",
+      "sha256": "a2556d874786dd7c41f175ea30541764b72aaa9a88003259ef3341a25564e758",
+      "sizeBytes": 14704321
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "31b7269524e874f1ca6347b43fb491be877507219e2e3bd2260f783bd15e30e9",
+      "sizeBytes": 12630
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "sizeBytes": 16437364
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "sizeBytes": 16726
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "sizeBytes": 4301
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "ca5c3cbbc9bb350987285c265f5c58aef8ba1f1dfd72e6a23bd28c897e1258cf",
+      "sizeBytes": 589371
+    }
+  ],
+  "repository": "https://github.com/retrom-project/CrySirror",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "crysirror-source.tar.gz",
+    "sha256": "b9fb870ef216bc5d58fc7de328d7edd470fe176944c02ebc3d59921ea5d3a95c",
+    "sizeBytes": 35557193
+  },
+  "sourceCommits": {
+    "engine": "673bb4977612b3da4fb4f4c6055700b96e8900dc"
+  },
+  "sourceTreeSha256": "e612d56b78b8ff2560221e6cfc1a1cb9c40af57dfe5134b4ad8ccad4e605401f",
+  "tag": "retrom-core-g673bb4977612-r3"
+}

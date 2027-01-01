@@ -5,7 +5,7 @@ import {CACHE_WRITE_BYTES, TEMPORARY_BYTES} from "../fetch-policy.js";
 import {RangeReader} from "../range-reader.js";
 import {BLOCK_BYTES} from "../source.js";
 import {WindowLoader} from "../window-loader.js";
-import {arcadeZipFetchPolicy} from "../../provider/content-policies.js";
+import {arcadeZipFetchPolicy, archiveFetchPolicy} from "../../provider/content-policies.js";
 import {ContentGC} from "./gc.js";
 import {ContentLocks} from "./locks.js";
 import {ContentStoreManager} from "./manager.js";
@@ -19,11 +19,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function createPersistentHarness(sizeBytes: number, options: {writeDelayMs?: number; failWriteBatchAt?: number} = {}) {
+function createPersistentHarness(sizeBytes: number, options: {writeDelayMs?: number; failWriteBatchAt?: number; writeGate?: () => Promise<void>} = {}) {
   const storage = new Uint8Array(sizeBytes);
   const receipts = new Map<number, BlockReceipt>();
   const generations = new Map<string, GenerationRecord>();
   let writeBatchCalls = 0;
+  let readSingleCalls = 0;
+  let readManyCalls = 0;
 
   const makeHandle = (): SyncAccess => ({
     read: (bytes, {at}) => {
@@ -48,10 +50,23 @@ function createPersistentHarness(sizeBytes: number, options: {writeDelayMs?: num
     if (options.failWriteBatchAt === writeBatchCalls) {
       throw new DOMException("quota exceeded", "QuotaExceededError");
     }
+    if (options.writeGate) {
+      await options.writeGate();
+    }
     if (options.writeDelayMs) {
       await new Promise(resolve => setTimeout(resolve, options.writeDelayMs));
     }
     await baseWriteBatch(key, generation, writer, flush);
+  });
+  const baseRead = opfs.read.bind(opfs);
+  vi.spyOn(opfs, "read").mockImplementation(async (receipt, complete) => {
+    readSingleCalls++;
+    return baseRead(receipt, complete);
+  });
+  const baseReadMany = opfs.readMany.bind(opfs);
+  vi.spyOn(opfs, "readMany").mockImplementation(async (items, complete) => {
+    readManyCalls++;
+    return baseReadMany(items, complete);
   });
 
   const metadata = new ContentMetadata({onversionchange: null} as IDBDatabase);
@@ -97,13 +112,28 @@ function createPersistentHarness(sizeBytes: number, options: {writeDelayMs?: num
   });
 
   const locks = new ContentLocks();
-  vi.spyOn(locks, "data").mockImplementation(async (_k, _s, action) => action());
+  const dataLockSpy = vi.spyOn(locks, "data").mockImplementation(async (_k, _s, action) => action());
   vi.spyOn(locks, "use").mockResolvedValue(() => {});
   vi.spyOn(ContentGC.prototype, "collect").mockResolvedValue(0);
   vi.spyOn(StoreSelector.prototype, "select").mockResolvedValue({metadata, locks, data: opfs});
   vi.spyOn(StoreSelector.prototype, "degrade").mockResolvedValue(null);
 
-  return {receipts, getWriteBatchCalls: () => writeBatchCalls};
+  return {
+    receipts,
+    getWriteBatchCalls: () => writeBatchCalls,
+    getReadSingleCalls: () => readSingleCalls,
+    getReadManyCalls: () => readManyCalls,
+    getOpenHandles: () => fileHandle.createSyncAccessHandle.mock.calls.length,
+    getDataLocks: () => dataLockSpy.mock.calls.length,
+    getDirectoryLookups: () => objectsDir.getDirectoryHandle.mock.calls.length,
+    resetCounters: () => {
+      readSingleCalls = 0;
+      readManyCalls = 0;
+      fileHandle.createSyncAccessHandle.mockClear();
+      dataLockSpy.mockClear();
+      objectsDir.getDirectoryHandle.mockClear();
+    },
+  };
 }
 
 function makePayload(blockCount: number): Uint8Array<ArrayBuffer> {
@@ -138,7 +168,7 @@ function stubRangeFetch(payload: Uint8Array<ArrayBuffer>, url: string) {
   return {getCalls: () => calls, reset: () => {calls = 0;}};
 }
 
-function createSessionStack(l1Bytes: number) {
+function createSessionStack(l1Bytes: number, policy = arcadeZipFetchPolicy) {
   const refs: {store?: ContentStoreManager; loader?: WindowLoader} = {};
   const pool: BlockPool = new BlockPool(
     l1Bytes,
@@ -146,11 +176,13 @@ function createSessionStack(l1Bytes: number) {
     undefined,
     (object, signal) => refs.store!.prepare(object, signal),
     {
-      policy: arcadeZipFetchPolicy,
+      policy,
       hasLocal: (object, index) => refs.store!.mayHaveLocal(object, index),
+      prepareEvict: (keys, read) => refs.store!.prepareEviction(keys, read),
       hasPendingEvict: (keys) => refs.store!.hasPendingKeys(keys),
-      beforeEvict: (keys, signal) => refs.store!.flushPendingKeys(keys, signal),
+      beforeEvict: (keys, signal) => refs.store!.waitEvictionCapacity(keys, signal),
       local: (object, index, signal) => refs.store!.local(object, index, signal ?? new AbortController().signal),
+      localMany: (object, indices, signal) => refs.store!.localMany(object, indices, signal ?? new AbortController().signal),
       load: (object, window, signal, origins, progress) => refs.loader!.load(object, window, signal, origins, progress),
     },
   );
@@ -305,6 +337,190 @@ it("keeps optional OPFS QuotaExceededError non-fatal during sustained >20 MiB re
     expect(session.pool.stats.waiting).toBe(0);
     expect(session.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
   } finally {
+    await reader.close();
+    session.pool.close();
+    session.store.close();
+  }
+});
+
+it("batches sequential warm OPFS PARTIAL reads with localMany while keeping random probes single-block", async () => {
+  const blockCount = 96; // 24 MiB
+  const payload = makePayload(blockCount);
+  const harness = createPersistentHarness(payload.byteLength);
+  const http = stubRangeFetch(payload, "https://example.test/dsmbl.zip");
+
+  // Populate OPFS PARTIAL cache in Session 1.
+  const cold = createSessionStack(2 * 1024 * 1024);
+  const coldReader = new RangeReader("cold-seed", makeObject(payload.byteLength), cold.pool);
+  try {
+    const buf = new Uint8Array(BLOCK_BYTES);
+    for (let block = 0; block < blockCount; block++) {
+      await coldReader.readInto(block * BLOCK_BYTES, buf);
+    }
+    await cold.store.drainOptionalWrites(2000);
+  } finally {
+    await coldReader.close();
+    cold.pool.close();
+    cold.store.close();
+  }
+  expect(harness.receipts.size).toBe(blockCount);
+
+  // Session 2 (warm 1 MiB VN asset reads under archiveFetchPolicy): must batch blocks 1..3 via localMany
+  // instead of 4 separate OPFS handle opens / Web Locks per 1 MiB CG.
+  http.reset();
+  harness.resetCounters();
+  const warmCgs = createSessionStack(2 * 1024 * 1024, archiveFetchPolicy);
+  const cgReader = new RangeReader("warm-cgs", makeObject(payload.byteLength), warmCgs.pool);
+  try {
+    const buf = new Uint8Array(BLOCK_BYTES);
+    for (const startBlock of [0, 10, 20, 30, 40, 50, 60, 70]) {
+      for (let step = 0; step < 4; step++) {
+        await cgReader.readInto((startBlock + step) * BLOCK_BYTES, buf);
+        assertBlockSample(buf, startBlock + step);
+      }
+    }
+    expect(http.getCalls()).toBe(0);
+    // Only block 0 of each of the 8 CGs uses single-block OPFS read; blocks 1..3 batch via localMany.
+    expect(harness.getReadSingleCalls()).toBe(8);
+    expect(harness.getReadManyCalls()).toBeGreaterThanOrEqual(8);
+    expect(harness.getOpenHandles()).toBeLessThanOrEqual(24);
+    expect(harness.getDataLocks()).toBeLessThanOrEqual(24);
+    // Cached FileSystemFileHandle avoids repeating directory lookups on every warm read.
+    expect(harness.getDirectoryLookups()).toBeLessThanOrEqual(1);
+    expect(warmCgs.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
+  } finally {
+    await cgReader.close();
+    warmCgs.pool.close();
+    warmCgs.store.close();
+  }
+
+  // Session 3 (warm continuous 24 MiB sequential read): must batch OPFS PARTIAL hits with <= 16 opens.
+  harness.resetCounters();
+  const warmSeq = createSessionStack(2 * 1024 * 1024, archiveFetchPolicy);
+  const seqReader = new RangeReader("warm-seq", makeObject(payload.byteLength), warmSeq.pool);
+  try {
+    const buf = new Uint8Array(BLOCK_BYTES);
+    for (let block = 0; block < blockCount; block++) {
+      await seqReader.readInto(block * BLOCK_BYTES, buf);
+      assertBlockSample(buf, block);
+    }
+    expect(http.getCalls()).toBe(0);
+    expect(harness.getReadSingleCalls()).toBe(1);
+    expect(harness.getReadManyCalls()).toBeGreaterThan(0);
+    expect(harness.getOpenHandles()).toBeLessThanOrEqual(16);
+    expect(harness.getDataLocks()).toBeLessThanOrEqual(16);
+    expect(warmSeq.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
+  } finally {
+    await seqReader.close();
+    warmSeq.pool.close();
+    warmSeq.store.close();
+  }
+
+  // Session 4 (warm scattered random probes): must stay single-block without wasteful OPFS read-ahead.
+  harness.resetCounters();
+  const warmRand = createSessionStack(2 * 1024 * 1024, archiveFetchPolicy);
+  const randReader = new RangeReader("warm-rand", makeObject(payload.byteLength), warmRand.pool);
+  try {
+    const buf = new Uint8Array(64);
+    for (const block of [0, 20, 40, 60, 80]) {
+      await randReader.readInto(block * BLOCK_BYTES, buf);
+      expect(buf[0]).toBe((block * 13 + 7) & 0xff);
+    }
+    expect(http.getCalls()).toBe(0);
+    expect(warmRand.store.stats.cacheBytes).toBe(5 * BLOCK_BYTES);
+    expect(harness.getReadSingleCalls()).toBe(5);
+    expect(harness.getReadManyCalls()).toBe(0);
+    expect(harness.getOpenHandles()).toBe(5);
+  } finally {
+    await randReader.close();
+    warmRand.pool.close();
+    warmRand.store.close();
+  }
+});
+
+it("detaches evicted optional-write blocks without stalling foreground reads while OPFS flush is paused", async () => {
+  const blockCount = 68; // 14 MiB L2 (56 blocks) + 3 MiB evicted spill (12 blocks, within 4 MiB detached cap)
+  const payload = makePayload(blockCount);
+  let releaseWrite!: () => void;
+  let gateActive = true;
+  const gatePromise = new Promise<void>(resolve => {releaseWrite = () => {gateActive = false; resolve();};});
+  const harness = createPersistentHarness(payload.byteLength, {
+    writeGate: () => gateActive ? gatePromise : Promise.resolve(),
+  });
+  const http = stubRangeFetch(payload, "https://example.test/dsmbl.zip");
+
+  const session = createSessionStack(2 * 1024 * 1024);
+  const reader = new RangeReader("non-blocking-evict", makeObject(payload.byteLength), session.pool);
+  try {
+    const buf = new Uint8Array(BLOCK_BYTES);
+    // All 68 blocks must finish WITHOUT waiting for the paused OPFS writeBatch gate.
+    const timed = await Promise.race([
+      (async () => {
+        for (let block = 0; block < blockCount; block++) {
+          await reader.readInto(block * BLOCK_BYTES, buf);
+          assertBlockSample(buf, block);
+        }
+        return "COMPLETED";
+      })(),
+      new Promise<string>(resolve => setTimeout(() => resolve("STALLED"), 250)),
+    ]);
+    expect(timed).toBe("COMPLETED");
+
+    // Re-reading an evicted block while OPFS writeBatch is STILL paused hits detached RAM with 0 extra HTTP calls.
+    const callsBeforeReread = http.getCalls();
+    await reader.readInto(0, buf);
+    assertBlockSample(buf, 0);
+    expect(http.getCalls()).toBe(callsBeforeReread);
+
+    // Unblock OPFS writeBatch and drain cleanly: every block persists with zero leaked credits.
+    releaseWrite();
+    await session.store.drainOptionalWrites(2000);
+    expect(harness.receipts.size).toBe(blockCount);
+    expect(session.pool.stats.temporaryBytes).toBe(0);
+    expect(session.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
+    expect(session.pool.peaks.cacheWriteBytes).toBeLessThanOrEqual(CACHE_WRITE_BYTES);
+  } finally {
+    releaseWrite();
+    await reader.close();
+    session.pool.close();
+    session.store.close();
+  }
+});
+
+it("applies bounded backpressure above the detached spill cap and releases all credits cleanly on close", async () => {
+  const blockCount = 80; // 14 MiB L2 + 6 MiB evictions (> 4 MiB detached cap)
+  const payload = makePayload(blockCount);
+  let releaseFirstBatch!: () => void;
+  let paused = true;
+  const firstGate = new Promise<void>(resolve => {releaseFirstBatch = () => {paused = false; resolve();};});
+  const harness = createPersistentHarness(payload.byteLength, {
+    writeGate: () => paused ? firstGate : Promise.resolve(),
+  });
+  stubRangeFetch(payload, "https://example.test/dsmbl.zip");
+
+  const session = createSessionStack(2 * 1024 * 1024);
+  const reader = new RangeReader("hard-pressure", makeObject(payload.byteLength), session.pool);
+  try {
+    const buf = new Uint8Array(BLOCK_BYTES);
+    const streamDone = (async () => {
+      for (let block = 0; block < blockCount; block++) {
+        await reader.readInto(block * BLOCK_BYTES, buf);
+        assertBlockSample(buf, block);
+      }
+      return "DONE";
+    })();
+    // Allow burst to reach hard backpressure cleanly without exceeding TEMPORARY_BYTES.
+    await new Promise(resolve => setTimeout(resolve, 40));
+    expect(session.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
+    // Releasing the paused OPFS batch immediately unblocks remaining foreground reads.
+    releaseFirstBatch();
+    expect(await streamDone).toBe("DONE");
+    await session.store.drainOptionalWrites(2000);
+    expect(harness.receipts.size).toBe(blockCount);
+    expect(session.pool.stats.temporaryBytes).toBe(0);
+    expect(session.pool.peaks.temporaryBytes).toBeLessThanOrEqual(TEMPORARY_BYTES);
+  } finally {
+    releaseFirstBatch();
     await reader.close();
     session.pool.close();
     session.store.close();

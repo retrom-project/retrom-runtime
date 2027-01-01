@@ -5,13 +5,19 @@ import {blockingRead, checkSlot, closeSyncBuffer, controls, State, TransientSlot
 import {networkRetryDelaysMs} from "./network-wait.js";
 import {fail} from "./errors.js";
 import {ByteLRU} from "./lru.js";
-import {BLOCK_BYTES, integer, isDigest, validateReadBounds} from "./source.js";
+import {parseGroupFiles, type GroupFileEntry} from "./reader-group.js";
+import {BLOCK_BYTES, integer, validateReadBounds} from "./source.js";
 export {abi, contractSha256} from "./identity.js";
-type FileEntry = {fileId: string; objectKey: string; sizeBytes: number};
-type GroupOptions = {files: readonly FileEntry[]; port: MessagePort; buffer: SharedArrayBuffer;
+export {
+  createAsyncGroupContentReader,
+  type AsyncGroupContentReader,
+  type AsyncGroupContentReaderOptions,
+  type AsyncGroupFileEntry,
+  type AsyncGroupPrefetchOptions,
+} from "./async-client.js";
+type GroupOptions = {files: readonly GroupFileEntry[]; port: MessagePort; buffer: SharedArrayBuffer;
   sessionId: string; channelId: string; epoch: number; l1BudgetBytes: number};
-type Options = FileEntry & Omit<GroupOptions, "files">;
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+type Options = GroupFileEntry & Omit<GroupOptions, "files">;
 
 export function createSyncContentReader(options: Options) {
   const group = createSyncGroupContentReader({
@@ -22,20 +28,15 @@ export function createSyncContentReader(options: Options) {
   return {
     readInto: (offset: number, destination: Uint8Array, timeoutMs = 15000) => group.readInto(options.fileId, offset, destination, timeoutMs),
     tryReadInto: (offset: number, destination: Uint8Array) => group.tryReadInto(options.fileId, offset, destination),
+    warmBlock: (blockIndex: number, bytes: Uint8Array) => group.warmBlock(options.fileId, blockIndex, bytes),
     close: () => group.close(),
     get stats() {return group.stats;},
   };
 }
 
 export function createSyncGroupContentReader(options: GroupOptions) {
-  if (typeof document !== "undefined" || !Array.isArray(options.files) || options.files.length < 1 || options.files.length > 128 ||
-    !integer(options.l1BudgetBytes, 0, 2097152) || ![options.sessionId, options.channelId].every(value => uuid.test(value)) ||
-    !integer(options.epoch, 1, 2147483647)) {fail("SOURCE_INVALID");}
-  const files = new Map<string, FileEntry>();
-  for (const entry of options.files) {
-    if (!uuid.test(entry.fileId) || !isDigest(entry.objectKey) || !integer(entry.sizeBytes) || files.has(entry.fileId)) {fail("SOURCE_INVALID");}
-    files.set(entry.fileId, entry);
-  }
+  if (!integer(options.l1BudgetBytes, 0, 2097152)) {fail("SOURCE_INVALID");}
+  const files = parseGroupFiles(options);
   const control = controls(options.buffer), cache = new ByteLRU(options.l1BudgetBytes);
   const address = {sessionId: options.sessionId, channelId: options.channelId, epoch: options.epoch};
   let sequence = 0;
@@ -44,6 +45,15 @@ export function createSyncGroupContentReader(options: GroupOptions) {
   const key = (objectKey: string, index: number) => `${objectKey}:${index}`;
   const check = () => {try {checkSlot(control, options.epoch);} catch (error) {cache.clear(); report(); throw error;}};
   const requireFile = (fileId: string) => {const file = files.get(fileId); if (!file) {fail("SOURCE_INVALID");} return file;};
+  const warmBlock = (fileId: string, blockIndex: number, bytes: Uint8Array): boolean => {
+    check(); const file = requireFile(fileId);
+    if (!integer(blockIndex) || file.sizeBytes === 0 || blockIndex > Math.floor((file.sizeBytes - 1) / BLOCK_BYTES)) {fail("BOUNDS");}
+    const expectedLength = Math.min(BLOCK_BYTES, file.sizeBytes - blockIndex * BLOCK_BYTES);
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength !== expectedLength) {fail("LENGTH_MISMATCH");}
+    const stored = cache.put(key(file.objectKey, blockIndex), bytes);
+    report();
+    return stored;
+  };
   const tryReadInto = (fileId: string, offset: number, destination: Uint8Array): number | null => {
     check(); const file = requireFile(fileId); validateReadBounds(file.sizeBytes, offset, destination.length);
     if (destination.length === 0) {return 0;}
@@ -55,7 +65,7 @@ export function createSyncGroupContentReader(options: GroupOptions) {
     }
     accounting.copied("MEMORY", destination.length); report(); return destination.length;
   };
-  const fetchBlock = (file: FileEntry, index: number, within: number, target: Uint8Array, timeoutMs: number) => {
+  const fetchBlock = (file: GroupFileEntry, index: number, within: number, target: Uint8Array, timeoutMs: number) => {
     const length = Math.min(BLOCK_BYTES, file.sizeBytes - index * BLOCK_BYTES);
     for (let attempt = 0; ; attempt++) {
       if (sequence >= 2147483647) {closeSyncBuffer(options.buffer, 14); cache.clear(); fail("CAPACITY_EXCEEDED");}
@@ -99,5 +109,5 @@ export function createSyncGroupContentReader(options: GroupOptions) {
     catch {closeSyncBuffer(options.buffer, 17); cache.clear(); report(); options.port.close();}
   };
   options.port.start();
-  return {readInto, tryReadInto, close, get stats() {return {lruBytes: cache.byteLength, peakLruBytes: cache.peakByteLength, ...accounting.counts};}};
+  return {readInto, tryReadInto, warmBlock, close, get stats() {return {lruBytes: cache.byteLength, peakLruBytes: cache.peakByteLength, ...accounting.counts};}};
 }

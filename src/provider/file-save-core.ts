@@ -234,6 +234,7 @@ function resolveSyncClient(project: IndexedProjectContent, content: AdapterConte
 function syncGroupOptions(project: IndexedProjectContent, syncClientURL: string | undefined) {
   return {
     ...(typeof project.openSyncGroup === "function" ? {openSyncGroup: project.openSyncGroup} : {}),
+    ...(typeof project.openAsyncGroup === "function" ? {openAsyncGroup: project.openAsyncGroup} : {}),
     ...(syncClientURL ? {syncClientURL} : {}),
   };
 }

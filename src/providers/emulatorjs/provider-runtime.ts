@@ -128,7 +128,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private readonly contentOwner = new ProviderContentOwner(error => this.fail(error.message, error),
     diagnostic => {this.networkDiagnostics.recordContentDiagnostic(diagnostic); this.startup.reportNetworkBytes(diagnostic.counts.networkBytes); if (this.state === "MOUNTING") {this.startupObserver?.reportContentProgress(contentTransferProgressBytes(diagnostic.counts));} this.host.reportDiagnostic({code: "CONTENT_IO_METRICS", message: JSON.stringify(diagnostic)});},
     state => {this.networkWaiting = state === "WAITING"; this.networkDiagnostics.setNetworkWaiting(this.networkWaiting); this.startupObserver?.setNetworkWaiting(this.networkWaiting); if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_NETWORK", state});}},
-    stats => this.networkDiagnostics.recordPreloadStats(stats));
+    stats => this.networkDiagnostics.recordPreloadStats(stats),
+    state => {if (!["EXITING", "EXITED", "FAILED"].includes(this.state)) {this.emit({type: "CONTENT_LOADING", state});}});
   private contentSession: ReturnType<typeof bindOptionalTargetContent> = null;
   private readonly hostAbort = () => {this.contentOwner.force(); void this.exit();};
   constructor(private readonly envelope: LaunchEnvelopeV1, private readonly host: RuntimeHostV1, private readonly assetIndex: AssetIndexV1) {

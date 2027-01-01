@@ -15,6 +15,7 @@ import {ContentIOError, errorNumbers, fail} from "./errors.js";
 import {abi, contractSha256} from "./identity.js";
 import {RangeReader} from "./range-reader.js";
 import {NetworkWait} from "./network-wait.js";
+import {SlowLoadTracker} from "./slow-loading.js";
 import {contentObjectKey, type SourceContext, validateSource} from "./source.js";
 import {validateManagedPolicy, validateSourcePolicy} from "./policy.js";
 type ClientFile = {object: BlockObject; reader: RangeReader; policy: ManagedInputPolicyV1};
@@ -25,6 +26,7 @@ export class ContentSessionClient {
   private readonly accounting = new ReadAccounting();
   private readonly diagnostic: (diagnostic: ContentDiagnostic) => void;
   private readonly network: NetworkWait;
+  private readonly slowLoad: SlowLoadTracker;
   /** Synchronous channels report their waits through worker diagnostics, one token per object. */
   private readonly syncWaits = new Map<string, object>();
   readonly sessionId = crypto.randomUUID();
@@ -54,6 +56,7 @@ export class ContentSessionClient {
   constructor(private readonly worker: Worker, private readonly context: SourceContext, private readonly onFailure: (error: ContentIOError) => void = () => {}, options: ContentSessionOptions = {}) {
     this.fetchPolicy = validateFetchPolicy(options.fetchPolicy); this.diagnostic = options.onDiagnostic ?? (() => {});
     this.network = new NetworkWait(state => {if (!this.failure && !this.closing) {options.onNetwork?.(state);}});
+    this.slowLoad = new SlowLoadTracker(state => {if (!this.failure && !this.closing) {options.onLoading?.(state);}});
     const channel = new MessageChannel();
     const address: Address = {sessionId: this.sessionId, channelId: crypto.randomUUID(), epoch: 1};
     this.blocks = new ClientBlocks((object, signal) => this.channel(object, signal));
@@ -74,7 +77,7 @@ export class ContentSessionClient {
     const key = contentObjectKey(source, this.context.storageOrigin);
     if (reply.sizeBytes !== source.sizeBytes || reply.objectKey !== key) {this.fail(new ContentIOError("SOURCE_INVALID")); this.check();}
     const object: BlockObject = {key, source, state: {generation: this.sessionId, pinnedEtag: null, revoked: false}};
-    const reader = new RangeReader(reply.fileId, object, this.blocks, () => this.releaseFile(reply.fileId), this.accounting.copied, this.network);
+    const reader = new RangeReader(reply.fileId, object, this.blocks, () => this.releaseFile(reply.fileId), this.accounting.copied, this.network, this.slowLoad);
     this.files.set(reader.id, {reader, object, policy});
     // Groups are sealed when first opened; adding a file must never widen an existing capability.
     // Only RANGE files can be authorized on consumer channels; EAGER files use PREPARE/materialize only.
@@ -179,6 +182,7 @@ export class ContentSessionClient {
   }
   fail(error: ContentIOError): void {
     if (this.failure) {return;} this.failure = error;
+    this.slowLoad.dispose();
     for (const buffer of this.syncChannels.values()) {closeSyncBuffer(buffer, error.codeNumber);} this.syncChannels.clear();
     clearTimeout(this.readyTimer); this.readyReject(error); this.blocks.close(error); this.jobs.close(error);
     for (const file of this.files.values()) {void file.reader.close(error).catch(() => {});}

@@ -12,6 +12,7 @@ export const SLOW_LOAD_HIDE_DELAY_MS = 120;
 export class SlowLoadTracker {
   private active = 0;
   private loading = false;
+  private suppressed = false;
   private showTimer: ReturnType<typeof setTimeout> | undefined;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
@@ -26,12 +27,33 @@ export class SlowLoadTracker {
     return this.loading ? "LOADING" : "IDLE";
   }
 
+  /**
+   * Suppresses LOADING while a higher-priority network outage notice is active and restarts the
+   * slow-load threshold on recovery so completing a recovered read never flashes LOADING.
+   */
+  setSuppressed(suppressed: boolean): void {
+    if (this.disposed || this.suppressed === suppressed) {return;}
+    this.suppressed = suppressed;
+    if (suppressed) {
+      this.clearShowTimer();
+      this.clearHideTimer();
+      if (this.loading) {
+        this.loading = false;
+        this.onChange("IDLE");
+      }
+      return;
+    }
+    if (this.active > 0) {
+      this.scheduleShow();
+    }
+  }
+
   enter(): () => void {
     if (this.disposed) {return () => {};}
     this.active += 1;
     if (this.active === 1) {
       this.clearHideTimer();
-      this.scheduleShow();
+      if (!this.suppressed) {this.scheduleShow();}
     }
     let released = false;
     return () => {

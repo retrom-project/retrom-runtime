@@ -55,8 +55,11 @@ export class ContentSessionClient {
   private readonly readyTimer: ReturnType<typeof setTimeout>;
   constructor(private readonly worker: Worker, private readonly context: SourceContext, private readonly onFailure: (error: ContentIOError) => void = () => {}, options: ContentSessionOptions = {}) {
     this.fetchPolicy = validateFetchPolicy(options.fetchPolicy); this.diagnostic = options.onDiagnostic ?? (() => {});
-    this.network = new NetworkWait(state => {if (!this.failure && !this.closing) {options.onNetwork?.(state);}});
     this.slowLoad = new SlowLoadTracker(state => {if (!this.failure && !this.closing) {options.onLoading?.(state);}});
+    this.network = new NetworkWait(state => {
+      this.slowLoad.setSuppressed(state === "WAITING");
+      if (!this.failure && !this.closing) {options.onNetwork?.(state);}
+    });
     const channel = new MessageChannel();
     const address: Address = {sessionId: this.sessionId, channelId: crypto.randomUUID(), epoch: 1};
     this.blocks = new ClientBlocks((object, signal) => this.channel(object, signal));

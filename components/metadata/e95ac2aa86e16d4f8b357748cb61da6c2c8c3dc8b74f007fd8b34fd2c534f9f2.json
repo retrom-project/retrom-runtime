@@ -5,12 +5,12 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "2d0c86a9276ebf5a707622caa10701af39f5a501",
+  "commit": "b7d7b61fadab818e0e35888e2592d6b7621fb1fb",
   "files": [
     {
       "filename": "xsystem35-bridge.mjs",
-      "sha256": "ca69e96b5af09871c5a00db2c941fb2242d9ab13e67d8a1a7ee54750ff841ce3",
-      "sizeBytes": 18464
+      "sha256": "45b9c78ff854dd7a9405f1d4f5f874ff278d803ecce9e7d7ae2aba478c7f7e53",
+      "sizeBytes": 22045
     },
     {
       "filename": "xsystem35.js",
@@ -52,12 +52,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "xsystem35-source.tar.gz",
-    "sha256": "7db24a0ea5140bf1f59a254492a24ab88ee050b8d0e4502e74c15afcc58734af",
-    "sizeBytes": 571507
+    "sha256": "6f3a488c23c42cbf7925c5aa1df56964aa009dab4bac5d57c45d0d2cbc7b6c55",
+    "sizeBytes": 575837
   },
   "sourceCommits": {
     "engine": "4cabebfdfe97a0aaeffc16acb2c3db112465f5a6"
   },
-  "sourceTreeSha256": "779e58df852f20ac3488d1ff76f66747650a255301e62ce2ead3326036ada5c6",
-  "tag": "retrom-core-g4cabebfdfe97-r5"
+  "sourceTreeSha256": "e6cfa496717da7baa3f66befbb57896b4aa0d5ea96c24c0bac765562b4f3707b",
+  "tag": "retrom-core-g4cabebfdfe97-r6"
 }

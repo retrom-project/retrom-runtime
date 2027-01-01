@@ -62,7 +62,8 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       this.startupActivity.setNetworkWaiting(state === "WAITING");
       if (!this.stopping()) {this.emit({type: "CONTENT_NETWORK", state});}
     },
-    stats => this.networkDiagnostics.recordPreloadStats(stats));
+    stats => this.networkDiagnostics.recordPreloadStats(stats),
+    state => {if (!this.stopping()) {this.emit({type: "CONTENT_LOADING", state});}});
   private readonly startup: StartupTasks;
   private readonly startupInteraction = new StartupInteraction(event => this.emit(event));
   private readonly listeners = new Set<(event: RuntimeEventV1) => void>();

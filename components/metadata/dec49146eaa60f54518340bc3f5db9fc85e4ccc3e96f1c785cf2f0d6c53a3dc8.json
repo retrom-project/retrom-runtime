@@ -6,17 +6,17 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "074754d69c44e2a5a0b7b838cfd9045019c24512",
+  "commit": "9dfe9701706a02d999057b9e70f29ec6193bd72d",
   "files": [
     {
       "filename": "yuris.mjs",
-      "sha256": "82356f28ca509f794d3f318ff6cea9cf151164826f6f119cde410c2655d525f8",
-      "sizeBytes": 9396
+      "sha256": "983c3447b25320e4aa766ae6ead2b13f33bcf6cbdd7bb274bb5e6fec7de536ef",
+      "sizeBytes": 10398
     },
     {
       "filename": "yuris-worker.mjs",
-      "sha256": "dca8193c6cf69c6f4f3405064902f6163e5600e36b954dc91c195150f0a361cc",
-      "sizeBytes": 46029
+      "sha256": "52997316dcfcca07cae433e110282c2120b000157d889e14726664c553a4985c",
+      "sizeBytes": 47466
     },
     {
       "filename": "yuris_bg.wasm",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "yuris-source.tar.gz",
-    "sha256": "f8f4b3e1579c571e94d8400e202e9458cfa8239d18d2d0e54519798bcc77833c",
-    "sizeBytes": 3284284
+    "sha256": "5f94da823c578011f59c2fbd45473b0cac3a98a96f251f42c2b6032a450e4f2f",
+    "sizeBytes": 3286701
   },
   "sourceCommits": {
     "engine": "da50d4837839de0980cebd4ec13c6c35f5756b21"
   },
-  "sourceTreeSha256": "e082b1c7954ca8448b61aba7e76562d7e5f1039ca8b14fc5c6f161a7d3a4082d",
-  "tag": "retrom-core-v0.5.9-r5"
+  "sourceTreeSha256": "f9d4d9557db551b78909443c42b2638209666ea179356f15e964696b4d223277",
+  "tag": "retrom-core-v0.5.9-r6"
 }

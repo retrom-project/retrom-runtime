@@ -1,4 +1,5 @@
 import type {ContentNetworkState} from "../content-io/network-wait.js";
+import type {ContentLoadingState} from "../content-io/slow-loading.js";
 import type {ContentDiagnostic} from "../content-io/session-diagnostics.js";
 import type {TargetDeclaration} from "./declarations.js";
 import type {AssetIndexV1, LaunchEnvelopeV1, RuntimeCacheBackendV1, RuntimeResourceV1} from "./module-api.js";
@@ -18,7 +19,8 @@ export class ProviderContentOwner {
   private closing: Promise<void> | undefined;
   constructor(private readonly failure: (error: Error) => void, private readonly diagnostic: (diagnostic: ContentDiagnostic) => void = () => {},
     private readonly network: (state: ContentNetworkState) => void = () => {},
-    private readonly preloadStats: (stats: PreloadNetworkStats) => void = () => {}) {}
+    private readonly preloadStats: (stats: PreloadNetworkStats) => void = () => {},
+    private readonly loading: (state: ContentLoadingState) => void = () => {}) {}
   get signal(): AbortSignal {return this.controller.signal;}
   get cacheBackend(): RuntimeCacheBackendV1 | null {return this.session ? this.session.stats.backend : null;}
   async start(target: TargetDeclaration, envelope: LaunchEnvelopeV1, index: AssetIndexV1,
@@ -45,7 +47,8 @@ export class ProviderContentOwner {
       }
       session = await withStartupTask(startup, "ENVIRONMENT", () => bootstrapContentSession({runtimeBaseURL, assetIndex: index, storageOrigin: location.origin,
         allowedOrigins: [...origins], ...(target.fetchPolicy ? {fetchPolicy: target.fetchPolicy} : {}), signal: this.controller.signal, onFailure: this.failure, onDiagnostic: this.diagnostic,
-        onNetwork: state => {if (!this.stopped) {this.network(state);}}}));
+        onNetwork: state => {if (!this.stopped) {this.network(state);}},
+        onLoading: state => {if (!this.stopped) {this.loading(state);}}}));
     } catch (error) {if (this.stopped) {throw new DOMException("Aborted", "AbortError");} throw error;}
     if (this.stopped) {await session.close(); throw new DOMException("Aborted", "AbortError");}
     session.preloaded = loading === "PRELOAD";

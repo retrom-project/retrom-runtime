@@ -1,5 +1,5 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, n2systemProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, majiroProjectRoot, n2systemProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
@@ -7,6 +7,7 @@ import {bgiTextEncodings, type BgiTextEncoding} from "../bgi/encodings.js";
 import {openshiinaTextEncodings, type OpenShiinaTextEncoding} from "../openshiina/encodings.js";
 import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2TextEncoding} from "../catsystem2/options.js";
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
+import {majiroTextEncodings, type MajiroTextEncoding} from "../majiro/encodings.js";
 import {n2systemTextEncodings, type N2SystemTextEncoding} from "../n2system/encodings.js";
 import {qlieTextEncodings, type QlieTextEncoding} from "../qlie/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
@@ -38,10 +39,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "n2system" | "ai5win" | "yuris" | "reallive";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "N2SYSTEM_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "n2system" | "ai5" | "yuris" | "siglus";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "N2SYSTEM_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "n2system" | "majiro" | "ai5win" | "yuris" | "reallive";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "N2SYSTEM_PROJECT" | "MAJIRO_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "n2system" | "majiro" | "ai5" | "yuris" | "siglus";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "N2SYSTEM_RESOURCE_PATCH" | "MAJIRO_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
   encodings?: readonly E[];
   encodingOption?: "textEncoding" | "nls";
   fontExtensions?: readonly string[];
@@ -118,8 +119,12 @@ const n2systemOverlaySpec: OverlayPatchSpec<N2SystemTextEncoding> = {
   platformId: "n2system", contentKind: "N2SYSTEM_PROJECT", coreId: "n2system", manifestKind: "N2SYSTEM_RESOURCE_PATCH",
   encodings: n2systemTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: input => n2systemProjectRoot(input.files),
 };
+const majiroOverlaySpec: OverlayPatchSpec<MajiroTextEncoding> = {
+  platformId: "majiro", contentKind: "MAJIRO_PROJECT", coreId: "majiro", manifestKind: "MAJIRO_RESOURCE_PATCH",
+  encodings: majiroTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: input => majiroProjectRoot(input.files),
+};
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, n2systemOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, n2systemOverlaySpec, majiroOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -171,15 +176,19 @@ function overlayPatchLaunches(spec: OverlayPatchSpec, input: Input & {configurat
   return {items, selectedId: resolveSelectedId(items, patches, current, configuration)};
 }
 
+const bindPatchLaunches = (spec: OverlayPatchSpec) =>
+  (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(spec, input);
+
 /** Project Original + Patched launch schemes for overlay-enabled visual novel and RPG projects. */
-export const bgiPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(bgiOverlaySpec, input);
-export const shiinaPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(shiinaOverlaySpec, input);
-export const tyranoScriptPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(tyranoScriptOverlaySpec, input);
-export const wolfPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(wolfOverlaySpec, input);
-export const rpgMakerPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(rpgMakerOverlaySpec, input);
-export const livemakerPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(livemakerOverlaySpec, input);
-export const qliePatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(qlieOverlaySpec, input);
-export const n2systemPatchLaunches = (input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult => overlayPatchLaunches(n2systemOverlaySpec, input);
+export const bgiPatchLaunches = bindPatchLaunches(bgiOverlaySpec);
+export const shiinaPatchLaunches = bindPatchLaunches(shiinaOverlaySpec);
+export const tyranoScriptPatchLaunches = bindPatchLaunches(tyranoScriptOverlaySpec);
+export const wolfPatchLaunches = bindPatchLaunches(wolfOverlaySpec);
+export const rpgMakerPatchLaunches = bindPatchLaunches(rpgMakerOverlaySpec);
+export const livemakerPatchLaunches = bindPatchLaunches(livemakerOverlaySpec);
+export const qliePatchLaunches = bindPatchLaunches(qlieOverlaySpec);
+export const n2systemPatchLaunches = bindPatchLaunches(n2systemOverlaySpec);
+export const majiroPatchLaunches = bindPatchLaunches(majiroOverlaySpec);
 
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
@@ -233,41 +242,19 @@ function defaultOverlayPatchOptions<E extends string>(
   };
 }
 
-/** BGI import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultBgiPatchOptions(input: Input & {entryFile?: string; launch?: string}): {textEncoding: BgiTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
-  return defaultOverlayPatchOptions(bgiOverlaySpec, input);
-}
+const bindDefaultPatch = <E extends string>(spec: OverlayPatchSpec<E>) =>
+  (input: Input & {entryFile?: string; launch?: string}) => defaultOverlayPatchOptions(spec, input);
 
-/** ShiinaRio import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultShiinaPatchOptions(input: Input & {launch?: string}): {textEncoding: OpenShiinaTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
-  return defaultOverlayPatchOptions(shiinaOverlaySpec, input);
-}
-
-/** WOLF RPG Editor import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultWolfPatchOptions(input: Input & {launch?: string}): {textEncoding: WolfTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
-  return defaultOverlayPatchOptions(wolfOverlaySpec, input);
-}
-
-/** LiveMaker import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultLivemakerPatchOptions(input: Input & {launch?: string}): {textEncoding: LivenyanTextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
-  return defaultOverlayPatchOptions(livemakerOverlaySpec, input);
-}
-
-/** QLIE import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export const defaultQliePatchOptions = (input: Input & {launch?: string}) =>
-  defaultOverlayPatchOptions(qlieOverlaySpec, input);
-export const defaultN2SystemPatchOptions = (input: Input & {launch?: string}) =>
-  defaultOverlayPatchOptions(n2systemOverlaySpec, input);
-
-/** AI5WIN import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultAi5winPatchOptions(input: Input & {launch?: string}): {textEncoding: Ai5TextEncoding; overlayRoot?: string; overlayFontPath?: string; textCodepagePath?: string} {
-  return defaultOverlayPatchOptions(ai5winOverlaySpec, input);
-}
-
-/** YU-RIS import selects a unique proven patch as default; 0 patches keeps `textEncoding: "auto"`. */
-export function defaultYurisPatchOptions(input: Input & {launch?: string}): {textEncoding: YurisTextEncoding; overlayRoot?: string; overlayFontPath?: string} {
-  return defaultOverlayPatchOptions(yurisOverlaySpec, input);
-}
+export const defaultBgiPatchOptions = bindDefaultPatch(bgiOverlaySpec);
+export const defaultShiinaPatchOptions = bindDefaultPatch(shiinaOverlaySpec);
+export const defaultWolfPatchOptions = bindDefaultPatch(wolfOverlaySpec);
+export const defaultLivemakerPatchOptions = bindDefaultPatch(livemakerOverlaySpec);
+export const defaultQliePatchOptions = bindDefaultPatch(qlieOverlaySpec);
+export const defaultN2SystemPatchOptions = bindDefaultPatch(n2systemOverlaySpec);
+export const defaultMajiroPatchOptions = bindDefaultPatch(majiroOverlaySpec);
+export const defaultAi5winPatchOptions = bindDefaultPatch(ai5winOverlaySpec);
+export const defaultYurisPatchOptions = bindDefaultPatch(yurisOverlaySpec);
+export const defaultNativeVnPatchOptions = bindDefaultPatch(softpalOverlaySpec);
 
 /** RealLive import selects a unique proven patch as default; 0 patches keeps `nls: "auto"`. */
 export function defaultRealLivePatchOptions(input: Input & {launch?: string}): {nls: RealLiveNls; overlayRoot?: string; overlayFontPath?: string} {
@@ -292,11 +279,6 @@ function validateVerifiedOverlaySelection(input: Input, projectRoot: string | un
   if (selected !== undefined && !patches.some(patch => patch.optionRoot === selected)) {
     invalid(String(selected), "selected overlay requires a verified launch manifest");
   }
-}
-
-/** A unique native VN patch shares the same integrity and selection rules. */
-export function defaultNativeVnPatchOptions(input: Input & {launch?: string}) {
-  return defaultOverlayPatchOptions(softpalOverlaySpec, input);
 }
 
 /** TyranoScript import selects a unique proven patch as default; 0 patches keeps empty core options. */

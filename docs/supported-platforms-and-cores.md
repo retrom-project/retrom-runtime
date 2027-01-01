@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 122 |
-| Bound cores (`coreId`) | 128 |
-| Product bindings | 138 |
-| Bound Provider Targets | 138 |
-| Declared Provider Targets | 139 |
+| Platforms (`platformId`) | 123 |
+| Bound cores (`coreId`) | 129 |
+| Product bindings | 139 |
+| Bound Provider Targets | 139 |
+| Declared Provider Targets | 140 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 62 | 62 |
+| `retrom-runtime` | 63 | 63 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -79,6 +79,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | LÖVE (`love2d`) | LÖVE (love.js) (`love`) |
 | Lutro (`lutro`) | Lutro (`lutro`) |
 | Atari Lynx (`lynx`) | Handy (`handy`) |
+| Majiro (`majiro`) | Majiro (Tyranor-Next-Majiro) (`majiro`) |
 | Master System (`mastersystem`) | SMS Plus GX (`smsplus`) |
 | Mega Drive / Genesis (`megadrive`) | Genesis Plus GX (`genesis_plus_gx`); Genesis Plus GX Wide (`genesis_plus_gx_wide`); PicoDrive (`picodrive`) |
 | Mega Duck (`megaduck`) | SameDuck (`sameduck`) |
@@ -263,6 +264,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | KiriKiri2 (`kirikiri2`) | KiriKiri2 KAG (`kirikiri2-kag`) | `kirikiri` | `KIRIKIRI_PROJECT` | `GAME_SAVE` |
 | LiveMaker (livenyan) (`livenyan`) | LiveMaker (livenyan) (`livemaker`) | `livemaker` | `LIVEMAKER_PROJECT` | `GAME_SAVE` |
 | LÖVE (love.js) (`love`) | LÖVE (`love2d`) | `love2d` | `LOVE_PROJECT` | `GAME_SAVE` |
+| Majiro (Tyranor-Next-Majiro) (`majiro`) | Majiro (Tyranor-Next-Majiro) (`majiro`) | `majiro` | `MAJIRO_PROJECT` | `GAME_SAVE` |
 | MAME Apple II+ (`mame_apple2`) | Apple II+ (MAME) (`mame-apple2`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | MAME Apple IIe (`mame_apple2e`) | Apple IIe (MAME) (`mame-apple2e`) | `apple2` | `SINGLE_FILE` | `INSTANT` |
 | MAME Current Arcade (`mame_arcade`) | MAME Current Arcade (`mame-arcade`) | `arcade` | `ARCADE` | `INSTANT` |

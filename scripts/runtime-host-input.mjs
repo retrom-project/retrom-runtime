@@ -12,7 +12,7 @@ import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, qliePackFooterBytes, qlieEvidenceTargets, n2systemHeaderBytes, n2systemEvidenceTargets, contentEntryExtensions, cueContentReferences, gdiContentReferences,
+  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, qliePackFooterBytes, qlieEvidenceTargets, n2systemHeaderBytes, n2systemEvidenceTargets, majiroHeaderBytes, majiroEvidenceTargets, contentEntryExtensions, cueContentReferences, gdiContentReferences,
   patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
@@ -64,7 +64,10 @@ export async function configureHostInput(input, signal) {
     await collectQliePackEvidence(input, evidence, signal);
   }
   if (input.platformId === "n2system" && input.locators) {
-    await collectN2SystemArchiveEvidence(input, evidence, signal);
+    await collectPrefixEvidence(input, evidence, n2systemEvidenceTargets(input.files), n2systemHeaderBytes, signal);
+  }
+  if (input.platformId === "majiro" && input.locators) {
+    await collectPrefixEvidence(input, evidence, majiroEvidenceTargets(input.files), majiroHeaderBytes, signal);
   }
   const selection = input.platformId === "scummvm" && !input.selection?.scummvm
     ? {...input.selection, scummvm: await configureScummvm(input)} : input.selection;
@@ -86,11 +89,11 @@ async function collectQliePackEvidence(input, evidence, signal) {
   }
 }
 
-async function collectN2SystemArchiveEvidence(input, evidence, signal) {
-  for (const file of n2systemEvidenceTargets(input.files)) {
+async function collectPrefixEvidence(input, evidence, targets, maxBytes, signal) {
+  for (const file of targets) {
     signal?.throwIfAborted();
     if (evidence[file.logicalKey]?.prefixBase64 || !input.locators?.[file.logicalKey]) {continue;}
-    const chunks = [], length = Math.min(file.sizeBytes, n2systemHeaderBytes);
+    const chunks = [], length = Math.min(file.sizeBytes, maxBytes);
     for await (const chunk of contentStream(requireLocator(input, file), {length, signal})) {
       chunks.push(chunk);
     }

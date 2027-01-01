@@ -460,6 +460,7 @@ import {bgiTextEncodings, type BgiParameters} from "../../bgi/adapter.js";
 import {ai5TextEncodings, type Ai5Parameters, type Ai5TextEncoding} from "../../ai5/adapter.js";
 import {openshiinaTextEncodings, type OpenShiinaParameters} from "../../openshiina/adapter.js";
 import {livenyanTextEncodings, type LivenyanParameters} from "../../livenyan/adapter.js";
+import {majiroTextEncodings, type MajiroParameters} from "../../majiro/adapter.js";
 import {n2systemTextEncodings, type N2SystemParameters} from "../../n2system/adapter.js";
 import {parseQlieCompatOptions, qlieTextEncodings, type QlieParameters} from "../../qlie/adapter.js";
 import {wolfTextEncodings, type WolfParameters} from "../../wolf/adapter.js";
@@ -654,3 +655,4 @@ export function livenyan(envelope: LaunchEnvelopeV1): LivenyanParameters {
 }
 export const qlie = (envelope: LaunchEnvelopeV1): QlieParameters => ({...textEncodedArchiveParameters(envelope, "crysirror", qlieTextEncodings), ...optionalOverlayParameters(envelope), ...parseQlieCompatOptions(envelope.targetOptions), ...optionalTranslationParameter(envelope)});
 export const n2system = (envelope: LaunchEnvelopeV1): N2SystemParameters => ({...textEncodedArchiveParameters(envelope, "crysirror", n2systemTextEncodings), ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)});
+export const majiro = (envelope: LaunchEnvelopeV1): MajiroParameters => ({...textEncodedArchiveParameters(envelope, "majiro", majiroTextEncodings), ...optionalOverlayParameters(envelope), ...optionalTranslationParameter(envelope)});

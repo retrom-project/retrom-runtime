@@ -486,5 +486,9 @@
   {
     "id": "n2system",
     "displayName": "N2System"
+  },
+  {
+    "id": "majiro",
+    "displayName": "Majiro"
   }
 ]

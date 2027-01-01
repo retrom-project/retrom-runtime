@@ -1536,5 +1536,16 @@
     "contentKinds": [
       "N2SYSTEM_PROJECT"
     ]
+  },
+  {
+    "coreId": "majiro",
+    "providerId": "retrom-runtime",
+    "targetId": "majiro",
+    "platformIds": [
+      "majiro"
+    ],
+    "contentKinds": [
+      "MAJIRO_PROJECT"
+    ]
   }
 ]

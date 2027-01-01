@@ -172,6 +172,7 @@ const nativeSpecs: Readonly<Record<string, NativeGuideSpec>> = {
   livenyan: visualNovelSpec("LiveMaker", "cursor"),
   qlie: visualNovelSpec("QLIE", "cursor"),
   n2system: visualNovelSpec("N2System", "cursor"),
+  majiro: visualNovelSpec("Majiro", "cursor"),
   "rpgmaker:RPG2000": rpgMakerSpec("RPG Maker 2000", false),
   "rpgmaker:RPG2003": rpgMakerSpec("RPG Maker 2003", false),
   "rpgmaker:RPGXP": rpgMakerSpec("RPG Maker XP", false),

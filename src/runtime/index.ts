@@ -8,6 +8,7 @@ export * from "./kirikiri-patches.js";
 export * from "./configuration.js";
 export * from "./qlie.js";
 export * from "./n2system.js";
+export * from "./majiro.js";
 export * from "./identity.js";
 export * from "./prepare.js";
 export * from "./bios.js";

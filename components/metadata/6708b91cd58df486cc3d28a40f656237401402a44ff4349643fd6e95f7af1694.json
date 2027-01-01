@@ -3,13 +3,13 @@
   "assets": [
     {
       "filename": "onsyuri.js",
-      "observedSha256": "4f6ec9b370c24c8a6cbbcd5f7588d88607f7b030068e25e7a83df073ebc78b9a",
-      "sizeBytes": 237732
+      "observedSha256": "848d8106417a5b645426e0562bdff6ba96b19996f27423d121bb4376ab6f5614",
+      "sizeBytes": 237886
     },
     {
       "filename": "onsyuri.wasm",
-      "observedSha256": "be8ffbd1a200d88428f697f94cdba0c7b03e95fd76dd17cb7e0b4d2f929f602d",
-      "sizeBytes": 4878067
+      "observedSha256": "472929176fc5dd9e78c0cb2980f1a22bee9b16e56c8441dbbbf0623f30e46459",
+      "sizeBytes": 4883090
     },
     {
       "filename": "cjk-font.otf",
@@ -27,12 +27,12 @@
       "sizeBytes": 17992
     }
   ],
-  "commit": "c84d8208ca640405b8429a220afe7fc988333b89",
+  "commit": "db16a433ae5e19ca7c1e4afca5b81276947758e8",
   "digestPolicy": "OBSERVED_CACHE_INTEGRITY_ONLY",
   "repository": "https://github.com/retrom-project/OnscripterYuri",
   "schemaVersion": 1,
   "sourceCommits": {
     "engine": "08f744b31cc1907b66a15f0402e62321a131ed81"
   },
-  "tag": "retrom-core-0.7.7beta-r12"
+  "tag": "retrom-core-0.7.7beta-r14"
 }

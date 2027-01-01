@@ -5,12 +5,12 @@
     "esbuild": "0.27.0",
     "node": "24.15.0"
   },
-  "commit": "0a7f2f6cb121aa39d8db5a57f7510d8a21e0fccb",
+  "commit": "18135fe5adde35ef09ed59d82a010731422e5e8d",
   "files": [
     {
       "filename": "system3-bridge.mjs",
-      "sha256": "90809bc24d8596ae4ad3d85da647c28b4aa947711d9c05d6c5b00c6b68981199",
-      "sizeBytes": 14712
+      "sha256": "81568e9420c30ef46e72cc84ca89ac1bf5f8b788932e655219b8d14b40d9a6c3",
+      "sizeBytes": 18335
     },
     {
       "filename": "system3.js",
@@ -47,13 +47,13 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "system3-source.tar.gz",
-    "sha256": "c7ee5aba05703fa6efe3a862917c22ee7deae4a328a1c3d83c09539a9ebb69c2",
-    "sizeBytes": 512370
+    "sha256": "f105942cf798fe09f59acfe487edb5b1a35955fed4744cbbbeef2762a290aeb9",
+    "sizeBytes": 515829
   },
   "sourceCommits": {
     "engine": "f29b13658a2bcd4ba5b85f890a575bd36b1a5b72",
     "library": "10c72f79bea3e0ab66af32d4295519aa17e6ea0f"
   },
-  "sourceTreeSha256": "5afbc8ece0060227b8f363c98a05b0464789a5f20c4f23a6461b5ddfcf5d47e2",
-  "tag": "retrom-core-gf29b13658a2b-r2"
+  "sourceTreeSha256": "054d83c18a8c61c8bfd8eafb65e36da847b6b0357abcf16c00b2cdca8313602f",
+  "tag": "retrom-core-gf29b13658a2b-r3"
 }

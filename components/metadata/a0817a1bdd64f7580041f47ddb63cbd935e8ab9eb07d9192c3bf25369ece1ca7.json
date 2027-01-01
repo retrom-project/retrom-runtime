@@ -6,12 +6,12 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "d47dd1c4264b7e22262028041c7c6622d2afa523",
+  "commit": "00a871b9b35b0a01c976fcb2c653c67db7c30963",
   "files": [
     {
       "filename": "siglus.mjs",
-      "sha256": "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e",
-      "sizeBytes": 115553
+      "sha256": "617e30d422ac7faec9694e14d1e531bc8ed412cf8dcd75a2bde06050e74e0750",
+      "sizeBytes": 116437
     },
     {
       "filename": "siglus_bg.wasm",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "siglus-source.tar.gz",
-    "sha256": "0ade26d81164763ae95438593351c155879eaf1182e911aef3940e20217243e9",
-    "sizeBytes": 177241945
+    "sha256": "b2b02885a2467f0910f23a605e713679f5315d702c04aa1962b87e32c44485e0",
+    "sizeBytes": 177243357
   },
   "sourceCommits": {
     "engine": "88f9cee3c65061c90e42f3d39bbc4e804644903f"
   },
-  "sourceTreeSha256": "727bf94ed4b98c24b6a9dec491d7a2967139d812351d65413e3e4cd60f1bb23d",
-  "tag": "retrom-core-g88f9cee3c650-r6"
+  "sourceTreeSha256": "1717da8a2ea3ad2fb96578821cf15fc156dddd078dfe0983250a07326e67e844",
+  "tag": "retrom-core-g88f9cee3c650-r7"
 }

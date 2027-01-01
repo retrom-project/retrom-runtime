@@ -79,8 +79,10 @@ export class WindowLoader {
     for (let n = 0; n < window.blockCount; n++) {windowKeys.add(this.key(object, window.firstBlock + n));}
     while (object.state.generation === initialGeneration) {
       const evicting = this.cache.peekEvictions(this.incomingCacheBytes(object, window, bytes), windowKeys);
-      if (!this.store.hasPendingKeys(evicting)) {break;}
-      await this.store.flushPendingKeys(evicting, signal);
+      if (evicting.length === 0) {break;}
+      const mustWait = this.store.prepareEviction(evicting, key => this.cache.peek(key));
+      if (mustWait.length === 0) {break;}
+      await this.store.waitEvictionCapacity(mustWait, signal);
       checkSignal(signal);
     }
     if (object.state.generation !== initialGeneration) {return;}

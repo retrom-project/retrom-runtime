@@ -8,8 +8,10 @@ type SyncFile = FileSystemFileHandle & {createSyncAccessHandle(): Promise<SyncAc
 export function validLocation(key: string, generation: string): void {
   if (!isDigest(key) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(generation)) {fail("CACHE_UNAVAILABLE");}
 }
+const MAX_CACHED_FILE_HANDLES = 64;
 export class OPFSStore implements DataStore {
   readonly backend = "OPFS" as const;
+  private readonly fileHandles = new Map<string, SyncFile>();
   constructor(private readonly root: FileSystemDirectoryHandle) {}
   static async open(): Promise<OPFSStore> {
     const root = await navigator.storage.getDirectory();
@@ -23,13 +25,18 @@ export class OPFSStore implements DataStore {
   }
   location(key: string, generation: string): string {validLocation(key, generation); return `objects/${key}/${generation}.data`;}
   async read(receipt: BlockReceipt, complete: boolean): Promise<Uint8Array<ArrayBuffer>> {
-    const file = await this.handle(receipt.objectKey, receipt.generation, false);
-    const start = receipt.index * BLOCK_BYTES;
-    if (complete) {return readExact((await file.getFile()).slice(start, start + receipt.length).stream(), receipt.length);}
-    const handle = await file.createSyncAccessHandle();
     try {
-      const bytes = new Uint8Array(receipt.length); syncRead(handle, bytes, start); return bytes;
-    } finally {handle.close();}
+      const file = await this.handle(receipt.objectKey, receipt.generation, false);
+      const start = receipt.index * BLOCK_BYTES;
+      if (complete) {return readExact((await file.getFile()).slice(start, start + receipt.length).stream(), receipt.length);}
+      const handle = await file.createSyncAccessHandle();
+      try {
+        const bytes = new Uint8Array(receipt.length); syncRead(handle, bytes, start); return bytes;
+      } finally {handle.close();}
+    } catch (error) {
+      this.evictHandle(receipt.objectKey, receipt.generation);
+      throw error;
+    }
   }
   async readMany(receipts: readonly BlockReceipt[], complete: boolean): Promise<Array<Uint8Array<ArrayBuffer> | Error>> {
     if (receipts.length === 0) {return [];}
@@ -56,13 +63,19 @@ export class OPFSStore implements DataStore {
         });
       } finally {handle.close();}
     } catch (error) {
+      this.evictHandle(first.objectKey, first.generation);
       const err = error instanceof Error ? error : new Error(String(error));
       return receipts.map(() => err);
     }
   }
   async write(receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
-    const file = await this.handle(receipt.objectKey, receipt.generation, true), handle = await file.createSyncAccessHandle();
-    try {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); handle.flush();} finally {handle.close();}
+    try {
+      const file = await this.handle(receipt.objectKey, receipt.generation, true), handle = await file.createSyncAccessHandle();
+      try {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); handle.flush();} finally {handle.close();}
+    } catch (error) {
+      this.evictHandle(receipt.objectKey, receipt.generation);
+      throw error;
+    }
   }
   async writeBatch(key: string, generation: string,
     writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>) => Promise<void>, flush = true): Promise<void> {
@@ -70,16 +83,22 @@ export class OPFSStore implements DataStore {
       await writer((receipt, bytes) => this.write(receipt, bytes));
       return;
     }
-    const file = await this.handle(key, generation, true), handle = await file.createSyncAccessHandle();
-    let wrote = false;
     try {
-      await writer((receipt, bytes) => {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); wrote = true;});
-      if (wrote && flush) {handle.flush();}
-    } finally {handle.close();}
+      const file = await this.handle(key, generation, true), handle = await file.createSyncAccessHandle();
+      let wrote = false;
+      try {
+        await writer((receipt, bytes) => {syncWrite(handle, bytes, receipt.index * BLOCK_BYTES); wrote = true;});
+        if (wrote && flush) {handle.flush();}
+      } finally {handle.close();}
+    } catch (error) {
+      this.evictHandle(key, generation);
+      throw error;
+    }
   }
   async file(key: string, generation: string): Promise<File> {return (await this.handle(key, generation, false)).getFile();}
   async remove(key: string, _generations: readonly string[]): Promise<void> {
     if (!isDigest(key)) {fail("CACHE_UNAVAILABLE");}
+    this.evictObjectHandles(key);
     try {
       const objects = await this.root.getDirectoryHandle("objects");
       await objects.removeEntry(key, {recursive: true});
@@ -97,9 +116,31 @@ export class OPFSStore implements DataStore {
   }
   private async handle(key: string, generation: string, create: boolean): Promise<SyncFile> {
     validLocation(key, generation);
+    const cacheKey = `${key}:${generation}`;
+    const cached = this.fileHandles.get(cacheKey);
+    if (cached) {
+      this.fileHandles.delete(cacheKey);
+      this.fileHandles.set(cacheKey, cached);
+      return cached;
+    }
     const objects = await this.root.getDirectoryHandle("objects", {create});
     const directory = await objects.getDirectoryHandle(key, {create});
-    return directory.getFileHandle(`${generation}.data`, {create}) as Promise<SyncFile>;
+    const file = await directory.getFileHandle(`${generation}.data`, {create}) as SyncFile;
+    if (this.fileHandles.size >= MAX_CACHED_FILE_HANDLES) {
+      const oldest = this.fileHandles.keys().next().value;
+      if (oldest !== undefined) {this.fileHandles.delete(oldest);}
+    }
+    this.fileHandles.set(cacheKey, file);
+    return file;
+  }
+  private evictHandle(key: string, generation: string): void {
+    this.fileHandles.delete(`${key}:${generation}`);
+  }
+  private evictObjectHandles(key: string): void {
+    const prefix = `${key}:`;
+    for (const cacheKey of this.fileHandles.keys()) {
+      if (cacheKey.startsWith(prefix)) {this.fileHandles.delete(cacheKey);}
+    }
   }
 }
 const defaultOpfsWrite = OPFSStore.prototype.write;

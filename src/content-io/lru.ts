@@ -20,6 +20,10 @@ export class ByteLRU {
     const entry = this.touch(key);
     return entry?.bytes.slice() ?? null;
   }
+  /** Copies an entry without promoting it in LRU order (used before imminent eviction). */
+  peek(key: string): Uint8Array<ArrayBuffer> | null {
+    return this.entries.get(key)?.bytes.slice() ?? null;
+  }
   copyInto(key: string, offset: number, destination: Uint8Array): boolean {
     const entry = this.touch(key);
     if (!entry || offset < 0 || offset > entry.bytes.length - destination.length) {return false;}

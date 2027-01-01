@@ -441,3 +441,86 @@ it.each(["OPTIONAL_MATERIALIZING", "REQUIRED"] as const)("WindowLoader persists 
     expect(written).toEqual([0, 1]);
   } finally {releaseMat(); pool.close(); store.close();}
 });
+
+it("OPFSStore reuses cached FileSystemFileHandle across reads and invalidates on remove or read error", async () => {
+  const storage = new Uint8Array(BLOCK_BYTES).fill(77);
+  const makeHandle = (): SyncAccess => ({
+    read: (bytes, {at}) => {bytes.set(storage.subarray(at, at + bytes.length)); return bytes.length;},
+    write: (bytes, {at}) => {storage.set(bytes, at); return bytes.length;},
+    flush: () => {},
+    close: () => {},
+  });
+  let failNextOpen = false;
+  const fileHandle = {
+    createSyncAccessHandle: vi.fn(async () => {
+      if (failNextOpen) {failNextOpen = false; throw new DOMException("gone", "NotFoundError");}
+      return makeHandle();
+    }),
+  };
+  const dirHandle = {getFileHandle: vi.fn(async () => fileHandle)};
+  const objectsDir = {
+    getDirectoryHandle: vi.fn(async () => dirHandle),
+    removeEntry: vi.fn(async () => {}),
+  };
+  const root = {getDirectoryHandle: vi.fn(async () => objectsDir)} as unknown as FileSystemDirectoryHandle;
+  const store = new OPFSStore(root);
+  const key = "a".repeat(64), gen = "00000000-0000-4000-8000-000000000099";
+  const receipt: BlockReceipt = {
+    objectKey: key, generation: gen, index: 0, length: BLOCK_BYTES, localSha256: localDigest(storage),
+    etag: null, provenance: "RANGE_VALIDATED", sourceAssurance: "TRUSTED_IMMUTABLE_INDEX",
+    backend: "OPFS", location: store.location(key, gen), commitRevision: 1,
+  };
+  await store.read(receipt, false);
+  await store.read(receipt, false);
+  expect(dirHandle.getFileHandle).toHaveBeenCalledTimes(1);
+
+  await store.remove(key, [gen]);
+  await store.read(receipt, false);
+  expect(dirHandle.getFileHandle).toHaveBeenCalledTimes(2);
+
+  failNextOpen = true;
+  await expect(store.read(receipt, false)).rejects.toThrow("gone");
+  await store.read(receipt, false);
+  expect(dirHandle.getFileHandle).toHaveBeenCalledTimes(3);
+});
+
+it("deduplicates concurrent BlockPool localMany reads on overlapping blocks", async () => {
+  const sizeBytes = 8 * BLOCK_BYTES;
+  const object: BlockObject = {
+    key: "7".repeat(64),
+    state: {generation: "g1", pinnedEtag: null, revoked: false},
+    source: {
+      identity: {kind: "INDEX_ENTRY", projectDigest: "8".repeat(64), logicalPath: "cg.npa"},
+      sizeBytes, url: "https://example.test/cg.npa", purpose: "GAME",
+      transport: "RANGE_REQUIRED", etagPolicy: "PIN_STRONG", contentLengthPolicy: "EXACT_IF_PRESENT",
+    },
+  };
+  let releaseBatch!: () => void;
+  const batchGate = new Promise<void>(resolve => {releaseBatch = resolve;});
+  const local = vi.fn(async (_o: BlockObject, index: number) => new Uint8Array(BLOCK_BYTES).fill(index + 1));
+  const localMany = vi.fn(async (_o: BlockObject, indices: readonly number[]) => {
+    await batchGate;
+    return new Map(indices.map(index => [index, new Uint8Array(BLOCK_BYTES).fill(index + 1)]));
+  });
+  const pool = new BlockPool(0, undefined, vi.fn(), undefined, {
+    policy: {...DEFAULT_FETCH_POLICY, smallFileThresholdBytes: BLOCK_BYTES, networkWindowBytes: BLOCK_BYTES},
+    hasLocal: () => true,
+    local,
+    localMany,
+    load: vi.fn(),
+  });
+  try {
+    const b0 = new Uint8Array(BLOCK_BYTES), b1 = new Uint8Array(BLOCK_BYTES), b2 = new Uint8Array(BLOCK_BYTES);
+    await pool.copy(object, 0, 0, b0, () => pool.check(object));
+    expect(local).toHaveBeenCalledTimes(1);
+    const p1 = pool.copy(object, 1, 0, b1, () => pool.check(object));
+    const p2 = pool.copy(object, 2, 0, b2, () => pool.check(object));
+    releaseBatch();
+    await Promise.all([p1, p2]);
+    expect(localMany).toHaveBeenCalledTimes(1);
+    expect(local).toHaveBeenCalledTimes(1);
+    expect(b1[0]).toBe(2);
+    expect(b2[0]).toBe(3);
+    expect(pool.stats.temporaryBytes).toBe(0);
+  } finally {pool.close();}
+});

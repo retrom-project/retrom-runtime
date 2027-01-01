@@ -36,6 +36,8 @@ export class ContentSessionClient {
   private readonly syncChannels = new Map<string, SharedArrayBuffer>();
   private syncBudgetAssigned = false;
   private readonly channels = new Map<number, PortRPC>();
+  private serviceChannels = 0;
+  private channelOpening = false;
   private readonly channelGate = new SerialGate();
   private readonly channelUsers = new Map<number, number>();
   private readonly sealed = new Set<number>();
@@ -89,29 +91,60 @@ export class ContentSessionClient {
       sessionId: group.sessionId, channelId: group.channelId, epoch: group.epoch, l1BudgetBytes: group.l1BudgetBytes};
   }
   async createSyncChannelGroup(fileIds: readonly string[]) {
+    return await this.withChannelGroup(fileIds, "SYNC", files => this.openSyncChannelGroup(fileIds, files));
+  }
+  async createAsyncChannelGroup(fileIds: readonly string[]) {
+    return await this.withChannelGroup(fileIds, "ASYNC", files => this.openAsyncChannelGroup(fileIds, files));
+  }
+  private async withChannelGroup<T>(
+    fileIds: readonly string[],
+    mode: "SYNC" | "ASYNC",
+    open: (files: {fileId: string; objectKey: string; sizeBytes: number}[]) => Promise<T>,
+  ): Promise<T> {
     const scope = requestScope(undefined, 5000); let unlock: (() => void) | undefined;
     try {
       unlock = await this.channelGate.acquire(scope.signal);
-      await this.availableChannel(scope.signal); return await this.openSyncChannelGroup(fileIds);
+      const files = this.resolveChannelFiles(fileIds, mode);
+      await this.availableChannel(scope.signal);
+      return await open(files);
     } finally {unlock?.(); scope.dispose();}
   }
-  private async openSyncChannelGroup(fileIds: readonly string[]) {
+  private resolveChannelFiles(fileIds: readonly string[], mode: "SYNC" | "ASYNC") {
     this.check();
     if (!Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 128 || new Set(fileIds).size !== fileIds.length) {fail("SOURCE_INVALID");}
-    const files = fileIds.map(fileId => {
+    return fileIds.map(fileId => {
       const file = this.files.get(fileId);
-      if (!file || file.policy.bridge !== "SYNC_WORKER") {fail("SOURCE_INVALID");}
+      if (!file || file.policy.mode !== "RANGE" || (mode === "SYNC" && file.policy.bridge !== "SYNC_WORKER")) {fail("SOURCE_INVALID");}
       return {fileId, objectKey: file.object.key, sizeBytes: file.object.source.sizeBytes};
     });
+  }
+  private async openSyncChannelGroup(fileIds: readonly string[], files: {fileId: string; objectKey: string; sizeBytes: number}[]) {
+    this.check();
     const channelId = crypto.randomUUID(), buffer = createSyncBuffer(1), pair = new MessageChannel();
+    this.channelOpening = true;
     try {
       const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId, allowedFileIds: [...fileIds],
         mode: "SYNC", port: pair.port2, buffer}, "CHANNEL_OK", {transfer: [pair.port2]});
       this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
       const l1BudgetBytes = this.syncBudgetAssigned ? 0 : 2097152; this.syncBudgetAssigned = true; this.blocks.cache.resize(0);
       this.syncChannels.set(channelId, buffer);
+      this.serviceChannels = Math.min(8, this.serviceChannels + 1);
       return {files, port: pair.port1, buffer, sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch, l1BudgetBytes};
     } catch (error) {pair.port1.close(); pair.port2.close(); closeSyncBuffer(buffer); throw error;}
+    finally {this.channelOpening = false;}
+  }
+  private async openAsyncChannelGroup(fileIds: readonly string[], files: {fileId: string; objectKey: string; sizeBytes: number}[]) {
+    this.check();
+    const channelId = crypto.randomUUID(), pair = new MessageChannel();
+    this.channelOpening = true;
+    try {
+      const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId, allowedFileIds: [...fileIds],
+        mode: "ASYNC", port: pair.port2, buffer: null}, "CHANNEL_OK", {transfer: [pair.port2]});
+      this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
+      this.serviceChannels = Math.min(8, this.serviceChannels + 1);
+      return {files, port: pair.port1, sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch};
+    } catch (error) {pair.port1.close(); pair.port2.close(); throw error;}
+    finally {this.channelOpening = false;}
   }
   async materialize(fileId: string, request: MaterializeRequestV1, signal?: AbortSignal, report?: (progress: PreparationProgress) => void): Promise<MaterializeResultV1> {
     this.check(); const file = this.files.get(fileId); if (!file) {fail("ABORTED");}
@@ -149,7 +182,7 @@ export class ContentSessionClient {
     for (const buffer of this.syncChannels.values()) {closeSyncBuffer(buffer, error.codeNumber);} this.syncChannels.clear();
     clearTimeout(this.readyTimer); this.readyReject(error); this.blocks.close(error); this.jobs.close(error);
     for (const file of this.files.values()) {void file.reader.close(error).catch(() => {});}
-    this.files.clear(); for (const rpc of this.channels.values()) {rpc.close(error);} this.channels.clear();this.groups.length=0;this.sealed.clear();this.channelUsers.clear();this.reportedObjects.clear();
+    this.files.clear(); for (const rpc of this.channels.values()) {rpc.close(error);} this.channels.clear();this.serviceChannels=0;this.channelOpening=false;this.groups.length=0;this.sealed.clear();this.channelUsers.clear();this.reportedObjects.clear();
     this.management.close(error); this.worker.removeEventListener("error", this.workerError); this.worker.removeEventListener("messageerror", this.workerError); this.worker.terminate();
     if (!this.closing && error.code !== "CONTENT_IO_ABORTED") {this.onFailure(error);}
   }
@@ -185,6 +218,7 @@ export class ContentSessionClient {
       this.syncNetwork(message);
       if (message.operation === "CLOSE" && this.closing) {this.blocks.cache.clear();}
       const hits = this.accounting.counts, counts = message.counts;
+      if (!this.channelOpening && typeof counts.channels === "number") {this.serviceChannels = counts.channels;}
       this.diagnostic({sessionId: this.sessionId, operation: message.operation, codeNumber: message.codeNumber,
         counts: {...counts, memoryHitBytes: (counts.memoryHitBytes ?? 0) + hits.memoryHitBytes,
           persistentHitBytes: (counts.persistentHitBytes ?? 0) + hits.persistentHitBytes,
@@ -217,14 +251,18 @@ export class ContentSessionClient {
       return {fileId:file.reader.id,rpc,release:()=>{if(!released){released=true;this.channelUsers.set(index,Math.max(0,(this.channelUsers.get(index)??1)-1));}}};
     } finally {unlock();}
   }
+  private activeChannels(): number {
+    for (const [id, buffer] of this.syncChannels) {if (Atomics.load(new Int32Array(buffer), 6) !== 0) {this.syncChannels.delete(id);}}
+    return Math.max(this.channels.size + this.syncChannels.size, this.serviceChannels);
+  }
   private async availableChannel(signal?: AbortSignal):Promise<void> {
     for(;;){
       this.check();checkSignal(signal);
-      for(const [id,buffer] of this.syncChannels){if(Atomics.load(new Int32Array(buffer),6)!==0){this.syncChannels.delete(id);}}
-      if(this.channels.size+this.syncChannels.size<8){return;}
+      if(this.activeChannels()<8){return;}
       const idle=[...this.channels].find(([index,rpc])=>!this.channelUsers.get(index)&&rpc.stats.pending===0);
       if(idle){
-        this.channels.delete(idle[0]);await idle[1].request({type:"CLOSE_CHANNEL"},"CHANNEL_CLOSED");idle[1].close();return;
+        this.channels.delete(idle[0]);await idle[1].request({type:"CLOSE_CHANNEL"},"CHANNEL_CLOSED");idle[1].close();
+        this.serviceChannels=Math.max(0,Math.min(this.serviceChannels,7));return;
       }
       await delay(5,signal);
     }
@@ -232,14 +270,16 @@ export class ContentSessionClient {
   private async openChannel(index: number): Promise<PortRPC> {
     this.check();
     const {port1, port2} = new MessageChannel(), channelId = crypto.randomUUID();
+    this.channelOpening = true;
     try {
       const reply = await this.management.request({type: "NEW_CHANNEL", consumerChannelId: channelId,
         allowedFileIds: this.groups[index].filter((id) => this.files.get(id)?.policy.mode === "RANGE"), mode: "ASYNC", port: port2, buffer: null}, "CHANNEL_OK", {transfer: [port2]});
       this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
       const rpc = new PortRPC(port1, {sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch},
         (message) => this.event(message), () => {if (this.channels.get(index) === rpc) {this.channels.delete(index);}});
-      this.channels.set(index, rpc); return rpc;
+      this.channels.set(index, rpc); this.serviceChannels = Math.min(8, this.serviceChannels + 1); return rpc;
     } catch (error) {port1.close(); port2.close(); throw error;}
+    finally {this.channelOpening = false;}
   }
 }
 export async function createContentSession(worker: Worker, context: SourceContext, options: ContentSessionOptions = {}): Promise<ContentSessionClient> {

@@ -21,6 +21,7 @@ export type ContentSessionAccess = Pick<ContentSessionClient, "materialize" | "c
 export type AdapterContentSession = ContentSessionAccess & {
   inputPolicy(role: string, member?: string): ManagedInputPolicyV1;
   createSyncChannelGroup?: ContentSessionClient["createSyncChannelGroup"];
+  createAsyncChannelGroup?: ContentSessionClient["createAsyncChannelGroup"];
 };
 export type AdapterContentOptions = {
   startup?: import("./startup.js").StartupTasks;

@@ -166,7 +166,11 @@ export class ContentSessionService {
     }
     if (readers.size === 0) {fail("SOURCE_INVALID");}
     const address = {sessionId: this.boot.sessionId, channelId: message.consumerChannelId, epoch: 1};
-    const released = () => {this.diagnostics.release(message.consumerChannelId); this.channels.delete(message.consumerChannelId);};
+    const released = () => {
+      this.diagnostics.release(message.consumerChannelId);
+      this.channels.delete(message.consumerChannelId);
+      if (!this.stopping && !this.closed) {this.report("READ");}
+    };
     if (message.mode === "ASYNC") {
       if (message.buffer !== null) {fail("SOURCE_INVALID");}
       this.channels.set(message.consumerChannelId, new AsyncConsumerService(message.port, address, readers, this.pool.credits, released));

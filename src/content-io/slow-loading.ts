@@ -1,9 +1,19 @@
+import {State} from "./bridge/blocking.js";
+
 export type ContentLoadingState = "LOADING" | "IDLE";
 
 /** Foreground on-demand reads shorter than this stay silent so fast cache/LAN hits never flash UI. */
 export const SLOW_LOAD_THRESHOLD_MS = 400;
 /** Brief hide debounce avoids flicker across sequential cold reads within the same scene transition. */
 export const SLOW_LOAD_HIDE_DELAY_MS = 120;
+/** Polling cadence for Worker-side synchronous channel blocking reads (`control[0] === State.REQUESTED`). */
+export const SYNC_LOAD_POLL_INTERVAL_MS = 25;
+/**
+ * Consecutive idle polls required before releasing a sync-channel slow-load hold.
+ * Bridges the tiny (<1ms) gap between sequential 256 KiB blocks of a multi-block foreground read
+ * without inflating short reads past `SLOW_LOAD_THRESHOLD_MS`.
+ */
+export const SYNC_LOAD_IDLE_GRACE_POLLS = 2;
 
 /**
  * Tracks active foreground on-demand content reads and reports LOADING only once a read has stayed
@@ -123,6 +133,90 @@ export class SlowLoadTracker {
     if (this.hideTimer !== undefined) {
       clearTimeout(this.hideTimer);
       this.hideTimer = undefined;
+    }
+  }
+}
+
+/**
+ * Observes Worker-side synchronous channel buffers (`control[0] === State.REQUESTED`) and holds a
+ * SlowLoadTracker lease while any open synchronous channel is blocked on a foreground read.
+ *
+ * Asynchronous prefetch channels (`createAsyncChannelGroup`) are intentionally excluded so
+ * background speculative reads never trigger the foreground loading notice.
+ */
+export class SyncChannelLoadMonitor {
+  private readonly controls = new Map<string, Int32Array>();
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private leave: (() => void) | undefined;
+  private idlePolls = 0;
+  private disposed = false;
+
+  constructor(
+    private readonly tracker: SlowLoadTracker,
+    private readonly pollIntervalMs = SYNC_LOAD_POLL_INTERVAL_MS,
+    private readonly idleGracePolls = SYNC_LOAD_IDLE_GRACE_POLLS,
+  ) {}
+
+  get trackedCount(): number {
+    return this.controls.size;
+  }
+
+  track(channelId: string, buffer: SharedArrayBuffer): void {
+    if (this.disposed) {return;}
+    this.controls.set(channelId, new Int32Array(buffer, 0, 16));
+    if (this.timer === undefined) {
+      this.timer = setInterval(() => this.poll(false), this.pollIntervalMs);
+      (this.timer as {unref?: () => void}).unref?.();
+    }
+    this.poll(false);
+  }
+
+  poll(immediateRelease = false): void {
+    if (this.disposed) {return;}
+    let anyRequested = false;
+    for (const [id, control] of this.controls) {
+      const state = Atomics.load(control, 0);
+      if (Atomics.load(control, 6) !== 0 || state === State.CLOSED) {
+        this.controls.delete(id);
+        continue;
+      }
+      if (state === State.REQUESTED) {
+        anyRequested = true;
+      }
+    }
+    if (anyRequested) {
+      this.idlePolls = 0;
+      this.leave ??= this.tracker.enter();
+    } else if (this.leave) {
+      this.idlePolls += 1;
+      if (immediateRelease || this.controls.size === 0 || this.idlePolls >= this.idleGracePolls) {
+        this.release();
+      }
+    }
+    if (this.controls.size === 0) {
+      this.stopTimer();
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) {return;}
+    this.disposed = true;
+    this.controls.clear();
+    this.stopTimer();
+    this.release();
+  }
+
+  private release(): void {
+    const leave = this.leave;
+    this.leave = undefined;
+    this.idlePolls = 0;
+    leave?.();
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
     }
   }
 }

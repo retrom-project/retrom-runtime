@@ -2,8 +2,8 @@ import {State} from "./bridge/blocking.js";
 
 export type ContentLoadingState = "LOADING" | "IDLE";
 
-/** Foreground on-demand reads shorter than this stay silent so fast cache/LAN hits never flash UI. */
-export const SLOW_LOAD_THRESHOLD_MS = 400;
+/** Foreground on-demand reads shorter than this stay silent so fast cache/LAN/4G hits never flash UI. */
+export const SLOW_LOAD_THRESHOLD_MS = 1000;
 /** Brief hide debounce avoids flicker across sequential cold reads within the same scene transition. */
 export const SLOW_LOAD_HIDE_DELAY_MS = 120;
 /** Polling cadence for Worker-side synchronous channel blocking reads (`control[0] === State.REQUESTED`). */

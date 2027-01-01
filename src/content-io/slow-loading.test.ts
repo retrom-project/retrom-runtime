@@ -212,12 +212,12 @@ it("suppresses LOADING during network outage and restarts threshold on recovery 
   vi.advanceTimersByTime(SLOW_LOAD_HIDE_DELAY_MS);
   expect(timeline).toEqual(["LOAD:LOADING", "LOAD:IDLE", "NET:WAITING", "NET:RESTORED", "LOAD:LOADING", "LOAD:IDLE"]);
 
-  // Case 3: End-to-end RangeReader retry outage stays silent across recovery.
+  // Case 3: End-to-end RangeReader retry outage lasting past threshold stays silent across recovery.
   timeline.length = 0;
   let attempt = 0;
   const loader: BlockLoader = async (target, index) => {
     attempt += 1;
-    if (attempt === 1) {throw new ContentIOError("NETWORK_FAILED");}
+    if (attempt <= 2) {throw new ContentIOError("NETWORK_FAILED");}
     const {start, length} = blockRange(target.source, index);
     return Uint8Array.from({length}, (_, n) => byteAt(start + n));
   };
@@ -226,9 +226,9 @@ it("suppresses LOADING during network outage and restarts threshold on recovery 
   const reader = new RangeReader("r-net", makeObject(), pool, undefined, undefined, network, slowLoad);
   const readPromise = reader.readInto(0, new Uint8Array(64));
   await vi.advanceTimersByTimeAsync(0);
-  vi.advanceTimersByTime(SLOW_LOAD_THRESHOLD_MS);
+  await vi.advanceTimersByTimeAsync(SLOW_LOAD_THRESHOLD_MS + 200);
   expect(timeline).toEqual(["NET:WAITING"]);
-  await vi.advanceTimersByTimeAsync(1000);
+  await vi.advanceTimersByTimeAsync(2000);
   await expect(readPromise).resolves.toBe(64);
   vi.advanceTimersByTime(SLOW_LOAD_THRESHOLD_MS);
   expect(timeline).toEqual(["NET:WAITING", "NET:RESTORED"]);

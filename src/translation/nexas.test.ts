@@ -431,11 +431,11 @@ describe("NeXAS PAC archive reader, script extractor, and @-tag protection", () 
 
   it("protects, tokenizes, auto-repairs, and strictly validates all NeXAS @ control codes without false positives", () => {
     const rich =
-      "@vS050_A1_0001@V01@b-50@hA01_01@H@s0002@w0100@t0500@o100@f12@m16@i01@g00" +
+      "@vS050_A1_0001@V01@b-50@b@hA01_01@H@s0002@w0100@t0500@o100@f12@m16@i01@g00" +
       "@r須藤@すどう@@r雅@まさ@のHP=%d@n@p@k@a@e@c@l@d@@test";
     const tags = detectProtectedTags(rich, "nexas");
     expect(tags).toEqual([
-      "@vS050_A1_0001", "@V01", "@b-50", "@hA01_01", "@H", "@s0002", "@w0100", "@t0500",
+      "@vS050_A1_0001", "@V01", "@b-50", "@b", "@hA01_01", "@H", "@s0002", "@w0100", "@t0500",
       "@o100", "@f12", "@m16", "@i01", "@g00", "@r須藤@すどう@", "@r雅@まさ@",
       "@n", "@p", "@k", "@a", "@e", "@c", "@l", "@d", "@@",
     ]);
@@ -450,8 +450,8 @@ describe("NeXAS PAC archive reader, script extractor, and @-tag protection", () 
 
     // Tokenize -> fuzzy detokenize -> exact round-trip including touching rubies.
     const tok = tokenizeProtectedText(rich, tags);
-    expect(tok.tokenized).toContain("⟦T14⟧⟦T15⟧のHP=⟦T16⟧⟦T17⟧");
-    const detok = detokenizeProtectedText(rich, tags, tok.tokenized.replace("のHP=", "的HP=").replace("⟦T14⟧", "【T14】"));
+    expect(tok.tokenized).toContain("⟦T15⟧⟦T16⟧のHP=⟦T17⟧⟦T18⟧");
+    const detok = detokenizeProtectedText(rich, tags, tok.tokenized.replace("のHP=", "的HP=").replace("⟦T15⟧", "【T15】"));
     expect(detok).toMatchObject({text: rich.replace("のHP=", "的HP="), fuzzyFixed: true});
 
     // Auto-repair fullwidth ＠ tags and raw newline -> @n, while rejecting dropped tags in strict validation.
@@ -493,5 +493,47 @@ describe("NeXAS PAC archive reader, script extractor, and @-tag protection", () 
     expect(standalone.report).toMatchObject({translatedEntries: 1, autoFixedEntries: 1});
     expect(standalone.document.files[0]!.entries[0]!.translation).toBe("@vS001早上好@n世界");
     expect(standalone.issues.map(issue => issue.code)).toEqual(["TAG_MISMATCH_FALLBACK"]);
+  });
+
+  it("extracts dialogue routed through a user-function Message wrapper (0x8000 | uid -> builtin) plus AppendMessage and AddChoice", () => {
+    const wrapperUid = 0x74;
+    const wrapperCallId = 0x8000 | wrapperUid;
+    const messageBuiltin = 0x67;
+    const appendBuiltin = 0x68;
+    const choiceBuiltin = 0x60;
+    const runChoiceBuiltin = 0x61;
+
+    const mainCodes: Array<[number, number]> = [
+      // Non-dialogue identifier call that must not outscore real dialogue
+      ...callInsts(0x1d3, [{str: 0}, {str: 1}]),
+      // Wrapper dialogue call #1 (char_id, face_row, speaker, text)
+      ...callInsts(wrapperCallId, [{int: 20}, {int: 0xffffffff}, {str: 2}, {str: 3}]),
+      // Direct AppendMessage call (0x67 + 1 = 0x68)
+      ...callInsts(appendBuiltin, [{str: 4}]),
+      // Choice call + RunChoice
+      ...callInsts(choiceBuiltin, [{int: 0}, {str: 5}, {int: 0}]),
+      ...callInsts(runChoiceBuiltin, []),
+    ];
+    const mainStrings = ["0", "EVENT_", "蒼", "@b来世があるなら、また友として生まれますように。", "@n続きの台詞@k", "受け入れる"];
+    // User function 0x74 forwards 4 args to builtin 0x67
+    const wrapperCodes = callInsts(messageBuiltin, [{int: 0}, {int: 0}, {str: 0}, {str: 0}]);
+    const bin = concatBytes([
+      buildMajikoiSChunk(mainCodes, mainStrings),
+      u32(wrapperUid),
+      buildMajikoiSChunk(wrapperCodes, [""]),
+    ]);
+    const extracted = extractNexasScript(bin);
+    expect(extracted.builtins).toEqual({
+      messageId: messageBuiltin,
+      appendId: appendBuiltin,
+      choiceId: choiceBuiltin,
+      messageWrapperId: wrapperCallId,
+    });
+    expect(extracted.speakers).toEqual(["蒼"]);
+    expect(extracted.entries.map(e => ({kind: e.kind, speaker: e.speaker, original: e.original, tags: e.tags}))).toEqual([
+      {kind: "dialogue", speaker: "蒼", original: "@b来世があるなら、また友として生まれますように。", tags: ["@b"]},
+      {kind: "dialogue", speaker: undefined, original: "@n続きの台詞@k", tags: ["@n", "@k"]},
+      {kind: "choice", speaker: undefined, original: "受け入れる", tags: undefined},
+    ]);
   });
 });

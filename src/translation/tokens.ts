@@ -122,10 +122,11 @@ function matchNexasVariableTag(text: string, pos: number, cmd: string): number {
   }
   if (cmd === "b") {
     let p = pos + 2;
-    if (text[p] === "-") {p++;}
+    const hasSign = text[p] === "-";
+    if (hasSign) {p++;}
     const start = p;
     while (p < text.length && isAsciiDigit(text[p])) {p++;}
-    return p > start ? p - pos : 0;
+    return p > start ? p - pos : 2;
   }
   return 0;
 }

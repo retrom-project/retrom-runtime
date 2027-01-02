@@ -27,6 +27,7 @@ export type NexasBuiltinIds = {
   messageId: number;
   appendId: number;
   choiceId: number | null;
+  messageWrapperId?: number | null;
 };
 
 const OP_LOAD_IMM = 0;
@@ -42,6 +43,7 @@ const sjisDecoder = new TextDecoder("shift_jis");
 const gbkDecoder = new TextDecoder("gbk");
 const big5Decoder = new TextDecoder("big5");
 const nonWhitespacePattern = /\S/u;
+const identifierLikePattern = /^[A-Za-z0-9_]+_[A-Za-z0-9_]*$/u;
 const assetLikePattern = /^[A-Za-z0-9_./\\-]+\.(?:png|bmp|grp|jpg|jpeg|ogg|wav|mp3|mpg|mpeg|dat|bin|pac|spm|fnt|ttf|otf|txt|ini|exe|dll|nmv)$/iu;
 
 function readU32LE(bytes: Uint8Array, offset: number): number {
@@ -319,7 +321,7 @@ function scanUnitCalls(codes: readonly NexasCode[], userFuncId: number | null): 
 
 function isLikelyDialogueText(text: string): boolean {
   const trimmed = text.trim();
-  if (!trimmed.length || assetLikePattern.test(trimmed)) {return false;}
+  if (!trimmed.length || assetLikePattern.test(trimmed) || identifierLikePattern.test(trimmed)) {return false;}
   return true;
 }
 
@@ -367,7 +369,6 @@ function scoreUnitBuiltins(
 ): void {
   for (let i = 0; i < unit.calls.length; i++) {
     const call = unit.calls[i]!;
-    if ((call.funcId & 0x8000) !== 0) {continue;}
     if (call.argc >= 2) {
       const spk = getDecodedString(unit.strings, call.args[call.argc - 2]);
       const msg = getDecodedString(unit.strings, call.args[call.argc - 1]);
@@ -375,6 +376,7 @@ function scoreUnitBuiltins(
         msgScores.set(call.funcId, (msgScores.get(call.funcId) ?? 0) + 1);
       }
     }
+    if ((call.funcId & 0x8000) !== 0) {continue;}
     if (isChoiceCallShape(call, unit.strings)) {
       const nextWindow = unit.calls.slice(i + 1, i + 12);
       if (nextWindow.some(later => later.funcId === call.funcId + 1 && later.args.every(a => !a.isString))) {
@@ -382,6 +384,19 @@ function scoreUnitBuiltins(
       }
     }
   }
+}
+
+function resolveWrappedMessageBuiltin(allUnits: readonly DecodedScriptUnit[], userFuncId: number): number | null {
+  const counts = new Map<number, number>();
+  for (const unit of allUnits) {
+    if (unit.userFuncId !== userFuncId) {continue;}
+    for (const call of unit.calls) {
+      if ((call.funcId & 0x8000) === 0 && call.argc >= 2) {
+        counts.set(call.funcId, (counts.get(call.funcId) ?? 0) + 1);
+      }
+    }
+  }
+  return pickTopBuiltin(counts);
 }
 
 function pickTopBuiltin(scores: ReadonlyMap<number, number>, excluded?: ReadonlySet<number>): number | null {
@@ -398,10 +413,21 @@ function detectBuiltinIds(allUnits: readonly DecodedScriptUnit[]): NexasBuiltinI
   const msgScores = new Map<number, number>();
   const choiceScores = new Map<number, number>();
   for (const unit of allUnits) {scoreUnitBuiltins(unit, msgScores, choiceScores);}
-  const messageId = pickTopBuiltin(msgScores);
-  if (messageId === null) {return null;}
-  const choiceId = pickTopBuiltin(choiceScores, new Set([messageId, messageId + 1]));
-  return {messageId, appendId: messageId + 1, choiceId};
+  const winner = pickTopBuiltin(msgScores);
+  if (winner === null) {return null;}
+  let messageId = winner;
+  let messageWrapperId: number | null = null;
+  if ((winner & 0x8000) !== 0) {
+    const wrapped = resolveWrappedMessageBuiltin(allUnits, winner & 0x7fff);
+    if (wrapped !== null) {
+      messageId = wrapped;
+      messageWrapperId = winner;
+    }
+  }
+  const appendId = messageId + 1;
+  const excluded = new Set<number>([messageId, appendId, ...(messageWrapperId !== null ? [messageWrapperId] : [])]);
+  const choiceId = pickTopBuiltin(choiceScores, excluded);
+  return {messageId, appendId, choiceId, ...(messageWrapperId !== null ? {messageWrapperId} : {})};
 }
 
 function makeEntryId(userFuncId: number | null, codeIndex: number): string {
@@ -437,7 +463,9 @@ function collectCallEntry(
   seenIds: Set<string>,
 ): void {
   const id = makeEntryId(call.userFuncId, call.codeIndex);
-  if (call.funcId === builtins.messageId && call.argc >= 2) {
+  const isMessageCall = call.funcId === builtins.messageId ||
+    (builtins.messageWrapperId !== undefined && builtins.messageWrapperId !== null && call.funcId === builtins.messageWrapperId);
+  if (isMessageCall && call.argc >= 2) {
     const spk = getDecodedString(unit.strings, call.args[call.argc - 2]);
     const msg = getDecodedString(unit.strings, call.args[call.argc - 1]);
     if (spk === null || msg === null) {return;}

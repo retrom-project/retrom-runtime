@@ -79,22 +79,43 @@ async function nativeProfiles(input, signal, archives = []) {
       requireFormat(entry.size <= 64 * 1024 * 1024, "MODULE_LIMIT");
       const chunks = [];
       for await (const bytes of resourceBytes(archive.locator, entry, signal)) {chunks.push(bytes);}
-      inspect(Buffer.concat(chunks), 1);
+      const raw = Buffer.concat(chunks);
+      if (entry.adler !== 0 && adler32(raw) !== entry.adler) {continue;}
+      inspect(raw, 1);
     }
   }
   return [...profiles.values()];
+}
+async function hasUnflaggedEncryptedEntries(archive, signal) {
+  let checked = 0, totalBytes = 0;
+  for (const entry of archive.entries) {
+    if (entry.flags !== 0 || entry.warningMetadata || entry.seedOnly || entry.adler === 0 ||
+        entry.size === 0 || entry.size > 4 * 1024 * 1024 || entry.size !== entry.readable) {continue;}
+    signal?.throwIfAborted();
+    let checksum = 1;
+    for await (const bytes of resourceBytes(archive.locator, entry, signal)) {
+      checksum = adler32(bytes, checksum);
+      totalBytes += bytes.length;
+    }
+    if (checksum !== entry.adler) {return true;}
+    if (++checked === 32 || totalBytes >= 16 * 1024 * 1024) {break;}
+  }
+  return false;
 }
 async function samples(archives, signal) {
   const result = [], seeds = new Set();
   const limit = archives.every(archive => archive.format === "xp3-native") ? 32 : 8;
   for (const archive of archives) {
-    let count = 0;
+    let count = 0, scanned = 0;
     for (const entry of archive.entries) {
       if (entry.size < 32 || entry.size > 4 * 1024 * 1024 || entry.size !== entry.readable || entry.reusedSeed || entry.seedOnly || seeds.has(entry.h) ||
-          archive.format === "xp3-native" && entry.flags !== 0x80000000) {continue;}
+          archive.format === "xp3-native" && entry.flags !== 0x80000000 && !(archive.unflaggedProtected && entry.flags === 0)) {continue;}
+      if (archive.unflaggedProtected && ++scanned > 64) {break;}
       const chunks = []; let size = 0;
       for await (const bytes of resourceBytes(archive.locator, entry, signal)) {size += bytes.length; chunks.push(bytes);}
-      result.push({h: entry.h, adler: entry.adler, bytes: Buffer.concat(chunks, size)}); seeds.add(entry.h);
+      const raw = Buffer.concat(chunks, size);
+      if (archive.unflaggedProtected && entry.flags === 0 && adler32(raw) === entry.adler) {continue;}
+      result.push({h: entry.h, adler: entry.adler, bytes: raw}); seeds.add(entry.h);
       if (result.length === limit) {return result;}
       if (++count === 8) {break;}
     }
@@ -159,7 +180,8 @@ async function seedXorFilter(archives, signal) {
 }
 /** One whole-game probe produces a plan per related archive group. */
 async function probe(input) {
-  const {signal} = input, groups = new Map(), plans = [], native = [];
+  const {signal} = input, groups = new Map(), plans = [], native = [], embeddedPlain = [];
+  const identityFilter = {kind: "identity", verified: true, inputProfile: {profile: {}}, apply: bytes => bytes};
   const add = (file, archive, filter, format = archive.format) => plans.push({format, claims: [file.logicalKey], outputs: [file.logicalKey], archives: [{file, archive}], filter});
   for (const file of input.files) {
     signal?.throwIfAborted(); requireFormat(safePath(file.logicalKey));
@@ -176,8 +198,11 @@ async function probe(input) {
         if (fixed && !fixed.plaintext) {add(file, fixed.archive, fixed.filter, embedded ? "xp3-pe" : fixed.archive.format);}
         else if (!fixed?.plaintext && plain.entries.some(entry => entry.flags === 0x80000000 || entry.seedOnly)) {
           native.push({file, archive: {...plain, format: "xp3-native"}, embedded: Boolean(embedded)});
+        } else if (!fixed?.plaintext && !seedOnly && await hasUnflaggedEncryptedEntries(plain, signal)) {
+          native.push({file, archive: {...plain, format: "xp3-native", unflaggedProtected: true}, embedded: Boolean(embedded)});
         } else if (embedded || plain.entries.some(entry => entry.infoSizeCorrection)) {
-          add(file, plain, {kind: "identity", verified: true, inputProfile: {profile: {}}, apply: bytes => bytes}, embedded ? "xp3-pe" : "xp3-native");
+          if (embedded) {embeddedPlain.push({file, archive: plain});}
+          add(file, plain, identityFilter, embedded ? "xp3-pe" : "xp3-native");
         }
       }
       continue;
@@ -189,7 +214,7 @@ async function probe(input) {
   if (!groups.size && !plans.length && !native.length) {return [];}
   requireFormat(!input.files.some(file => /(?:^|\/)xp3filter\.tjs$/iu.test(file.logicalKey)), "ARCHIVE_UNSUPPORTED");
   if (!groups.size && !native.length) {return plans;}
-  if (!input.cache.has("cxfilterfs:profiles")) {input.cache.set("cxfilterfs:profiles", nativeProfiles(input, signal, native));}
+  if (!input.cache.has("cxfilterfs:profiles")) {input.cache.set("cxfilterfs:profiles", nativeProfiles(input, signal, [...native, ...embeddedPlain]));}
   const profiles = await input.cache.get("cxfilterfs:profiles");
   for (const archives of groups.values()) {
     const filter = await selectFilter(profiles, archives.map(item => item.archive), signal);
@@ -197,19 +222,20 @@ async function probe(input) {
     plans.push({format: archives[0].archive.format, claims, outputs: claims, archives, filter});
   }
   let filter = null;
-  const hasProtectedNative = native.some(item => item.embedded || item.archive.entries.some(entry => entry.flags === 0x80000000));
+  const hasFlaggedNative = native.some(item => item.archive.entries.some(entry => entry.flags === 0x80000000));
+  const hasProtectedNative = hasFlaggedNative || native.some(item => item.embedded || item.archive.unflaggedProtected);
   if (hasProtectedNative && profiles.length) {
     try {filter = await selectFilter(profiles, native.map(item => item.archive), signal);}
     catch (error) {
       if (error.message !== "RUNTIME_KIRIKIRI_FILTER_UNAVAILABLE") {throw error;}
       filter = await seedXorFilter(native.map(item => item.archive), signal);
-      if (!filter) {throw error;}
+      if (!filter && hasFlaggedNative) {throw error;}
     }
   } else if (hasProtectedNative) {filter = await seedXorFilter(native.map(item => item.archive), signal);}
   if (filter) {
     requireFormat(filter.verified, "FILTER_UNAVAILABLE");
     const apply = filter.apply;
-    const ordinaryFilter = {...filter, apply(bytes, h, offset, entry) {
+    const ordinaryFilter = {...filter, rawApply: (bytes, h, offset) => apply(bytes, h, offset), apply(bytes, h, offset, entry) {
       return !entry || entry.flags === 0x80000000 || entry.seedOnly ? apply(bytes, h, offset) : bytes;
     }};
     for (const {file, archive, embedded} of native) {
@@ -218,7 +244,14 @@ async function probe(input) {
       if (!embedded && archive.entries.every(entry => entry.seedOnly && filter.unchangedSeed?.(entry.h))) {continue;}
       add(file, await seedMetadataArchive(archive, ordinaryFilter, signal), ordinaryFilter, embedded ? "xp3-pe" : "xp3-native");
     }
-  } else {requireFormat(!native.some(item => item.embedded), "FILTER_UNAVAILABLE");}
+  } else {
+    requireFormat(!native.some(item => item.embedded), "FILTER_UNAVAILABLE");
+    for (const {file, archive} of native) {
+      if (archive.unflaggedProtected && archive.entries.some(entry => entry.infoSizeCorrection)) {
+        add(file, archive, identityFilter, "xp3-native");
+      }
+    }
+  }
   return plans;
 }
 

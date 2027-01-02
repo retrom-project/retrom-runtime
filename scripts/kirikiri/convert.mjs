@@ -31,7 +31,11 @@ async function transformed(archive, entry, filter, target, signal) {
       rawSha256: createHash("sha256").update(raw).digest("hex"), sourceIntegrityVerified: false,
       corrections: [archive.filterSeedOnly ? "FILTER_SEED_ONLY" : "REUSED_FILTER_SEED"]};
   }
-  const stage = filter.stages && entry.flags === 0x80000000 ? await selectResourceStage(archive.locator, entry, filter, signal) : null;
+  const unflaggedStages = archive.unflaggedProtected && entry.flags === 0 && !entry.warningMetadata && !entry.seedOnly && !(entry.size === 0 && entry.adler === 0)
+    ? [{id: "clear", apply: bytes => bytes}, ...(filter.stages ?? [{id: filter.kind, apply: filter.rawApply ?? filter.apply}])]
+    : null;
+  const stage = unflaggedStages ? await selectResourceStage(archive.locator, entry, {stages: unflaggedStages}, signal) :
+    filter.stages && entry.flags === 0x80000000 ? await selectResourceStage(archive.locator, entry, filter, signal) : null;
   const apply = entry.warningMetadata ? bytes => bytes : stage?.apply ?? filter.apply;
   const rawHash = createHash("sha256"), decodedHash = createHash("sha256"), outputHash = createHash("sha256");
   let size = 0, checksum = 1, outputSize = 0, outputChecksum = 1;

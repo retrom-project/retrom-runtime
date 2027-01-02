@@ -6,17 +6,17 @@
     "rust": "1.91.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
+  "commit": "57d6f240cc676858cf4f75feba98ea9516c6aa0f",
   "files": [
     {
       "filename": "rfvp.mjs",
-      "sha256": "4bd66ee78a91b6b194edb75d4175c07ce71e49cdcfcba432be58de7ef3aa0578",
-      "sizeBytes": 8316
+      "sha256": "6f52def99de0f48afa9b24100a0bd361d19eaec29fb85394906268edf173af62",
+      "sizeBytes": 9443
     },
     {
       "filename": "rfvp-worker.mjs",
-      "sha256": "dc3fe5275684ecfe3a18d2e702dded914fa19d1c54aa6fbf67a276559ee1eafc",
-      "sizeBytes": 60355
+      "sha256": "fd24b7304bc4317cd5da2a843eac6187e66d8e2c8e7065891ee1297c32eda697",
+      "sizeBytes": 61806
     },
     {
       "filename": "rfvp_bg.wasm",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "rfvp-source.tar.gz",
-    "sha256": "8e0dc5a4f448b30a7836e3389dc449712060221c1a47f9761608cf39ee60dc64",
-    "sizeBytes": 1668482
+    "sha256": "bdb6385d64db842221cc6d719993da87db8915ec865e81fb3f4ea5b430451992",
+    "sizeBytes": 1671268
   },
   "sourceCommits": {
     "engine": "1f0c2795f26e3a7d705980f7de2a8891a513281c"
   },
-  "sourceTreeSha256": "013308421daef25184dfde8771a686bf80887957cac16ce04058c8fb7353adbe",
-  "tag": "retrom-core-g1f0c2795f26e-r4"
+  "sourceTreeSha256": "0dc043075dbf3af8fd65914e98a4acdbec7c118fac2f140c5ce5dc22405e6052",
+  "tag": "retrom-core-g1f0c2795f26e-r5"
 }

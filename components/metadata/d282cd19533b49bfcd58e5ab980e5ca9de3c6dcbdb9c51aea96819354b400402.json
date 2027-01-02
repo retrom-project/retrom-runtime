@@ -6,17 +6,17 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "765e3f33a6342cc03752b55f80b40c97b6dead23",
+  "commit": "78ea2e0e36767661628203fcb15909c13a514441",
   "files": [
     {
       "filename": "ethornell.mjs",
-      "sha256": "20e90987bee92e410331ab45651112972e63fc76adfbfe27b58fb7bdf0b64c68",
-      "sizeBytes": 9910
+      "sha256": "b4a86f33ad23050fd4eba0d916d4bd43036a64c3ce1f68c71a1c8106ff9ca389",
+      "sizeBytes": 10940
     },
     {
       "filename": "ethornell-worker.mjs",
-      "sha256": "2bcbe340591d06adbdb872e9893ddb3d35e7ea8da8a2c304016a346fa5dfc86f",
-      "sizeBytes": 47904
+      "sha256": "841d0ba556f2e9ab234410912d922e828899abfac70877f2ca4467ab2a8539a1",
+      "sizeBytes": 49307
     },
     {
       "filename": "ethornell_bg.wasm",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "ethornell-source.tar.gz",
-    "sha256": "a032abb6a84fda26354aaeb7db731a42b0c22fcb5214d9a23b507af181d3b5be",
-    "sizeBytes": 20373743
+    "sha256": "22d1889dd42a7eed369b092a210366cc56b41808bbb0d4318ae058e0cc027e99",
+    "sizeBytes": 20376397
   },
   "sourceCommits": {
     "engine": "f789215aec8197168f885632f5134f39ca501834"
   },
-  "sourceTreeSha256": "396934d93672ebd49aa030164a6269dd244c9f6317d120704a9bc938d73c6379",
-  "tag": "retrom-core-gf789215aec81-r9"
+  "sourceTreeSha256": "4ff764a1cf936c7178ee04f39dc577796c906da4ecba854a8a916efb040f8751",
+  "tag": "retrom-core-gf789215aec81-r10"
 }

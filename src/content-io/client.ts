@@ -15,6 +15,7 @@ import {ContentIOError, errorNumbers, fail} from "./errors.js";
 import {abi, contractSha256} from "./identity.js";
 import {RangeReader} from "./range-reader.js";
 import {NetworkWait} from "./network-wait.js";
+import {SlowLoadTracker, SyncChannelLoadMonitor} from "./slow-loading.js";
 import {contentObjectKey, type SourceContext, validateSource} from "./source.js";
 import {validateManagedPolicy, validateSourcePolicy} from "./policy.js";
 type ClientFile = {object: BlockObject; reader: RangeReader; policy: ManagedInputPolicyV1};
@@ -25,6 +26,8 @@ export class ContentSessionClient {
   private readonly accounting = new ReadAccounting();
   private readonly diagnostic: (diagnostic: ContentDiagnostic) => void;
   private readonly network: NetworkWait;
+  private readonly slowLoad: SlowLoadTracker;
+  private readonly syncLoadMonitor: SyncChannelLoadMonitor;
   /** Synchronous channels report their waits through worker diagnostics, one token per object. */
   private readonly syncWaits = new Map<string, object>();
   readonly sessionId = crypto.randomUUID();
@@ -53,7 +56,12 @@ export class ContentSessionClient {
   private readonly readyTimer: ReturnType<typeof setTimeout>;
   constructor(private readonly worker: Worker, private readonly context: SourceContext, private readonly onFailure: (error: ContentIOError) => void = () => {}, options: ContentSessionOptions = {}) {
     this.fetchPolicy = validateFetchPolicy(options.fetchPolicy); this.diagnostic = options.onDiagnostic ?? (() => {});
-    this.network = new NetworkWait(state => {if (!this.failure && !this.closing) {options.onNetwork?.(state);}});
+    this.slowLoad = new SlowLoadTracker(state => {if (!this.failure && !this.closing) {options.onLoading?.(state);}});
+    this.syncLoadMonitor = new SyncChannelLoadMonitor(this.slowLoad);
+    this.network = new NetworkWait(state => {
+      this.slowLoad.setSuppressed(state === "WAITING");
+      if (!this.failure && !this.closing) {options.onNetwork?.(state);}
+    });
     const channel = new MessageChannel();
     const address: Address = {sessionId: this.sessionId, channelId: crypto.randomUUID(), epoch: 1};
     this.blocks = new ClientBlocks((object, signal) => this.channel(object, signal));
@@ -74,7 +82,7 @@ export class ContentSessionClient {
     const key = contentObjectKey(source, this.context.storageOrigin);
     if (reply.sizeBytes !== source.sizeBytes || reply.objectKey !== key) {this.fail(new ContentIOError("SOURCE_INVALID")); this.check();}
     const object: BlockObject = {key, source, state: {generation: this.sessionId, pinnedEtag: null, revoked: false}};
-    const reader = new RangeReader(reply.fileId, object, this.blocks, () => this.releaseFile(reply.fileId), this.accounting.copied, this.network);
+    const reader = new RangeReader(reply.fileId, object, this.blocks, () => this.releaseFile(reply.fileId), this.accounting.copied, this.network, this.slowLoad);
     this.files.set(reader.id, {reader, object, policy});
     // Groups are sealed when first opened; adding a file must never widen an existing capability.
     // Only RANGE files can be authorized on consumer channels; EAGER files use PREPARE/materialize only.
@@ -128,6 +136,7 @@ export class ContentSessionClient {
       this.check(); if (reply.consumerChannelId !== channelId) {fail("SOURCE_INVALID");}
       const l1BudgetBytes = this.syncBudgetAssigned ? 0 : 2097152; this.syncBudgetAssigned = true; this.blocks.cache.resize(0);
       this.syncChannels.set(channelId, buffer);
+      this.syncLoadMonitor.track(channelId, buffer);
       this.serviceChannels = Math.min(8, this.serviceChannels + 1);
       return {files, port: pair.port1, buffer, sessionId: this.sessionId, channelId, epoch: reply.consumerEpoch, l1BudgetBytes};
     } catch (error) {pair.port1.close(); pair.port2.close(); closeSyncBuffer(buffer); throw error;}
@@ -179,6 +188,8 @@ export class ContentSessionClient {
   }
   fail(error: ContentIOError): void {
     if (this.failure) {return;} this.failure = error;
+    this.syncLoadMonitor.dispose();
+    this.slowLoad.dispose();
     for (const buffer of this.syncChannels.values()) {closeSyncBuffer(buffer, error.codeNumber);} this.syncChannels.clear();
     clearTimeout(this.readyTimer); this.readyReject(error); this.blocks.close(error); this.jobs.close(error);
     for (const file of this.files.values()) {void file.reader.close(error).catch(() => {});}
@@ -234,7 +245,13 @@ export class ContentSessionClient {
       this.syncWaits.set(message.objectKey, token); this.network.enter(token); return;
     }
     const token = this.syncWaits.get(message.objectKey);
-    if (message.codeNumber === 0 && token) {this.syncWaits.delete(message.objectKey); this.network.leave(token, true);}
+    if (message.codeNumber === 0 && token) {
+      this.syncWaits.delete(message.objectKey);
+      // Release any completed sync-channel slow-load hold before unsuppressing SlowLoadTracker so
+      // network recovery never flashes LOADING for the just-completed read.
+      this.syncLoadMonitor.poll(true);
+      this.network.leave(token, true);
+    }
   }
   private async channel(object: BlockObject, signal?: AbortSignal): Promise<{fileId: string; rpc: PortRPC; release: () => void}> {
     const unlock=await this.channelGate.acquire(signal);

@@ -7,17 +7,17 @@
     "wasmBindgen": "0.2.129",
     "wasmOpt": "134"
   },
-  "commit": "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+  "commit": "e58197163d8ec5f9ecea9effcd25951ada3514d9",
   "files": [
     {
       "filename": "qlie.mjs",
-      "sha256": "bdc7aa12e134d72131c7f4d1f967edc9950af1df47f432d220f9b91b6923fd95",
-      "sizeBytes": 20348
+      "sha256": "e32bc9505976c402485e762ea4a74f73d4d4400b33157e9e6544b8a28ed06b41",
+      "sizeBytes": 21508
     },
     {
       "filename": "qlie-worker.mjs",
-      "sha256": "be752b9eabc3ad2b270e47c93d7259ace676dd923dc92f7948f0b6d50eda1992",
-      "sizeBytes": 89218
+      "sha256": "3cd5a84e06a31688f70e3535975fa8b4539acc0c9d0aebbc93c2bb63d601407c",
+      "sizeBytes": 90960
     },
     {
       "filename": "qlie_bg.wasm",
@@ -26,13 +26,13 @@
     },
     {
       "filename": "n2system.mjs",
-      "sha256": "49ac226b6464756942654e74575cbeabd41edf0c83533d5bb35e76b53d82f061",
-      "sizeBytes": 20474
+      "sha256": "8c4c810d2685c00a71d5d7c0a33db2fe21ad773d9a547f31f8ba4fe45d16475d",
+      "sizeBytes": 21634
     },
     {
       "filename": "n2system-worker.mjs",
-      "sha256": "143ec8370228f0d637905b76c59e851dc577b4f81a271574c5b47f0e83ac4774",
-      "sizeBytes": 88964
+      "sha256": "30e22f4f17b783bde61c3e41dfaf716447bd634f598c74daf8c7a60254fb6512",
+      "sizeBytes": 90706
     },
     {
       "filename": "n2system_bg.wasm",
@@ -69,12 +69,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "crysirror-source.tar.gz",
-    "sha256": "b9fb870ef216bc5d58fc7de328d7edd470fe176944c02ebc3d59921ea5d3a95c",
-    "sizeBytes": 35557193
+    "sha256": "f540605461c976b6d1c282e6380a438f1764a95a5bcf81b6760426ab59172a49",
+    "sizeBytes": 35560440
   },
   "sourceCommits": {
     "engine": "673bb4977612b3da4fb4f4c6055700b96e8900dc"
   },
-  "sourceTreeSha256": "e612d56b78b8ff2560221e6cfc1a1cb9c40af57dfe5134b4ad8ccad4e605401f",
-  "tag": "retrom-core-g673bb4977612-r3"
+  "sourceTreeSha256": "1b11861393bb3f4e117f5ea30bbda3387fe653da5669d6ea0f5a71fbb6d539d0",
+  "tag": "retrom-core-g673bb4977612-r4"
 }

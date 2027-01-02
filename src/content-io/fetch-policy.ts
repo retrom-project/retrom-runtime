@@ -16,7 +16,9 @@ export const windowScratchBytes = (length: number) => 2 * length + 2 * BLOCK_BYT
 export type FetchPolicy = ContentFetchPolicyV1;
 export type ContentSessionOptions = Readonly<{fetchPolicy?: Partial<FetchPolicy>; onDiagnostic?: (diagnostic: ContentDiagnostic) => void;
   /** On-demand reads are waiting for the network (WAITING) or every waiting read has succeeded again (RESTORED). */
-  onNetwork?: (state: import("./network-wait.js").ContentNetworkState) => void}>;
+  onNetwork?: (state: import("./network-wait.js").ContentNetworkState) => void;
+  /** Foreground on-demand reads have exceeded the slow-load threshold (LOADING) or finished (IDLE). */
+  onLoading?: (state: import("./slow-loading.js").ContentLoadingState) => void}>;
 export const DEFAULT_FETCH_POLICY: FetchPolicy = Object.freeze({
   smallFileThresholdBytes: MAX_SMALL_FILE_BYTES, networkWindowBytes: MAX_FETCH_BYTES,
 });

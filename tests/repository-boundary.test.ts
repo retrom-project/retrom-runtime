@@ -115,8 +115,8 @@ describe("independent package boundary", () => {
     const crysirror = sources.upstreamReleases.find((release: {id: string}) => release.id === "crysirror");
     expect(crysirror).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/CrySirror",
-      tag: "retrom-core-g673bb4977612-r3",
-      commit: "7f68bdd9569a85c7c5cb6b3c7e03a8a926876539",
+      tag: "retrom-core-g673bb4977612-r4",
+      commit: "e58197163d8ec5f9ecea9effcd25951ada3514d9",
       adapterAbi: "crysirror-host-v1",
       assets: expect.arrayContaining([
         expect.objectContaining({
@@ -160,8 +160,8 @@ describe("independent package boundary", () => {
     const livenyan = sources.upstreamReleases.find((release: {id: string}) => release.id === "livenyan");
     expect(livenyan).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/livenyan",
-      tag: "retrom-core-g7b898829e69c-r3",
-      commit: "f3b9159121095164cf0d4c6a34d217aba89e8855",
+      tag: "retrom-core-g7b898829e69c-r4",
+      commit: "9db5f58a3f21b3d7f449ab4226ce8527b5082f80",
       adapterAbi: "livenyan-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "livenyan_bg.wasm",
@@ -201,33 +201,33 @@ describe("independent package boundary", () => {
     for (const expected of [
       {
         id: "xsystem4", repository: "https://github.com/retrom-project/xsystem4",
-        tag: "retrom-core-g4caecfd7a524-r3", commit: "7e2f22fac02df297c3b45c12b17f2bf3b4633899",
+        tag: "retrom-core-g4caecfd7a524-r4", commit: "dacea978e9a3c5b6a0c66b35a60ccf6dfe3ca523",
         adapterAbi: "xsystem4-host-v1", wasm: "xsystem4.wasm",
-        wasmSha: "a11cbef2902ca4eeb26b58f41443290ff2b227c499dd2cdbaf137fe081aced3e",
+        wasmSha: "f6c2b4b8ec0b5fd1ff042ebf6e93dc3d5af4e758491297c4b33a1078d88995c5",
       },
       {
         id: "xsystem35", repository: "https://github.com/retrom-project/xsystem35-sdl2",
-        tag: "retrom-core-g4cabebfdfe97-r5", commit: "2d0c86a9276ebf5a707622caa10701af39f5a501",
+        tag: "retrom-core-g4cabebfdfe97-r6", commit: "b7d7b61fadab818e0e35888e2592d6b7621fb1fb",
         adapterAbi: "xsystem35-host-v1", wasm: "xsystem35.wasm",
         wasmSha: "0d39f4e1ac5ef8666a75aebb21ab92b5f4ee968fa5e36ad61d685ecfb0f1580b",
       },
       {
         id: "system3", repository: "https://github.com/retrom-project/system3-sdl2",
-        tag: "retrom-core-gf29b13658a2b-r2", commit: "0a7f2f6cb121aa39d8db5a57f7510d8a21e0fccb",
+        tag: "retrom-core-gf29b13658a2b-r3", commit: "18135fe5adde35ef09ed59d82a010731422e5e8d",
         adapterAbi: "system3-host-v1", wasm: "system3.wasm",
         wasmSha: "965756387cd9636f748c8dcfa7eaf5c8eba8ab5c24c7de28d80be74ffe62c323",
       },
       {
         id: "rfvp", repository: "https://github.com/retrom-project/rfvp",
-        tag: "retrom-core-g1f0c2795f26e-r4", commit: "de4c2aec5f1c9e091d519ab110375fd2493b41bd",
+        tag: "retrom-core-g1f0c2795f26e-r5", commit: "57d6f240cc676858cf4f75feba98ea9516c6aa0f",
         adapterAbi: "rfvp-host-v1", wasm: "rfvp_bg.wasm",
         wasmSha: "2fb959be14b8be98d7f2912cb5c7b922cd9e97a74b0b70f4c39ba48c70035f84",
       },
       {
         id: "ai5", repository: "https://github.com/retrom-project/ai5-sdl2",
-        tag: "retrom-core-gad7a703f1c9f-r4", commit: "d893f354b2f937330116be248fb3daf4b72c9882",
+        tag: "retrom-core-gad7a703f1c9f-r5", commit: "fbbffe23aa14bd36ed85aafd26142a2fe90322d8",
         adapterAbi: "ai5-host-v1", wasm: "ai5.wasm",
-        wasmSha: "4fb3d929bd7eb0206f9422ea8555c543c745e3f65260133731c4c6ba09aa9f40",
+        wasmSha: "fc256a939e8fcef58d7ec6e8dc18fcdf6d1738eeddf06be03945b5f406a2a215",
       },
       {
         id: "love", repository: "https://github.com/retrom-project/love",
@@ -276,8 +276,8 @@ describe("independent package boundary", () => {
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");
     expect(yuris).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/yuris-kernel",
-      tag: "retrom-core-v0.5.9-r5",
-      commit: "074754d69c44e2a5a0b7b838cfd9045019c24512",
+      tag: "retrom-core-v0.5.9-r6",
+      commit: "9dfe9701706a02d999057b9e70f29ec6193bd72d",
       adapterAbi: "yuris-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "yuris_bg.wasm",
@@ -310,8 +310,8 @@ describe("independent package boundary", () => {
     }));
     const ethornell = sources.upstreamReleases.find((release: {id: string}) => release.id === "ethornell");
     expect(ethornell).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r9",
-      commit: "765e3f33a6342cc03752b55f80b40c97b6dead23", adapterAbi: "ethornell-host-v1",
+      repository: "https://github.com/retrom-project/ethornell-rs", tag: "retrom-core-gf789215aec81-r10",
+      commit: "78ea2e0e36767661628203fcb15909c13a514441", adapterAbi: "ethornell-host-v1",
       assets: expect.arrayContaining([expect.objectContaining({filename: "ethornell_bg.wasm",
         sha256: "5bfa19184895ffa77846f7241cfcf268423692eb62410ccc4ce0d541607ff4c3"})]),
     }));
@@ -322,12 +322,12 @@ describe("independent package boundary", () => {
     }));
     const siglus = sources.upstreamReleases.find((release: {id: string}) => release.id === "siglus");
     expect(siglus).toEqual(expect.objectContaining({
-      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r6",
-      commit: "d47dd1c4264b7e22262028041c7c6622d2afa523", adapterAbi: "siglus-host-v1",
+      repository: "https://github.com/retrom-project/siglus_rs", tag: "retrom-core-g88f9cee3c650-r7",
+      commit: "00a871b9b35b0a01c976fcb2c653c67db7c30963", adapterAbi: "siglus-host-v1",
       assets: expect.arrayContaining([
         expect.objectContaining({
           filename: "siglus.mjs",
-          sha256: "acbd751fbc8b1f76515d9c89a700713596e778d627429bc43088f7e75339728e",
+          sha256: "617e30d422ac7faec9694e14d1e531bc8ed412cf8dcd75a2bde06050e74e0750",
         }),
         expect.objectContaining({
           filename: "siglus_bg.wasm",
@@ -343,10 +343,10 @@ describe("independent package boundary", () => {
     expect(() => assertScummvmCandidateMode([candidate], true, true)).toThrow("UNPUBLISHED_CORE_INPUT");
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "onsyuri", adapterAbi: "ons-content-io-v1", repository: "https://github.com/retrom-project/OnscripterYuri",
-      tag: "retrom-core-0.7.7beta-r12", commit: "c84d8208ca640405b8429a220afe7fc988333b89",
+      tag: "retrom-core-0.7.7beta-r14", commit: "db16a433ae5e19ca7c1e4afca5b81276947758e8",
       assets: expect.arrayContaining([
         expect.objectContaining({
-          filename: "onsyuri.wasm", sha256: "be8ffbd1a200d88428f697f94cdba0c7b03e95fd76dd17cb7e0b4d2f929f602d",
+          filename: "onsyuri.wasm", sha256: "472929176fc5dd9e78c0cb2980f1a22bee9b16e56c8441dbbbf0623f30e46459",
         }),
         expect.objectContaining({
           filename: "cjk-font.otf", sha256: "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",

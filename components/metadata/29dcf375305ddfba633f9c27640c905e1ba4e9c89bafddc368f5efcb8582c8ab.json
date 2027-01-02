@@ -6,17 +6,17 @@
     "rust": "1.100.0",
     "wasmBindgen": "0.2.130"
   },
-  "commit": "f3b9159121095164cf0d4c6a34d217aba89e8855",
+  "commit": "9db5f58a3f21b3d7f449ab4226ce8527b5082f80",
   "files": [
     {
       "filename": "livenyan.mjs",
-      "sha256": "03d89e87df6d9070e2dbde2f5929ed062fdc7a1b0cb9a4d8df7f308ceab33bbc",
-      "sizeBytes": 19280
+      "sha256": "60bfec1de5d83de1ebfad282c13dcde19f3b064807a548386c36e70cbcc1c9cd",
+      "sizeBytes": 20310
     },
     {
       "filename": "livenyan-worker.mjs",
-      "sha256": "92b6840a422d8f563c52247430d7edf15f219b250e07c410826fe30972f727e9",
-      "sizeBytes": 22650
+      "sha256": "451ca7a19f62a8f01171e675df32de03abfb58eb7d723f91c727389e553abf81",
+      "sizeBytes": 24136
     },
     {
       "filename": "livenyan_bg.wasm",
@@ -53,12 +53,12 @@
   "schemaVersion": 1,
   "sourceArchive": {
     "filename": "livenyan-source.tar.gz",
-    "sha256": "a5d36c315e2c9effa658ce0c99ea1315d337402bb9ff0f6526d6f728f7391547",
-    "sizeBytes": 6444281
+    "sha256": "0be497d74db9b60e2e6c66da0d491578914f3a39260e5baa5ae7e14a3bbfe47c",
+    "sizeBytes": 6446906
   },
   "sourceCommits": {
     "engine": "7b898829e69c9ab5e03df41d65057b57085738d5"
   },
-  "sourceTreeSha256": "62e3f1e948044660c0f7aedb834e46b734ba56726f212b9033b2e475ee8a4eab",
-  "tag": "retrom-core-g7b898829e69c-r3"
+  "sourceTreeSha256": "73f704c84d5baf12859aae0f6cd07dec11fe6d0dc308650615aaa99e1561b935",
+  "tag": "retrom-core-g7b898829e69c-r4"
 }

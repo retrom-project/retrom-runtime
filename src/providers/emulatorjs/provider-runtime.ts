@@ -51,7 +51,7 @@ import {emulatorControlScheme} from "./default-controls.js";
 import {configurePlayerOptions} from "./player-options.js";
 import {hasKeyboardMapping} from "../../provider/input-mapping.js";
 import {installDigitalJoysticks} from "./digital-joystick.js";
-import {installFloatingStick} from "./floating-stick.js";
+import {createEmulatorJsTouchStickController} from "./floating-stick.js";
 import {initializeEmulatorJsGamepads} from "./startup-gamepads.js";
 import {closeEmulatorJsNativeSettings, openEmulatorJsNativeSettings} from "./native-settings.js";
 import {createEmulatorJsVideoModeController} from "./video-mode.js";
@@ -108,7 +108,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   private supermodelRestore: ReturnType<typeof installSupermodelRestore> | null = null;
   private cleanupGamepadIndex: (() => void) | null = null;
   private digitalJoysticks: ReturnType<typeof installDigitalJoysticks> | null = null;
-  private floatingStick: ReturnType<typeof installFloatingStick> | null = null;
+  private readonly touchStick: ReturnType<typeof createEmulatorJsTouchStickController>;
   private nativeObservation: ReturnType<typeof installEmulatorJsNativeObservation> | null = null;
   private cleanupRetroArchConfig: () => void = () => undefined;
   private dosboxCompatibility: ReturnType<typeof installDOSBoxPureStateCompatibility> | null = null;
@@ -139,6 +139,8 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     this.startup = new StartupTasks(event => this.emit(event), host.signal);
     const target = requireEmulatorImplementation(envelope.runtime.targetId, assetIndex);
     this.implementation = target.implementation; this.capabilities = envelope.runtime.capabilities;
+    this.touchStick = createEmulatorJsTouchStickController(host.touchStickMode ?? "FLOATING",
+      !touchScreenCores.has(this.implementation.runtimeCore), () => ["RUNNING", "PAUSED"].includes(this.state), contractError);
   }
 
   mount(target: HTMLElement) {
@@ -154,7 +156,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
     const toggle = instance.gameManager?.toggleMainLoop;
     if (!toggle) {throw contractError();}
     if (this.discRange) {await this.discRange.idle();}
-    this.digitalJoysticks?.release(); this.floatingStick?.release(); this.input.releaseKeys(); this.multiplayer.releaseAll();
+    this.digitalJoysticks?.release(); this.touchStick.release(); this.input.releaseKeys(); this.multiplayer.releaseAll();
     if (!this.nativeObservation?.isAsyncifyDialogOpen()) {toggle.call(instance.gameManager, false);}
     instance.paused = true;
     this.transition("PAUSED");
@@ -213,9 +215,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
   getInputCapabilities() {return providerInputCapabilities(emulatorJsProviderDefinition, this.envelope.runtime.targetId);}
   getCheckpointAvailability() {return {...this.checkpointAvailability};}
   getCanvas() {return this.instance?.canvas ?? null;}
-  /** The EmulatorJS virtual gamepad always offers a left stick; its mode is fixed for this launch. */
-  getTouchStick() {return {getState: () => ({mode: this.touchStickMode})};}
-  private get touchStickMode() {return this.host.touchStickMode ?? "FLOATING";}
+  getTouchStick() {return this.touchStick.control;}
   getFrameCount() {return this.instance?.gameManager?.getFrameNum?.() ?? null;}
 
   async setVolume(value: number) {
@@ -317,7 +317,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
         (loadedBytes, totalBytes) => this.emit({type: "LOAD_PROGRESS", loadedBytes, totalBytes}));
       this.discRange = daphneVideo(this.daphneProject);
       this.checkMountActive();
-      this.cleanupFrameStyle = createEmulatorJsSurface(runtimeWindow, {stickFeedback: this.touchStickMode === "FIXED", core: this.implementation.runtimeCore});
+      this.cleanupFrameStyle = createEmulatorJsSurface(runtimeWindow, {stickFeedback: false, core: this.implementation.runtimeCore});
       this.startBarrier = createStartBarrier();
       this.configure(runtimeWindow);
       this.coreAssets = new EmulatorCoreAssets(runtimeWindow, {contentSession: requireContentSession(this.contentSession), assetIndex: this.assetIndex},
@@ -325,10 +325,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
       await this.coreAssets.prepare(this.implementation.coreAssetPath, this.implementation.release);
       this.checkMountActive();
       this.digitalJoysticks = installDigitalJoysticks(runtimeWindow);
-      if (this.touchStickMode === "FLOATING") {
-        // Touch-screen handhelds read taps on the lower game screen; their stick floats only within itself.
-        this.floatingStick = installFloatingStick(runtimeWindow, {wideZone: !touchScreenCores.has(this.implementation.runtimeCore)});
-      }
+      this.touchStick.attach(runtimeWindow);
       await retireEmulatorDownloadCaches(runtimeWindow.indexedDB, code => this.host.reportDiagnostic({code, message: "Obsolete EmulatorJS download cache could not be fully removed; persistent download caching remains disabled."}));
       this.checkMountActive();
       const contentActivity: VirtualContentActivity = {
@@ -524,7 +521,7 @@ class EmulatorJsPlayer implements PlayerRuntimeV1 {
 
   private disposeTouchSticks() {
     this.digitalJoysticks?.dispose(); this.digitalJoysticks = null;
-    this.floatingStick?.dispose(); this.floatingStick = null;
+    this.touchStick.dispose();
   }
 
   private checkMountActive() {

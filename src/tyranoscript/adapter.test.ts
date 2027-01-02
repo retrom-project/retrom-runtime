@@ -56,6 +56,13 @@ describe("TyranoScript isolated Web adapter", () => {
     await adapter.getTouchGamepad?.()?.setEnabled(true);
     expect(touchCommands).toEqual([{enabled: false, stickMode: "FIXED"}, {enabled: true, stickMode: "FIXED"}]);
     expect(adapter.getTouchGamepad?.()?.getState()).toEqual({enabled: true});
+    await adapter.getTouchStick?.()?.setMode("FLOATING");
+    expect(touchCommands).toEqual([
+      {enabled: false, stickMode: "FIXED"},
+      {enabled: true, stickMode: "FIXED"},
+      {enabled: true, stickMode: "FLOATING"},
+    ]);
+    expect(adapter.getTouchStick?.()?.getState()).toEqual({mode: "FLOATING"});
 
     expect(commands).toContain("RESTORE");
     expect(adapter.getCheckpointAvailability()).toEqual({available: true, blocker: null});

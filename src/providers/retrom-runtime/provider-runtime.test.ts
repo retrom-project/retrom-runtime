@@ -305,4 +305,31 @@ describe("Provider-owned lifecycle", () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(getAvailability).toHaveBeenCalledTimes(calls);
   });
+
+  it("live-switches touch stick mode through getTouchStick().setMode without restarting", async () => {
+    const adapter = adapterFixture({touchGamepad: true});
+    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
+    const baseHost = hostFixture({touchStickMode: "FLOATING"});
+    const host = {
+      ...baseHost,
+      mountFrame: async (target: HTMLElement, input: {resourceRole: string | null}) => {
+        const frame = await baseHost.mountFrame(target, input);
+        Object.defineProperty(frame.contentWindow.navigator, "getGamepads", {configurable: true, value: () => [null]});
+        return frame;
+      },
+    };
+    const player = await createRuntime(wasmEnvelope(), host);
+    try {
+      await player.mount(document.createElement("div"));
+      const stick = player.getTouchStick?.();
+      expect(stick?.getState()).toEqual({mode: "FLOATING"});
+      await stick!.setMode("FIXED");
+      expect(stick!.getState()).toEqual({mode: "FIXED"});
+      const frameDoc = document.querySelector("iframe")?.contentDocument;
+      expect(frameDoc?.querySelector<HTMLElement>("[data-retrom-touch-gamepad]")?.dataset.stickMode).toBe("FIXED");
+      await stick!.setMode("FLOATING");
+      expect(stick!.getState()).toEqual({mode: "FLOATING"});
+      expect(frameDoc?.querySelector<HTMLElement>("[data-retrom-touch-gamepad]")?.dataset.stickMode).toBe("FLOATING");
+    } finally {await player.exit();}
+  });
 });

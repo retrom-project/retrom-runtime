@@ -66,15 +66,22 @@ export async function mountNativeRpg(
     }
     channel.startStatusLoop();
     let enabled = readyOptions.touchGamepadEnabled ?? true;
-    const stickMode = readyOptions.touchStickMode ?? "FLOATING";
-    touchStick = {getState: () => ({mode: stickMode})};
-    const setEnabled = async (value: boolean) => {
-      const reply = await channel.request("SET_TOUCH_GAMEPAD", {enabled: value, stickMode});
+    let stickMode: RuntimeTouchStickModeV1 = readyOptions.touchStickMode ?? "FLOATING";
+    const applyTouch = async (nextEnabled: boolean, nextStickMode: RuntimeTouchStickModeV1) => {
+      const reply = await channel.request("SET_TOUCH_GAMEPAD", {enabled: nextEnabled, stickMode: nextStickMode});
       if (reply.type !== "SET_TOUCH_GAMEPAD_RESULT") {throw new Error("RPG_RUNTIME_CONTROL_UNAVAILABLE");}
-      enabled = value;
+      enabled = nextEnabled;
+      stickMode = nextStickMode;
     };
-    await setEnabled(enabled);
-    touchGamepad = {getState: () => ({enabled}), setEnabled};
+    await applyTouch(enabled, stickMode);
+    touchGamepad = {getState: () => ({enabled}), setEnabled: value => applyTouch(value, stickMode)};
+    touchStick = {
+      getState: () => ({mode: stickMode}),
+      setMode: mode => {
+        if (mode !== "FIXED" && mode !== "FLOATING") {return Promise.reject(new Error("PLAYER_RUNTIME_CONTRACT_INVALID"));}
+        return applyTouch(enabled, mode);
+      },
+    };
   } catch (error) {
     channel.close();
     frame.src = "about:blank";

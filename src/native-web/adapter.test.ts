@@ -42,6 +42,13 @@ it("applies the initial MZ touch preference and toggles the same isolated input 
     await controls!.setEnabled(true);
     expect(request).toHaveBeenLastCalledWith("SET_TOUCH_GAMEPAD", {enabled: true, stickMode: "FLOATING"});
     expect(controls!.getState()).toEqual({enabled: true});
+    const stick = adapter.getTouchStick();
+    expect(stick?.getState()).toEqual({mode: "FLOATING"});
+    await stick!.setMode("FIXED");
+    expect(request).toHaveBeenLastCalledWith("SET_TOUCH_GAMEPAD", {enabled: true, stickMode: "FIXED"});
+    expect(stick!.getState()).toEqual({mode: "FIXED"});
+    await controls!.setEnabled(false);
+    expect(request).toHaveBeenLastCalledWith("SET_TOUCH_GAMEPAD", {enabled: false, stickMode: "FIXED"});
   } finally {await adapter.exit(); frame.remove(); vi.restoreAllMocks();}
 });
 

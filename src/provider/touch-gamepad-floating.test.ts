@@ -123,3 +123,41 @@ it("still reads a fixed stick from its resting centre", () => {
     expect(pad.style.getPropertyValue("--float-x")).toBe("");
   } finally {touch.cleanup();}
 });
+
+it("live-switches between floating and fixed stick modes without remounting", async () => {
+  const touch = install({stickMode: "FLOATING"});
+  try {
+    const pad = control("dpad")!;
+    placeStick(pad, 0, 0);
+    expect(touch.getStickMode()).toBe("FLOATING");
+    expect(root().dataset.stickMode).toBe("FLOATING");
+    expect(control("stick-zone")).not.toBeNull();
+
+    // Start dragging while floating, then switch to fixed: held input and floating offset must clear.
+    pointer("pointerdown", pad, 85, 50);
+    pointer("pointermove", pad, 85, 15);
+    expect(pressed(touch)).toEqual([12]);
+    await touch.setStickMode("FIXED");
+    expect(touch.getStickMode()).toBe("FIXED");
+    expect(root().dataset.stickMode).toBe("FIXED");
+    expect(control("stick-zone")).toBeNull();
+    expect(pressed(touch)).toEqual([]);
+    expect(pad.style.getPropertyValue("--float-x")).toBe("");
+
+    // Off-centre press now steers immediately from resting centre.
+    pointer("pointerdown", pad, 90, 50);
+    expect(pressed(touch)).toEqual([15]);
+    pointer("pointerup", pad, 90, 50);
+
+    // Switching back restores the lower-left zone before buttons and floating neutral touch-down.
+    await touch.setStickMode("FLOATING");
+    expect(touch.getStickMode()).toBe("FLOATING");
+    expect(root().dataset.stickMode).toBe("FLOATING");
+    const zone = control("stick-zone")!;
+    expect(zone).not.toBeNull();
+    expect(root().firstElementChild).toBe(zone);
+    pointer("pointerdown", pad, 85, 50);
+    expect(pressed(touch)).toEqual([]);
+    pointer("pointerup", pad, 85, 50);
+  } finally {touch.cleanup();}
+});

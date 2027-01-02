@@ -1,4 +1,5 @@
 import {shortOriginalHash, type VnTranslationEntry, type VnTranslationFile} from "./schema.js";
+import {detectTextEncoding} from "../provider/text-encoding.js";
 import {detectProtectedTags, isPureSymbolOrNumber} from "./tokens.js";
 import {parseNexasPac, type NexasPacReadOptions} from "./nexas-pac.js";
 
@@ -37,7 +38,6 @@ const OP_FUNC_START = 25;
 const OP_RETURN = 26;
 const OP_LINE_NO = 29;
 
-const utf8Fatal = new TextDecoder("utf-8", {fatal: true});
 const utf8Loose = new TextDecoder("utf-8");
 const sjisDecoder = new TextDecoder("shift_jis");
 const gbkDecoder = new TextDecoder("gbk");
@@ -260,18 +260,12 @@ export function parseNexasScript(bytes: Uint8Array): ParsedNexasScript | null {
 }
 
 function decoderForEncoding(encoding: NexasScriptEncoding, samples: readonly Uint8Array[], preferUtf8: boolean): TextDecoder {
-  if (encoding === "utf8") {return utf8Loose;}
-  if (encoding === "cp932") {return sjisDecoder;}
-  if (encoding === "gbk") {return gbkDecoder;}
-  if (encoding === "big5") {return big5Decoder;}
-  let sawNonAscii = false;
-  let allUtf8 = true;
-  for (const sample of samples) {
-    if (!sample.some(byte => byte >= 0x80)) {continue;}
-    sawNonAscii = true;
-    try {utf8Fatal.decode(sample);} catch {allUtf8 = false; break;}
-  }
-  if (allUtf8 && (sawNonAscii || preferUtf8)) {return utf8Loose;}
+  const resolved = encoding === "auto"
+    ? detectTextEncoding(samples, {preferUtf8, fallback: "cp932"}).encoding
+    : encoding;
+  if (resolved === "utf8") {return utf8Loose;}
+  if (resolved === "gbk") {return gbkDecoder;}
+  if (resolved === "big5") {return big5Decoder;}
   return sjisDecoder;
 }
 

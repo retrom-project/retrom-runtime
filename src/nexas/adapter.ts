@@ -3,6 +3,7 @@ import type {RuntimeExitReporter} from "../internal-adapter.js";
 import {mountFileSaveCore} from "../provider/file-save-core.js";
 import {IndexedProjectContent} from "../provider/indexed-project-content.js";
 import {sharedVnCjkFontAsset} from "../provider/lazy-core-asset.js";
+import {TextDiagnosticsCollector} from "../provider/text-diagnostics.js";
 import {loadOptionalTextHook, type TranslationBlobSource} from "../provider/translation-hook.js";
 import {decodeNexasSave, encodeNexasSave, nexasSaveFormat} from "./checkpoint.js";
 import {nexasTextEncodings, type NexasTextEncoding} from "./encodings.js";
@@ -84,5 +85,6 @@ export async function mountOpenNexas(
     restore,
     sharedAssets: sharedVnCjkFontAsset,
     target,
+    textDiagnostics: new TextDiagnosticsCollector({alwaysObservable: true}),
   });
 }

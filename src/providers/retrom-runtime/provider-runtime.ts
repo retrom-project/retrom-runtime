@@ -419,9 +419,15 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
       try {core = sanitizeDiagnosticSnapshot(await this.adapter.getDiagnosticSnapshot());}
       catch {core = null;}
     }
+    let textDiagnostics: Record<string, unknown> | null = null;
+    if (this.adapter?.getTextDiagnosticsSnapshot) {
+      try {textDiagnostics = sanitizeDiagnosticSnapshot(this.adapter.getTextDiagnosticsSnapshot());}
+      catch {textDiagnostics = null;}
+    }
     return sanitizeDiagnosticSnapshot({
       targetId: this.envelope.runtime.targetId,
       videoFilter: {mode: this.videoFilter.activeMode, webglActive: this.videoFilter.isWebGlActive},
+      ...(textDiagnostics ? {textDiagnostics} : {}),
       ...(core ? {core} : {}),
     });
   }

@@ -26,6 +26,7 @@ export {identifyPSXRegion} from "./psx.js";
 export {identifyPS2RegionFromSystemCnf, parseIso9660Pvd, findIso9660Entry} from "./ps2.js";
 
 export * from "./flycast-arcade.js";
+export * from "../provider/text-encoding.js";
 export * from "../translation/schema.js";
 export * from "../translation/formats.js";
 export * from "../translation/tokens.js";

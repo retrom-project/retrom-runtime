@@ -263,3 +263,35 @@ it("compiles optional translation document into RTXTTHK1 textHook and yields whe
     expect(s2.open).not.toHaveBeenCalled();
   } finally {await a2.exit();}
 });
+
+it("wires onTextSample into TextDiagnosticsCollector, exposes frame accessor, and cleans up on exit", async () => {
+  const h = harness();
+  const adapter = await h.mount();
+  const win = window as Window & {__retromTextDiagnostics?: () => Record<string, unknown>};
+  try {
+    expect(adapter.getTextDiagnosticsSnapshot?.()).toMatchObject({observable: true, sampleCount: 0});
+    expect(typeof win.__retromTextDiagnostics).toBe("function");
+    const onTextSample = h.create.mock.calls[0]?.[0]?.onTextSample as (sample: Record<string, unknown>) => void;
+    expect(typeof onTextSample).toBe("function");
+    onTextSample({
+      surface: "bitmap_font",
+      text: "目覚めると、俺は白い海に漂っていた",
+      font: "System24.fnt",
+      fontGeometry: "127x191",
+      bitmapGlyphs: 17,
+      missingGlyphs: 0,
+    });
+    onTextSample({surface: "bitmap_font", text: "枰齋偪傲偐墹偵懶偠夗循旖傑偁偠倍", font: "System24.fnt", bitmapGlyphs: 16, missingGlyphs: 1});
+    const snap = adapter.getTextDiagnosticsSnapshot?.();
+    expect(snap).toMatchObject({
+      observable: true,
+      sampleCount: 2,
+      surfaces: {bitmap_font: 2},
+      missingGlyphCount: 1,
+      mojibakeAnomalyCount: 1,
+    });
+    expect(win.__retromTextDiagnostics?.()).toEqual(snap);
+  } finally {await adapter.exit();}
+  expect(win.__retromTextDiagnostics).toBeUndefined();
+  expect(adapter.getTextDiagnosticsSnapshot?.()).toBeNull();
+});

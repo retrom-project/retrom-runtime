@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "description": "Cross-core CJK text encoding, mixed-archive fallback, bitmap-font geometry, archive-lookup decoupling, and runtime mojibake golden test vectors.",
+  "decodeCases": [
+    {
+      "id": "pure-cp932-baldrsky-prologue-1",
+      "bytesHex": "96da8a6f82df82e982c6814189b482cd949282a28a4382c9955982c182c482a282bd",
+      "mode": "auto",
+      "expectedEncoding": "cp932",
+      "expectedText": "目覚めると、俺は白い海に漂っていた"
+    },
+    {
+      "id": "pure-cp932-baldrsky-prologue-2",
+      "bytesHex": "8f5f82e782a982c88356815b836382cc8ab49047",
+      "mode": "auto",
+      "expectedEncoding": "cp932",
+      "expectedText": "柔らかなシーツの感触"
+    },
+    {
+      "id": "pure-cp932-baldrsky-prologue-3",
+      "bytesHex": "949282a2957a926e82aa977a8cf582c98fc682e782b382ea82c482a282c48141",
+      "mode": "auto",
+      "expectedEncoding": "cp932",
+      "expectedText": "白い布地が陽光に照らされていて、"
+    },
+    {
+      "id": "pure-cp932-halfwidth-katakana",
+      "bytesHex": "bcbdc3d1d2afbeb0bcde3a20beb0ccde8aae97b9",
+      "mode": "auto",
+      "expectedEncoding": "cp932",
+      "expectedText": "ｼｽﾃﾑﾒｯｾｰｼﾞ: ｾｰﾌﾞ完了"
+    },
+    {
+      "id": "pure-cp932-literary-punctuation",
+      "bytesHex": "8175815c815c82bb814182bb82f182c88163816381498148817681778b4c89af81788163",
+      "mode": "auto",
+      "expectedEncoding": "cp932",
+      "expectedText": "「――そ、そんな……！？」『記憶』…"
+    },
+    {
+      "id": "pure-gbk-dialogue",
+      "bytesHex": "a1b8d0d1c1cbc2f0a3accee1d6aecdacb0fbcaa9cddfd2f2a1a4b0a2cab2c2e5bfcbc7e4a1b9",
+      "mode": "auto",
+      "expectedEncoding": "gbk",
+      "expectedText": "「醒了吗，吾之同胞施瓦因·阿什洛克卿」"
+    },
+    {
+      "id": "pure-gbk-config-ui",
+      "bytesHex": "d2bbb0e3c9e8d6c320d7d4b6afd4d8c8ebb9a6c4dc20caf3b1eac9e8d6c3",
+      "mode": "auto",
+      "expectedEncoding": "gbk",
+      "expectedText": "一般设置 自动载入功能 鼠标设置"
+    },
+    {
+      "id": "pure-big5-dialogue",
+      "bytesHex": "a175c577aaefa8d3a8ecb36fadd3a540acc9a141bdd0bfefbedcad6ec5aaa8faaabaa673c0c9a143a176",
+      "mode": "auto",
+      "expectedEncoding": "big5",
+      "expectedText": "「歡迎來到這個世界，請選擇要讀取的存檔。」"
+    },
+    {
+      "id": "pure-utf8-overlay",
+      "bytesHex": "e3808ce5b7b2e7bb8fe5be88e6999ae4ba86efbc8ce697a9e782b9e4bc91e681afe590a7e38082e3808de28095e28095e6988ee697a5e5868de4bc9a",
+      "mode": "auto",
+      "expectedEncoding": "utf8",
+      "expectedText": "「已经很晚了，早点休息吧。」――明日再会"
+    },
+    {
+      "id": "mixed-gbk-corpus-untouched-cp932-prologue-1",
+      "bytesHex": "96da8a6f82df82e982c6814189b482cd949282a28a4382c9955982c182c482a282bd",
+      "mode": "auto",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedText": "目覚めると、俺は白い海に漂っていた"
+    },
+    {
+      "id": "mixed-gbk-corpus-untouched-cp932-prologue-2",
+      "bytesHex": "8f5f82e782a982c88356815b836382cc8ab49047",
+      "mode": "auto",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedText": "柔らかなシーツの感触"
+    },
+    {
+      "id": "mixed-gbk-corpus-untouched-cp932-halfwidth-kana",
+      "bytesHex": "bcbdc3d1d2afbeb0bcde3a20beb0ccde8aae97b9",
+      "mode": "auto",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedText": "ｼｽﾃﾑﾒｯｾｰｼﾞ: ｾｰﾌﾞ完了"
+    },
+    {
+      "id": "mixed-gbk-corpus-translated-gbk-line",
+      "bytesHex": "d2bbb0e3c9e8d6c320d7d4b6afd4d8c8ebb9a6c4dc20caf3b1eac9e8d6c3",
+      "mode": "auto",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "gbk",
+      "expectedText": "一般设置 自动载入功能 鼠标设置"
+    },
+    {
+      "id": "mixed-gbk-corpus-utf8-overlay-line",
+      "bytesHex": "e3808ce5b7b2e7bb8fe5be88e6999ae4ba86efbc8ce697a9e782b9e4bc91e681afe590a7e38082e3808de28095e28095e6988ee697a5e5868de4bc9a",
+      "mode": "auto",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "utf8",
+      "expectedText": "「已经很晚了，早点休息吧。」――明日再会"
+    },
+    {
+      "id": "explicit-gbk-override-honored",
+      "bytesHex": "96da8a6f82df82e982c6814189b482cd949282a28a4382c9955982c182c482a282bd",
+      "mode": "gbk",
+      "expectedEncoding": "gbk",
+      "expectedText": "栚妎傔傞偲丄壌偼敀偄奀偵昚偭偰偄偨"
+    },
+    {
+      "id": "rpn-binary-bytecode-not-text",
+      "bytesHex": "00010000050000000700670000000400000000fffe01020300",
+      "mode": "auto",
+      "expectBinary": true
+    }
+  ],
+  "mojibakeCases": [
+    {
+      "id": "baldrsky-prefix-screenshot-line-1",
+      "text": "枰齋偪傲偐墹偵懶偠夗循旖傑偁偠倍",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "baldrsky-prefix-screenshot-line-2",
+      "text": "腐傘偉偰働乛儜側偼偟",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "cp932-as-gbk-baldrsky-prologue-1",
+      "text": "栚妎傔傞偲丄壌偼敀偄奀偵昚偭偰偄偨",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "cp932-as-gbk-baldrsky-prologue-2",
+      "text": "廮傜偐側僔乕僣偺姶怗",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "cp932-as-gbk-literary-punctuation",
+      "text": "乽乗乗偦丄偦傫側乧乧両丠乿亀婰壇亁乧",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "gbk-as-cp932-pua-interleaved",
+      "text": "｡ｸﾐﾑﾁﾋﾂ\ue062ｬﾎ瞶ｮﾍｬｰ鈹ｩﾍﾟﾒ\ue1d8､ｰ｢ﾊｲﾂ蠢ﾋﾇ茖ｹ",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "utf8-replacement-as-gbk",
+      "text": "锟斤拷测试文本",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "unicode-replacement-character",
+      "text": "无法显示\ufffd字符",
+      "expectAnomaly": true,
+      "expectedKind": "replacement"
+    },
+    {
+      "id": "clean-jp-prologue",
+      "text": "目覚めると、俺は白い海に漂っていた",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-jp-valid-ren-radical-kanji",
+      "text": "名探偵は側面から偉大な傑作と労働を観察した。",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-jp-halfwidth-katakana",
+      "text": "ｼｽﾃﾑﾒｯｾｰｼﾞ: ｾｰﾌﾞ完了",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-zh-cn-dialogue",
+      "text": "「醒了吗，吾之同胞施瓦因·阿什洛克卿」",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-zh-cn-valid-ren-radical",
+      "text": "名侦探在侧面观察这位伟大的杰出劳动作家。",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-zh-tw-valid-ren-radical",
+      "text": "名偵探在側面觀察這位偉大的傑出勞動作家。",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-zh-tw-dialogue",
+      "text": "「歡迎來到這個世界，請選擇要讀取的存檔。」",
+      "expectAnomaly": false
+    },
+    {
+      "id": "clean-ascii-hud",
+      "text": "System24.fnt 1280x720 60.0 FPS",
+      "expectAnomaly": false
+    }
+  ],
+  "bitmapFontCases": [
+    {
+      "id": "sjis-plain-48x189",
+      "glyphCount": 9072,
+      "expectedFormat": "sjis",
+      "expectedColumns": 189,
+      "expectedRows": 48,
+      "expectedPacked": false
+    },
+    {
+      "id": "gbk-plain-127x191",
+      "glyphCount": 24257,
+      "expectedFormat": "gbk",
+      "expectedColumns": 191,
+      "expectedRows": 127,
+      "expectedPacked": false
+    },
+    {
+      "id": "gbk-packed-127x191",
+      "glyphCount": 24225,
+      "expectedFormat": "gbk",
+      "expectedColumns": 191,
+      "expectedRows": 127,
+      "expectedPacked": true
+    },
+    {
+      "id": "unknown-glyph-count",
+      "glyphCount": 128,
+      "expectedFormat": "unknown",
+      "expectedColumns": 0,
+      "expectedRows": 0,
+      "expectedPacked": false
+    }
+  ],
+  "archiveLookupCases": [
+    {
+      "id": "cp932-script-name-kana-under-gbk-corpus",
+      "bytesHex": "30318146838c8343839395d230312e62696e",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedName": "01：レイン編01.bin"
+    },
+    {
+      "id": "cp932-script-name-kanji-only-under-gbk-corpus",
+      "bytesHex": "30308c8e897230312e62696e",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedName": "00月詠01.bin"
+    },
+    {
+      "id": "cp932-asset-name-under-gbk-corpus",
+      "bytesHex": "53756243475f90ed8acd2e706e67",
+      "corpusEncoding": "gbk",
+      "expectedEncoding": "cp932",
+      "expectedName": "SubCG_戦艦.png"
+    }
+  ]
+}

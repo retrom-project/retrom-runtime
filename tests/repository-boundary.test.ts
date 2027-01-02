@@ -101,18 +101,28 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "crysirror", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "majiro", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "crysirror", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "majiro", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "opennexas", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((entry: {id: string}) => entry.id)).toEqual(["opennexas"]);
-    const opennexas = sources.developmentInputs.find((entry: {id: string}) => entry.id === "opennexas");
-    expect(validCoreDevelopmentInput(opennexas)).toBe(true);
+    expect(sources.developmentInputs).toEqual([]);
     expect(usesPinnedCoreAssets("crysirror")).toBe(true);
     expect(usesPinnedCoreAssets("majiro")).toBe(true);
     expect(usesPinnedCoreAssets("opennexas")).toBe(true);
-    expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const opennexas = sources.upstreamReleases.find((release: {id: string}) => release.id === "opennexas");
+    expect(opennexas).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/OpenNeXAS",
+      tag: "retrom-core-g001df49c812c-r1",
+      commit: "8d913fd27cf15d98bba25c8919b37de700676c49",
+      adapterAbi: "nexas-host-v1",
+      assets: expect.arrayContaining([
+        expect.objectContaining({
+          filename: "opennexas.wasm",
+          sha256: "c3d8761b26e8c5331052debbf2b5cb6a036b2c37cd46824bfd4abbeade6b0d84",
+        }),
+      ]),
+    }));
     const majiro = sources.upstreamReleases.find((release: {id: string}) => release.id === "majiro");
     expect(majiro).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/Tyranor-Next-Majiro",

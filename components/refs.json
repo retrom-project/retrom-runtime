@@ -1602,6 +1602,22 @@
       }
     },
     {
+      "id": "native-opennexas",
+      "version": "retrom-core-g001df49c812c-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/OpenNeXAS",
+          "tag": "retrom-core-g001df49c812c-r1",
+          "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1938,
+        "sha256": "28bf9342fe45dd0979191cd1d9b03119e0accace81001dd9bb8ad5eaa41f6d03"
+      }
+    },
+    {
       "id": "native-openshiina",
       "version": "retrom-core-0.9.1.1-r4",
       "descriptor": {

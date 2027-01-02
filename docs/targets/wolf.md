@@ -18,7 +18,7 @@ The browser runtime runs in a dedicated WebAssembly worker with `OffscreenCanvas
 
 ## Options
 
-- `textEncoding`: `"auto"` (default), `"shift-jis"`, `"gbk"`, or `"utf-8"`. `"auto"` detects encoding generically from binary headers and byte distributions; explicit values override encoding for games or translations without unambiguous markers.
+- `textEncoding`: `"auto"` (default), `"shift-jis"`, `"gbk"`, `"big5"`, or `"utf-8"`. `"auto"` detects encoding generically from binary headers and byte distributions; explicit values override encoding for games or translations without unambiguous markers.
 - `overlayRoot` / `overlayFontPath` (optional): verified resource overlays declared via `<projectRoot>.retrom/launches/<id>.json` (`WOLF_RESOURCE_PATCH` v1, static resources under `<projectRoot>.retrom/patches/<id>/`) expose Original (`原版资源`) and Patched launch schemes without mutating base archives or executing Windows patch binaries. Inactive `.retrom/**` files are completely invisible, and patched saves isolate their checkpoint scope (`${contentDigest}:${overlayRoot}`) from original launches.
 
 ## Saves and input

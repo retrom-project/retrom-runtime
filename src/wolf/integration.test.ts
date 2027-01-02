@@ -31,6 +31,17 @@ it("recognizes single Data.wolf and split Data/*.wolf layouts and declares GAME_
   const splitFiles = ["Data/BasicData.wolf", "Data/MapData.wolf", "Data/BGM.wolf", "Game.exe"].map(path => file(path));
   const splitConfig = configureRuntime({...directory, coreIds: ["wolf_web"], files: splitFiles});
   expect(prepareRuntime({directory, config: splitConfig, files: splitFiles, fingerprints}).targetId).toBe("wolf");
+
+  const big5Prepared = prepareRuntime({
+    directory,
+    config: {content: {kind: "WOLF_PROJECT"}, cores: {wolf_web: {options: {textEncoding: "big5"}}}},
+    files: singleFiles,
+    fingerprints,
+  });
+  expect(big5Prepared.targetOptions).toEqual({textEncoding: "big5"});
+  expect(target?.targetOptionsSchema?.properties?.textEncoding).toMatchObject({
+    enum: expect.arrayContaining(["big5"]),
+  });
 });
 
 it("recognizes loose BasicData/Game.dat layouts and unwraps single nested package directories", () => {

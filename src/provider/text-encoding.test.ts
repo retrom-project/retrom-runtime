@@ -3,7 +3,9 @@ import {readFileSync} from "node:fs";
 import {describe, expect, it} from "vitest";
 import {
   classifyBitmapFontGeometry,
+  decodeArchiveFilenames,
   decodeMixedText,
+  detectArchiveFilenameEncoding,
   detectMojibakeAnomalies,
   detectTextEncoding,
   isLikelyBinaryPayload,
@@ -43,6 +45,13 @@ type GoldenFile = {
     corpusEncoding: ResolvedTextEncoding;
     expectedEncoding: ResolvedTextEncoding;
     expectedName: string;
+  }>;
+  zipFilenameCases: Array<{
+    id: string;
+    entriesHex: string[];
+    expectedEncoding: ResolvedTextEncoding;
+    expectedNames: string[];
+    gbkMojibakeNames?: string[];
   }>;
 };
 
@@ -109,6 +118,22 @@ describe("cross-core text encoding golden contract", () => {
       expect(decoded.encoding, item.id).toBe(item.expectedEncoding);
       expect(decoded.text, item.id).toBe(item.expectedName);
     }
+  });
+
+  it("disambiguates unmarked non-UTF-8 ZIP member filenames across CP932, GBK, Big5, and UTF-8", () => {
+    for (const item of golden.zipFilenameCases) {
+      const entries = item.entriesHex.map(fromHex);
+      const detected = detectArchiveFilenameEncoding(entries);
+      expect(detected.encoding, item.id).toBe(item.expectedEncoding);
+      const decoded = decodeArchiveFilenames(entries);
+      expect(decoded.encoding, item.id).toBe(item.expectedEncoding);
+      expect(decoded.names, item.id).toEqual(item.expectedNames);
+      for (const bad of item.gbkMojibakeNames ?? []) {
+        expect(detectMojibakeAnomalies(bad)?.kind, `${item.id}:mojibake`).toBe("mojibake");
+      }
+    }
+    const asciiOnly = [new TextEncoder().encode("data/Map001.json")];
+    expect(detectArchiveFilenameEncoding(asciiOnly).encoding).toBe("utf8");
   });
 
   it("normalizes common encoding aliases and handles multi-sample corpus detection", () => {

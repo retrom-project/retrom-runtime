@@ -390,11 +390,11 @@ function pickDetectedEncoding(
   if (isCleanScore(cp932) && cp932.sjisKana >= 2 && cp932.sjisKana >= gbk.gbkHanzi) {
     return {encoding: "cp932", reason: "cp932_kana_dominant"};
   }
-  if (isSjisHalfwidthDominant(cp932, gbk)) {
-    return {encoding: "cp932", reason: "cp932_halfwidth_kana"};
-  }
   if (isCleanScore(big5) && big5.big5Common > gbk.gbkHanzi && big5.errors <= gbk.errors) {
     return {encoding: "big5", reason: "big5_common_dominant"};
+  }
+  if (isSjisHalfwidthDominant(cp932, gbk)) {
+    return {encoding: "cp932", reason: "cp932_halfwidth_kana"};
   }
   if (isCleanScore(gbk) && gbk.gbkHanzi > 0 && (!isCleanScore(cp932) || gbk.gbkHanzi > cp932.sjisKana)) {
     return {encoding: "gbk", reason: "gbk_hanzi_dominant"};
@@ -472,6 +472,30 @@ export function decodeMixedText(
     ? options.corpusEncoding
     : detected.encoding;
   return {text: decoders[resolved].decode(bytes), encoding: resolved};
+}
+
+/** Detect the legacy encoding of unmarked non-UTF-8 ZIP member filenames across an archive. */
+export function detectArchiveFilenameEncoding(entries: readonly Uint8Array[]): TextEncodingDetection {
+  const nonAscii = entries.filter(bytes => bytes.some(b => b >= 0x80));
+  if (nonAscii.length === 0) {
+    return detectTextEncoding(entries, {preferUtf8: true, fallback: "utf8"});
+  }
+  return detectTextEncoding(nonAscii, {fallback: "gbk"});
+}
+
+/** Decode unmarked non-UTF-8 ZIP member filenames using archive-level encoding disambiguation. */
+export function decodeArchiveFilenames(entries: readonly Uint8Array[]): {
+  encoding: ResolvedTextEncoding;
+  reason: string;
+  names: string[];
+} {
+  const detected = detectArchiveFilenameEncoding(entries);
+  const decoder = decoders[detected.encoding];
+  return {
+    encoding: detected.encoding,
+    reason: detected.reason,
+    names: entries.map(bytes => decoder.decode(bytes)),
+  };
 }
 
 /** Classify NeXAS proprietary `.fnt` bitmap font glyph table geometry (plain SJIS 48x189 vs plain/packed GBK 127x191). */

@@ -106,6 +106,38 @@
       "expectedText": "「已经很晚了，早点休息吧。」――明日再会"
     },
     {
+      "id": "cp932-hint-must-not-override-big5-dialogue",
+      "bytesHex": "a175c577aaefa8d3a8ecb752c452b5b7aabab9dab9d2a141bdd0bd54bb7bad6eb67db1d2aabaaaf9b476a143a176",
+      "mode": "auto",
+      "corpusEncoding": "cp932",
+      "expectedEncoding": "big5",
+      "expectedText": "「歡迎來到愛麗絲的夢境，請確認要開啟的門扉。」"
+    },
+    {
+      "id": "cp932-hint-must-not-override-big5-ui",
+      "bytesHex": "b773b2d3a9fac5e920b67da96cb943c0b820c5aaa8faa673c0c9",
+      "mode": "auto",
+      "corpusEncoding": "cp932",
+      "expectedEncoding": "big5",
+      "expectedText": "新細明體 開始遊戲 讀取存檔"
+    },
+    {
+      "id": "cp932-hint-must-not-override-gbk-dialogue",
+      "bytesHex": "a1b8bbb6d3adc0b4b5bdb0aec0f6cbbfb5c4c3cebeb3a3acc7ebc8b7c8cfd2aabfaac6f4b5c4c3c5ece9a1a3a1b9",
+      "mode": "auto",
+      "corpusEncoding": "cp932",
+      "expectedEncoding": "gbk",
+      "expectedText": "「欢迎来到爱丽丝的梦境，请确认要开启的门扉。」"
+    },
+    {
+      "id": "cp932-hint-must-not-override-gbk-ui",
+      "bytesHex": "bfaacabcd3cecfb720b6c1c8a1b4e6b5b520cfb5cdb3c9e8d6c3",
+      "mode": "auto",
+      "corpusEncoding": "cp932",
+      "expectedEncoding": "gbk",
+      "expectedText": "开始游戏 读取存档 系统设置"
+    },
+    {
       "id": "explicit-gbk-override-honored",
       "bytesHex": "96da8a6f82df82e982c6814189b482cd949282a28a4382c9955982c182c482a282bd",
       "mode": "gbk",
@@ -147,6 +179,12 @@
     {
       "id": "cp932-as-gbk-literary-punctuation",
       "text": "乽乗乗偦丄偦傫側乧乧両丠乿亀婰壇亁乧",
+      "expectAnomaly": true,
+      "expectedKind": "mojibake"
+    },
+    {
+      "id": "livingship-cp932-filename-as-gb18030",
+      "text": "img/faces/僒僆儕僲乕儅儖.png",
       "expectAnomaly": true,
       "expectedKind": "mojibake"
     },
@@ -264,6 +302,89 @@
       "corpusEncoding": "gbk",
       "expectedEncoding": "cp932",
       "expectedName": "SubCG_戦艦.png"
+    }
+  ],
+  "zipFilenameCases": [
+    {
+      "id": "zip-cp932-livingship-single-face",
+      "entriesHex": [
+        "696d672f66616365732f83548349838a836d815b837d838b2e706e67"
+      ],
+      "expectedEncoding": "cp932",
+      "expectedNames": [
+        "img/faces/サオリノーマル.png"
+      ],
+      "gbkMojibakeNames": [
+        "img/faces/僒僆儕僲乕儅儖.png"
+      ]
+    },
+    {
+      "id": "zip-cp932-rpgm-archive-set",
+      "entriesHex": [
+        "646174612f4d61703030312e6a736f6e",
+        "696d672f66616365732f83548349838a836d815b837d838b2e706e67",
+        "696d672f70696374757265732f835e83438367838b89e696ca2e706e67",
+        "617564696f2f62676d2f90ed93ac8365815b837d2e6f6767"
+      ],
+      "expectedEncoding": "cp932",
+      "expectedNames": [
+        "data/Map001.json",
+        "img/faces/サオリノーマル.png",
+        "img/pictures/タイトル画面.png",
+        "audio/bgm/戦闘テーマ.ogg"
+      ]
+    },
+    {
+      "id": "zip-cp932-kanji-only-set",
+      "entriesHex": [
+        "94778c692f8bb38eba2e706e67",
+        "89e6919c2f90ed8acd2e706e67"
+      ],
+      "expectedEncoding": "cp932",
+      "expectedNames": [
+        "背景/教室.png",
+        "画像/戦艦.png"
+      ]
+    },
+    {
+      "id": "zip-gbk-chinese-archive-set",
+      "entriesHex": [
+        "cafdbedd2fb6d4bbb02fb5dad2bbd5c22e747874",
+        "cdbccff12fc1a2bbe62fd6f7bdc72e706e67",
+        "b1b3beb02fbdcccad22e706e67"
+      ],
+      "expectedEncoding": "gbk",
+      "expectedNames": [
+        "数据/对话/第一章.txt",
+        "图像/立绘/主角.png",
+        "背景/教室.png"
+      ]
+    },
+    {
+      "id": "zip-big5-traditional-archive-set",
+      "entriesHex": [
+        "b8eaaec62fb9efb8dc2fb2c4a440b3b92e747874",
+        "b9cfb9b32fa5dfc3b82fa544a8a42e706e67",
+        "b35da9772fa673c0c9bba1a9fa2e747874"
+      ],
+      "expectedEncoding": "big5",
+      "expectedNames": [
+        "資料/對話/第一章.txt",
+        "圖像/立繪/主角.png",
+        "設定/存檔說明.txt"
+      ]
+    },
+    {
+      "id": "zip-unmarked-utf8-archive-set",
+      "entriesHex": [
+        "696d672f66616365732fe382b5e382aae383aae3838ee383bce3839ee383ab2e706e67",
+        "e695b0e68dae2fe5afb9e8af9d2fe7acace4b880e7aba02e747874"
+      ],
+      "expectedEncoding": "utf8",
+      "expectedNames": [
+        "img/faces/サオリノーマル.png",
+        "数据/对话/第一章.txt"
+      ]
     }
   ]
 }

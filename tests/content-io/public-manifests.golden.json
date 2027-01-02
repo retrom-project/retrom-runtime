@@ -13975,6 +13975,7 @@
               "type": "string",
               "enum": [
                 "auto",
+                "big5",
                 "gbk",
                 "shift-jis",
                 "utf-8"

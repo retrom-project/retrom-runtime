@@ -4912,63 +4912,92 @@
           "url": "https://github.com/retrom-project/CrySirror/releases/download/retrom-core-g673bb4977612-r4/qlie_bg.wasm"
         }
       ]
-    }
-  ],
-  "developmentInputs": [
+    },
     {
       "id": "majiro",
       "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
       "upstreamCommit": "fec21a99a1195a63ca1edbd36aa56a2e281d13d3",
       "adapterAbi": "majiro-host-v1",
+      "tag": "retrom-core-gfec21a99a119-r1",
+      "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+      "metadataUrl": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/rpg-runtime-release.json",
       "assets": [
         {
           "filename": "FONT-OFL.txt",
           "output": "licenses/majiro/FONT-OFL.txt",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 4301,
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/FONT-OFL.txt"
         },
         {
           "filename": "LICENSE",
           "output": "licenses/majiro/LICENSE",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 34523,
+          "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/LICENSE"
         },
         {
           "filename": "NOTICE",
           "output": "licenses/majiro/NOTICE",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 3441,
+          "sha256": "f16e2bf55efc38259e39dd805ac438ee25a39d3501d8349b767201a21d0bba7f",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/NOTICE"
         },
         {
           "filename": "THIRD-PARTY-NOTICES.md",
           "output": "licenses/majiro/THIRD-PARTY-NOTICES.md",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 333159,
+          "sha256": "b6b319a05969632f7a1e0cf098d7c531734777d3d140824be546854b98747ed9",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/THIRD-PARTY-NOTICES.md"
         },
         {
           "filename": "font.ttf",
           "output": "runtime/majiro/font.ttf",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 16437364,
+          "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/font.ttf"
         },
         {
           "filename": "majiro-source.tar.gz",
           "output": "licenses/majiro/majiro-source.tar.gz",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "sizeBytes": 10462039,
+          "sha256": "ffc7451db2cc0862a4e34f703725fe52baa1aaf8e5e9c0666c7d530ce7ee56cc",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/majiro-source.tar.gz"
         },
         {
           "filename": "majiro-worker.mjs",
           "output": "runtime/majiro/majiro-worker.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 72617,
+          "sha256": "1b8d2d8adca9170ecd97935cbe9f5c68e467111a92d16a1622ce7307b8827ca9",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/majiro-worker.mjs"
         },
         {
           "filename": "majiro.mjs",
           "output": "runtime/majiro/majiro.mjs",
-          "maxSizeBytes": 33554432
+          "maxSizeBytes": 33554432,
+          "sizeBytes": 27706,
+          "sha256": "a28b263d14e6754543c747e66de7fae9d06a4109ceed253c3fcddb8067ca445c",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/majiro.mjs"
         },
         {
           "filename": "majiro_bg.wasm",
           "output": "runtime/majiro/majiro_bg.wasm",
-          "maxSizeBytes": 134217728
+          "maxSizeBytes": 134217728,
+          "sizeBytes": 4653298,
+          "sha256": "182ddf9203aee08e374c5b1cc75a8e1a9e73cee3a1727a7eb5b0dd4d24765ef6",
+          "url": "https://github.com/retrom-project/Tyranor-Next-Majiro/releases/download/retrom-core-gfec21a99a119-r1/majiro_bg.wasm"
         }
       ]
     }
   ],
+  "developmentInputs": [],
   "localAssets": [
     {
       "source": "assets/runtime/native/bridge.js",

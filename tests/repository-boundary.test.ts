@@ -101,17 +101,27 @@ describe("independent package boundary", () => {
       tag: "retrom-core-gca2600db8de4-r1",
     })]));
     const releaseIds = sources.upstreamReleases.map((release: { id: string }) => release.id).sort();
-    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "crysirror", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
+    expect(releaseIds).toEqual(["ai5", "apple2js", "artemis", "butterscotch", "catsystem2_web", "cmvs", "crysirror", "dolphin", "easyrpg", "eka2l1", "ethornell", "fake08", "gbe_plus", "j2me", "jsbeeb", "kirikiri2", "livenyan", "love", "love12", "majiro", "mame", "mkxp", "np2kai", "nxengine", "onsyuri", "openbor", "openshiina", "pcsx2", "play", "ppsspp", "px68k", "renpy_web", "rfvp", "ruffle", "samcoupeweb", "scummvm", "siglus", "softpal", "system3", "systemnnn", "tic80", "tyranoscript", "vmrp", "wasm4", "webmsx", "wolf_web", "xsystem35", "xsystem4", "yuris"]);
     expect(sources.upstreamReleases).toContainEqual(expect.objectContaining({
       id: "apple2js", tag: "retrom-core-gee0aed25f73c-r1", adapterAbi: "apple2js-web-v1",
     }));
-    expect(sources.developmentInputs.map((input: {id: string}) => input.id)).toEqual(["majiro"]);
-    expect(sources.developmentInputs.every(validCoreDevelopmentInput)).toBe(true);
+    expect(sources.developmentInputs).toEqual([]);
     expect(usesPinnedCoreAssets("crysirror")).toBe(true);
     expect(usesPinnedCoreAssets("majiro")).toBe(true);
-    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0"))
-      .toThrow("FORMAL_RELEASE_DEVELOPMENT_CORE_FORBIDDEN");
-    expect(() => assertFormalCoreSources({...sources, developmentInputs: []}, {}, "v1.0.0")).not.toThrow();
+    expect(() => assertFormalCoreSources(sources, {}, "v1.0.0")).not.toThrow();
+    const majiro = sources.upstreamReleases.find((release: {id: string}) => release.id === "majiro");
+    expect(majiro).toEqual(expect.objectContaining({
+      repository: "https://github.com/retrom-project/Tyranor-Next-Majiro",
+      tag: "retrom-core-gfec21a99a119-r1",
+      commit: "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+      adapterAbi: "majiro-host-v1",
+      assets: expect.arrayContaining([
+        expect.objectContaining({
+          filename: "majiro_bg.wasm",
+          sha256: "182ddf9203aee08e374c5b1cc75a8e1a9e73cee3a1727a7eb5b0dd4d24765ef6",
+        }),
+      ]),
+    }));
     const crysirror = sources.upstreamReleases.find((release: {id: string}) => release.id === "crysirror");
     expect(crysirror).toEqual(expect.objectContaining({
       repository: "https://github.com/retrom-project/CrySirror",

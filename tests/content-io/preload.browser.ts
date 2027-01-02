@@ -59,6 +59,7 @@ async function fixture(workerPrefix = "") {
       try {return await new ContentGC(metadata, new ContentLocks(), stores).collect();}
       finally {metadata.close();}
     }
+    export function backend() {return session?.stats.backend ?? null;}
     export async function release() {preload.terminate(); await session?.close();}
   `);
   const server = await startFixtureServer({contentModule, modules: {"worker.mjs": worker}});
@@ -159,4 +160,35 @@ test("a quota failure after storage probing never becomes successful completion"
     }, source);
     expect(result).toEqual({error: "CONTENT_IO_WORKSPACE_UNAVAILABLE", complete: false});
   } finally {await server.close();}
+});
+
+test("OPFS clear with surviving IndexedDB metadata re-downloads missing files and serves offline on OPFS without degrading", async ({page, context}) => {
+  const {server, source} = await fixture();
+  try {
+    await page.goto(`${server.origin}/__test__/page`);
+    await page.evaluate(async source => {
+      const path = "/__test__/content.mjs", api = await import(path);
+      await api.prepare(source);
+      await api.release();
+      const root = await navigator.storage.getDirectory();
+      for await (const [name] of (root as unknown as {entries(): AsyncIterable<[string, FileSystemHandle]>}).entries()) {
+        await root.removeEntry(name, {recursive: true});
+      }
+    }, source);
+    const before = server.requests("preload").length;
+    await page.evaluate(async source => {
+      const path = "/__test__/content.mjs", api = await import(path);
+      await api.prepare(source);
+    }, source);
+    const after = server.requests("preload").length;
+    expect(after).toBeGreaterThan(before);
+    await context.setOffline(true);
+    const offline = await page.evaluate(async () => {
+      const path = "/__test__/content.mjs", api = await import(path);
+      return {sample: await api.read(8 * 1024 * 1024), backend: api.backend()};
+    });
+    expect(offline.sample).toHaveLength(17);
+    expect(offline.backend).toBe("OPFS");
+    expect(server.requests("preload")).toHaveLength(after);
+  } finally {await context.setOffline(false); await server.close();}
 });

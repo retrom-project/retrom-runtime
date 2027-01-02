@@ -3,6 +3,7 @@ import type {MountedRuntimeAdapter, RuntimeExitReporter} from "../internal-adapt
 import type {RuntimeCheckpoint} from "../contract.js";
 import {loadCoreModule} from "./core-module.js";
 import {readCoreDiagnosticSnapshot} from "./core-diagnostic-snapshot.js";
+import {installFrameTextDiagnostics, TextDiagnosticsCollector, type CoreTextSample} from "./text-diagnostics.js";
 import {installGamepadCursor} from "./gamepad-cursor.js";
 import {touchGamepadProfiles} from "./touch-gamepad-layout.js";
 import type {IndexedProjectContent} from "./indexed-project-content.js";
@@ -28,6 +29,7 @@ type Options<S> = {parameters: {projectIndexURL: string; contentDigest: string; 
   assetDirectory: string; assets: string[]; entry: string; registration: string;
   assetArguments: Record<string, string>; coreOptions: Record<string, unknown>;
   sharedAssets?: Readonly<Record<string, string>>;
+  textDiagnostics?: TextDiagnosticsCollector;
   onDispose?: () => void;
   gamepadProtocol?: "mouse" | "pointer" | null;
   touchGamepad?: MountedRuntimeAdapter["touchGamepad"];
@@ -52,6 +54,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   let acknowledgedRevision: string | null = null;
   const captures = new Map<string, string>();
   const canvas = createCanvas(frameWindow, options.displayName, options.initialSize);
+  const {textDiagnostics, uninstallTextDiagnostics, readTextDiagnostics} = setupTextDiagnostics(frameWindow, options.textDiagnostics);
   const focusCanvas = () => {
     if (!hasFocusedSiblingEditable(canvas)) {canvas.focus({preventScroll: true});}
   };
@@ -60,7 +63,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
   const screenshot = () => game?.screenshot ? game.screenshot() : canvasPng(canvas);
   let closing: Promise<void> | undefined;
   const exit = () => closing ??= (async () => {
-    stopped = true; options.onDispose?.(); cursor?.dispose();
+    stopped = true; uninstallTextDiagnostics(); options.onDispose?.(); cursor?.dispose();
     canvas.removeEventListener("pointerdown", focusCanvas, true);
     content.signal?.removeEventListener("abort", abort);
     const results = await Promise.allSettled([project.close(), game?.close()]);
@@ -134,6 +137,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     game = await core.create({canvas, files, readFile: project.read, ...syncGroupOptions(project, syncClientURL),
       identity, ...options.coreOptions, restore: snapshot,
       ...Object.fromEntries(Object.entries(options.assetArguments).map(([key, name]) => [key, module!.assets[name]])),
+      onTextSample: (sample: CoreTextSample) => textDiagnostics.record(sample),
       onExit, onSize, onFailure: (error: unknown) => {
         content.onFailure?.(error instanceof Error ? error : new Error(String(error))); abort();
       }});
@@ -159,6 +163,7 @@ export async function mountFileSaveCore<S>(options: Options<S>): Promise<Mounted
     getFrameCount: () => game?.frames() ?? null,
     getCheckpointAvailability: () => checkpointAvailability(stopped, exiting, game, dataKind, acknowledgedRevision),
     getDiagnosticSnapshot: () => stopped || !game ? null : readCoreDiagnosticSnapshot(game),
+    getTextDiagnosticsSnapshot: () => readTextDiagnostics(stopped),
     screenshot,
     pause: async () => {cursor?.setSuspended(true); await active().pause();},
     resume: async () => {await active().resume(); cursor?.setSuspended(false);},
@@ -241,4 +246,12 @@ function syncGroupOptions(project: IndexedProjectContent, syncClientURL: string 
 
 function installCursor(frameWindow: Window, canvas: HTMLCanvasElement, protocol: "mouse" | "pointer" | null | undefined) {
   return protocol === null ? undefined : installGamepadCursor(frameWindow, canvas, {defaultEnabled: true, protocol: protocol ?? "pointer"});
+}
+
+function setupTextDiagnostics(frameWindow: Window, provided?: TextDiagnosticsCollector) {
+  const textDiagnostics = provided ?? new TextDiagnosticsCollector();
+  const uninstallTextDiagnostics = installFrameTextDiagnostics(frameWindow, () => textDiagnostics.snapshot());
+  const readTextDiagnostics = (stopped: boolean) =>
+    stopped || !textDiagnostics.hasActivity ? null : textDiagnostics.snapshot();
+  return {textDiagnostics, uninstallTextDiagnostics, readTextDiagnostics};
 }

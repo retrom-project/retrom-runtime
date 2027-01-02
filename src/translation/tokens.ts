@@ -7,6 +7,13 @@ const angleTagPattern = /[＜<]\s*([^＞>]{1,240})\s*[＞>]/gu;
 const bracketTagPattern = /[［[]\s*([^］\]]{1,128})\s*[］\]]/gu;
 const wolfRubyPattern = /\\r\[[^\]\r\n]+\]/gu;
 const wolfRubyBasePattern = /\\r\[([^,\]\r\n]*)(?:,[^\]\r\n]*)?\]/gu;
+const nexasRubyExactPattern = /^@r[^@\r\n]+@[^@\r\n]+@$/u;
+const nexasRubyBasePattern = /@r([^@\r\n]+)@[^@\r\n]+@/gu;
+const nexasEmailTailPattern = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/u;
+const nexasEmailLeadPattern = /[A-Za-z0-9._+-]/u;
+const nexasSimpleFlagChars = new Set(["n", "p", "k", "a", "e", "c", "l", "d"]);
+const nexasFixedDigitCounts: Readonly<Record<string, number>> = {s: 4, w: 4, t: 4, o: 3, f: 2, m: 2, i: 2};
+const nexasAsciiTagPattern = /^@(?:@|[A-Za-z0-9_-]+)$/u;
 const rubyMarkupPattern = /<\/?r(?:[^a-zA-Z>][^>]*)?>|\[ruby\b[^\]]*\]|\\r\[[^\]\r\n]+\]/giu;
 const unicodeLetterPattern = /\p{L}/u;
 
@@ -76,19 +83,104 @@ function overlapsAny(occupied: readonly SpanRange[], start: number, end: number)
   return occupied.some(span => start < span.end && end > span.start);
 }
 
+function isAsciiDigit(ch: string | undefined): boolean {
+  return ch !== undefined && ch >= "0" && ch <= "9";
+}
+
+function isAsciiIdentChar(ch: string | undefined): boolean {
+  if (ch === undefined) {return false;}
+  return (ch >= "A" && ch <= "Z") || (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") || ch === "_";
+}
+
+function hasExactDigits(text: string, start: number, count: number): boolean {
+  if (start + count > text.length) {return false;}
+  for (let i = 0; i < count; i++) {
+    if (!isAsciiDigit(text[start + i])) {return false;}
+  }
+  return true;
+}
+
+function matchNexasRubyEnd(text: string, pos: number): number {
+  const mid = text.indexOf("@", pos + 2);
+  if (mid <= pos + 2) {return 0;}
+  const end = text.indexOf("@", mid + 1);
+  if (end <= mid + 1) {return 0;}
+  const inner = text.slice(pos + 2, end);
+  return inner.includes("\n") || inner.includes("\r") ? 0 : end + 1 - pos;
+}
+
+function matchNexasVariableTag(text: string, pos: number, cmd: string): number {
+  if (cmd === "v" || cmd === "V") {
+    let p = pos + 2;
+    while (p < text.length && p - (pos + 2) < 24 && isAsciiIdentChar(text[p])) {p++;}
+    return p > pos + 2 ? p - pos : 0;
+  }
+  if (cmd === "h" || cmd === "H") {
+    let p = pos + 2;
+    while (p < text.length && isAsciiIdentChar(text[p])) {p++;}
+    return p - pos;
+  }
+  if (cmd === "b") {
+    let p = pos + 2;
+    const hasSign = text[p] === "-";
+    if (hasSign) {p++;}
+    const start = p;
+    while (p < text.length && isAsciiDigit(text[p])) {p++;}
+    return p > start ? p - pos : 2;
+  }
+  return 0;
+}
+
+function matchNexasControlLength(text: string, pos: number): number {
+  if (pos + 1 >= text.length || text[pos] !== "@") {return 0;}
+  if (pos > 0 && nexasEmailLeadPattern.test(text[pos - 1]!) && nexasEmailTailPattern.test(text.slice(pos + 1))) {
+    return 0;
+  }
+  const cmd = text[pos + 1]!;
+  if (cmd === "r") {return matchNexasRubyEnd(text, pos);}
+  if (cmd === "@" || nexasSimpleFlagChars.has(cmd)) {return 2;}
+  const digits = nexasFixedDigitCounts[cmd];
+  if (digits !== undefined) {return hasExactDigits(text, pos + 2, digits) ? 2 + digits : 0;}
+  if (cmd === "g") {
+    if (hasExactDigits(text, pos + 2, 2)) {return 4;}
+    return pos + 2 < text.length && text.charCodeAt(pos + 2) >= 0x80 ? 3 : 0;
+  }
+  return matchNexasVariableTag(text, pos, cmd);
+}
+
+function scanNexasProtectedSpans(text: string, occupied: SpanRange[]): Array<SpanRange & {raw: string}> {
+  const results: Array<SpanRange & {raw: string}> = [];
+  let pos = 0;
+  while (pos < text.length) {
+    if (text[pos] !== "@") {pos++; continue;}
+    const len = matchNexasControlLength(text, pos);
+    if (len <= 0) {pos++; continue;}
+    const end = pos + len;
+    if (!overlapsAny(occupied, pos, end)) {
+      occupied.push({start: pos, end});
+      results.push({start: pos, end, raw: text.slice(pos, end)});
+    }
+    pos = end;
+  }
+  return results;
+}
+
 /**
  * Automatically infer common VN/RPG engine formatting/control tags (HTML-like,
- * KAG/Tyrano `[...]`, Ren'Py `{...}`, RPG Maker / WOLF / BGI `\...`) from external
- * tool exports that do not carry a pre-tagged metadata sidecar.
+ * KAG/Tyrano `[...]`, Ren'Py `{...}`, RPG Maker / WOLF / BGI `\...`, and
+ * NeXAS `@...` codes when `engine === "nexas"`) from external tool exports
+ * that do not carry a pre-tagged metadata sidecar.
  */
-export function detectProtectedTags(text: string): string[] {
+export function detectProtectedTags(text: string, engine?: string): string[] {
   const occupied: SpanRange[] = [];
   for (const match of text.matchAll(wolfRubyPattern)) {
     if (match.index !== undefined && match[0].length > 0) {
       occupied.push({start: match.index, end: match.index + match[0].length});
     }
   }
-  const accepted: Array<SpanRange & {raw: string}> = [];
+  const accepted: Array<SpanRange & {raw: string}> = engine === "nexas"
+    ? scanNexasProtectedSpans(text, occupied)
+    : [];
   for (const pattern of protectedTagPatterns) {
     for (const match of text.matchAll(pattern)) {
       const raw = match[0];
@@ -110,10 +202,10 @@ export function detectProtectedTags(text: string): string[] {
  * (e.g. `……`, `！？`, `――`, `「……。」`, `100%`, `%d`, or `%1`).
  */
 export function isPureSymbolOrNumber(text: string, tags?: readonly string[]): boolean {
-  let stripped = text;
+  let stripped = text.replace(nexasRubyBasePattern, "$1");
   if (tags?.length) {
     for (const tag of [...tags].sort((a, b) => b.length - a.length)) {
-      if (tag.length > 0) {stripped = stripped.split(tag).join("");}
+      if (tag.length > 0 && !nexasRubyExactPattern.test(tag)) {stripped = stripped.split(tag).join("");}
     }
   }
   stripped = stripped
@@ -286,6 +378,12 @@ function normalizeTagVariant(text: string, tag: string, expected: number): strin
     const fullwidthSlash = new RegExp(`[＼\\\\]\\s*[${letter}${letter.toUpperCase()}${String.fromCharCode(letter.charCodeAt(0) + 0xfee0)}${String.fromCharCode(letter.toUpperCase().charCodeAt(0) + 0xfee0)}]`, "gu");
     return text.replace(fullwidthSlash, tag);
   }
+  if (nexasAsciiTagPattern.test(tag)) {
+    const charClasses = [...tag]
+      .map(ch => `[${escapeRegExp(ch)}${escapeRegExp(String.fromCharCode(ch.charCodeAt(0) + 0xfee0))}]`)
+      .join("");
+    return text.replace(new RegExp(charClasses, "gu"), tag);
+  }
   return text.replace(new RegExp(escapeRegExp(tag), "giu"), tag);
 }
 
@@ -327,7 +425,7 @@ export function autoRepairTranslation(
       autoFixed = true;
     }
     if (countOccurrences(text, tag) === 0 && !original.includes("\n") &&
-      (tag === "\\n" || tag === "[r]") && countOccurrences(text, "\n") === expected) {
+      (tag === "\\n" || tag === "[r]" || tag === "@n") && countOccurrences(text, "\n") === expected) {
       text = text.replace(/\r?\n/gu, tag);
       autoFixed = true;
     }

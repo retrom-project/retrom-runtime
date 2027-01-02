@@ -48,6 +48,7 @@ The [general EmulatorJS guide](emulatorjs-single-file.md) covers ordinary cartri
 | [QLIE (CrySirror)](qlie.md) | `qlie` development candidate |
 | [N2System (CrySirror)](n2system.md) | `n2system` development candidate |
 | [Majiro (Tyranor-Next-Majiro)](majiro.md) | `majiro` development candidate |
+| [NeXAS (OpenNeXAS)](nexas.md) | `nexas` development candidate |
 | [YU-RIS](yuris.md) | `yuris` development candidate |
 | [AliceSoft System 1-3](system3.md) | `system3` |
 | [AliceSoft System 3.x](xsystem35.md) | `xsystem35` |

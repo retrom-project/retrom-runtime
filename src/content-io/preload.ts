@@ -1,11 +1,12 @@
 import type {ContentSourceV1} from "../../contracts/content-io/v1/content-io.js";
-import {checkSignal} from "./abort.js";
+import {abortable, checkSignal, requestScope} from "./abort.js";
 import {BlockPool, type BlockObject} from "./block-pool.js";
 import {fail} from "./errors.js";
 import {ContentMaterializer} from "./materializer.js";
 import {NetworkWait, transientNetworkError, type ContentNetworkState} from "./network-wait.js";
 import {contentObjectKey, validateSource, type SourceContext} from "./source.js";
 import {ContentStoreManager} from "./store/manager.js";
+import type {PersistentBacking} from "./store/backing.js";
 import {completeBacking, completedBacking} from "./store/complete.js";
 import {WindowLoader} from "./window-loader.js";
 import {DEFAULT_FETCH_POLICY, MAX_FETCH_BYTES} from "./fetch-policy.js";
@@ -133,12 +134,39 @@ export class ContentPreloader {
     this.store.close();
   }
 
+  private async backingPresent(backing: PersistentBacking, complete: boolean, sizeBytes: number, signal: AbortSignal): Promise<boolean> {
+    const data = backing.resources.data;
+    if (complete) {
+      if (typeof data.present !== "function") {return true;}
+      const scope = requestScope(signal, backing.operationTimeoutMs);
+      try {return await abortable(data.present(backing.key, backing.generation, sizeBytes), scope.signal);}
+      finally {scope.dispose();}
+    }
+    if (backing.backing.generation.committedBytes <= 0 || typeof data.file !== "function") {return true;}
+    const scope = requestScope(signal, backing.operationTimeoutMs);
+    try {
+      await abortable(data.file(backing.key, backing.generation), scope.signal);
+      return true;
+    } catch (error) {
+      checkSignal(signal);
+      if (error instanceof DOMException && error.name === "NotFoundError") {return false;}
+      throw error;
+    } finally {scope.dispose();}
+  }
+
   private async prepareFile(object: BlockObject, report: (ready: number) => void) {
     const signal = this.controller.signal;
     await this.store.prepare(object, signal);
-    const backing = this.store.persistent(object);
+    let backing = this.store.persistent(object);
     if (!backing) {fail("CACHE_UNAVAILABLE");}
-    if (await completedBacking(backing, signal)) {
+    const completed = await completedBacking(backing, signal);
+    if (!await this.backingPresent(backing, Boolean(completed), object.source.sizeBytes, signal)) {
+      await this.store.quarantineGeneration(object, backing, signal);
+      object.state.pinnedEtag = null;
+      await this.store.prepare(object, signal);
+      backing = this.store.persistent(object);
+      if (!backing) {fail("CACHE_UNAVAILABLE");}
+    } else if (completed) {
       this.completedCacheBytes += object.source.sizeBytes;
       report(object.source.sizeBytes);
       return;

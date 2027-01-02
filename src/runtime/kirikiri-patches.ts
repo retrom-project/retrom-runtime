@@ -1,5 +1,5 @@
 import type {ConfigureRequest} from "./configure.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, majiroProjectRoot, n2systemProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, majiroProjectRoot, n2systemProjectRoot, nexasProjectRoot, qlieProjectRoot, shiinaProjectRoot, wolfProjectRoot} from "./configuration.js";
 import {hashBytes} from "./identity.js";
 import {kirikiriProjectRoot} from "./kirikiri-entry.js";
 import {kirikiriOverlayArchives} from "../kirikiri/overlays.js";
@@ -9,6 +9,7 @@ import {catSystem2TextEncodings, catSystem2TextCodepageBytes, type CatSystem2Tex
 import {livenyanTextEncodings, livenyanTextCodepageBytes, type LivenyanTextEncoding} from "../livenyan/encodings.js";
 import {majiroTextEncodings, type MajiroTextEncoding} from "../majiro/encodings.js";
 import {n2systemTextEncodings, type N2SystemTextEncoding} from "../n2system/encodings.js";
+import {nexasTextEncodings, type NexasTextEncoding} from "../nexas/encodings.js";
 import {qlieTextEncodings, type QlieTextEncoding} from "../qlie/encodings.js";
 import {wolfTextEncodings, type WolfTextEncoding} from "../wolf/encodings.js";
 import {ai5TextEncodings, type Ai5TextEncoding} from "../ai5/adapter.js";
@@ -39,10 +40,10 @@ export type ProjectLaunchResult = {
 };
 
 type OverlayPatchSpec<E extends string = string> = {
-  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "n2system" | "majiro" | "ai5win" | "yuris" | "reallive";
-  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "N2SYSTEM_PROJECT" | "MAJIRO_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
-  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "n2system" | "majiro" | "ai5" | "yuris" | "siglus";
-  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "N2SYSTEM_RESOURCE_PATCH" | "MAJIRO_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
+  platformId: "bgi" | "shiina" | "catsystem2" | "softpal" | "tyranoscript" | "wolf" | "rpgmaker" | "livemaker" | "qlie" | "n2system" | "majiro" | "nexas" | "ai5win" | "yuris" | "reallive";
+  contentKind: "BGI_PROJECT" | "SHIINA_PROJECT" | "CATSYSTEM2_PROJECT" | "SOFTPAL_PROJECT" | "TYRANOSCRIPT_PROJECT" | "WOLF_PROJECT" | "RPG_MAKER_PROJECT" | "LIVEMAKER_PROJECT" | "QLIE_PROJECT" | "N2SYSTEM_PROJECT" | "MAJIRO_PROJECT" | "NEXAS_PROJECT" | "AI5WIN_PROJECT" | "YURIS_PROJECT" | "REALLIVE_PROJECT";
+  coreId: "ethornell" | "openshiina" | "catsystem2_web" | "softpal" | "tyranoscript" | "wolf_web" | "rpgmaker" | "livenyan" | "qlie" | "n2system" | "majiro" | "opennexas" | "ai5" | "yuris" | "siglus";
+  manifestKind: "BGI_RESOURCE_PATCH" | "SHIINA_RESOURCE_PATCH" | "CATSYSTEM2_RESOURCE_PATCH" | "SOFTPAL_RESOURCE_PATCH" | "TYRANOSCRIPT_RESOURCE_PATCH" | "WOLF_RESOURCE_PATCH" | "RPGMAKER_TRANSLATION_PATCH" | "LIVEMAKER_RESOURCE_PATCH" | "QLIE_RESOURCE_PATCH" | "N2SYSTEM_RESOURCE_PATCH" | "MAJIRO_RESOURCE_PATCH" | "NEXAS_RESOURCE_PATCH" | "AI5WIN_RESOURCE_PATCH" | "YURIS_RESOURCE_PATCH" | "REALLIVE_RESOURCE_PATCH";
   encodings?: readonly E[];
   encodingOption?: "textEncoding" | "nls";
   fontExtensions?: readonly string[];
@@ -123,8 +124,12 @@ const majiroOverlaySpec: OverlayPatchSpec<MajiroTextEncoding> = {
   platformId: "majiro", contentKind: "MAJIRO_PROJECT", coreId: "majiro", manifestKind: "MAJIRO_RESOURCE_PATCH",
   encodings: majiroTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: input => majiroProjectRoot(input.files),
 };
+const nexasOverlaySpec: OverlayPatchSpec<NexasTextEncoding> = {
+  platformId: "nexas", contentKind: "NEXAS_PROJECT", coreId: "opennexas", manifestKind: "NEXAS_RESOURCE_PATCH",
+  encodings: nexasTextEncodings, fontExtensions: ["ttf", "otf"], resolveProjectRoot: input => nexasProjectRoot(input.files),
+};
 
-const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, n2systemOverlaySpec, majiroOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
+const overlaySpecs: readonly OverlayPatchSpec[] = [bgiOverlaySpec, shiinaOverlaySpec, catSystem2OverlaySpec, softpalOverlaySpec, tyranoScriptOverlaySpec, wolfOverlaySpec, rpgMakerOverlaySpec, livemakerOverlaySpec, qlieOverlaySpec, n2systemOverlaySpec, majiroOverlaySpec, nexasOverlaySpec, ai5winOverlaySpec, yurisOverlaySpec, realliveOverlaySpec];
 const overlaySpecByKind = new Map<RuntimeContent["kind"], OverlayPatchSpec>(overlaySpecs.map(spec => [spec.contentKind, spec]));
 
 export function supportsOverlayFontPath(coreId: string, path: unknown): boolean {
@@ -189,6 +194,7 @@ export const livemakerPatchLaunches = bindPatchLaunches(livemakerOverlaySpec);
 export const qliePatchLaunches = bindPatchLaunches(qlieOverlaySpec);
 export const n2systemPatchLaunches = bindPatchLaunches(n2systemOverlaySpec);
 export const majiroPatchLaunches = bindPatchLaunches(majiroOverlaySpec);
+export const nexasPatchLaunches = bindPatchLaunches(nexasOverlaySpec);
 
 /** Unified read-only launch-scheme projection across supported patch-overlay project kinds. */
 export function projectLaunchOptions(input: Input & {configuration: RuntimeConfiguration}): ProjectLaunchResult {
@@ -252,6 +258,7 @@ export const defaultLivemakerPatchOptions = bindDefaultPatch(livemakerOverlaySpe
 export const defaultQliePatchOptions = bindDefaultPatch(qlieOverlaySpec);
 export const defaultN2SystemPatchOptions = bindDefaultPatch(n2systemOverlaySpec);
 export const defaultMajiroPatchOptions = bindDefaultPatch(majiroOverlaySpec);
+export const defaultNexasPatchOptions = bindDefaultPatch(nexasOverlaySpec);
 export const defaultAi5winPatchOptions = bindDefaultPatch(ai5winOverlaySpec);
 export const defaultYurisPatchOptions = bindDefaultPatch(yurisOverlaySpec);
 export const defaultNativeVnPatchOptions = bindDefaultPatch(softpalOverlaySpec);

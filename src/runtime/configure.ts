@@ -1,4 +1,4 @@
-import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateMajiroFiles, validateN2SystemFiles, validateQlieFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
+import {parseRuntimeConfiguration, validateAi5winFiles, validateArtemisFiles, validateAvg32Files, validateCatSystem2Files, validateCmvsFiles, validateFvpFiles, validateLivemakerFiles, validateLoveFiles, validateMajiroFiles, validateN2SystemFiles, validateNexasFiles, validateQlieFiles, validateRealLiveFiles, validateRenpyFiles, validateShiinaFiles, validateSystem3Files, validateSystemNnnFiles, validateWolfFiles, validateXsystem35Files, validateXsystem4Files, validateYurisFiles} from "./configuration.js";
 import {runtimeBindings, resolveRuntimeTarget} from "./catalog.js";
 import {contentHash} from "./identity.js";
 import type {RPGEngine, RuntimeConfiguration, RuntimeContent, RuntimeContentFile} from "./types.js";
@@ -15,7 +15,7 @@ import {playableArcadeMachine, type ArcadeCatalog} from "./arcade.js";
 import {kirikiriEntry} from "./kirikiri-entry.js";
 import {validateSoftpalFiles} from "./native-vn.js";
 import {qliePackFooterBytes} from "./qlie.js";
-import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultMajiroPatchOptions, defaultN2SystemPatchOptions, defaultQliePatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
+import {defaultAi5winPatchOptions, defaultNativeVnPatchOptions, defaultBgiPatchOptions, defaultCatSystem2PatchOptions, defaultKirikiriPatchOptions, defaultLivemakerPatchOptions, defaultMajiroPatchOptions, defaultN2SystemPatchOptions, defaultNexasPatchOptions, defaultQliePatchOptions, defaultRealLivePatchOptions, defaultRpgMakerPatchOptions, defaultShiinaPatchOptions, defaultTyranoScriptPatchOptions, defaultWolfPatchOptions, defaultYurisPatchOptions} from "./kirikiri-patches.js";
 
 export type ConfigureRequest = {
   platformId: string;
@@ -55,6 +55,7 @@ const staticCoreDefaults: Readonly<Record<string, RuntimeConfiguration["cores"]>
   qlie: {qlie: {options: {textEncoding: "auto"}}},
   n2system: {n2system: {options: {textEncoding: "auto"}}},
   majiro: {majiro: {options: {textEncoding: "auto"}}},
+  nexas: {opennexas: {options: {textEncoding: "auto"}}},
   systemnnn: {systemnnn: {options: {textEncoding: "auto"}}},
   reallive: {siglus: {options: {nls: "auto"}}},
   avg32: {siglus: {options: {nls: "auto"}}},
@@ -85,28 +86,32 @@ function constructCores(input: ConfigureRequest, content: RuntimeContent): Runti
   return patched !== null ? patched : staticCoreDefaults[input.platformId];
 }
 
-const simplePatchCoreBuilders: Readonly<Partial<Record<RuntimeContent["kind"], (request: ConfigureRequest & {launch?: string}) => RuntimeConfiguration["cores"]>>> = {
-  SOFTPAL_PROJECT: request => ({softpal: {options: {...defaultNativeVnPatchOptions(request), language: "jp"}}}),
-  SHIINA_PROJECT: request => ({openshiina: {options: defaultShiinaPatchOptions(request)}}),
-  WOLF_PROJECT: request => ({wolf_web: {options: defaultWolfPatchOptions(request)}}),
-  LIVEMAKER_PROJECT: request => ({livenyan: {options: defaultLivemakerPatchOptions(request)}}),
-  QLIE_PROJECT: request => ({qlie: {options: defaultQliePatchOptions(request)}}),
-  N2SYSTEM_PROJECT: request => ({n2system: {options: defaultN2SystemPatchOptions(request)}}),
-  MAJIRO_PROJECT: request => ({majiro: {options: defaultMajiroPatchOptions(request)}}),
-  AI5WIN_PROJECT: request => ({ai5: {options: defaultAi5winPatchOptions(request)}}),
-  YURIS_PROJECT: request => ({yuris: {options: defaultYurisPatchOptions(request)}}),
-  REALLIVE_PROJECT: request => ({siglus: {options: defaultRealLivePatchOptions(request)}}),
-  CATSYSTEM2_PROJECT: request => {
-    const options = defaultCatSystem2PatchOptions(request);
-    return options ? {catsystem2_web: {options}} : undefined;
-  },
+type PatchCoreOptionsBuilder = (request: ConfigureRequest & {launch?: string}) => NonNullable<RuntimeConfiguration["cores"]>[string]["options"] | undefined;
+
+const simplePatchCoreSpecs: Readonly<Partial<Record<RuntimeContent["kind"], readonly [string, PatchCoreOptionsBuilder]>>> = {
+  SOFTPAL_PROJECT: ["softpal", request => ({...defaultNativeVnPatchOptions(request), language: "jp"})],
+  SHIINA_PROJECT: ["openshiina", defaultShiinaPatchOptions],
+  WOLF_PROJECT: ["wolf_web", defaultWolfPatchOptions],
+  LIVEMAKER_PROJECT: ["livenyan", defaultLivemakerPatchOptions],
+  QLIE_PROJECT: ["qlie", defaultQliePatchOptions],
+  N2SYSTEM_PROJECT: ["n2system", defaultN2SystemPatchOptions],
+  MAJIRO_PROJECT: ["majiro", defaultMajiroPatchOptions],
+  NEXAS_PROJECT: ["opennexas", defaultNexasPatchOptions],
+  AI5WIN_PROJECT: ["ai5", defaultAi5winPatchOptions],
+  YURIS_PROJECT: ["yuris", defaultYurisPatchOptions],
+  REALLIVE_PROJECT: ["siglus", defaultRealLivePatchOptions],
+  CATSYSTEM2_PROJECT: ["catsystem2_web", defaultCatSystem2PatchOptions],
 };
 
 function constructPatchCores(input: ConfigureRequest, content: RuntimeContent): RuntimeConfiguration["cores"] | null {
   const launch = validateLaunchSelection(input.selection?.launch);
   const request = launch === undefined ? input : {...input, launch};
-  const simple = simplePatchCoreBuilders[content.kind];
-  if (simple) {return simple(request);}
+  const spec = simplePatchCoreSpecs[content.kind];
+  if (spec) {
+    const [coreId, buildOptions] = spec;
+    const options = buildOptions(request);
+    return options ? {[coreId]: {options}} : undefined;
+  }
   switch (content.kind) {
   case "KIRIKIRI_PROJECT": return kirikiriPatchCore(request, content.entryFile);
   case "TYRANOSCRIPT_PROJECT": return tyranoScriptPatchCore(request, content.entryFile);
@@ -149,6 +154,7 @@ const entrylessProjects: Readonly<Record<string, {kind: Exclude<RuntimeContent, 
   qlie: {kind: "QLIE_PROJECT", validate: validateQlieFiles},
   n2system: {kind: "N2SYSTEM_PROJECT", validate: validateN2SystemFiles},
   majiro: {kind: "MAJIRO_PROJECT", validate: validateMajiroFiles},
+  nexas: {kind: "NEXAS_PROJECT", validate: validateNexasFiles},
   systemnnn: {kind: "SYSTEMNNN_PROJECT", validate: validateSystemNnnFiles},
   reallive: {kind: "REALLIVE_PROJECT", validate: validateRealLiveFiles},
   avg32: {kind: "AVG32_PROJECT", validate: validateAvg32Files},

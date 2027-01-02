@@ -99,6 +99,14 @@ export class OPFSStore implements DataStore {
     try {return await (await this.handle(key, generation, false)).getFile();}
     catch (error) {this.evictHandle(key, generation); throw error;}
   }
+  async present(key: string, generation: string, sizeBytes: number): Promise<boolean> {
+    if (sizeBytes === 0) {return true;}
+    try {return (await this.file(key, generation)).size === sizeBytes;}
+    catch (error) {
+      if (error instanceof DOMException && error.name === "NotFoundError") {return false;}
+      throw error;
+    }
+  }
   async remove(key: string, _generations: readonly string[]): Promise<void> {
     if (!isDigest(key)) {fail("CACHE_UNAVAILABLE");}
     this.evictObjectHandles(key);

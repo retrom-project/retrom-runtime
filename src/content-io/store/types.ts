@@ -29,4 +29,5 @@ export interface DataStore {
     writer: (put: (receipt: BlockReceipt, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>) => Promise<void>, flush?: boolean): Promise<void>;
   remove(key: string, generations: readonly string[]): Promise<void>;
   file?(key: string, generation: string): Promise<File>;
+  present?(key: string, generation: string, sizeBytes: number): Promise<boolean>;
 }

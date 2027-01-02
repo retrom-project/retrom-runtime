@@ -58,7 +58,7 @@ describe("retrom-runtime Provider Module V1", () => {
   it("declares original and smooth video modes without pixel for all visual novel targets", () => {
     const vnTargets = [
       "ai5", "artemis", "avg32", "bgi", "catsystem2", "cmvs", "fvp",
-      "kirikiri2-kag", "onscripter-yuri", "reallive", "renpy", "shiina",
+      "kirikiri2-kag", "nexas", "onscripter-yuri", "reallive", "renpy", "shiina",
       "siglus", "softpal", "system3", "systemnnn", "tyranoscript",
       "xsystem35", "xsystem4", "yuris",
     ];
@@ -227,6 +227,47 @@ describe("retrom-runtime Provider Module V1", () => {
     });
     await player.exit();
     expect(await player.getDiagnosticSnapshot?.()).toBeNull();
+    frame.remove();
+  });
+
+  it("attaches sanitized textDiagnostics to getDiagnosticSnapshot when the adapter exposes text telemetry", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const runtimeWindow = frame.contentWindow!;
+    const adapter = adapterFixture({
+      getDiagnosticSnapshot: async () => ({schema: "nexas.v1"}),
+      getTextDiagnosticsSnapshot: () => ({
+        observable: true,
+        sampleCount: 4,
+        surfaces: {dialogue: 3, bitmap_font: 1},
+        missingGlyphCount: 0,
+        replacementCharCount: 0,
+        mojibakeAnomalyCount: 0,
+        bitmapFontGlyphs: {"System24.fnt": {geometry: "127x191", glyphs: 17, missing: 0}},
+        recentAnomalies: [],
+      }),
+    });
+    vi.mocked(mountTargetAdapter).mockResolvedValue(adapter);
+    const player = createRetromRuntimePlayer(wasmEnvelope(), hostFixture({mountFrame: async () => ({
+      contentWindow: runtimeWindow, element: frame, origin: location.origin,
+    })}), {});
+    await player.mount(document.createElement("div"));
+    expect(await player.getDiagnosticSnapshot?.()).toEqual({
+      targetId: "wasm4",
+      videoFilter: {mode: "original", webglActive: false},
+      textDiagnostics: {
+        observable: true,
+        sampleCount: 4,
+        surfaces: {dialogue: 3, bitmap_font: 1},
+        missingGlyphCount: 0,
+        replacementCharCount: 0,
+        mojibakeAnomalyCount: 0,
+        bitmapFontGlyphs: {"System24.fnt": {geometry: "127x191", glyphs: 17, missing: 0}},
+        recentAnomalies: [],
+      },
+      core: {schema: "nexas.v1"},
+    });
+    await player.exit();
     frame.remove();
   });
 

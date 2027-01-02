@@ -8,6 +8,7 @@ import type {RuntimeAudioDiagnosticsV1, RuntimeNetworkDiagnosticsV1, RuntimeHost
 import type {TouchGamepadLayoutOptions} from "./provider/touch-gamepad-layout.js";
 
 import type {GamepadCursor} from "./provider/gamepad-cursor.js";
+import type {TextDiagnosticsSnapshot} from "./provider/text-diagnostics.js";
 
 export type MountedRuntimeAdapter = {
   gamepadCursor?: GamepadCursor;
@@ -30,6 +31,7 @@ export type MountedRuntimeAdapter = {
   startAudioDiagnostics?(): RuntimeAudioDiagnosticsV1;
   startNetworkDiagnostics?(): RuntimeNetworkDiagnosticsV1;
   getDiagnosticSnapshot?(): Promise<Record<string, unknown> | null> | Record<string, unknown> | null;
+  getTextDiagnosticsSnapshot?(): TextDiagnosticsSnapshot | null;
   /** Isolated adapters deliver policy to their own realm through the control channel. */
   setInputFilter?(policy: RuntimeInputFilterPolicyV1 | null): Promise<void>;
   setInputMapping?(mapping: RuntimeInputMappingV1 | null): Promise<void>;

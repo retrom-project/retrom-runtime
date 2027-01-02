@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "819759cec0334a15d0b265dbc0401039d25e7f71e51f6fa473f1af3240148ef9",
+    "providerSourcesSha256": "9cdac40d433f3464636ebe876150ea8dbc1a527644845934f3094047e8c4613b",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -4463,6 +4463,123 @@
       "format": "raw",
       "sizeBytes": 3102980,
       "sha256": "46de81ea8bbcb338d9849a9d095aedfd418de8dab698086354d23f0fea76b4c4"
+    },
+    {
+      "id": "native-opennexas-audio-worklet-mjs-87874ad26488",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "audio-worklet.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 1492,
+      "sha256": "0d629c641c848914da568c284ce077015ea2da6df2ab63a9881564cd0a057b8e"
+    },
+    {
+      "id": "native-opennexas-font-ofl-txt-a285c3770349",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "FONT-OFL.txt"
+      },
+      "format": "raw",
+      "sizeBytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "id": "native-opennexas-font-ttf-8fa980ba667d",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "font.ttf"
+      },
+      "format": "raw",
+      "sizeBytes": 17772300,
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    },
+    {
+      "id": "native-opennexas-license-340789281ad4",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "id": "native-opennexas-opennexas-mjs-a6ef3e7424c9",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "opennexas.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 13585,
+      "sha256": "d7c8e5061f581c87c2c693ba2d992c1bf033878f9ff85a3ad4dce8638462eaed"
+    },
+    {
+      "id": "native-opennexas-opennexas-source-tar-gz-f8469c3cda61",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "opennexas-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 1266828,
+      "sha256": "599637b2894099c702421bedaa46e1a4441851ce967b667a6f0efc453f5a7b8f"
+    },
+    {
+      "id": "native-opennexas-opennexas-wasm-12354d732fd0",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "opennexas.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 5060937,
+      "sha256": "c3d8761b26e8c5331052debbf2b5cb6a036b2c37cd46824bfd4abbeade6b0d84"
+    },
+    {
+      "id": "native-opennexas-opennexas-worker-mjs-91bfcaef929f",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "opennexas-worker.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 35219,
+      "sha256": "9e89d1d6329dfb4d8e8f5de3f5d2fec5e02bb86b1f07d3e9e40883e149296cb4"
+    },
+    {
+      "id": "native-opennexas-third-party-notices-md-3aabf025fc86",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/OpenNeXAS",
+        "tag": "retrom-core-g001df49c812c-r1",
+        "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 2692,
+      "sha256": "bba15ff55a887263524fa774dcc352d74921b751fd240c69231b9c84f5bcdc11"
     },
     {
       "id": "native-openshiina-audio-worklet-mjs-e8c9fc0e54ff",
@@ -10754,6 +10871,46 @@
           "member": null
         },
         {
+          "path": "assets/opennexas/audio-worklet.mjs",
+          "sizeBytes": 1492,
+          "sha256": "0d629c641c848914da568c284ce077015ea2da6df2ab63a9881564cd0a057b8e",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-opennexas-audio-worklet-mjs-87874ad26488",
+          "member": null
+        },
+        {
+          "path": "assets/opennexas/font.ttf",
+          "sizeBytes": 17772300,
+          "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-opennexas-font-ttf-8fa980ba667d",
+          "member": null
+        },
+        {
+          "path": "assets/opennexas/opennexas-worker.mjs",
+          "sizeBytes": 35219,
+          "sha256": "9e89d1d6329dfb4d8e8f5de3f5d2fec5e02bb86b1f07d3e9e40883e149296cb4",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-opennexas-opennexas-worker-mjs-91bfcaef929f",
+          "member": null
+        },
+        {
+          "path": "assets/opennexas/opennexas.mjs",
+          "sizeBytes": 13585,
+          "sha256": "d7c8e5061f581c87c2c693ba2d992c1bf033878f9ff85a3ad4dce8638462eaed",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-opennexas-opennexas-mjs-a6ef3e7424c9",
+          "member": null
+        },
+        {
+          "path": "assets/opennexas/opennexas.wasm",
+          "sizeBytes": 5060937,
+          "sha256": "c3d8761b26e8c5331052debbf2b5cb6a036b2c37cd46824bfd4abbeade6b0d84",
+          "mediaType": "application/wasm",
+          "artifactId": "native-opennexas-opennexas-wasm-12354d732fd0",
+          "member": null
+        },
+        {
           "path": "assets/openshiina/audio-worklet.mjs",
           "sizeBytes": 1496,
           "sha256": "749bba06384b7df375b1010ad37fa4703407a71d0edb62532b4134a3a566e3b2",
@@ -14575,6 +14732,38 @@
           "sha256": "bbdf8499d26846916b7cc8753917afe5132df91718b8ebb454a7a2793606ddbb",
           "mediaType": "text/plain; charset=utf-8",
           "artifactId": "native-openbor-licenses-txt-63a8e6dfc6fd",
+          "member": null
+        },
+        {
+          "path": "licenses/opennexas/FONT-OFL.txt",
+          "sizeBytes": 4388,
+          "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-opennexas-font-ofl-txt-a285c3770349",
+          "member": null
+        },
+        {
+          "path": "licenses/opennexas/LICENSE",
+          "sizeBytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-opennexas-license-340789281ad4",
+          "member": null
+        },
+        {
+          "path": "licenses/opennexas/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 2692,
+          "sha256": "bba15ff55a887263524fa774dcc352d74921b751fd240c69231b9c84f5bcdc11",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-opennexas-third-party-notices-md-3aabf025fc86",
+          "member": null
+        },
+        {
+          "path": "licenses/opennexas/opennexas-source.tar.gz",
+          "sizeBytes": 1266828,
+          "sha256": "599637b2894099c702421bedaa46e1a4441851ce967b667a6f0efc453f5a7b8f",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-opennexas-opennexas-source-tar-gz-f8469c3cda61",
           "member": null
         },
         {

@@ -17,7 +17,7 @@ import type {ResourceKind, TargetDeclaration} from "../provider/declarations.js"
 import {resolveRuntimeTarget} from "./catalog.js";
 import {thomsonModelOptions} from "./thomson.js";
 import {validateSiglusOptions} from "./siglus.js";
-import {catSystem2ProjectRoot, livemakerProjectRoot, majiroProjectRoot, n2systemProjectRoot, parseRuntimeConfiguration, qlieProjectRoot, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
+import {catSystem2ProjectRoot, livemakerProjectRoot, majiroProjectRoot, n2systemProjectRoot, nexasProjectRoot, parseRuntimeConfiguration, qlieProjectRoot, shiinaProjectRoot, validateConfigurationFiles, wolfProjectRoot} from "./configuration.js";
 import {arcadeDependencies, configuredMachine, type ArcadeCatalog, type ArchiveMember} from "./arcade.js";
 import {arcadeMedia, requireArcadeMedia, type CHDHeaders} from "./arcade-media.js";
 import {arcadeBIOSRequirements, resolveBIOSRequirements, type FirmwareEvidence} from "./bios.js";
@@ -246,6 +246,7 @@ const overlayValidationSpecs: Readonly<Record<string, OverlayValidationSpec>> = 
   qlie: {coreId: "qlie", contentKind: "QLIE_PROJECT", resolveRoot: (_c, files) => qlieProjectRoot(files)},
   n2system: {coreId: "n2system", contentKind: "N2SYSTEM_PROJECT", resolveRoot: (_c, files) => n2systemProjectRoot(files)},
   majiro: {coreId: "majiro", contentKind: "MAJIRO_PROJECT", resolveRoot: (_c, files) => majiroProjectRoot(files)},
+  nexas: {coreId: "opennexas", contentKind: "NEXAS_PROJECT", resolveRoot: (_c, files) => nexasProjectRoot(files)},
   ai5: {coreId: "ai5", contentKind: "AI5WIN_PROJECT", resolveRoot: () => "", textCodepageBytes: catSystem2TextCodepageBytes},
   yuris: {coreId: "yuris", contentKind: "YURIS_PROJECT", resolveRoot: () => ""},
   reallive: {coreId: "siglus", contentKind: "REALLIVE_PROJECT", resolveRoot: () => ""},
@@ -426,6 +427,7 @@ function gameProjectRoot(content: RuntimeConfiguration["content"], files: readon
     if (content.kind === "QLIE_PROJECT") {return qlieProjectRoot(files);}
     if (content.kind === "N2SYSTEM_PROJECT") {return n2systemProjectRoot(files);}
     if (content.kind === "MAJIRO_PROJECT") {return majiroProjectRoot(files);}
+    if (content.kind === "NEXAS_PROJECT") {return nexasProjectRoot(files);}
     return "";
   }
   return content.kind === "KIRIKIRI_PROJECT" ? kirikiriProjectRoot(content.entryFile)

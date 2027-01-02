@@ -43,7 +43,7 @@ function validateStandaloneFlatKv(
   for (const [original, value] of Object.entries(raw)) {
     if (!original.trim().length || !value.trim().length || value === original) {continue;}
     if (entries.length >= VN_TRANSLATION_MAX_ENTRIES) {throw new Error("RUNTIME_TRANSLATION_INVALID");}
-    const detectedTags = detectProtectedTags(original);
+    const detectedTags = detectProtectedTags(original, expectedEngine);
     const baseEntry: VnTranslationEntry = {
       id: String(index++),
       kind: "dialogue",
@@ -211,7 +211,7 @@ function validateStandaloneParaTranz(
   for (const item of raw) {
     const {filePath, id, original, rawTrans} = parseParaTranzItem(item);
     const bucket = getOrCreateParaTranzBucket(grouped, filePath, id);
-    const detectedTags = detectProtectedTags(original);
+    const detectedTags = detectProtectedTags(original, expectedEngine);
     const baseEntry: VnTranslationEntry = {
       id,
       kind: "dialogue",

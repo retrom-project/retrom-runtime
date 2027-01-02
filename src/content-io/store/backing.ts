@@ -9,6 +9,10 @@ import {requireGeneration} from "./metadata.js";
 import type {PersistentResources} from "./selector.js";
 import type {Backing, BlockReceipt, GenerationRecord} from "./types.js";
 export const localDigest = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
+/** Signals that a single object's cached generation was quarantined without faulting the backend. */
+export class GenerationQuarantinedError extends ContentIOError {
+  constructor(readonly objectKey: string, readonly generation: string) {super("CACHE_UNAVAILABLE");}
+}
 export type BatchBlockSource = {
   index: number;
   length: number;
@@ -30,12 +34,17 @@ export class PersistentBacking {
     return this.knownBlocks === null || this.backing.generation.state === "COMPLETE" || this.knownBlocks.has(index);
   }
   get operationTimeoutMs() {return typeof this.timeout === "number" ? this.timeout : this.timeout();}
+  get isComplete(): boolean {return this.backing.generation.state === "COMPLETE";}
   get key() {return this.object.key;}
   get generation() {return this.backing.generation.generation;}
+  private requireActiveGeneration(value: GenerationRecord | undefined): GenerationRecord {
+    if (value?.state === "QUARANTINED") {throw new GenerationQuarantinedError(this.key, this.generation);}
+    return requireGeneration(value);
+  }
   async pin(etag: string): Promise<void> {
     const {locks, metadata} = this.resources;
     await locks.data(this.key, undefined, async () => {
-      const current = requireGeneration(await metadata.generation(this.key, this.generation));
+      const current = this.requireActiveGeneration(await metadata.generation(this.key, this.generation));
       if (current.pinnedEtag !== null && current.pinnedEtag !== etag) {fail("IDENTITY_CHANGED");}
       if (current.pinnedEtag === etag) {return;}
       await metadata.update(this.key, this.generation, current.revision, (record) => {record.pinnedEtag = etag;});
@@ -45,7 +54,7 @@ export class PersistentBacking {
     if (!this.hasKnownBlock(index)) {return null;}
     const {locks, metadata, data} = this.resources;
     return locks.data(this.key, signal, async () => {
-      const current = requireGeneration(await metadata.generation(this.key, this.generation));
+      const current = this.requireActiveGeneration(await metadata.generation(this.key, this.generation));
       this.matchPin(current);
       const receipt = await metadata.block(this.key, this.generation, index);
       if (!receipt || !this.validReceipt(receipt, index, current) || receipt.provenance === "STAGED_FULL" && current.state !== "COMPLETE" && !allowStaged) {return null;}
@@ -77,7 +86,7 @@ export class PersistentBacking {
   private async readManyLocked(wanted: readonly number[], signal: AbortSignal, allowStaged: boolean,
     result: Map<number, Uint8Array<ArrayBuffer>>): Promise<Map<number, Uint8Array<ArrayBuffer>>> {
     const {metadata, data} = this.resources;
-    let current = requireGeneration(await metadata.generation(this.key, this.generation));
+    let current = this.requireActiveGeneration(await metadata.generation(this.key, this.generation));
     this.matchPin(current);
     const receipts = await this.loadValidReceipts(wanted, current, allowStaged);
     if (receipts.length === 0) {return result;}
@@ -131,13 +140,13 @@ export class PersistentBacking {
   }
   private async markCorruptAndReload(current: GenerationRecord, receipt: BlockReceipt): Promise<GenerationRecord> {
     await this.corrupt(current, receipt);
-    return requireGeneration(await this.resources.metadata.generation(this.key, this.generation));
+    return this.requireActiveGeneration(await this.resources.metadata.generation(this.key, this.generation));
   }
   async write(index: number, bytes: Uint8Array<ArrayBuffer>, signal: AbortSignal, provenance: BlockReceipt["provenance"] = "RANGE_VALIDATED"): Promise<void> {
     const {locks, metadata, data} = this.resources;
     const digest = await hashBytes(bytes); checkSignal(signal);
     await locks.data(this.key, signal, async () => {
-      const current = requireGeneration(await metadata.generation(this.key, this.generation)); this.matchPin(current);
+      const current = this.requireActiveGeneration(await metadata.generation(this.key, this.generation)); this.matchPin(current);
       const found = await metadata.block(this.key, this.generation, index);
       const existing = found && this.validReceipt(found, index, current) ? found : undefined;
       if (existing && this.validReceipt(existing, index, current)) {
@@ -171,7 +180,7 @@ export class PersistentBacking {
   private async writeManyLocked(items: readonly BatchBlockSource[],
     signal: AbortSignal, provenance: BlockReceipt["provenance"], flush: boolean): Promise<number> {
     const {metadata} = this.resources;
-    let current = requireGeneration(await metadata.generation(this.key, this.generation));
+    let current = this.requireActiveGeneration(await metadata.generation(this.key, this.generation));
     this.matchPin(current);
     const existingByIndex = new Map<number, BlockReceipt>();
     const knownIndices = items.map(entry => entry.index).filter(index => this.hasKnownBlock(index));
@@ -314,10 +323,10 @@ export class PersistentBacking {
   private async corrupt(current: GenerationRecord, receipt: BlockReceipt): Promise<null> {
     this.onCorrupt();
     if (current.state === "COMPLETE") {
-      // Retire unreadable immutable cache bytes without revoking the source identity.
-      // Optional storage loss must permit a fresh, validated network read.
+      // Retire unreadable immutable cache bytes without revoking the source identity
+      // or degrading a healthy persistent backend for unrelated objects.
       await this.resources.metadata.update(this.key, this.generation, current.revision, (record) => {record.state = "QUARANTINED";});
-      fail("CACHE_UNAVAILABLE");
+      throw new GenerationQuarantinedError(this.key, this.generation);
     }
     await this.resources.metadata.update(this.key, this.generation, current.revision, (record) => {
       record.state = "PARTIAL"; record.completionAssurance = null; record.localSha256 = null;

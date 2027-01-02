@@ -151,34 +151,95 @@ async function asarEntries(path, size, input, sourceKey) {
   } finally {await file.close();}
 }
 
+function readSafeU64LE(buf, offset, errorCode) {
+  const big = buf.readBigUInt64LE(offset);
+  if (big > BigInt(Number.MAX_SAFE_INTEGER)) {throw new Error(errorCode);}
+  return Number(big);
+}
+
+function parseZip64Extra(extraBuf, sizeBytes, compressed, localRel, errorCode) {
+  let pos = 0;
+  while (pos + 4 <= extraBuf.length) {
+    const id = extraBuf.readUInt16LE(pos);
+    const len = extraBuf.readUInt16LE(pos + 2);
+    pos += 4;
+    if (pos + len > extraBuf.length) {throw new Error(errorCode);}
+    if (id === 0x0001) {
+      let at = pos;
+      const end = pos + len;
+      const nextU64 = () => {
+        if (at + 8 > end) {throw new Error(errorCode);}
+        const v = readSafeU64LE(extraBuf, at, errorCode);
+        at += 8;
+        return v;
+      };
+      const outSize = sizeBytes === 0xffffffff ? nextU64() : sizeBytes;
+      const outCompressed = compressed === 0xffffffff ? nextU64() : compressed;
+      const outLocal = localRel === 0xffffffff ? nextU64() : localRel;
+      return {sizeBytes: outSize, compressed: outCompressed, localRel: outLocal};
+    }
+    pos += len;
+  }
+  throw new Error(errorCode);
+}
+
+async function resolveZipCentralDirectory(file, size, allowPrefix, errorCode) {
+  const length = Math.min(size, 65557), tail = await readAt(file, size - length, length, errorCode);
+  let end = -1;
+  for (let at = tail.length - 22; at >= 0; at--) {
+    if (tail.readUInt32LE(at) === 0x06054b50 && at + 22 + tail.readUInt16LE(at + 20) === tail.length) {end = at; break;}
+  }
+  if (end < 0) {throw new Error(errorCode);}
+  const eocdOffset = size - length + end;
+  if (end >= 20 && tail.readUInt32LE(end - 20) === 0x07064b50) {
+    if (tail.readUInt32LE(end - 16) !== 0 || tail.readUInt32LE(end - 4) !== 1) {throw new Error(errorCode);}
+    const z64Off = readSafeU64LE(tail, end - 12, errorCode);
+    if (z64Off + 56 > eocdOffset - 20) {throw new Error(errorCode);}
+    const z64 = await readAt(file, z64Off, 56, errorCode);
+    if (z64.readUInt32LE(0) !== 0x06064b50 || z64.readUInt32LE(16) !== 0 || z64.readUInt32LE(20) !== 0) {throw new Error(errorCode);}
+    const count = readSafeU64LE(z64, 32, errorCode);
+    const bytes = readSafeU64LE(z64, 40, errorCode);
+    const offset = readSafeU64LE(z64, 48, errorCode);
+    if (count !== readSafeU64LE(z64, 24, errorCode) || bytes > maximumHeader) {throw new Error(errorCode);}
+    const prefix = z64Off - bytes - offset;
+    if (prefix < 0 || (!allowPrefix && prefix !== 0)) {throw new Error(errorCode);}
+    return {count, bytes, offset, prefix};
+  }
+  if (tail.readUInt32LE(end + 4) !== 0) {throw new Error(errorCode);}
+  const count = tail.readUInt16LE(end + 10), bytes = tail.readUInt32LE(end + 12), offset = tail.readUInt32LE(end + 16);
+  if (count === 65535 || count !== tail.readUInt16LE(end + 8) || bytes > maximumHeader) {throw new Error(errorCode);}
+  const prefix = eocdOffset - bytes - offset;
+  if (prefix < 0 || (!allowPrefix && prefix !== 0)) {throw new Error(errorCode);}
+  return {count, bytes, offset, prefix};
+}
+
 export async function readZipEntries(path, size, {allowPrefix = true, errorCode = "RUNTIME_EMBEDDED_ZIP_INVALID"} = {}) {
   const file = await openContent(path);
   try {
-    const length = Math.min(size, 65557), tail = await readAt(file, size - length, length, errorCode);
-    let end = -1;
-    for (let at = tail.length - 22; at >= 0; at--) {if (tail.readUInt32LE(at) === 0x06054b50 && at + 22 + tail.readUInt16LE(at + 20) === tail.length) {end = at; break;}}
-    if (end < 0 || tail.readUInt32LE(end + 4) !== 0) {throw new Error(errorCode);}
-    const count = tail.readUInt16LE(end + 10), bytes = tail.readUInt32LE(end + 12), offset = tail.readUInt32LE(end + 16);
-    if (count === 65535 || count !== tail.readUInt16LE(end + 8) || bytes > maximumHeader) {throw new Error(errorCode);}
-    const prefix = size - length + end - bytes - offset;
-    if (prefix < 0 || !allowPrefix && prefix !== 0) {throw new Error(errorCode);}
+    const {count, bytes, offset, prefix} = await resolveZipCentralDirectory(file, size, allowPrefix, errorCode);
     const directory = await readAt(file, prefix + offset, bytes, errorCode), rows = []; let at = 0;
     for (let i = 0; i < count; i++) {
       if (at + 46 > bytes || directory.readUInt32LE(at) !== 0x02014b50 || directory.readUInt16LE(at + 8) & 1) {throw new Error(errorCode);}
       const nameBytes = directory.readUInt16LE(at + 28), extra = directory.readUInt16LE(at + 30), comment = directory.readUInt16LE(at + 32);
       if (at + 46 + nameBytes + extra + comment > bytes) {throw new Error(errorCode);}
+      const extraBuf = directory.subarray(at + 46 + nameBytes, at + 46 + nameBytes + extra);
       let name;
       try {
-        name = decodeZIPName(directory.subarray(at + 46, at + 46 + nameBytes), directory.readUInt16LE(at + 8),
-          directory.subarray(at + 46 + nameBytes, at + 46 + nameBytes + extra));
+        name = decodeZIPName(directory.subarray(at + 46, at + 46 + nameBytes), directory.readUInt16LE(at + 8), extraBuf);
       } catch {throw new Error(errorCode);}
       if (!safePath(name.replace(/\/$/u, ""))) {throw new Error(errorCode);}
       if (!name.endsWith("/")) {
-        const method = directory.readUInt16LE(at + 10), localOffset = prefix + directory.readUInt32LE(at + 42), local = await readAt(file, localOffset, 30, errorCode);
+        let sizeBytes = directory.readUInt32LE(at + 24);
+        let compressed = directory.readUInt32LE(at + 20);
+        let localRel = directory.readUInt32LE(at + 42);
+        if (sizeBytes === 0xffffffff || compressed === 0xffffffff || localRel === 0xffffffff) {
+          ({sizeBytes, compressed, localRel} = parseZip64Extra(extraBuf, sizeBytes, compressed, localRel, errorCode));
+        }
+        const method = directory.readUInt16LE(at + 10), localOffset = prefix + localRel, local = await readAt(file, localOffset, 30, errorCode);
         if (![0, 8].includes(method) || local.readUInt32LE(0) !== 0x04034b50 || ((directory.readUInt32LE(at + 38) >>> 16) & 0xf000) === 0xa000) {throw new Error(errorCode);}
-        const dataOffset = localOffset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28), compressed = directory.readUInt32LE(at + 20);
+        const dataOffset = localOffset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
         if (dataOffset + compressed > prefix + offset) {throw new Error(errorCode);}
-        rows.push({logicalKey: name, offset: dataOffset, compressedBytes: compressed, sizeBytes: directory.readUInt32LE(at + 24), crc32: directory.readUInt32LE(at + 16), deflate: method === 8});
+        rows.push({logicalKey: name, offset: dataOffset, compressedBytes: compressed, sizeBytes, crc32: directory.readUInt32LE(at + 16), deflate: method === 8});
       }
       at += 46 + nameBytes + extra + comment;
     }

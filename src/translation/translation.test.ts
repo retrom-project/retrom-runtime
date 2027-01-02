@@ -459,6 +459,7 @@ describe("VN translation contract, TextHook, SoftPAL, and TyranoScript", () => {
       {platformId: "system3", coreId: "system3", targetId: "system3", kind: "SYSTEM3_PROJECT", files: ["ADISK.DAT"], entry: false, options: {}},
       {platformId: "ai5win", coreId: "ai5", targetId: "ai5", kind: "AI5WIN_PROJECT", files: ["AI5WIN.INI", "MES.ARC"], entry: false, options: {textEncoding: "auto"}},
       {platformId: "n2system", coreId: "n2system", targetId: "n2system", kind: "N2SYSTEM_PROJECT", files: ["nss.npa", "system.npa"], entry: false, options: {textEncoding: "auto"}},
+      {platformId: "nexas", coreId: "opennexas", targetId: "nexas", kind: "NEXAS_PROJECT", files: ["Config.pac", "Script.pac"], entry: false, options: {textEncoding: "auto"}},
     ] as const;
     for (const tc of tierCases) {
       const files = tc.files.map(f => ({logicalKey: f, name: f, sizeBytes: 64, sha256: "4".repeat(64)}));

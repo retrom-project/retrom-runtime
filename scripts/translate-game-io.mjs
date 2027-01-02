@@ -1,11 +1,13 @@
 import {createHash} from "node:crypto";
 import {open, readdir, readFile, stat} from "node:fs/promises";
 import {join, resolve} from "node:path";
-import {inflateRawSync} from "node:zlib";
+import {inflateRawSync, zstdDecompressSync} from "node:zlib";
 import {
   createVnTranslationDocument,
+  extractNexasScriptSet,
   extractSoftpalTextDat,
   extractTyranoScriptScenario,
+  parseNexasPac,
 } from "../dist/runtime/index.js";
 import {
   decryptPalDollar,
@@ -155,10 +157,14 @@ function detectEngine(files, forcedEngine) {
   if (lower.some(p => /(?:^|\/)data\.pac$/u.test(p) || /(?:^|\/)text\.dat$/u.test(p))) {
     return "softpal";
   }
+  if (lower.some(p => /(?:^|\/)script\.pac$/u.test(p)) ||
+      (lower.some(p => /(?:^|\/)script\/[^/]+\.bin$/u.test(p)) && lower.some(p => /(?:^|\/)(?:config\/)?system\.dat$/u.test(p)))) {
+    return "nexas";
+  }
   if (lower.some(p => /(?:^|\/)data\/scenario\/.+\.ks$/u.test(p) || /(?:^|\/)app\.asar$/u.test(p))) {
     return "tyranoscript";
   }
-  throw new Error("Unable to detect supported VN engine (softpal or tyranoscript). Pass --engine explicitly.");
+  throw new Error("Unable to detect supported VN engine (softpal, tyranoscript, or nexas). Pass --engine explicitly.");
 }
 
 async function extractSoftpalLocal(source) {
@@ -228,6 +234,61 @@ async function extractTyranoLocal(source) {
   };
 }
 
+function shallowestNexasRoot(files) {
+  const candidates = files
+    .filter(f => /(?:^|\/)script\.pac$/iu.test(f.path) || /(?:^|\/)script\/[^/]+\.bin$/iu.test(f.path))
+    .map(f => {
+      const match = /^(.*\/)?(?:script\.pac|script\/[^/]+\.bin)$/iu.exec(f.path);
+      return match?.[1] ?? "";
+    });
+  if (!candidates.length) {return "";}
+  const unique = [...new Set(candidates)];
+  const minDepth = Math.min(...unique.map(dir => dir.split("/").length));
+  return unique.filter(dir => dir.split("/").length === minDepth).sort(compareUtf8)[0] ?? "";
+}
+
+async function extractNexasLocal(source) {
+  const root = shallowestNexasRoot(source.files);
+  const byLowerName = new Map();
+  const zstdOpts = {zstdDecompress: bytes => new Uint8Array(zstdDecompressSync(bytes))};
+  const directPacs = source.files
+    .filter(f => f.path.startsWith(root) && !f.path.slice(root.length).includes("/") && /\.pac$/iu.test(f.path))
+    .sort((a, b) => {
+      const rank = p => {
+        const base = p.slice(root.length).toLowerCase();
+        if (base === "script.pac") {return 0;}
+        if (/^update\d*\.pac$/u.test(base)) {return 1;}
+        return 2;
+      };
+      return rank(a.path) - rank(b.path) || compareUtf8(a.path, b.path);
+    });
+  for (const pacFile of directPacs) {
+    const base = pacFile.path.slice(root.length).toLowerCase();
+    if (base !== "script.pac" && !/^update\d*\.pac$/u.test(base)) {continue;}
+    const pacBytes = await source.readBytes(pacFile.path);
+    const archive = parseNexasPac(pacBytes);
+    if (!archive) {continue;}
+    for (const entry of archive.entries) {
+      if (!/\.bin$/iu.test(entry.name)) {continue;}
+      const data = archive.readEntry(entry, zstdOpts);
+      if (data.length >= 16) {byLowerName.set(entry.name.toLowerCase(), {path: entry.name.toLowerCase(), bytes: data});}
+    }
+  }
+  const looseBins = source.files.filter(f => f.path.startsWith(root) && /^script\/[^/]+\.bin$/iu.test(f.path.slice(root.length)));
+  for (const binFile of looseBins) {
+    const name = binFile.path.split("/").at(-1).toLowerCase();
+    const data = await source.readBytes(binFile.path);
+    if (data.length >= 16) {byLowerName.set(name, {path: name, bytes: data});}
+  }
+  if (byLowerName.size === 0) {throw new Error("RUNTIME_TRANSLATION_SOURCE_MISSING");}
+  const extracted = extractNexasScriptSet([...byLowerName.values()]);
+  return {
+    engine: "nexas",
+    speakers: Object.fromEntries(extracted.speakers.map(name => [name, ""])),
+    files: extracted.files,
+  };
+}
+
 export async function extractLocalGame(gamePath, forcedEngine) {
   const absPath = resolve(gamePath);
   const info = await stat(absPath);
@@ -240,7 +301,9 @@ export async function extractLocalGame(gamePath, forcedEngine) {
       ? await extractSoftpalLocal(source)
       : engine === "tyranoscript"
         ? await extractTyranoLocal(source)
-        : (() => {throw new Error(`Unsupported engine: ${engine}`);})();
+        : engine === "nexas"
+          ? await extractNexasLocal(source)
+          : (() => {throw new Error(`Unsupported engine: ${engine}`);})();
     const hash = createHash("sha256");
     for (const file of source.files) {hash.update(`${file.path}\0${file.sizeBytes}\n`);}
     return createVnTranslationDocument({

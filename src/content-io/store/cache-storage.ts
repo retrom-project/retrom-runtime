@@ -1,6 +1,6 @@
 import {readExact} from "../bounded-stream.js";
 import {fail} from "../errors.js";
-import {integer} from "../source.js";
+import {BLOCK_BYTES, integer} from "../source.js";
 import {validLocation} from "./opfs.js";
 import {namespace, type BlockReceipt, type DataStore} from "./types.js";
 export class CacheBlockStore implements DataStore {
@@ -30,6 +30,18 @@ export class CacheBlockStore implements DataStore {
     const prefixes = generations.map(generation => this.location(key, generation, 0).replace(/0$/u, ""));
     if (!prefixes.length) {return;}
     for (const request of await this.cache.keys()) {if (prefixes.some(prefix => request.url.startsWith(prefix))) {await this.cache.delete(request);}}
+  }
+  async present(key: string, generation: string, sizeBytes: number): Promise<boolean> {
+    if (sizeBytes === 0) {return true;}
+    const lastIndex = Math.floor((sizeBytes - 1) / BLOCK_BYTES);
+    const hasBlock = async (index: number) => {
+      const response = await this.cache.match(this.location(key, generation, index));
+      const expected = Math.min(BLOCK_BYTES, sizeBytes - index * BLOCK_BYTES);
+      return Boolean(response && response.status === 200 && response.headers.get("x-content-io-version") === "1" &&
+        response.headers.get("content-length") === String(expected));
+    };
+    if (!await hasBlock(0)) {return false;}
+    return lastIndex === 0 ? true : hasBlock(lastIndex);
   }
   async probe(): Promise<void> {
     const url = `${this.origin}/__retrom_content_io_v1__/probe/${crypto.randomUUID()}`;

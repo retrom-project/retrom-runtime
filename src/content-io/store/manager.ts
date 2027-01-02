@@ -3,7 +3,7 @@ import type {BlockObject} from "../block-pool.js";
 import {BufferCredits} from "../credits.js";
 import {ContentIOError} from "../errors.js";
 import {fetchRangeBlock, type HttpDependencies} from "../http.js";
-import {PersistentBacking, type BatchBlockSource} from "./backing.js";
+import {GenerationQuarantinedError, PersistentBacking, type BatchBlockSource} from "./backing.js";
 import type {BlockReceipt} from "./types.js";
 import {ContentGC} from "./gc.js";
 import {OptionalWriteQueue, type OptionalBatchItem, type PendingOptionalItem} from "./optional-writes.js";
@@ -22,6 +22,7 @@ export class ContentStoreManager {
   private degraded = false;
   private readonly failedBackends=new Set<string>();
   private readonly retired=new Map<string,Binding[]>();
+  private readonly rebindKeys=new Set<string>();
   private epoch=0;
   private switched=false;
   private addedBytes=0;
@@ -89,13 +90,14 @@ export class ContentStoreManager {
   async read(object: BlockObject, index: number, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
     const binding = this.bindings.get(object.key);
     if (binding && !this.degraded) {
-      const cached = await this.optional((active) => binding.backing.read(index, active), signal,binding.backing.resources.data.backend,"CACHE_READ");
+      const cached = await this.optional((active) => binding.backing.read(index, active), signal, binding.backing.resources.data.backend, "CACHE_READ", this.readTimeoutMs(binding.backing));
       if (cached) {this.cacheBytes += cached.length; return cached;}
     }
     const previous=await this.previous(object,index,signal);
     if(previous){if(binding===this.bindings.get(object.key)&&binding&&!this.degraded){await this.save(object,binding,index,previous,signal);}this.cacheBytes+=previous.length;return previous;}
     const bytes = await fetchRangeBlock(object.source, object.state, index, signal, 15000, this.telemetry(object));
     if (binding && binding===this.bindings.get(object.key) && !this.degraded) {await this.save(object, binding, index, bytes, signal);}
+    else if (!this.degraded && this.rebindKeys.has(object.key)) {await this.saveBlock(object, index, bytes, signal);}
     return bytes;
   }
   async saveBlock(object: BlockObject, index: number, bytes: Uint8Array<ArrayBuffer>, signal: AbortSignal): Promise<void> {
@@ -112,7 +114,7 @@ export class ContentStoreManager {
     await this.saveBatch(object, binding, sources, signal, "RANGE_VALIDATED");
   }
   scheduleOptionalSave(object: BlockObject, items: ReadonlyArray<PendingOptionalItem>): void {
-    if (!this.bindings.has(object.key) && !this.switched) {return;}
+    if (!this.bindings.has(object.key) && !this.switched && !this.rebindKeys.has(object.key)) {return;}
     this.optionalWrites.schedule(object, items);
   }
   hasPendingKeys(keys: readonly string[]): boolean {
@@ -156,7 +158,7 @@ export class ContentStoreManager {
     const detached = this.optionalWrites.getDetached(object.key, index);
     if (detached) {this.cacheBytes += detached.length; return detached;}
     const backing = this.persistent(object);
-    const bytes = backing ? await this.optional((active) => backing.read(index, active, allowStaged), signal,backing.resources.data.backend,"CACHE_READ") : null;
+    const bytes = backing ? await this.optional((active) => backing.read(index, active, allowStaged), signal, backing.resources.data.backend, "CACHE_READ", this.readTimeoutMs(backing)) : null;
     if (bytes) {this.cacheBytes += bytes.length;}
     return bytes ?? await this.previous(object,index,signal,allowStaged);
   }
@@ -172,7 +174,7 @@ export class ContentStoreManager {
     if (remaining.length === 0) {return result;}
     const backing = this.persistent(object);
     if (backing) {
-      const found = await this.optional(active => backing.readMany(remaining, active, allowStaged), signal, backing.resources.data.backend, "CACHE_READ");
+      const found = await this.optional(active => backing.readMany(remaining, active, allowStaged), signal, backing.resources.data.backend, "CACHE_READ", this.readTimeoutMs(backing));
       if (found) {
         for (const [index, bytes] of found) {
           this.cacheBytes += bytes.length;
@@ -211,13 +213,26 @@ export class ContentStoreManager {
     }
     this.release(object.key);
   }
+  /** Retire a missing or truncated local generation without revoking source identity or degrading a healthy backend. */
+  async quarantineGeneration(object: BlockObject, backing: PersistentBacking, signal?: AbortSignal): Promise<void> {
+    await this.optional(active => backing.resources.locks.data(object.key, active, async () => {
+      const current = await backing.resources.metadata.generation(backing.key, backing.generation);
+      if (!current || current.state === "QUARANTINED") {return;}
+      await backing.resources.metadata.update(backing.key, backing.generation, current.revision, record => {
+        record.state = "QUARANTINED";
+      });
+    }), signal, backing.resources.data.backend, "CACHE_PROBE", Math.max(2000, this.operationTimeoutMs));
+    this.evictGeneration(object.key, backing.generation);
+  }
   release(key: string): void {
     this.optionalWrites.deletePendingObject(key);
+    this.rebindKeys.delete(key);
     this.bindings.get(key)?.release();this.bindings.delete(key);this.preparing.delete(key);
     for(const old of this.retired.get(key)??[]){old.release();}this.retired.delete(key);
   }
   close(): void {
     this.optionalWrites.clear();
+    this.rebindKeys.clear();
     this.controller.abort(); this.selector.close();
     for (const release of [...this.useLeases]) {release();}
     for (const binding of this.bindings.values()) {binding.release();}
@@ -235,7 +250,7 @@ export class ContentStoreManager {
     const epoch=this.epoch;
     const resources = await this.selector.select();
     if (!resources) {return null;}
-    return await this.optional((signal) => this.bind(object, resources, signal,epoch),undefined,resources.data.backend) ?? null;
+    return await this.optional((signal) => this.bind(object, resources, signal, epoch), undefined, resources.data.backend, "CACHE_PROBE", Math.max(2000, this.operationTimeoutMs)) ?? null;
   }
   private async bind(object: BlockObject, resources: PersistentResources, signal: AbortSignal,epoch:number): Promise<Binding> {
     let release: (() => void) | undefined;
@@ -250,6 +265,7 @@ export class ContentStoreManager {
       if (object.state.pinnedEtag !== null) {await binding.backing.pin(object.state.pinnedEtag);}
       await this.history(object, binding, signal);
       checkSignal(signal);
+      this.rebindKeys.delete(object.key);
       this.bindings.set(object.key, binding);
       if(!this.collectors.has(resources)){const collector=new ContentGC(resources.metadata,resources.locks,this.selector.availableStores);this.collectors.set(resources,collector);void collector.collect().catch(()=>{});}
       return binding;
@@ -329,6 +345,28 @@ export class ContentStoreManager {
       return true;
     }, signal, binding.backing.resources.data.backend, "CACHE_WRITE") ?? false;
   }
+  private readTimeoutMs(backing: PersistentBacking): number {
+    return backing.isComplete ? Math.max(5000, this.operationTimeoutMs) : this.operationTimeoutMs;
+  }
+  private evictGeneration(objectKey: string, generation: string): void {
+    const active = this.bindings.get(objectKey);
+    if (active?.backing.generation === generation) {
+      active.release();
+      this.bindings.delete(objectKey);
+      this.preparing.delete(objectKey);
+      this.rebindKeys.add(objectKey);
+    }
+    const old = this.retired.get(objectKey);
+    if (old) {
+      const remaining = old.filter(item => {
+        if (item.backing.generation !== generation) {return true;}
+        item.release();
+        return false;
+      });
+      if (remaining.length === 0) {this.retired.delete(objectKey);}
+      else if (remaining.length !== old.length) {this.retired.set(objectKey, remaining);}
+    }
+  }
   private async optional<Value>(operation: (signal: AbortSignal) => Promise<Value>, signal?: AbortSignal,backend?:string, operationName: CacheOperation = "CACHE_PROBE", timeoutMs = this.operationTimeoutMs): Promise<Value | undefined> {
     const combined = combineSignals([this.controller.signal, ...(signal ? [signal] : [])]);
     const scope = requestScope(combined.signal, timeoutMs);
@@ -336,12 +374,16 @@ export class ContentStoreManager {
     catch (error) {
       checkSignal(combined.signal);
       if (error instanceof ContentIOError && error.scope === "OBJECT") {throw error;}
+      if (error instanceof GenerationQuarantinedError) {
+        this.evictGeneration(error.objectKey, error.generation);
+        return undefined;
+      }
       this.degrade(backend, error, operationName);return undefined;
     } finally {scope.dispose(); combined.dispose();}
   }
   private async previous(object:BlockObject,index:number,signal:AbortSignal,allowStaged=false):Promise<Uint8Array<ArrayBuffer>|null>{
     for(const binding of this.retired.get(object.key)??[]){
-      const bytes=await this.optional(active=>binding.backing.read(index,active,allowStaged),signal,binding.backing.resources.data.backend,"CACHE_READ");
+      const bytes=await this.optional(active=>binding.backing.read(index,active,allowStaged),signal,binding.backing.resources.data.backend,"CACHE_READ",this.readTimeoutMs(binding.backing));
       if(bytes){return bytes;}
     }
     return null;

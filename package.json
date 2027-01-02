@@ -11,6 +11,7 @@
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "contracts/content-io/v1",
+    "contracts/text-encoding",
     "scripts/runtime-cli.mjs",
     "scripts/runtime-host-input.mjs",
     "scripts/runtime-kirikiri-patches.mjs",

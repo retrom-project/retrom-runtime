@@ -1,0 +1,63 @@
+{
+  "adapterAbi": "nexas-host-v1",
+  "build": {
+    "emsdk": "6.0.9",
+    "esbuild": "0.27.0",
+    "node": "24.15.0"
+  },
+  "commit": "8d913fd27cf15d98bba25c8919b37de700676c49",
+  "files": [
+    {
+      "filename": "opennexas.mjs",
+      "sha256": "d7c8e5061f581c87c2c693ba2d992c1bf033878f9ff85a3ad4dce8638462eaed",
+      "sizeBytes": 13585
+    },
+    {
+      "filename": "opennexas-worker.mjs",
+      "sha256": "9e89d1d6329dfb4d8e8f5de3f5d2fec5e02bb86b1f07d3e9e40883e149296cb4",
+      "sizeBytes": 35219
+    },
+    {
+      "filename": "opennexas.wasm",
+      "sha256": "c3d8761b26e8c5331052debbf2b5cb6a036b2c37cd46824bfd4abbeade6b0d84",
+      "sizeBytes": 5060937
+    },
+    {
+      "filename": "audio-worklet.mjs",
+      "sha256": "0d629c641c848914da568c284ce077015ea2da6df2ab63a9881564cd0a057b8e",
+      "sizeBytes": 1492
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "sizeBytes": 17772300
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sizeBytes": 35149
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "sizeBytes": 4388
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "bba15ff55a887263524fa774dcc352d74921b751fd240c69231b9c84f5bcdc11",
+      "sizeBytes": 2692
+    }
+  ],
+  "repository": "https://github.com/retrom-project/OpenNeXAS",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "opennexas-source.tar.gz",
+    "sha256": "599637b2894099c702421bedaa46e1a4441851ce967b667a6f0efc453f5a7b8f",
+    "sizeBytes": 1266828
+  },
+  "sourceCommits": {
+    "engine": "001df49c812ce0a4e7613f9d8a13151f19258742"
+  },
+  "sourceTreeSha256": "250e53a70ccff11814f2db3106512ca081ee7a9ffc15e9b37be1b8d39f85a45e",
+  "tag": "retrom-core-g001df49c812c-r1"
+}

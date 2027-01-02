@@ -514,5 +514,9 @@
   {
     "id": "majiro",
     "displayName": "Majiro (Tyranor-Next-Majiro)"
+  },
+  {
+    "id": "opennexas",
+    "displayName": "OpenNeXAS"
   }
 ]

@@ -11366,6 +11366,96 @@
       },
       {
         "assetPaths": [
+          "assets/content-io/sync-client.mjs",
+          "assets/content-io/worker.mjs",
+          "assets/ons/cjk-font.otf",
+          "assets/opennexas/audio-worklet.mjs",
+          "assets/opennexas/font.ttf",
+          "assets/opennexas/opennexas-worker.mjs",
+          "assets/opennexas/opennexas.mjs",
+          "assets/opennexas/opennexas.wasm"
+        ],
+        "capabilities": {
+          "contentLoading": "ON_DEMAND_AND_PRELOAD",
+          "multiplayer": {
+            "maxPorts": 1,
+            "mediaStream": true,
+            "remoteInput": true,
+            "rollback": false
+          },
+          "checkpoint": true,
+          "frameCounter": true,
+          "frameMode": "SAME_ORIGIN_BLANK",
+          "inputFilter": true,
+          "nativeSettings": false,
+          "pause": true,
+          "requiresThreads": true,
+          "screenshot": true,
+          "standardGamepad": true,
+          "videoModes": [
+            "original",
+            "smooth"
+          ],
+          "volume": true
+        },
+        "checkpoint": {
+          "maxBytes": 134217728,
+          "readFormats": [
+            "nexas-save-files-v1-storage-v1"
+          ],
+          "writeFormat": "nexas-save-files-v1-storage-v1",
+          "semantics": "GAME_SAVE"
+        },
+        "displayName": "NeXAS (OpenNeXAS)",
+        "id": "nexas",
+        "inputs": [
+          {
+            "cardinality": "ONE",
+            "kind": "FILE_TREE",
+            "optional": false,
+            "role": "game",
+            "maxFileBytes": 9007199254740991
+          },
+          {
+            "cardinality": "ONE",
+            "kind": "ROM_BLOB",
+            "optional": true,
+            "role": "translation",
+            "maxFileBytes": 67108864
+          }
+        ],
+        "targetOptionsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "textEncoding"
+          ],
+          "properties": {
+            "textEncoding": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "big5",
+                "cp932",
+                "gbk",
+                "utf8"
+              ]
+            },
+            "overlayRoot": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            },
+            "overlayFontPath": {
+              "type": "string",
+              "format": "safe-path",
+              "maxLength": 240
+            }
+          }
+        }
+      },
+      {
+        "assetPaths": [
           "assets/content-io/worker.mjs",
           "assets/np2kai/font.bmp",
           "assets/np2kai/np2kai-register.mjs",

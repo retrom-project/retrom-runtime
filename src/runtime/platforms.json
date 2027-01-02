@@ -490,5 +490,9 @@
   {
     "id": "majiro",
     "displayName": "Majiro"
+  },
+  {
+    "id": "nexas",
+    "displayName": "NeXAS"
   }
 ]

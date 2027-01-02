@@ -12,7 +12,7 @@ import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {gunzipSync, crc32} from "node:zlib";
 import {parseRuntimeConfiguration, contentHash, runtimeBindings, identifyPSXRegion, resolveSavedRuntimeRequest,
   contentBIOSRequirements, missingROMMember, dosEntryCandidates, arcadeParentOptions, resolveRuntimeTarget, flycastMachine, flycastContentReferences, flycastMedia,
-  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, qliePackFooterBytes, qlieEvidenceTargets, n2systemHeaderBytes, n2systemEvidenceTargets, majiroHeaderBytes, majiroEvidenceTargets, contentEntryExtensions, cueContentReferences, gdiContentReferences,
+  onsScriptNames, onsScriptSampleBytes, symbianSisSampleBytes, qliePackFooterBytes, qlieEvidenceTargets, n2systemHeaderBytes, n2systemEvidenceTargets, majiroHeaderBytes, majiroEvidenceTargets, nexasHeaderBytes, nexasEvidenceTargets, contentEntryExtensions, cueContentReferences, gdiContentReferences,
   patchLaunchPlatforms, patchLaunchContentKinds} from "../dist/runtime/index.js";
 import {zipMembers, requireLocator, safePath, sha256} from "./runtime-archive-input.mjs";
 import {discoverMameMedia, mameMediaEvidence} from "./runtime-host-media.mjs";
@@ -68,6 +68,9 @@ export async function configureHostInput(input, signal) {
   }
   if (input.platformId === "majiro" && input.locators) {
     await collectPrefixEvidence(input, evidence, majiroEvidenceTargets(input.files), majiroHeaderBytes, signal);
+  }
+  if (input.platformId === "nexas" && input.locators) {
+    await collectPrefixEvidence(input, evidence, nexasEvidenceTargets(input.files), nexasHeaderBytes, signal);
   }
   const selection = input.platformId === "scummvm" && !input.selection?.scummvm
     ? {...input.selection, scummvm: await configureScummvm(input)} : input.selection;

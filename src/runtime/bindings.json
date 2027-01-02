@@ -1547,5 +1547,16 @@
     "contentKinds": [
       "MAJIRO_PROJECT"
     ]
+  },
+  {
+    "coreId": "opennexas",
+    "providerId": "retrom-runtime",
+    "targetId": "nexas",
+    "platformIds": [
+      "nexas"
+    ],
+    "contentKinds": [
+      "NEXAS_PROJECT"
+    ]
   }
 ]

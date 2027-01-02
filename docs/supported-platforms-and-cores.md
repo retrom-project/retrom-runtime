@@ -10,16 +10,16 @@ Catalog membership describes an integration, not compatibility with every game. 
 
 | Item | Count |
 | --- | --- |
-| Platforms (`platformId`) | 123 |
-| Bound cores (`coreId`) | 129 |
-| Product bindings | 139 |
-| Bound Provider Targets | 139 |
-| Declared Provider Targets | 140 |
+| Platforms (`platformId`) | 124 |
+| Bound cores (`coreId`) | 130 |
+| Product bindings | 140 |
+| Bound Provider Targets | 140 |
+| Declared Provider Targets | 141 |
 
 | Provider | Declared Targets | Bound Targets |
 | --- | --- | --- |
 | `emulatorjs` | 77 | 76 |
-| `retrom-runtime` | 63 | 63 |
+| `retrom-runtime` | 64 | 64 |
 
 A platform is a hardware system or game-engine family. A `coreId` is the host-selectable core identity. A Target is identified by `providerId + targetId` and declares the actual runtime capabilities. A binding connects a core and its platforms/content kinds to one Target. These counts differ because one core can serve several platforms or Targets: RPG Maker has separate engine Targets, while Genesis Plus GX separates cartridge and CD execution.
 
@@ -94,6 +94,7 @@ Every core listed below has a product binding for that platform. Entries are sor
 | Nintendo DS (`nds`) | DeSmuME (`desmume`); DeSmuME 2015 (`desmume2015`); melonDS (`melonds`) |
 | Neo Geo CD (`neogeocd`) | NeoCD (`neocd`) |
 | NES / Famicom (`nes`) | FCEUmm (`fceumm`); Nestopia UE (`nestopia`) |
+| NeXAS (`nexas`) | OpenNeXAS (`opennexas`) |
 | Neo Geo Pocket / Color (`ngpc`) | Beetle NeoPop (`mednafen_ngp`) |
 | Nintendo 3DS (`nintendo3ds`) | Azahar (`azahar`) |
 | Magnavox Odyssey² / Philips Videopac (`odyssey2`) | O2EM (`o2em`) |
@@ -274,6 +275,7 @@ The Content column lists the accepted content kind and, where present, the requi
 | MAME SG-1000 (`mame_sg1000`) | SG-1000 (MAME) (`mame-sg1000`) | `sg1000` | `SINGLE_FILE` | `INSTANT` |
 | WebMSX (`webmsx`) | MSX (WebMSX) (`msx-webmsx`) | `msx` | `SINGLE_FILE` | `INSTANT` |
 | N2System (CrySirror) (`n2system`) | N2System (CrySirror) (`n2system`) | `n2system` | `N2SYSTEM_PROJECT` | `GAME_SAVE` |
+| OpenNeXAS (`opennexas`) | NeXAS (OpenNeXAS) (`nexas`) | `nexas` | `NEXAS_PROJECT` | `GAME_SAVE` |
 | Neko Project II Kai (`np2kai`) | PC-98 (Neko Project II Kai) (`np2kai-pc98`) | `pc98` | `SINGLE_FILE` | `INSTANT` |
 | NXEngine (`nxengine`) | Cave Story (NXEngine) (`nxengine`) | `cavestory` | `NXENGINE_PROJECT` | `GAME_SAVE` |
 | ONScripter Yuri (`onscripter_yuri`) | ONScripter Yuri (`onscripter-yuri`) | `ons` | `ONS_PROJECT` | `GAME_SAVE` |

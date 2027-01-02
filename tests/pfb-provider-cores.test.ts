@@ -207,6 +207,20 @@ it("stages the declared OpenShiina PFB candidate only with explicit target asset
     .rejects.toThrow("CORE_CANDIDATE_INVALID");
 });
 
+it("stages the declared OpenNeXAS PFB candidate only with explicit target assets and verifies every file", async () => {
+  const {root, directory, index} = await kirikiriFixture("opennexas");
+  const assetPaths = new Set(Object.keys(index).filter(path => path.startsWith("assets/")));
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "loose"), {}))
+    .rejects.toThrow("PFB_PROVIDER_CORE_INPUT_INVALID");
+  const files = await readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "rebuild"), {}, assetPaths);
+  expect(files.map(file => file.path).sort()).toEqual(Object.keys(index).sort());
+  expect(files.find(file => file.path === "assets/opennexas/opennexas.wasm")?.contents.toString())
+    .toBe("owned opennexas.wasm fixture");
+  await writeFile(join(directory, "opennexas.wasm"), "tampered wasm");
+  await expect(readPFBProviderCoreFiles(root, "retrom-runtime", join(root, "tampered"), {}, assetPaths))
+    .rejects.toThrow("CORE_CANDIDATE_INVALID");
+});
+
 it("stages both love and love12 candidates together during a base rebuild and rejects tampered or loose love12 inputs", async () => {
   const love11 = await kirikiriFixture("love");
   const love12 = await kirikiriFixture("love12");

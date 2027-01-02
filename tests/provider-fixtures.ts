@@ -245,6 +245,7 @@ const defaultFixtureTargetOptions: Readonly<Record<string, LaunchEnvelopeV1["tar
   qlie: {textEncoding: "auto"},
   n2system: {textEncoding: "auto"},
   majiro: {textEncoding: "auto"},
+  nexas: {textEncoding: "auto"},
   yuris: {textEncoding: "auto"},
   systemnnn: {textEncoding: "auto"},
   xsystem4: {textEncoding: "auto"},

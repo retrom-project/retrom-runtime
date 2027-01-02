@@ -149,6 +149,7 @@ describe("CanvasVideoFilterController", () => {
   it("gates WebGL overlay support away from isolated and non-preserved WebGL cores", () => {
     expect(supportsCanvasVideoFilter("wasm4", "SAME_ORIGIN_BLANK")).toBe(true);
     expect(supportsCanvasVideoFilter("kirikiri2-kag", "SAME_ORIGIN_BLANK")).toBe(true);
+    expect(supportsCanvasVideoFilter("nexas", "SAME_ORIGIN_BLANK")).toBe(true);
     expect(supportsCanvasVideoFilter("play-ps2", "SAME_ORIGIN_BLANK")).toBe(false);
     expect(supportsCanvasVideoFilter("qlie", "SAME_ORIGIN_BLANK")).toBe(false);
     expect(supportsCanvasVideoFilter("n2system", "SAME_ORIGIN_BLANK")).toBe(false);

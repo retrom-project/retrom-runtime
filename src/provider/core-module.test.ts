@@ -100,9 +100,9 @@ it("downloads core assets concurrently with monotonic combined progress and shar
   } finally {await owner.close();}
 });
 
-it("declares the unified slim CJK font across all 17 VN targets while keeping Pan-CJK fallback intact", () => {
+it("declares the unified slim CJK font across all 18 VN targets while keeping Pan-CJK fallback intact", () => {
   const vnTargetIds = [
-    "ai5", "artemis", "avg32", "bgi", "cmvs", "fvp", "livemaker", "reallive", "softpal",
+    "ai5", "artemis", "avg32", "bgi", "cmvs", "fvp", "livemaker", "nexas", "reallive", "softpal",
     "shiina", "siglus", "system3", "systemnnn", "wolf", "xsystem35", "xsystem4", "yuris",
   ];
   for (const id of vnTargetIds) {

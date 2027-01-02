@@ -58,7 +58,7 @@ describe("retrom-runtime Provider Module V1", () => {
   it("declares original and smooth video modes without pixel for all visual novel targets", () => {
     const vnTargets = [
       "ai5", "artemis", "avg32", "bgi", "catsystem2", "cmvs", "fvp",
-      "kirikiri2-kag", "onscripter-yuri", "reallive", "renpy", "shiina",
+      "kirikiri2-kag", "nexas", "onscripter-yuri", "reallive", "renpy", "shiina",
       "siglus", "softpal", "system3", "systemnnn", "tyranoscript",
       "xsystem35", "xsystem4", "yuris",
     ];

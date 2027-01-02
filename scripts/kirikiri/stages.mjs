@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {adler32, resourceBytes, requireFormat} from "./bytes.mjs";
 
 function state(filter) {
-  requireFormat(Array.isArray(filter.stages) && filter.stages.length > 0 && filter.stages.length <= 2, "FILTER_AMBIGUOUS");
+  requireFormat(Array.isArray(filter.stages) && filter.stages.length > 0 && filter.stages.length <= 3, "FILTER_AMBIGUOUS");
   return filter.stages.map(stage => ({...stage, checksum: 1, hash: createHash("sha256")}));
 }
 function update(stages, raw, h, offset) {

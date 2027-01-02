@@ -500,12 +500,15 @@
 `;
 
   // src/provider/touch-stick-float.ts
-  function createStickZone(document, root, options) {
-    let stickMode = options.stickMode ?? "FLOATING";
-    if (root.dataset.stickMode = stickMode, stickMode !== "FLOATING" || !(options.wideStickZone ?? options.layout !== "POINTER"))
+  function allowsWideStickZone(options) {
+    return options.wideStickZone ?? options.layout !== "POINTER";
+  }
+  function createStickZone(document, root, options, mode) {
+    let stickMode = mode ?? options.stickMode ?? "FLOATING";
+    if (root.dataset.stickMode = stickMode, stickMode !== "FLOATING" || !allowsWideStickZone(options))
       return null;
     let zone = document.createElement("div");
-    return zone.dataset.control = "stick-zone", root.append(zone), zone;
+    return zone.dataset.control = "stick-zone", root.prepend(zone), zone;
   }
   function floatingSticks(frameWindow) {
     let floats = /* @__PURE__ */ new Map(), restCentre = (control) => {
@@ -611,7 +614,7 @@
     style.dataset.retromTouchGamepadStyle = "", style.textContent = touchGamepadStyle, document.head.append(style);
     let root = document.createElement("div");
     root.dataset.retromTouchGamepad = "", root.dataset.layout = options.layout ?? "STANDARD", root.setAttribute("aria-hidden", "true");
-    let layout = touchGamepadLayout(options.layout, options), zone = createStickZone(document, root, options), floating = root.dataset.stickMode === "FLOATING", { floatTo, offset, nearest } = floatingSticks(frameWindow), pad = document.createElement("div");
+    let layout = touchGamepadLayout(options.layout, options), stickMode = options.stickMode === "FIXED" ? "FIXED" : "FLOATING", zone = createStickZone(document, root, options, stickMode), floating = stickMode === "FLOATING", { floatTo, offset, nearest } = floatingSticks(frameWindow), pad = document.createElement("div");
     pad.dataset.control = "dpad";
     let padKnob = document.createElement("span");
     padKnob.dataset.knob = "", pad.append(padKnob), root.append(pad);
@@ -761,6 +764,12 @@
     };
     return frameWindow.addEventListener("blur", releaseAll), document.addEventListener("visibilitychange", hiddenPage), {
       getState: () => ({ enabled }),
+      getStickMode: () => stickMode,
+      setStickMode: async (mode) => {
+        if (disposed || mode !== "FIXED" && mode !== "FLOATING")
+          throw new Error("PLAYER_RUNTIME_CONTRACT_INVALID");
+        mode !== stickMode && (releaseAll(), stickMode = mode, floating = mode === "FLOATING", zone?.remove(), zone = createStickZone(document, root, options, mode));
+      },
       releaseAll,
       setEnabled: async (value) => {
         if (disposed || typeof value != "boolean")
@@ -1316,7 +1325,7 @@
         if (typeof enabled != "boolean")
           throw new Error("PLAYER_RUNTIME_CONTRACT_INVALID");
         if (cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter), touch)
-          await touch.setEnabled(enabled);
+          await touch.setEnabled(enabled), options.stickMode && await touch.setStickMode(options.stickMode);
         else {
           let { pointerTarget, activationEvent, ...layout } = options;
           touch = installTouchGamepad(runtimeWindow, { ...layout, enabled }), pointerTarget ? (cursor = installGamepadCursor(runtimeWindow, pointerTarget, {

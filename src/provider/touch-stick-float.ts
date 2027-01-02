@@ -1,15 +1,20 @@
-import type {TouchGamepadOptions} from "./touch-gamepad-layout.js";
+import type {TouchGamepadOptions, TouchStickMode} from "./touch-gamepad-layout.js";
 
 export type StickPoint = {x: number; y: number};
 
+/** Whether the lower-left floating touch zone is allowed for this layout. */
+export function allowsWideStickZone(options: TouchGamepadOptions): boolean {
+  return options.wideStickZone ?? options.layout !== "POINTER";
+}
+
 /** The lower-left zone of a floating stick, added before every control so they all stay above it. */
-export function createStickZone(document: Document, root: HTMLElement, options: TouchGamepadOptions) {
-  const stickMode = options.stickMode ?? "FLOATING";
+export function createStickZone(document: Document, root: HTMLElement, options: TouchGamepadOptions, mode?: TouchStickMode) {
+  const stickMode = mode ?? options.stickMode ?? "FLOATING";
   root.dataset.stickMode = stickMode;
-  if (stickMode !== "FLOATING" || !(options.wideStickZone ?? options.layout !== "POINTER")) {return null;}
+  if (stickMode !== "FLOATING" || !allowsWideStickZone(options)) {return null;}
   const zone = document.createElement("div");
   zone.dataset.control = "stick-zone";
-  root.append(zone);
+  root.prepend(zone);
   return zone;
 }
 

@@ -22,7 +22,7 @@ import type {
   AssetIndexV1, LaunchEnvelopeV1, PlayerRuntimeV1, RuntimeCheckpointAvailabilityV1, RuntimeCheckpointV1, RuntimeCheckpointRequestV1, RuntimeFinalSnapshotV1,
   RuntimeEventV1, RuntimeHostShortcutPolicyV1, RuntimeHostShortcutV1, RuntimeHostV1, RuntimeInputFilterPolicyV1,
   RuntimeInputMappingV1, RuntimePortRoutingSnapshotV1, RuntimePortRoutingV1,
-  RuntimeRenderResolutionV1, RuntimeStateV1, RuntimeVideoModeV1,
+  RuntimeRenderResolutionV1, RuntimeStateV1, RuntimeTouchStickModeV1, RuntimeVideoModeV1,
 } from "../../provider/module-api.js";
 import {resolveRenderResolutionMode} from "../../provider/render-resolution.js";
 import {
@@ -307,9 +307,15 @@ class RetromRuntimePlayer implements PlayerRuntimeV1 {
   getCanvas() {return this.adapter?.getCanvas() ?? null;}
   getGamepadCursor() {return this.adapter?.gamepadCursor ?? null;}
   getTouchGamepad() {return this.input.getTouchGamepad() ?? this.adapter?.getTouchGamepad?.() ?? null;}
-  /** The stick mode applies to whichever touch pad this launch renders and stays fixed until the next launch. */
+  /** The stick mode applies to whichever touch pad this launch renders and can switch live. */
   getTouchStick() {
-    if (this.input.getTouchGamepad()) {return {getState: () => ({mode: this.touchStickMode})};}
+    const pad = this.input.getTouchGamepad();
+    if (pad) {
+      return {
+        getState: () => ({mode: pad.getStickMode()}),
+        setMode: (mode: RuntimeTouchStickModeV1) => pad.setStickMode(mode),
+      };
+    }
     return this.adapter?.getTouchStick?.() ?? null;
   }
   private get touchStickMode() {return this.host.touchStickMode ?? "FLOATING";}

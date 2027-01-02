@@ -57,7 +57,12 @@ game bytes, extracted control table, native execution or x86 emulator is shipped
 - `ordinary.mjs` inspects ordinary-name archives. Fixed XOR requires a unique
   byte key authenticated by three distinct complete resource checksums. Classic
   and Tiny filters use the supplied native modules, including clear modules in
-  a PE's XP3 overlay, and independent checksummed archive resources.
+  a PE's XP3 overlay, and independent checksummed archive resources. Ordinary
+  and PE-embedded archives whose encrypted resources carry clear `flags === 0`
+  metadata alongside valid non-zero Adler32 checksums (including mixed clear
+  bootstrap members such as `cxdec.dll` and `startup.tjs`) are detected via
+  bounded checksum sampling and resolved per member strictly by full-resource
+  Adler32 + SHA256 stage verification.
 - `cxdec.mjs` and the shared DripValue interpreter use bounded expression
   grammars instead of generated x86.
   Tiny profiles describe bulk XOR and an optional additional XOR at absolute

@@ -1,4 +1,6 @@
 import type {EjsWindow} from "./emulator-instance.js";
+import type {RuntimeTouchStickModeV1, RuntimeTouchStickV1} from "../../provider/module-api.js";
+import {installCircularDpadFeedback} from "./circular-dpad.js";
 
 type Point = {x: number; y: number};
 /** `analog` zones send proportional right/left/down/up; D-pads send up/down/left/right at `pressValue`. */
@@ -189,3 +191,44 @@ export const floatingStickStyle = `
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .retrom-floating-active .ejs_dpad_main{opacity:1}
 `;
+
+/** Manages switching between floating and fixed EmulatorJS left-stick behaviour during a live session. */
+export function createEmulatorJsTouchStickController(
+  initialMode: RuntimeTouchStickModeV1,
+  wideZone: boolean,
+  canSwitch: () => boolean,
+  invalidError: () => Error,
+) {
+  let mode: RuntimeTouchStickModeV1 = initialMode;
+  let runtimeWindow: EjsWindow | null = null;
+  let floating: ReturnType<typeof installFloatingStick> | null = null;
+  let feedback: (() => void) | null = null;
+
+  const apply = (win: EjsWindow, next: RuntimeTouchStickModeV1) => {
+    floating?.dispose(); floating = null;
+    feedback?.(); feedback = null;
+    if (next === "FLOATING") {floating = installFloatingStick(win, {wideZone});}
+    else {feedback = installCircularDpadFeedback(win.document);}
+  };
+
+  const control: RuntimeTouchStickV1 = {
+    getState: () => ({mode}),
+    setMode: async (next) => {
+      if ((next !== "FIXED" && next !== "FLOATING") || !canSwitch()) {throw invalidError();}
+      if (next === mode) {return;}
+      mode = next;
+      if (runtimeWindow) {apply(runtimeWindow, next);}
+    },
+  };
+
+  return {
+    control,
+    attach: (win: EjsWindow) => {runtimeWindow = win; apply(win, mode);},
+    release: () => {floating?.release();},
+    dispose: () => {
+      floating?.dispose(); floating = null;
+      feedback?.(); feedback = null;
+      runtimeWindow = null;
+    },
+  };
+}

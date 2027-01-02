@@ -278,13 +278,13 @@ describe("independent package boundary", () => {
     expect(renpyWeb).toEqual(expect.objectContaining({
       sourceKind: "original",
       repository: "https://github.com/retrom-project/renpy-web",
-      tag: "v0.6.0",
-      commit: "48b1d8fefe818554c2c1d8c9ea0e26f7d7a4ad84",
+      tag: "v0.6.1",
+      commit: "45de95537ce3331841ce6ad1b5de8ba35084a6dc",
       adapterAbi: "renpy-web-v1",
       metadataFilename: "renpy-web-release.json",
       assets: expect.arrayContaining([expect.objectContaining({
         filename: "renpy-web.tar.gz",
-        sha256: "02dd882bca0e218ccdd567279ed00d52e250fa1afcdda741482cbec2e07a85e9",
+        sha256: "83d1661fd21c1290c74fc73320033b45c5d631d938c54865aa9c079ca8193793",
       })]),
     }));
     const yuris = sources.upstreamReleases.find((release: {id: string}) => release.id === "yuris");

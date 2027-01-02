@@ -35,8 +35,10 @@ export function createIsolatedInputFilter(runtimeWindow: Window) {
     } = {}) {
       if (typeof enabled !== "boolean") {throw new Error("PLAYER_RUNTIME_CONTRACT_INVALID");}
       cleanup ??= installRuntimeGamepadFilter(runtimeWindow, filter);
-      if (touch) {await touch.setEnabled(enabled);}
-      else {
+      if (touch) {
+        await touch.setEnabled(enabled);
+        if (options.stickMode) {await touch.setStickMode(options.stickMode);}
+      } else {
         const {pointerTarget, activationEvent, ...layout} = options;
         touch = installTouchGamepad(runtimeWindow, {...layout, enabled});
         if (pointerTarget) {

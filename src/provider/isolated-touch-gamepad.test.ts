@@ -81,6 +81,10 @@ it("runs the shared pad in the isolated realm, releases on pause/hide and cleans
     await input.setTouchGamepadEnabled(false);
     document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, pointerType: "touch"}));
     expect(root.hidden).toBe(true);
+    await input.setTouchGamepadEnabled(true, {stickMode: "FIXED"});
+    expect(root.dataset.stickMode).toBe("FIXED");
+    await input.setTouchGamepadEnabled(true, {stickMode: "FLOATING"});
+    expect(root.dataset.stickMode).toBe("FLOATING");
   } finally {input.stop();}
   expect(navigator.getGamepads).toBe(physical);
   expect(document.querySelector("[data-retrom-touch-gamepad]")).toBeNull();

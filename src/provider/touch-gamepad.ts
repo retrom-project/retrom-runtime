@@ -1,6 +1,6 @@
 import {inputObserver} from "./input-observations.js";
 import type {RuntimeTouchGamepadV1} from "./module-api.js";
-import {touchGamepadLayout, touchGamepadStyle, type TouchGamepadOptions} from "./touch-gamepad-layout.js";
+import {touchGamepadLayout, touchGamepadStyle, type TouchGamepadOptions, type TouchStickMode} from "./touch-gamepad-layout.js";
 import {createStickZone, floatingSticks, type StickPoint} from "./touch-stick-float.js";
 
 /** Standard-mapping indices: bottom/right/left/top face buttons and the D-pad. */
@@ -84,6 +84,10 @@ export function dpadDirections(dx: number, dy: number, radius: number) {
 }
 
 export type TouchGamepad = RuntimeTouchGamepadV1 & {
+  /** Current stick mode ("FIXED" | "FLOATING"). */
+  getStickMode(): TouchStickMode;
+  /** Switches between floating and fixed stick mode after releasing active touches. */
+  setStickMode(mode: TouchStickMode): Promise<void>;
   /** Current pad for the gamepad filter, or null while hidden. */
   current(): GamepadLike | null;
   /** A physical controller in use hides the touch layout until the next touch. */
@@ -107,8 +111,9 @@ export function installTouchGamepad(frameWindow: Window, options: TouchGamepadOp
   root.dataset.layout = options.layout ?? "STANDARD";
   root.setAttribute("aria-hidden", "true");
   const layout = touchGamepadLayout(options.layout, options);
-  const zone = createStickZone(document, root, options);
-  const floating = root.dataset.stickMode === "FLOATING";
+  let stickMode: TouchStickMode = options.stickMode === "FIXED" ? "FIXED" : "FLOATING";
+  let zone = createStickZone(document, root, options, stickMode);
+  let floating = stickMode === "FLOATING";
   const {floatTo, offset, nearest} = floatingSticks(frameWindow);
 
   const pad = document.createElement("div");
@@ -315,6 +320,16 @@ export function installTouchGamepad(frameWindow: Window, options: TouchGamepadOp
 
   return {
     getState: () => ({enabled}),
+    getStickMode: () => stickMode,
+    setStickMode: async (mode) => {
+      if (disposed || (mode !== "FIXED" && mode !== "FLOATING")) {throw new Error("PLAYER_RUNTIME_CONTRACT_INVALID");}
+      if (mode === stickMode) {return;}
+      releaseAll();
+      stickMode = mode;
+      floating = mode === "FLOATING";
+      zone?.remove();
+      zone = createStickZone(document, root, options, mode);
+    },
     releaseAll,
     setEnabled: async (value) => {
       if (disposed || typeof value !== "boolean") {throw new Error("PLAYER_RUNTIME_CONTRACT_INVALID");}

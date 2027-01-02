@@ -1,0 +1,64 @@
+{
+  "adapterAbi": "majiro-host-v1",
+  "build": {
+    "esbuild": "0.27.0",
+    "node": "24.22.1",
+    "rust": "1.100.0",
+    "wasmBindgen": "0.2.130"
+  },
+  "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+  "files": [
+    {
+      "filename": "majiro.mjs",
+      "sha256": "a28b263d14e6754543c747e66de7fae9d06a4109ceed253c3fcddb8067ca445c",
+      "sizeBytes": 27706
+    },
+    {
+      "filename": "majiro-worker.mjs",
+      "sha256": "1b8d2d8adca9170ecd97935cbe9f5c68e467111a92d16a1622ce7307b8827ca9",
+      "sizeBytes": 72617
+    },
+    {
+      "filename": "majiro_bg.wasm",
+      "sha256": "182ddf9203aee08e374c5b1cc75a8e1a9e73cee3a1727a7eb5b0dd4d24765ef6",
+      "sizeBytes": 4653298
+    },
+    {
+      "filename": "font.ttf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "sizeBytes": 16437364
+    },
+    {
+      "filename": "FONT-OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "sizeBytes": 4301
+    },
+    {
+      "filename": "LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "sizeBytes": 34523
+    },
+    {
+      "filename": "NOTICE",
+      "sha256": "f16e2bf55efc38259e39dd805ac438ee25a39d3501d8349b767201a21d0bba7f",
+      "sizeBytes": 3441
+    },
+    {
+      "filename": "THIRD-PARTY-NOTICES.md",
+      "sha256": "b6b319a05969632f7a1e0cf098d7c531734777d3d140824be546854b98747ed9",
+      "sizeBytes": 333159
+    }
+  ],
+  "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+  "schemaVersion": 1,
+  "sourceArchive": {
+    "filename": "majiro-source.tar.gz",
+    "sha256": "ffc7451db2cc0862a4e34f703725fe52baa1aaf8e5e9c0666c7d530ce7ee56cc",
+    "sizeBytes": 10462039
+  },
+  "sourceCommits": {
+    "engine": "fec21a99a1195a63ca1edbd36aa56a2e281d13d3"
+  },
+  "sourceTreeSha256": "29920ea033056d5d9915a475e9edce6184a0aeb256232f5b3806e4a4273b03e5",
+  "tag": "retrom-core-gfec21a99a119-r1"
+}

@@ -1490,6 +1490,22 @@
       }
     },
     {
+      "id": "native-majiro",
+      "version": "retrom-core-gfec21a99a119-r1",
+      "descriptor": {
+        "source": {
+          "kind": "github-release",
+          "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+          "tag": "retrom-core-gfec21a99a119-r1",
+          "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+          "asset": "rpg-runtime-release.json"
+        },
+        "format": "retrom-release-files-v1",
+        "sizeBytes": 1963,
+        "sha256": "73606fdb433d484d32f6a312fe78320ecd5201c110e81a4fafaf85cd8faf8a1c"
+      }
+    },
+    {
       "id": "native-mame",
       "version": "retrom-core-gf65d5ba9bc42-r7",
       "descriptor": {

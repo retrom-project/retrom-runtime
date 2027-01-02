@@ -510,5 +510,9 @@
   {
     "id": "n2system",
     "displayName": "N2System (CrySirror)"
+  },
+  {
+    "id": "majiro",
+    "displayName": "Majiro (Tyranor-Next-Majiro)"
   }
 ]

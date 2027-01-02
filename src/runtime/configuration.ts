@@ -3,16 +3,17 @@ import {officialRtp, rgssEngine} from "./rpg-rtp.js";
 import {configurationFailure, exact, identifier, isRuntimeOverlayPath, logicalPath, object} from "./validation.js";
 import {rpgEntryFiles} from "./rpg-entry-files.js";
 import {validateSoftpalFiles} from "./native-vn.js";
+import {majiroProjectRoot, validateMajiroFiles} from "./majiro.js";
 import {n2systemProjectRoot, validateN2SystemFiles} from "./n2system.js";
 import {qlieProjectRoot, validateQlieFiles} from "./qlie.js";
-export {n2systemProjectRoot, validateN2SystemFiles, qlieProjectRoot, validateQlieFiles};
+export {majiroProjectRoot, validateMajiroFiles, n2systemProjectRoot, validateN2SystemFiles, qlieProjectRoot, validateQlieFiles};
 
 const entryKinds = ["SINGLE_FILE", "ARCADE", "ONS_PROJECT", "KIRIKIRI_PROJECT", "BUTTERSCOTCH_PROJECT",
   "TYRANOSCRIPT_PROJECT", "NXENGINE_PROJECT", "DAPHNE_PROJECT", "BGI_PROJECT", "SIGLUS_PROJECT"];
 const entrylessKinds = [
   "SOFTPAL_PROJECT",
   "SCUMMVM_PROJECT", "CATSYSTEM2_PROJECT", "ARTEMIS_PROJECT", "YURIS_PROJECT", "RENPY_PROJECT",
-  "CMVS_PROJECT", "LIVEMAKER_PROJECT", "QLIE_PROJECT", "N2SYSTEM_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
+  "CMVS_PROJECT", "LIVEMAKER_PROJECT", "QLIE_PROJECT", "N2SYSTEM_PROJECT", "MAJIRO_PROJECT", "SYSTEMNNN_PROJECT", "REALLIVE_PROJECT", "AVG32_PROJECT",
   "XSYSTEM4_PROJECT", "XSYSTEM35_PROJECT", "SYSTEM3_PROJECT", "FVP_PROJECT", "AI5WIN_PROJECT", "LOVE_PROJECT", "SHIINA_PROJECT", "WOLF_PROJECT",
 ];
 const engines = ["RPG2000", "RPG2003", "RPGXP", "RPGVX", "RPGVXACE", "RPGMV", "RPGMZ"];
@@ -71,6 +72,7 @@ const projectFileValidators: Readonly<Partial<Record<RuntimeContent["kind"], (fi
   LIVEMAKER_PROJECT: validateLivemakerFiles,
   QLIE_PROJECT: validateQlieFiles,
   N2SYSTEM_PROJECT: validateN2SystemFiles,
+  MAJIRO_PROJECT: validateMajiroFiles,
   SYSTEMNNN_PROJECT: validateSystemNnnFiles,
   REALLIVE_PROJECT: validateRealLiveFiles,
   AVG32_PROJECT: validateAvg32Files,

@@ -3,6 +3,7 @@ import {artemisAdapter, artemisTarget} from "./artemis-declaration.js";
 import {bgiAdapter, bgiTarget} from "./bgi-declaration.js";
 import {j2meScreenSizes} from "../../j2me/parameters.js";
 import {loveAdapter, loveTarget} from "./love-declaration.js";
+import {majiroAdapter, majiroTarget} from "./majiro-declaration.js";
 import {mameAdapter, mameAppleTarget, mameApple2eTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target, mameArcadeTarget} from "./mame-declaration.js";
 import {providerVersion} from "../../provider/version.js";
@@ -105,6 +106,7 @@ const adapters = [
   siglusAdapter,
   systemnnnAdapter,
   loveAdapter,
+  majiroAdapter,
   mameAdapter,
   defineAdapter({id: "nxengine-web", kind: "NXENGINE_WEB", abi: "nxengine-host-v1",
     capabilities: capabilities(true, true, true),
@@ -234,6 +236,7 @@ const targets = [
   videoModes: ["original", "smooth"]}),
   livemakerTarget,
   loveTarget,
+  majiroTarget,
   mameAppleTarget, mameApple2eTarget, mameArcadeTarget, mameAtomTarget, mameColecoTarget,
   mamePV1000Target, mameSG1000Target,
   target("msx-webmsx", "MSX (WebMSX)", "webmsx-web", noOptionsSchema, false, "SAME_ORIGIN_BLANK", "ROM_BLOB",

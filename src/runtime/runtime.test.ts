@@ -14,8 +14,8 @@ const fingerprints = {"emulatorjs/fceumm": fingerprint, "emulatorjs/nestopia": f
 describe("unified runtime facts", () => {
   it("retains the existing Targets and bindings and adds BGI, CatSystem2, Artemis, YU-RIS, Ren'Py, CMVS, SystemNNN, RealLive, AVG32, AliceSoft, FAVORITE FVP, elf AI5WIN, LÖVE, ShiinaRio, SoftPAL and WOLF RPG Editor engines", () => {
     const catalog = runtimeCatalog();
-    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 62]);
-    expect(runtimeBindings).toHaveLength(138);
+    expect(catalog.providers.map(provider => provider.targets.length)).toEqual([77, 63]);
+    expect(runtimeBindings).toHaveLength(139);
     expect(runtimeBindings.some(binding => binding.providerId === "emulatorjs" && binding.targetId === "ppsspp")).toBe(false);
     expect(catalog.cores.find(core => core.id === "bsnes")?.displayName).toBe("BSNES");
     expect(catalog.cores.find(core => core.id === "jsbeeb")?.displayName).toBe("JSBeeb");
@@ -27,6 +27,7 @@ describe("unified runtime facts", () => {
     expect(catalog.cores.find(core => core.id === "dolphin")?.displayName).toBe("Dolphin");
     expect(catalog.cores.find(core => core.id === "qlie")?.displayName).toBe("QLIE (CrySirror)");
     expect(catalog.cores.find(core => core.id === "n2system")?.displayName).toBe("N2System (CrySirror)");
+    expect(catalog.cores.find(core => core.id === "majiro")?.displayName).toBe("Majiro (Tyranor-Next-Majiro)");
   });
   it("configures and prepares a single-file GameCube disc for Dolphin with target options", () => {
     const gcDir = {platformId: "gamecube", defaultCoreId: "dolphin", allowedCoreIds: ["dolphin"]};

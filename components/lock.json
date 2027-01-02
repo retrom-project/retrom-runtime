@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "providerSourcesSha256": "c125d0dd7dc9fdd9270b4baf27f444cf3d99a41f777326571916b1d5e0fa95c7",
+    "providerSourcesSha256": "be4ae84d71dbd2439d578f4b9c4b6e1318aefb16102bf9fcc2945c87a868965e",
     "emulatorJsSourceCatalogSha256": "40a8af55a10a817015535fa23076c7da196c0f2a57578e235b1860eb0d43e413"
   },
   "artifacts": [
@@ -4086,6 +4086,123 @@
       "format": "raw",
       "sizeBytes": 2569,
       "sha256": "e30ed641413fc84e2d2dcf4ce3a33d57dab1fe8ddb65bbbd845999f9cef42900"
+    },
+    {
+      "id": "native-majiro-font-ofl-txt-bbaefdad44c3",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "FONT-OFL.txt"
+      },
+      "format": "raw",
+      "sizeBytes": 4301,
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    },
+    {
+      "id": "native-majiro-font-ttf-d31980516c8e",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "font.ttf"
+      },
+      "format": "raw",
+      "sizeBytes": 16437364,
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+    },
+    {
+      "id": "native-majiro-license-ad975d5ad9fc",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "LICENSE"
+      },
+      "format": "raw",
+      "sizeBytes": 34523,
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "id": "native-majiro-majiro-bg-wasm-fc2063658da0",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "majiro_bg.wasm"
+      },
+      "format": "raw",
+      "sizeBytes": 4653298,
+      "sha256": "182ddf9203aee08e374c5b1cc75a8e1a9e73cee3a1727a7eb5b0dd4d24765ef6"
+    },
+    {
+      "id": "native-majiro-majiro-mjs-e950a9456c64",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "majiro.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 27706,
+      "sha256": "a28b263d14e6754543c747e66de7fae9d06a4109ceed253c3fcddb8067ca445c"
+    },
+    {
+      "id": "native-majiro-majiro-source-tar-gz-16c263c0e1ed",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "majiro-source.tar.gz"
+      },
+      "format": "raw",
+      "sizeBytes": 10462039,
+      "sha256": "ffc7451db2cc0862a4e34f703725fe52baa1aaf8e5e9c0666c7d530ce7ee56cc"
+    },
+    {
+      "id": "native-majiro-majiro-worker-mjs-76b01dcc08af",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "majiro-worker.mjs"
+      },
+      "format": "raw",
+      "sizeBytes": 72617,
+      "sha256": "1b8d2d8adca9170ecd97935cbe9f5c68e467111a92d16a1622ce7307b8827ca9"
+    },
+    {
+      "id": "native-majiro-notice-54f32461b80a",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "NOTICE"
+      },
+      "format": "raw",
+      "sizeBytes": 3441,
+      "sha256": "f16e2bf55efc38259e39dd805ac438ee25a39d3501d8349b767201a21d0bba7f"
+    },
+    {
+      "id": "native-majiro-third-party-notices-md-bf921eca5a58",
+      "source": {
+        "kind": "github-release",
+        "repository": "https://github.com/retrom-project/Tyranor-Next-Majiro",
+        "tag": "retrom-core-gfec21a99a119-r1",
+        "commit": "898694fd248dae10e3e6ea6ae7a00d9e6833668a",
+        "asset": "THIRD-PARTY-NOTICES.md"
+      },
+      "format": "raw",
+      "sizeBytes": 333159,
+      "sha256": "b6b319a05969632f7a1e0cf098d7c531734777d3d140824be546854b98747ed9"
     },
     {
       "id": "native-mame-mame-current-assets-zip-0583c1725918",
@@ -9741,6 +9858,38 @@
           "member": null
         },
         {
+          "path": "assets/majiro/font.ttf",
+          "sizeBytes": 16437364,
+          "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-majiro-font-ttf-d31980516c8e",
+          "member": null
+        },
+        {
+          "path": "assets/majiro/majiro-worker.mjs",
+          "sizeBytes": 72617,
+          "sha256": "1b8d2d8adca9170ecd97935cbe9f5c68e467111a92d16a1622ce7307b8827ca9",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-majiro-majiro-worker-mjs-76b01dcc08af",
+          "member": null
+        },
+        {
+          "path": "assets/majiro/majiro.mjs",
+          "sizeBytes": 27706,
+          "sha256": "a28b263d14e6754543c747e66de7fae9d06a4109ceed253c3fcddb8067ca445c",
+          "mediaType": "text/javascript; charset=utf-8",
+          "artifactId": "native-majiro-majiro-mjs-e950a9456c64",
+          "member": null
+        },
+        {
+          "path": "assets/majiro/majiro_bg.wasm",
+          "sizeBytes": 4653298,
+          "sha256": "182ddf9203aee08e374c5b1cc75a8e1a9e73cee3a1727a7eb5b0dd4d24765ef6",
+          "mediaType": "application/wasm",
+          "artifactId": "native-majiro-majiro-bg-wasm-fc2063658da0",
+          "member": null
+        },
+        {
           "path": "assets/mame/mame-acorn.wasm",
           "sizeBytes": 4329287,
           "sha256": "5ce26ba9ae6a8e8432f48acd1794ce099e87812042338fd3f9a1cfbec615d190",
@@ -14330,6 +14479,46 @@
           "sha256": "cb8b04279aab20d31c2bb24faa3f0ddd7aea250849fa2f58e206213be538ec2b",
           "mediaType": "application/octet-stream",
           "artifactId": "native-love12-love12-source-tar-gz-999e6dc6c6b4",
+          "member": null
+        },
+        {
+          "path": "licenses/majiro/FONT-OFL.txt",
+          "sizeBytes": 4301,
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-majiro-font-ofl-txt-bbaefdad44c3",
+          "member": null
+        },
+        {
+          "path": "licenses/majiro/LICENSE",
+          "sizeBytes": 34523,
+          "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-majiro-license-ad975d5ad9fc",
+          "member": null
+        },
+        {
+          "path": "licenses/majiro/NOTICE",
+          "sizeBytes": 3441,
+          "sha256": "f16e2bf55efc38259e39dd805ac438ee25a39d3501d8349b767201a21d0bba7f",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-majiro-notice-54f32461b80a",
+          "member": null
+        },
+        {
+          "path": "licenses/majiro/THIRD-PARTY-NOTICES.md",
+          "sizeBytes": 333159,
+          "sha256": "b6b319a05969632f7a1e0cf098d7c531734777d3d140824be546854b98747ed9",
+          "mediaType": "text/plain; charset=utf-8",
+          "artifactId": "native-majiro-third-party-notices-md-bf921eca5a58",
+          "member": null
+        },
+        {
+          "path": "licenses/majiro/majiro-source.tar.gz",
+          "sizeBytes": 10462039,
+          "sha256": "ffc7451db2cc0862a4e34f703725fe52baa1aaf8e5e9c0666c7d530ce7ee56cc",
+          "mediaType": "application/octet-stream",
+          "artifactId": "native-majiro-majiro-source-tar-gz-16c263c0e1ed",
           "member": null
         },
         {

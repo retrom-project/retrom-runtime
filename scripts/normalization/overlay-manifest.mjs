@@ -1,5 +1,5 @@
 import {open} from "node:fs/promises";
-import {catSystem2ProjectRoot, n2systemProjectRoot, qlieProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
+import {catSystem2ProjectRoot, majiroProjectRoot, n2systemProjectRoot, qlieProjectRoot, shiinaProjectRoot} from "../../dist/runtime/index.js";
 import {safePath} from "../runtime-archive-input.mjs";
 import {detectCatSystem2OverlayTextEncoding} from "./catsystem2-encoding.mjs";
 import {detectQlieOverlayOptions, hasIncompatibleQlieOverlayPayload} from "./qlie-encoding.mjs";
@@ -117,6 +117,17 @@ const OVERLAY_PLATFORM_SPECS = Object.freeze({
     supportsUifCodepage: false,
     resolveRoot: (files, fallbackPrefix) => {
       try {return n2systemProjectRoot(files);} catch {return fallbackPrefix;}
+    },
+  },
+  majiro: {
+    kind: "MAJIRO_RESOURCE_PATCH",
+    hasEncoding: true,
+    alwaysIsolate: true,
+    fontExtensions: [".ttf", ".otf"],
+    cp932FontRemapScriptExts: [],
+    supportsUifCodepage: false,
+    resolveRoot: (files, fallbackPrefix) => {
+      try {return majiroProjectRoot(files);} catch {return fallbackPrefix;}
     },
   },
 });

@@ -371,7 +371,7 @@ function buildMetaFromGalTranslOriginals(
     for (let i = 0; i < raw.length; i++) {
       const item = raw[i];
       const original = item.message;
-      const tags = detectProtectedTags(original);
+      const tags = detectProtectedTags(original, engine);
       if (filterNoise && isPureSymbolOrNumber(original, tags)) {continue;}
       const id = String(i + 1);
       const speaker = item.name?.trim() || undefined;
@@ -414,7 +414,7 @@ function buildMetaFromParaTranzOriginals(
   for (const [relPath, raw] of [...origFiles.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!isParaTranzArray(raw)) {continue;}
     for (const item of raw) {
-      const tags = detectProtectedTags(item.original);
+      const tags = detectProtectedTags(item.original, engine);
       if (filterNoise && isPureSymbolOrNumber(item.original, tags)) {continue;}
       const sep = item.key.lastIndexOf("#");
       const filePath = sep > 0 ? item.key.slice(0, sep) : relPath;

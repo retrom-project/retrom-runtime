@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {expect, it} from "vitest";
 import {decodeStoredCheckpoint, encodeStoredCheckpoint} from "../provider/checkpoint-storage.js";
 import {
@@ -31,8 +32,8 @@ const largeSnapshot = (): NexasSaveSnapshot => ({
   scope: identity,
   files: [
     {path: "global/global.json", data: btoa("g".repeat(16 * 1024))},
-    {path: "slots/save01.json", data: btoa("s".repeat(256 * 1024))},
-    {path: "slots/save01.png", data: btoa("p".repeat(512 * 1024))},
+    {path: "slots/save01.json", data: btoa("s".repeat(64 * 1024))},
+    {path: "slots/save01.png", data: btoa("p".repeat(128 * 1024))},
   ],
 });
 

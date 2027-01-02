@@ -370,3 +370,122 @@ test("runtime-translations writes minified canonical JSON and precompiles RTXTTH
     await rm(dir, {recursive: true, force: true});
   }
 });
+
+function buildSyntheticNexasScriptPac() {
+  const u32 = v => {const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0, 0); return b;};
+  const call = (funcId, args) => {
+    const parts = [];
+    for (const arg of args) {
+      parts.push(u32(0), u32(arg.str ?? arg.int ?? 0), u32(5), u32(arg.str !== undefined ? 1 : 0));
+    }
+    parts.push(u32(7), u32(((args.length << 16) | funcId) >>> 0));
+    return parts;
+  };
+  const makeScript = (codes, strings) => Buffer.concat([
+    u32(0), // initCount
+    u32(codes.length / 2),
+    ...codes,
+    u32(strings.length),
+    ...strings.map(s => Buffer.concat([Buffer.from(s, "utf8"), Buffer.from([0])])),
+    u32(0),
+  ]);
+  const s1 = makeScript([
+    ...call(0x067, [{int: 1}, {int: 0}, {str: 0}, {str: 1}]),
+    ...call(0x067, [{int: 1}, {int: 0}, {str: 0}, {str: 2}]),
+    ...call(0x05e, [{int: 0}, {str: 3}, {int: 0}]),
+    ...call(0x05f, [{int: 0}, {int: 0}]),
+  ], ["詩桜", "@vH001おはよう@n世界", "残り %d 日@g00", "教室へ行く"]);
+  const s2 = makeScript([
+    ...call(0x067, [{int: 2}, {int: 0}, {str: 0}, {str: 1}]),
+  ], ["歩", "また明日@k"]);
+  const entries = [{name: "001.bin", raw: s1}, {name: "002.bin", raw: s2}];
+  const header = Buffer.concat([Buffer.from([0x50, 0x41, 0x43, 0x00]), u32(entries.length), u32(0)]);
+  const entrySize = 0x40 + 12;
+  const table = Buffer.alloc(entries.length * entrySize);
+  let offset = 12 + table.length;
+  for (let i = 0; i < entries.length; i++) {
+    Buffer.from(entries[i].name, "utf8").copy(table, i * entrySize);
+    table.writeUInt32LE(offset, i * entrySize + 0x40);
+    table.writeUInt32LE(entries[i].raw.length, i * entrySize + 0x44);
+    table.writeUInt32LE(entries[i].raw.length, i * entrySize + 0x48);
+    offset += entries[i].raw.length;
+  }
+  return Buffer.concat([header, table, s1, s2]);
+}
+
+test("retrom-translate CLI end-to-end: NeXAS ZIP -> extract -> split -> join -> build -> delta -> patch -> check --strict -> RTXTTHK1", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "retrom-translate-nexas-cli-"));
+  try {
+    const zipPath = join(dir, "nexas-game.zip");
+    const zipBytes = zipSync({"Script.pac": new Uint8Array(buildSyntheticNexasScriptPac())}, {level: 0});
+    await writeFile(zipPath, zipBytes);
+
+    // 1. Auto-detect NeXAS and extract tokenized GalTransl bundle
+    const workDir = join(dir, "work");
+    const extracted = await runCli(["extract", zipPath, "-o", workDir, "--format", "galtransl", "--tokenized"]);
+    assert.equal(extracted.engine, "nexas");
+    assert.equal(extracted.stats.files, 2);
+    assert.equal(extracted.stats.entries, 4);
+    assert.equal(extracted.stats.speakers, 2);
+
+    // 2. Split -> translate with 1 deliberate missing tag -> join -> build
+    const chunksDir = join(dir, "chunks");
+    const split = await runCli(["split", workDir, "-o", chunksDir, "--chunk-size", "10"]);
+    assert.equal(split.totalEntries, 4);
+    assert.equal(split.totalChunks, 2);
+    const chunksOut = join(dir, "chunks_out");
+    await mkdir(chunksOut, {recursive: true});
+    await writeFile(join(chunksOut, "0001.json"), JSON.stringify([
+      [0, "⟦T1⟧早上好【T2】世界"],
+      [1, "剩余 ⟦T1⟧ 天"], // deliberately dropped ⟦T2⟧ (@g00)
+      [2, "去教室"],
+    ]));
+    await writeFile(join(chunksOut, "0002.json"), JSON.stringify([
+      [0, "明天见⟦T1⟧"],
+    ]));
+    const speakersZh = join(dir, "speakers-zh.json");
+    await writeFile(speakersZh, JSON.stringify({"詩桜": "诗樱", "歩": "步"}));
+    const gtOut = join(dir, "gt_output");
+    await runCli(["join", chunksDir, chunksOut, "-o", gtOut, "--speakers", speakersZh]);
+
+    const v1 = join(dir, "nexas-v1.json");
+    const built = await runCli(["build", gtOut, "--meta", extracted.metaPath, "-o", v1]);
+    assert.equal(built.engine, "nexas");
+    assert.equal(built.report.translatedEntries, 3);
+    assert.equal(built.report.autoFixedEntries, 1);
+    assert.equal(built.report.translatedSpeakers, 2);
+    assert.equal(built.issueCount, 1);
+
+    // 3. Delta -> fix broken line -> patch --strict -> check --strict -> RTXTTHK1
+    const deltaDir = join(dir, "delta");
+    const delta = await runCli(["delta", gtOut, "--meta", extracted.metaPath, "-o", deltaDir, "--format", "paratranz", "--scope", "issues"]);
+    assert.equal(delta.stats.entries, 1);
+    const ptItems = JSON.parse(await readFile(delta.files[0], "utf8"));
+    ptItems[0].translation = "剩余 ⟦T1⟧ 天⟦T2⟧";
+    await writeFile(delta.files[0], JSON.stringify(ptItems));
+
+    const v2 = join(dir, "nexas-v2.json");
+    const patched = await runCli(["patch", v1, delta.files[0], "--meta", extracted.metaPath, "-o", v2, "--strict"]);
+    assert.equal(patched.report.translatedEntries, 4);
+    assert.equal(patched.issueCount, 0);
+
+    const checked = await runCli(["check", v2, "--engine", "nexas", "--strict"]);
+    assert.equal(checked.issueCount, 0);
+
+    const hookOut = join(dir, "nexas.rthk");
+    const validated = await validateTranslationPack({
+      engine: "nexas",
+      uploadPath: v2,
+      outputPath: join(dir, "canonical.json"),
+      runtimeOutputPath: hookOut,
+    });
+    assert.equal(validated.runtime?.format, "rtxtthk1");
+    const decoded = decodeRetromTextHookBinary(new Uint8Array(await readFile(hookOut)));
+    assert.deepEqual(decoded.speakers, {"歩": "步", "詩桜": "诗樱"});
+    assert.equal(decoded.byId["001.bin\0c8"], "@vH001早上好@n世界");
+    assert.equal(decoded.byId["001.bin\0c17"], "剩余 %d 天@g00");
+    assert.equal(decoded.byId["002.bin\0c8"], "明天见@k");
+  } finally {
+    await rm(dir, {recursive: true, force: true});
+  }
+});

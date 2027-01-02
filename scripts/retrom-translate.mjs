@@ -22,7 +22,7 @@ function usage() {
     "retrom-translate — Offline VN translation validator, format bridge, and fallback extractor for Retrom",
     "",
     "Commands:",
-    "  extract <game-dir-or-zip> -o <out-dir> [--format galtransl|paratranz|mtool] [--engine softpal|tyranoscript] [--tokenized]",
+    "  extract <game-dir-or-zip> -o <out-dir> [--format galtransl|paratranz|mtool] [--engine softpal|tyranoscript|nexas] [--tokenized]",
     "  prepare <external-orig-dir-or-file> --engine <engine> -o <out-dir> [--format galtransl|paratranz|mtool] [--tokenized]",
     "  split   <prepared-or-gt-dir> -o <chunks-dir> [--chunk-size 120] [--context 3] [--translated <chunks-out-dir>]",
     "  join    <chunks-dir> <chunks-out-dir> -o <gt-output-dir> [--speakers <speakers-zh.json>] [--allow-partial]",

@@ -33,3 +33,5 @@ export * from "../translation/workflow.js";
 export * from "../translation/text-hook.js";
 export * from "../translation/softpal.js";
 export * from "../translation/tyranoscript.js";
+export * from "../translation/nexas-pac.js";
+export * from "../translation/nexas.js";
